@@ -1,5 +1,6 @@
 // Multi-player Global Leaderboard API for WoWCosmos Games
-// Supports "Who's That Raid Boss?!" (boss-quiz) and "WoWGuesser" (wowguesser)
+// Supports "Who's That Raid Boss?!" (boss-quiz), "WoWGuesser" (wowguesser),
+// and "Great Dark Beyond" Space Sim (space-sim).
 // Backed by Cloudflare Workers KV (`env.LEADERBOARD`) with graceful offline fallback.
 
 export const LEADERBOARD_API_PATH = '/api/leaderboard';
@@ -7,7 +8,7 @@ export const MAX_BUCKET_ENTRIES = 50;
 export const DEFAULT_LIMIT = 25;
 export const MAX_BODY_BYTES = 16 * 1024;
 
-const VALID_GAMES = new Set(['boss-quiz', 'wowguesser']);
+const VALID_GAMES = new Set(['boss-quiz', 'wowguesser', 'space-sim']);
 const BOSS_QUIZ_VARIANTS = new Set(['raid-boss', 'world-boss', 'hero', 'battle-pet']);
 const BOSS_QUIZ_MODES = new Set(['daily', 'ranked', 'endless']);
 const BOSS_QUIZ_DIFFICULTIES = new Set(['easy', 'medium', 'hard', 'insane']);
@@ -15,9 +16,12 @@ const BOSS_QUIZ_DIFFICULTIES = new Set(['easy', 'medium', 'hard', 'insane']);
 const WOWGUESSER_MODES = new Set(['daily', 'classic', 'streak', 'ranked', 'endless']);
 const WOWGUESSER_DIFFICULTIES = new Set(['normal', 'heroic', 'mythic']);
 
+const SPACE_SIM_MODES = new Set(['daily', 'sortie', 'combat']);
+const SPACE_SIM_DIFFICULTIES = new Set(['standard', 'heroic', 'mythic']);
+
 const QUERY_VARIANTS = new Set(['raid-boss', 'world-boss', 'hero', 'battle-pet', 'all']);
-const QUERY_MODES = new Set(['daily', 'ranked', 'endless', 'classic', 'streak', 'all']);
-const QUERY_DIFFICULTIES = new Set(['easy', 'medium', 'hard', 'insane', 'normal', 'heroic', 'mythic', 'all']);
+const QUERY_MODES = new Set(['daily', 'ranked', 'endless', 'classic', 'streak', 'sortie', 'combat', 'all']);
+const QUERY_DIFFICULTIES = new Set(['easy', 'medium', 'hard', 'insane', 'normal', 'standard', 'heroic', 'mythic', 'all']);
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG_RE = /^[a-z0-9-]+$/;
@@ -92,6 +96,9 @@ export function resolveScoreCap(game, mode) {
   if (game === 'wowguesser') {
     return 50000;
   }
+  if (game === 'space-sim') {
+    return 150000;
+  }
   return 0;
 }
 
@@ -124,6 +131,13 @@ export function buildGetBucketKey({ game, variant = 'all', mode = 'all', dateKey
     return 'lb:boss-quiz:alltime:all';
   }
 
+  if (game === 'space-sim') {
+    if (isDaily) {
+      return `lb:space-sim:daily:${resolvedDate}`;
+    }
+    return 'lb:space-sim:alltime';
+  }
+
   // wowguesser
   if (isDaily) {
     return `lb:wowguesser:daily:${resolvedDate}`;
@@ -145,6 +159,19 @@ export function buildWriteBucketKeys({ game, variant, mode, dateKey }) {
       primary: mode === 'daily' && DATE_KEY_RE.test(dateKey)
         ? `lb:boss-quiz:daily:${variant}:${dateKey}`
         : `lb:boss-quiz:alltime:${variant}`,
+      all: keys,
+    };
+  }
+
+  if (game === 'space-sim') {
+    const keys = ['lb:space-sim:alltime'];
+    if (mode === 'daily' && DATE_KEY_RE.test(dateKey)) {
+      keys.unshift(`lb:space-sim:daily:${dateKey}`);
+    }
+    return {
+      primary: mode === 'daily' && DATE_KEY_RE.test(dateKey)
+        ? `lb:space-sim:daily:${dateKey}`
+        : 'lb:space-sim:alltime',
       all: keys,
     };
   }
@@ -256,7 +283,7 @@ function validatePostPayload(body, now = new Date()) {
 
   const game = String(body.game || '').trim().toLowerCase();
   if (!VALID_GAMES.has(game)) {
-    return { error: 'Invalid game. Expected "boss-quiz" or "wowguesser".' };
+    return { error: 'Invalid game. Expected "boss-quiz", "wowguesser", or "space-sim".' };
   }
 
   let variant = String(body.variant ?? '').trim().toLowerCase();
@@ -275,6 +302,18 @@ function validatePostPayload(body, now = new Date()) {
     if (!difficulty) difficulty = 'medium';
     if (!BOSS_QUIZ_DIFFICULTIES.has(difficulty)) {
       return { error: 'Invalid difficulty for boss-quiz.' };
+    }
+  } else if (game === 'space-sim') {
+    if (!variant || !SLUG_RE.test(variant) || variant.length > 32) {
+      variant = 'all';
+    }
+    if (!mode) mode = 'daily';
+    if (!SPACE_SIM_MODES.has(mode)) {
+      return { error: 'Invalid mode for space-sim.' };
+    }
+    if (!difficulty) difficulty = 'standard';
+    if (!SPACE_SIM_DIFFICULTIES.has(difficulty)) {
+      return { error: 'Invalid difficulty for space-sim.' };
     }
   } else {
     if (!variant || !SLUG_RE.test(variant) || variant.length > 32) {

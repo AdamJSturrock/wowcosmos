@@ -26,10 +26,34 @@ export function constrainFlatFocus(region, [x, y]) {
   return [Math.max(left, Math.min(left + width, x)), Math.max(top, Math.min(top + height, y))];
 }
 
+function buildRimBackdrop(source) {
+  if (!source || typeof document === 'undefined') return source;
+  const w = source.width || source.naturalWidth || 0;
+  const h = source.height || source.naturalHeight || 0;
+  if (!w || !h) return source;
+  const offscreen = document.createElement('canvas');
+  offscreen.width = w;
+  offscreen.height = h;
+  const paint = offscreen.getContext?.('2d');
+  if (!paint) return source;
+  paint.drawImage(source, 0, 0, w, h);
+  paint.globalCompositeOperation = 'multiply';
+  paint.fillStyle = 'rgb(118, 124, 152)';
+  paint.fillRect(0, 0, w, h);
+  paint.globalCompositeOperation = 'destination-in';
+  paint.drawImage(source, 0, 0, w, h);
+  paint.globalCompositeOperation = 'source-over';
+  return offscreen;
+}
+
 export function createFlatMap(canvas) {
   const context = canvas.getContext('2d');
   let layers = [];
   let effect;
+  let cachedOutlineStr = null;
+  let cachedOutlinePath = null;
+  let cachedRimSource = null;
+  let cachedRimImage = null;
 
   return {
     texture(details, backdrop) {
@@ -63,12 +87,48 @@ export function createFlatMap(canvas) {
         const [bLeft, bTop] = projectFlat(bx, by, focus, center, density);
         const [mx, my, mw, mh] = minimapOverlay.rect;
         const [mLeft, mTop] = projectFlat(mx, my, focus, center, density);
+        let outlinePath = null;
+        if (minimapOverlay.outline && typeof Path2D !== 'undefined') {
+          if (cachedOutlineStr !== minimapOverlay.outline) {
+            cachedOutlineStr = minimapOverlay.outline;
+            cachedOutlinePath = new Path2D(minimapOverlay.outline);
+          }
+          outlinePath = cachedOutlinePath;
+        }
         context.save();
-        context.beginPath();
-        context.rect(bLeft, bTop, bw * density, bh * density);
-        context.clip();
+        if (outlinePath) {
+          context.translate(bLeft, bTop);
+          context.scale((bw * density) / 1000, (bh * density) / 666);
+          context.clip(outlinePath);
+          context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        } else {
+          context.beginPath();
+          context.rect(bLeft, bTop, bw * density, bh * density);
+          context.clip();
+        }
         context.globalAlpha = 1;
+        if (minimapOverlay.rimBackdrop && layers.length) {
+          const baseLayer = layers[0];
+          if (cachedRimSource !== baseLayer.image) {
+            cachedRimSource = baseLayer.image;
+            cachedRimImage = buildRimBackdrop(baseLayer.image);
+          }
+          const [rx, ry, rw, rh] = baseLayer.rect;
+          const [rLeft, rTop] = projectFlat(rx, ry, focus, center, density);
+          context.drawImage(cachedRimImage, rLeft, rTop, rw * density, rh * density);
+        }
         context.drawImage(minimapOverlay.image, mLeft, mTop, mw * density, mh * density);
+        if (outlinePath && minimapOverlay.rimBackdrop) {
+          context.translate(bLeft, bTop);
+          context.scale((bw * density) / 1000, (bh * density) / 666);
+          context.lineJoin = 'round';
+          context.strokeStyle = 'rgba(14, 18, 34, 0.52)';
+          context.lineWidth = 8;
+          context.stroke(outlinePath);
+          context.strokeStyle = 'rgba(178, 198, 232, 0.24)';
+          context.lineWidth = 2.2;
+          context.stroke(outlinePath);
+        }
         context.restore();
         context.globalAlpha = 1;
         return;

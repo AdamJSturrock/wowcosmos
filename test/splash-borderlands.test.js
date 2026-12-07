@@ -12,6 +12,8 @@ import {
   SPLASH_FONTS,
   SPLASH_FONTS_STYLESHEET_URL,
   SPLASH_THEMES,
+  animateSplashBackdropToCanvas,
+  cancelSplashBackdropAnimation,
   drawSplashBackdrop,
   ensureSplashFonts,
   fitSplashBannerToLane,
@@ -290,4 +292,41 @@ test('splash typography prevents stroke-eaten thin letters, loads all display we
   const modelsJs = fs.readFileSync(new URL('../src/models-page.js', import.meta.url), 'utf8');
   assert.match(modelsJs, /waitForSplashFont/);
   assert.match(modelsJs, /new ResizeObserver/);
+});
+
+test('Borderlands splash intro animates paintbrush strokes, splatter, silhouette-to-hero reveal & staggered title smash from ink-black', () => {
+  assert.equal(typeof animateSplashBackdropToCanvas, 'function');
+  assert.equal(typeof cancelSplashBackdropAnimation, 'function');
+
+  // Safe SSR / non-DOM no-op
+  const handle = animateSplashBackdropToCanvas(null, null);
+  assert.equal(typeof handle.cancel, 'function');
+  assert.equal(typeof handle.finish, 'function');
+
+  const modelsCss = fs.readFileSync(new URL('../src/models.css', import.meta.url), 'utf8');
+  assert.match(modelsCss, /\.models-splash-backdrop\s*\{[\s\S]*?background:\s*#060409/);
+  assert.match(modelsCss, /@keyframes modelsSplashModelReveal/);
+  assert.match(modelsCss, /\[data-splashing='true'\]\[data-splash-intro='true'\] \.models-canvas-host/);
+  assert.match(modelsCss, /\[data-splashing='true'\]\[data-splash-intro='true'\] \.models-splash-name/);
+
+  const overlayCss = fs.readFileSync(new URL('../src/boss-viewer-3d.css', import.meta.url), 'utf8');
+  assert.match(overlayCss, /\.boss-splash-backdrop\s*\{[\s\S]*?background:\s*#060409/);
+  assert.match(overlayCss, /@keyframes bossSplashModelReveal/);
+  assert.match(overlayCss, /\[data-splashing="true"\]\[data-splash-intro="true"\] \.boss-3d-overlay-stage/);
+  assert.match(overlayCss, /\[data-splashing="true"\]\[data-splash-intro="true"\] \.boss-splash-name/);
+
+  const modelsJs = fs.readFileSync(new URL('../src/models-page.js', import.meta.url), 'utf8');
+  assert.match(modelsJs, /animateSplashBackdropToCanvas/);
+  assert.match(modelsJs, /cancelSplashBackdropAnimation/);
+  assert.match(modelsJs, /dataset\.splashIntro\s*=\s*'true'/);
+  assert.match(modelsJs, /splashAnimateEnter:\s*shouldSplash/);
+
+  const overlayUiJs = fs.readFileSync(new URL('../src/boss-viewer-3d-ui.js', import.meta.url), 'utf8');
+  assert.match(overlayUiJs, /animateSplashBackdropToCanvas/);
+  assert.match(overlayUiJs, /cancelSplashBackdropAnimation/);
+  assert.match(overlayUiJs, /dataset\.splashIntro\s*=\s*'true'/);
+  assert.match(overlayUiJs, /splashAnimateEnter:\s*shouldSplash/);
+
+  const viewerJs = fs.readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');
+  assert.match(viewerJs, /splashAnimateEnter\s*=\s*true/);
 });

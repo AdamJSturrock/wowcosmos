@@ -9,6 +9,18 @@ import {
   STREETVIEW_REGIONS,
   buildProceduralPanoramaCanvas,
 } from './streetview-data.js';
+import {
+  cascWorldToContinentUv,
+  resolveNodeCascMeta,
+} from './streetview-world-coords.js';
+
+let live3dModulePromise = null;
+function loadLive3DModule() {
+  if (!live3dModulePromise) {
+    live3dModulePromise = import('./streetview-3d-world.js');
+  }
+  return live3dModulePromise;
+}
 
 let enginePromise = null;
 
@@ -769,6 +781,10 @@ export function createStreetViewViewer({
 } = {}) {
   let dialogEl = dialog || (typeof document !== 'undefined' ? document.getElementById('streetview-dialog') : null);
   let stage = null;
+  let liveStage = null;
+  let viewMode = 'live3d'; // 'live3d' | 'pano'
+  let liveNavMode = 'walk'; // 'walk' | 'fly'
+  let liveWorldPos = null;
   let currentNode = null;
   let allNodes = [];
   let nodeById = new Map();
@@ -793,7 +809,18 @@ export function createStreetViewViewer({
   let minimapCardEl = null;
   let minimapCanvasEl = null;
   let minimapToggleBtnEl = null;
+  let modeLiveBtnEl = null;
+  let modePanoBtnEl = null;
+  let navWalkBtnEl = null;
+  let navFlyBtnEl = null;
+  let navSwitchEl = null;
+  let liveStatusPillEl = null;
+  let keyHintEl = null;
   let toastEl = null;
+
+  function activeStage() {
+    return viewMode === 'live3d' ? liveStage : stage;
+  }
 
   function resolveNodes(explicitNodes) {
     if (Array.isArray(explicitNodes) && explicitNodes.length) {
@@ -883,12 +910,20 @@ export function createStreetViewViewer({
           <p class="sv-subtitle" data-sv-subtitle></p>
           <p class="sv-lore-snippet" data-sv-lore></p>
           <div class="sv-header-actions">
+            <div class="sv-mode-switch" role="group" aria-label="Explorer mode">
+              <button type="button" class="sv-seg-btn is-active" data-sv-mode="live3d" aria-pressed="true">Live 3D</button>
+              <button type="button" class="sv-seg-btn" data-sv-mode="pano" aria-pressed="false">360° Pano</button>
+            </div>
             <button type="button" class="sv-pill-btn sv-pill-btn--gold" data-sv-action="read-lore">Read Lore</button>
             <a class="sv-pill-btn sv-pill-btn--violet" href="${escapeHtml(wowguesserHref)}">Play WoWGuesser</a>
           </div>
         </header>
 
         <div class="sv-action-bar" role="toolbar" aria-label="Street View controls">
+          <div class="sv-nav-switch" data-sv-nav-switch role="group" aria-label="Movement mode">
+            <button type="button" class="sv-seg-btn is-active" data-sv-nav="walk" title="Street View Ground Walk (F)" aria-pressed="true">Walk</button>
+            <button type="button" class="sv-seg-btn" data-sv-nav="fly" title="Free Fly / Noclip Camera (F)" aria-pressed="false">Fly</button>
+          </div>
           <button type="button" class="sv-icon-btn" data-sv-action="north" title="Face North (N)" aria-label="Face North">
             <svg class="sv-compass-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/>
@@ -942,7 +977,11 @@ export function createStreetViewViewer({
           <button type="button" class="sv-icon-btn" data-sv-action="zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
         </div>
 
-        <div class="sv-key-hint" aria-hidden="true">Drag to look · Scroll to zoom · WASD / Arrows · N North</div>
+        <div class="sv-live-status" data-sv-live-status hidden>
+          <span class="sv-live-status-dot" aria-hidden="true"></span>
+          <span class="sv-live-status-text">Streaming Blizzard CASC…</span>
+        </div>
+        <div class="sv-key-hint" data-sv-key-hint aria-hidden="true">Click ground to walk · Drag to look · WASD move · F Fly/Noclip · N North</div>
         <div class="sv-toast" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>
     `;
@@ -959,19 +998,42 @@ export function createStreetViewViewer({
     minimapCardEl = dialogEl.querySelector('.sv-minimap-card');
     minimapCanvasEl = dialogEl.querySelector('.sv-minimap-canvas');
     minimapToggleBtnEl = dialogEl.querySelector('[data-sv-action="toggle-minimap"]');
+    modeLiveBtnEl = dialogEl.querySelector('[data-sv-mode="live3d"]');
+    modePanoBtnEl = dialogEl.querySelector('[data-sv-mode="pano"]');
+    navWalkBtnEl = dialogEl.querySelector('[data-sv-nav="walk"]');
+    navFlyBtnEl = dialogEl.querySelector('[data-sv-nav="fly"]');
+    navSwitchEl = dialogEl.querySelector('[data-sv-nav-switch]');
+    liveStatusPillEl = dialogEl.querySelector('[data-sv-live-status]');
+    keyHintEl = dialogEl.querySelector('[data-sv-key-hint]');
     toastEl = dialogEl.querySelector('.sv-toast');
 
     // Action bar handlers
     dialogEl.querySelector('[data-sv-action="close"]')?.addEventListener('click', () => close());
-    dialogEl.querySelector('[data-sv-action="north"]')?.addEventListener('click', () => stage?.faceNorth());
-    dialogEl.querySelector('[data-sv-action="zoom-in"]')?.addEventListener('click', () => stage?.zoomBy(-10));
-    dialogEl.querySelector('[data-sv-action="zoom-out"]')?.addEventListener('click', () => stage?.zoomBy(10));
+    dialogEl.querySelector('[data-sv-action="north"]')?.addEventListener('click', () => activeStage()?.faceNorth());
+    dialogEl.querySelector('[data-sv-action="zoom-in"]')?.addEventListener('click', () => activeStage()?.zoomBy(-10));
+    dialogEl.querySelector('[data-sv-action="zoom-out"]')?.addEventListener('click', () => activeStage()?.zoomBy(10));
+    modeLiveBtnEl?.addEventListener('click', () => switchViewMode('live3d'));
+    modePanoBtnEl?.addEventListener('click', () => switchViewMode('pano'));
+    navWalkBtnEl?.addEventListener('click', () => {
+      liveNavMode = 'walk';
+      liveStage?.setNavMode('walk');
+      syncModeUi();
+    });
+    navFlyBtnEl?.addEventListener('click', () => {
+      liveNavMode = 'fly';
+      liveStage?.setNavMode('fly');
+      syncModeUi();
+    });
     dialogEl.querySelector('[data-sv-action="read-lore"]')?.addEventListener('click', () => {
       if (currentNode) onOpenLore?.(currentNode);
     });
     dialogEl.querySelector('[data-sv-action="copy-way"]')?.addEventListener('click', () => {
       if (!currentNode) return;
-      const way = formatWayCoords(currentNode);
+      let way = formatWayCoords(currentNode);
+      if (viewMode === 'live3d' && liveWorldPos) {
+        const [cu, cv] = cascWorldToContinentUv(currentNode.regionId, liveWorldPos.worldX, liveWorldPos.worldY);
+        way = `/way ${(cu * 100).toFixed(1)} ${(cv * 100).toFixed(1)} ${currentNode.name} (X:${Math.round(liveWorldPos.worldX)} Y:${Math.round(liveWorldPos.worldY)})`;
+      }
       copyToClipboard(way, `Copied ${way}`);
     });
     dialogEl.querySelector('[data-sv-action="share"]')?.addEventListener('click', () => {
@@ -981,11 +1043,23 @@ export function createStreetViewViewer({
         const prefix = url.pathname.replace(/\/$/, '');
         url.pathname = `${prefix}/atlas/`;
       }
-      url.searchParams.set('sv', currentNode.id);
+      if (viewMode === 'live3d' && liveWorldPos && (currentNode.isLive3dDrop || !currentNode.hasLivePano)) {
+        url.searchParams.delete('sv');
+        url.searchParams.set(
+          'sv3d',
+          `${currentNode.regionId},${Math.round(liveWorldPos.worldX)},${Math.round(liveWorldPos.worldY)},${Math.round(liveWorldPos.yawDeg || 0)}`,
+        );
+      } else {
+        url.searchParams.delete('sv3d');
+        url.searchParams.set('sv', currentNode.id);
+      }
       copyToClipboard(url.toString(), `Copied Street View link for ${currentNode.name}`);
     });
     gyroBtnEl?.addEventListener('click', async () => {
-      if (!stage) return;
+      if (viewMode !== 'pano' || !stage) {
+        showToast('Gyroscope is available in 360° Pano mode');
+        return;
+      }
       const next = !gyroActive;
       const ok = await stage.setGyroEnabled(next);
       gyroActive = ok;
@@ -1061,13 +1135,138 @@ export function createStreetViewViewer({
     minimapToggleBtnEl.setAttribute('aria-expanded', minimapExpanded ? 'true' : 'false');
   }
 
+  function syncModeUi() {
+    const isLive = viewMode === 'live3d';
+    const hasPano = Boolean(currentNode?.hasLivePano);
+    if (dialogEl) dialogEl.dataset.svMode = viewMode;
+    if (modeLiveBtnEl) {
+      modeLiveBtnEl.classList.toggle('is-active', isLive);
+      modeLiveBtnEl.setAttribute('aria-pressed', isLive ? 'true' : 'false');
+    }
+    if (modePanoBtnEl) {
+      modePanoBtnEl.classList.toggle('is-active', !isLive);
+      modePanoBtnEl.setAttribute('aria-pressed', !isLive ? 'true' : 'false');
+      modePanoBtnEl.hidden = !hasPano;
+    }
+    if (navSwitchEl) navSwitchEl.hidden = !isLive;
+    if (navWalkBtnEl) {
+      navWalkBtnEl.classList.toggle('is-active', liveNavMode === 'walk');
+      navWalkBtnEl.setAttribute('aria-pressed', liveNavMode === 'walk' ? 'true' : 'false');
+    }
+    if (navFlyBtnEl) {
+      navFlyBtnEl.classList.toggle('is-active', liveNavMode === 'fly');
+      navFlyBtnEl.setAttribute('aria-pressed', liveNavMode === 'fly' ? 'true' : 'false');
+    }
+    if (chevronsLayerEl) chevronsLayerEl.hidden = isLive;
+    if (liveStatusPillEl && !isLive) liveStatusPillEl.hidden = true;
+    if (keyHintEl) {
+      keyHintEl.textContent = isLive
+        ? (liveNavMode === 'fly'
+            ? 'Free Fly · Drag to look · WASD fly · Space/C up/down · Shift boost · F Walk · N North'
+            : 'Click ground to walk · Drag to look · WASD move · Shift sprint · F Free Fly · N North')
+        : 'Drag to look · Scroll to zoom · WASD / Arrows · N North';
+    }
+  }
+
+  function updateLiveStatus({ text, loading } = {}) {
+    if (!liveStatusPillEl) return;
+    if (viewMode !== 'live3d' || !text) {
+      liveStatusPillEl.hidden = true;
+      return;
+    }
+    liveStatusPillEl.hidden = false;
+    liveStatusPillEl.dataset.loading = loading ? 'true' : 'false';
+    const textEl = liveStatusPillEl.querySelector('.sv-live-status-text');
+    if (textEl) textEl.textContent = text;
+  }
+
+  function disposeStages() {
+    stage?.dispose();
+    stage = null;
+    liveStage?.dispose();
+    liveStage = null;
+  }
+
+  async function mountModeStage(targetMode, node, { initialYawDeg } = {}) {
+    if (disposed || !node || !stageHostEl) return;
+    viewMode = targetMode;
+    syncModeUi();
+
+    if (targetMode === 'live3d') {
+      stage?.dispose();
+      stage = null;
+      if (!liveStage) {
+        const mod = await loadLive3DModule();
+        if (disposed || viewMode !== 'live3d') return;
+        liveStage = mod.createLive3DWorldStage(stageHostEl, {
+          onYawChange: yawDeg => {
+            if (compassNeedleEl) {
+              compassNeedleEl.setAttribute('transform', `rotate(${(-yawDeg).toFixed(1)} 12 12)`);
+            }
+            drawMinimap();
+          },
+          onPositionChange: pos => {
+            liveWorldPos = pos;
+            drawMinimap();
+          },
+          onStatusChange: status => {
+            updateLiveStatus(status);
+          },
+          onModeChange: m => {
+            liveNavMode = m;
+            syncModeUi();
+          },
+        });
+      }
+      liveStage.setNavMode(liveNavMode);
+      const cascMeta = resolveNodeCascMeta(node);
+      if (Number.isFinite(initialYawDeg)) cascMeta.headingDeg = initialYawDeg;
+      liveWorldPos = { regionId: cascMeta.regionId, worldX: cascMeta.worldX, worldY: cascMeta.worldY, worldZ: 0, yawDeg: cascMeta.headingDeg };
+      await liveStage.loadLocation(cascMeta);
+      liveStage?.resize();
+      drawMinimap();
+    } else {
+      liveStage?.dispose();
+      liveStage = null;
+      if (!stage) {
+        stage = createStandalonePanoStage(stageHostEl, {
+          interactive: true,
+          allowZoom: true,
+          onYawChange: yawDeg => {
+            if (compassNeedleEl) {
+              compassNeedleEl.setAttribute('transform', `rotate(${(-yawDeg).toFixed(1)} 12 12)`);
+            }
+            updateChevronsProjection();
+            drawMinimap();
+          },
+        });
+      }
+      rebuildChevrons(node);
+      await stage.loadNode(node, { initialYawDeg });
+      stage?.resize();
+      updateChevronsProjection();
+      drawMinimap();
+      prewarmCurrentNeighbors();
+    }
+  }
+
+  async function switchViewMode(nextMode) {
+    if (!currentNode || nextMode === viewMode) return;
+    if (nextMode === 'pano' && !currentNode.hasLivePano) {
+      showToast('Live 3D only at this arbitrary coordinate');
+      return;
+    }
+    const prevOrient = activeStage()?.getOrientation?.();
+    await mountModeStage(nextMode, currentNode, { initialYawDeg: prevOrient?.yawDeg });
+  }
+
   function updateHeader(node) {
     if (!node) return;
     if (titleEl) titleEl.textContent = node.name;
     if (subtitleEl) {
       subtitleEl.textContent = [node.subzone, regionName(node.regionId)].filter(Boolean).join(' · ');
     }
-    if (eraBadgeEl) eraBadgeEl.textContent = formatEraLabel(node.eraMask);
+    if (eraBadgeEl) eraBadgeEl.textContent = node.isLive3dDrop ? 'Live 3D CASC' : formatEraLabel(node.eraMask);
     if (loreEl) loreEl.textContent = node.loreSnippet || '';
   }
 
@@ -1149,9 +1348,15 @@ export function createStreetViewViewer({
       ctx.stroke();
     }
 
-    // Collect local region nodes
+    // Collect local region nodes (+ live player worldUv so the moving gold dot stays inside bounds)
     const localNodes = allNodes.filter(n => n.regionId === currentNode.regionId);
     const pool = localNodes.length ? localNodes : [currentNode];
+    let liveUv = null;
+    if (viewMode === 'live3d' && liveWorldPos && STREETVIEW_REGIONS[currentNode.regionId]?.bounds) {
+      const [cu, cv] = cascWorldToContinentUv(currentNode.regionId, liveWorldPos.worldX, liveWorldPos.worldY);
+      const [l, t, r, b] = STREETVIEW_REGIONS[currentNode.regionId].bounds;
+      liveUv = [l + (r - l) * cu, t + (b - t) * cv];
+    }
 
     let minU = Infinity;
     let maxU = -Infinity;
@@ -1163,6 +1368,12 @@ export function createStreetViewViewer({
       if (u > maxU) maxU = u;
       if (v < minV) minV = v;
       if (v > maxV) maxV = v;
+    }
+    if (liveUv) {
+      if (liveUv[0] < minU) minU = liveUv[0];
+      if (liveUv[0] > maxU) maxU = liveUv[0];
+      if (liveUv[1] < minV) minV = liveUv[1];
+      if (liveUv[1] > maxV) maxV = liveUv[1];
     }
     const spanU = Math.max(0.02, maxU - minU);
     const spanV = Math.max(0.02, maxV - minV);
@@ -1203,10 +1414,19 @@ export function createStreetViewViewer({
       }
     }
 
-    // Live rotating cyan FOV cone at current node
-    const curPt = posMap.get(currentNode.id);
-    if (curPt && stage) {
-      const { yawDeg, fov } = stage.getOrientation();
+    // Live rotating cyan FOV cone at current node (or live moving position in Live 3D)
+    const curStage = activeStage();
+    let curPt = posMap.get(currentNode.id);
+    if (!curPt && Array.isArray(currentNode.worldUv)) {
+      curPt = toPt(currentNode);
+    }
+    if (viewMode === 'live3d' && liveWorldPos && STREETVIEW_REGIONS[currentNode.regionId]?.bounds) {
+      const [cu, cv] = cascWorldToContinentUv(currentNode.regionId, liveWorldPos.worldX, liveWorldPos.worldY);
+      const [l, t, r, b] = STREETVIEW_REGIONS[currentNode.regionId].bounds;
+      curPt = toPt({ worldUv: [l + (r - l) * cu, t + (b - t) * cv] });
+    }
+    if (curPt && curStage) {
+      const { yawDeg, fov } = curStage.getOrientation();
       // Canvas angle: 0 rad = East, -PI/2 = North → canvasAngle = (yawDeg - 90) * PI/180
       const centerAngle = ((yawDeg - 90) * Math.PI) / 180;
       const halfCone = ((clamp(fov, 30, 95) * 0.52) * Math.PI) / 180;
@@ -1228,7 +1448,7 @@ export function createStreetViewViewer({
       const pt = posMap.get(n.id);
       if (!pt) continue;
       minimapDots.push({ node: n, x: pt.x, y: pt.y });
-      const isActive = n.id === currentNode.id;
+      const isActive = n.id === currentNode.id && viewMode !== 'live3d';
 
       ctx.fillStyle = isActive ? '#efc98e' : '#38bdf8';
       ctx.beginPath();
@@ -1239,6 +1459,15 @@ export function createStreetViewViewer({
       ctx.lineWidth = isActive ? 1.8 : 1.2;
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, isActive ? 5.2 : 3.8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (curPt && viewMode === 'live3d') {
+      ctx.fillStyle = '#efc98e';
+      ctx.beginPath();
+      ctx.arc(curPt.x, curPt.y, 5.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#10101a';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
     }
   }
@@ -1263,14 +1492,18 @@ export function createStreetViewViewer({
   }
 
   async function jumpToNode(targetNode) {
-    if (!targetNode || !stage) return;
+    if (!targetNode) return;
     currentNode = targetNode;
     updateHeader(targetNode);
-    rebuildChevrons(targetNode);
-    drawMinimap();
     onNodeChange?.(targetNode);
-    await stage.loadNode(targetNode);
-    prewarmCurrentNeighbors();
+    if (viewMode === 'live3d') {
+      await mountModeStage('live3d', targetNode);
+    } else if (stage) {
+      rebuildChevrons(targetNode);
+      drawMinimap();
+      await stage.loadNode(targetNode);
+      prewarmCurrentNeighbors();
+    }
   }
 
   function findForwardLink() {
@@ -1291,9 +1524,28 @@ export function createStreetViewViewer({
   }
 
   function onDialogKeyDown(event) {
-    if (!dialogEl?.open || !stage) return;
+    if (!dialogEl?.open) return;
+    const curStage = activeStage();
+    if (!curStage) return;
     const tag = event.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    // In Live 3D mode, let streetview-3d-world handle WASD/Arrows/Space/F smoothly;
+    // only intercept +/- zoom and N face North here.
+    if (viewMode === 'live3d') {
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        curStage.zoomBy(-8);
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        curStage.zoomBy(8);
+      } else if (event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        curStage.faceNorth();
+        showToast('Facing North');
+      }
+      return;
+    }
 
     switch (event.key) {
       case 'ArrowLeft':
@@ -1355,14 +1607,14 @@ export function createStreetViewViewer({
       document.exitFullscreen?.().catch(() => {});
     }
     // Strictly release WebGL context + resources whenever dialog closes!
-    stage?.dispose();
-    stage = null;
+    disposeStages();
+    liveWorldPos = null;
     gyroActive = false;
     gyroBtnEl?.setAttribute('aria-pressed', 'false');
     onClose?.(currentNode);
   }
 
-  async function open(node, { nodes = null, initialYawDeg } = {}) {
+  async function open(node, { nodes = null, initialYawDeg, mode = null } = {}) {
     if (disposed || !node) return;
     const dlg = ensureDialogDom();
     if (!dlg) return;
@@ -1376,28 +1628,13 @@ export function createStreetViewViewer({
       dlg.showModal();
     }
 
-    if (!stage) {
-      stage = createStandalonePanoStage(stageHostEl, {
-        interactive: true,
-        allowZoom: true,
-        onYawChange: yawDeg => {
-          if (compassNeedleEl) {
-            compassNeedleEl.setAttribute('transform', `rotate(${(-yawDeg).toFixed(1)} 12 12)`);
-          }
-          updateChevronsProjection();
-          drawMinimap();
-        },
-      });
-    }
+    const isDesktop = typeof window !== 'undefined' ? window.innerWidth > 780 : true;
+    const preferredMode = mode
+      || ((node.isLive3dDrop || !node.hasLivePano || isDesktop) ? 'live3d' : 'pano');
 
     updateHeader(node);
-    rebuildChevrons(node);
     onNodeChange?.(node);
-    await stage.loadNode(node, { initialYawDeg });
-    stage.resize();
-    updateChevronsProjection();
-    drawMinimap();
-    prewarmCurrentNeighbors();
+    await mountModeStage(preferredMode, node, { initialYawDeg });
   }
 
   function close() {
@@ -1418,8 +1655,7 @@ export function createStreetViewViewer({
     if (disposed) return;
     disposed = true;
     close();
-    stage?.dispose();
-    stage = null;
+    disposeStages();
     if (typeof document !== 'undefined') {
       document.removeEventListener('fullscreenchange', syncFullscreenButton);
     }
@@ -1432,6 +1668,8 @@ export function createStreetViewViewer({
     close,
     isOpen,
     getCurrentNode,
+    getViewMode: () => viewMode,
+    switchViewMode,
     jumpToNode,
     dispose,
   };

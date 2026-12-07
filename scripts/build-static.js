@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import { libraryBooks, libraryIndexPath, renderLibraryIndex } from './library-catalog.js';
@@ -34,11 +35,13 @@ import { siteDiscovery } from './site-discovery.js';
 import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { atlasRedirectManifest } from '../server/atlas-redirect.js';
+import { atomicPublishDist, cleanupStaleStagingDirs, verifyDist } from './verify-dist.js';
 
 await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio', 'instances']);
 
 const project = new URL('../', import.meta.url);
-const output = new URL('dist/', project);
+const finalOutput = new URL('dist/', project);
+const output = new URL(`.dist-staging-${process.pid}-${Date.now()}/`, project);
 const origin = new URL(process.env.SITE_ORIGIN || productionOrigin).origin;
 const rawTemplate = await readFile(new URL('index.html', project), 'utf8');
 
@@ -78,6 +81,20 @@ const template = rawTemplate.replace(/^[ \t]*<link rel="stylesheet" href="\/src\
   return '  <link rel="stylesheet" href="/src/atlas-bundle.css">\n';
 });
 
+await cleanupStaleStagingDirs(project);
+let published = false;
+const cleanupStagingSync = () => {
+  if (published) return;
+  try { rmSync(output, { recursive: true, force: true }); } catch {}
+};
+const handleSignal = (signal, code) => {
+  cleanupStagingSync();
+  process.exit(code);
+};
+process.once('SIGINT', () => handleSignal('SIGINT', 130));
+process.once('SIGTERM', () => handleSignal('SIGTERM', 143));
+
+try {
 await rm(output, { recursive: true, force: true });
 await Promise.all(['src/', 'src/addon/', 'src/vendor/', 'src/models/', 'src/space-sim/', 'src/space-sim/ui/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/', 'addon/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
@@ -304,5 +321,12 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     await writeFile(new URL(path.slice(1), output), buffer);
   }
 }));
+const verified = await verifyDist(output);
+await atomicPublishDist(output, finalOutput);
+published = true;
 const totalPages = (entries.length + libraryCards.length + tourCards.length + policyPages.size + 1) * LOCALES.length;
-console.log(`Built ${totalPages} HTML pages across ${LOCALES.length} locales (${entries.length} atlas, ${tourCards.length} tours, ${libraryCards.length} library, ${policyPages.size} policy, 1 merchandise per locale), ${cards.length + libraryCards.length + tourCards.length + 1} social preview images, and ${optimizedCovers.size} responsive book covers.`);
+console.log(`Built ${totalPages} HTML pages across ${LOCALES.length} locales (${entries.length} atlas, ${tourCards.length} tours, ${libraryCards.length} library, ${policyPages.size} policy, 1 merchandise per locale), ${verified.socialCount} verified social preview images, and ${optimizedCovers.size} responsive book covers.`);
+} catch (err) {
+  await rm(output, { recursive: true, force: true }).catch(() => {});
+  throw err;
+}

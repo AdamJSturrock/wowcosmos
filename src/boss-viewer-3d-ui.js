@@ -296,6 +296,38 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     }
   }
 
+  let overlaySplashIntroTimer = 0;
+
+  function clearOverlaySplashIntro() {
+    clearTimeout(overlaySplashIntroTimer);
+    overlaySplashIntroTimer = 0;
+    delete overlayDialog.dataset.splashIntro;
+    delete overlayDialog.dataset.splashSlam;
+    splashMod?.cancelSplashBackdropAnimation?.(splashBgCanvas);
+  }
+
+  function triggerOverlaySplashIntro() {
+    splashMod?.preloadSplashBrandLogo?.();
+    clearTimeout(overlaySplashIntroTimer);
+    delete overlayDialog.dataset.splashIntro;
+    delete overlayDialog.dataset.splashSlam;
+    void overlayDialog.offsetWidth;
+    overlayDialog.dataset.splashIntro = 'true';
+    overlayDialog.dataset.splashSlam = 'true';
+    overlaySplashIntroTimer = setTimeout(() => {
+      overlaySplashIntroTimer = 0;
+      delete overlayDialog.dataset.splashIntro;
+      delete overlayDialog.dataset.splashSlam;
+    }, 1080);
+    if (splashBgCanvas && activeSplashPresentation) {
+      if (splashMod?.animateSplashBackdropToCanvas) {
+        splashMod.animateSplashBackdropToCanvas(splashBgCanvas, activeSplashPresentation, { durationMs: 960 });
+      } else {
+        splashMod?.renderSplashBackdropToCanvas?.(splashBgCanvas, activeSplashPresentation);
+      }
+    }
+  }
+
   function syncControls(state) {
     if (!state) return;
     const wasSplashing = isSplashing;
@@ -314,6 +346,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       if (isMobileControlsOpen()) setMobileControlsOpen(false);
     } else {
       delete overlayDialog.dataset.splashing;
+      clearOverlaySplashIntro();
     }
     if (wasSplashing !== isSplashing) {
       splashIdle?.setSplashActive(isSplashing, {
@@ -661,6 +694,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       await stage.loadModel(modelEntry, {
         triggerSplash: shouldSplash,
         splashAutoExit: splashSticky ? false : splashAutoExit,
+        splashAnimateEnter: shouldSplash,
         splashReturnStyle: 'classic',
         lighting: defaultLight,
         onSplashStart: () => {
@@ -668,10 +702,14 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
           overlayDialog.dataset.splashing = 'true';
           splashBtn?.setAttribute('aria-pressed', 'true');
           setMobileControlsOpen(false);
+          stage?.setSplashRimTheme?.(activeSplashPresentation?.themeId);
+          refitSplashBanner();
+          triggerOverlaySplashIntro();
         },
         onSplashEnd: () => {
           isSplashing = false;
           delete overlayDialog.dataset.splashing;
+          clearOverlaySplashIntro();
           splashBtn?.setAttribute('aria-pressed', 'false');
         },
       });
@@ -757,6 +795,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     isSplashing = false;
     splashSticky = false;
     delete overlayDialog.dataset.splashing;
+    clearOverlaySplashIntro();
     splashBtn?.setAttribute('aria-pressed', 'false');
     setMobileControlsOpen(false);
     backdropLayer?.clear();
@@ -823,9 +862,6 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
               overlayDialog.dataset.splashing = 'true';
               splashBtn?.setAttribute('aria-pressed', 'true');
               setMobileControlsOpen(false);
-              if (splashBgCanvas && activeSplashPresentation && splashMod?.renderSplashBackdropToCanvas) {
-                splashMod.renderSplashBackdropToCanvas(splashBgCanvas, activeSplashPresentation);
-              }
               stage?.setSplashRimTheme?.(activeSplashPresentation?.themeId);
               if (activeSplashPresentation?.themeConfidence === 'fallback' && splashMod?.inferSplashThemeFromPixels) {
                 const snapPres = activeSplashPresentation;
@@ -842,7 +878,11 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
                   splashMod.applySplashPresentationToElement(overlayDialog, refined);
                   stage?.setSplashRimTheme?.(refined.themeId);
                   if (splashBgCanvas) {
-                    splashMod.renderSplashBackdropToCanvas(splashBgCanvas, refined);
+                    if (overlayDialog.dataset.splashIntro === 'true' && splashMod?.animateSplashBackdropToCanvas) {
+                      splashMod.animateSplashBackdropToCanvas(splashBgCanvas, refined, { durationMs: 760 });
+                    } else {
+                      splashMod.renderSplashBackdropToCanvas(splashBgCanvas, refined);
+                    }
                   }
                 });
               }
@@ -853,16 +893,12 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
                   refitSplashBanner();
                 }
               });
-              splashMod?.preloadSplashBrandLogo?.();
-              delete overlayDialog.dataset.splashSlam;
-              void overlayDialog.offsetWidth;
-              overlayDialog.dataset.splashSlam = 'true';
-              setTimeout(() => delete overlayDialog.dataset.splashSlam, 320);
+              triggerOverlaySplashIntro();
             },
             onSplashEnd: () => {
               isSplashing = false;
               delete overlayDialog.dataset.splashing;
-              delete overlayDialog.dataset.splashSlam;
+              clearOverlaySplashIntro();
               splashBtn?.setAttribute('aria-pressed', 'false');
             },
           });

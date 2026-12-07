@@ -11,6 +11,7 @@ import {
   SHOWCASE_WORLD_BOSSES,
   booksForRaidBoss,
   buildBattlePetPool,
+  buildBossRoundGrid,
   buildQuestionChoices,
   buildWorldBossPool,
   computeRankTier,
@@ -19,6 +20,7 @@ import {
   decodeBossChallengeParams,
   encodeBossChallengeUrl,
   formatBossShareCard,
+  formatBossSocialShare,
   getPoolForDifficulty,
   maxPossibleScore,
   scoreBossAnswer,
@@ -26,7 +28,12 @@ import {
   silhouetteYawTwist,
   simulateRivalsRound,
 } from '../src/boss-quiz-logic.js';
+import { buildSocialShareLinks, createStatusReporter } from '../src/game-social-share.js';
 import { renderBossQuizPage } from '../scripts/boss-quiz-page.js';
+import { renderPlayPage } from '../scripts/play-page.js';
+import { encodeChallengeUrl as encodeWgChallengeUrl } from '../src/wowguesser-scoring.js';
+import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from '../server/game-og.js';
+import worker from '../server/worker.js';
 import { booksById } from '../scripts/library-catalog.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 
@@ -274,4 +281,173 @@ test('boss quiz lightning split CSS aligns .bq-split-red centerline strictly ins
   const mobileHeroSeamPoly = parsePolygon(mobileHeroSeamRaw);
   const mobileHeroCenterline = mobileHeroRedPoly.slice(0, 6);
   assertCenterlineInsideBolt('mobile hero split', mobileHeroCenterline, mobileHeroSeamPoly);
+});
+
+test('boss quiz and wowguesser social share links, scorecard UI, and status reporter work end-to-end', () => {
+  const rounds = [
+    { correct: true, timeTakenSec: 2.1 },
+    { correct: true, timeTakenSec: 8.5 },
+    { correct: false, timeTakenSec: 12.0 },
+    { correct: true, timeTakenSec: 1.9 },
+    { correct: true, timeTakenSec: 6.0 },
+  ];
+  const grid = buildBossRoundGrid(rounds, 'hard');
+  assert.equal(grid, '⚡🟩🟥⚡🟩');
+
+  const richUrl = encodeBossChallengeUrl('https://wowcosmos.com', {
+    seed: 9001,
+    difficulty: 'hard',
+    mode: 'daily',
+    variant: 'battle-pet',
+    rivalScore: 5400,
+    rivalMax: maxPossibleScore(5, 'hard'),
+    rivalName: 'Sylvanas',
+    rivalRank: 'Ahead of the Curve',
+    rivalAccuracy: 80,
+    rivalStreak: 2,
+    rivalGrid: grid,
+    dailyNum: 251,
+  });
+  const decoded = decodeBossChallengeParams(richUrl);
+  assert.equal(decoded.rivalName, 'Sylvanas');
+  assert.equal(decoded.rivalRank, 'Ahead of the Curve');
+  assert.equal(decoded.rivalAccuracy, 80);
+  assert.equal(decoded.rivalStreak, 2);
+  assert.equal(decoded.rivalGrid, '⚡🟩🟥⚡🟩');
+  assert.equal(decoded.dailyNum, 251);
+
+  const social = formatBossSocialShare({
+    mode: 'daily',
+    variant: 'battle-pet',
+    dailyNum: 251,
+    difficulty: 'hard',
+    rounds,
+    totalScore: 5400,
+    maxTotal: maxPossibleScore(5, 'hard'),
+    bestStreak: 2,
+    rankTitle: 'Ahead of the Curve',
+    callsign: 'Sylvanas',
+    challengeUrl: richUrl,
+  });
+
+  const xUrl = new URL(social.links.x);
+  assert.equal(xUrl.origin + xUrl.pathname, 'https://x.com/intent/tweet');
+  assert.equal(xUrl.searchParams.get('url'), richUrl);
+  assert.ok(!xUrl.searchParams.get('text').includes(richUrl), 'X text does not duplicate the URL param');
+  assert.match(xUrl.searchParams.get('text'), /⚡🟩🟥⚡🟩/);
+
+  const bskyUrl = new URL(social.links.bluesky);
+  assert.equal(bskyUrl.origin + bskyUrl.pathname, 'https://bsky.app/intent/compose');
+  assert.ok(bskyUrl.searchParams.get('text').length <= 300, 'Bluesky post respects 300-char budget');
+  assert.ok(bskyUrl.searchParams.get('text').includes(richUrl));
+
+  const redditUrl = new URL(social.links.reddit);
+  assert.equal(redditUrl.origin + redditUrl.pathname, 'https://www.reddit.com/submit');
+  assert.equal(redditUrl.searchParams.get('url'), richUrl);
+  assert.match(redditUrl.searchParams.get('title'), /Sylvanas scored 5,400/);
+
+  assert.match(social.links.threads, /^https:\/\/www\.threads\.net\/intent\/post\?/);
+  assert.match(social.links.facebook, /^https:\/\/www\.facebook\.com\/sharer\/sharer\.php\?/);
+  assert.match(social.links.whatsapp, /^https:\/\/wa\.me\/\?/);
+  assert.match(social.links.telegram, /^https:\/\/t\.me\/share\/url\?/);
+  assert.match(social.links.discord, /\*\*Who's That Battle Pet\?! · Daily #251\*\*/);
+
+  // VoiceOver duplicate-announcement dedupe via \u00A0
+  const fakeStatus = { textContent: '' };
+  const report = createStatusReporter(fakeStatus, 10000);
+  report('Copied!');
+  assert.equal(fakeStatus.textContent, 'Copied!');
+  report('Copied!');
+  assert.equal(fakeStatus.textContent, 'Copied!\u00A0');
+
+  // Verify Boss Quiz & WoWGuesser rendered pages expose full social platform decks
+  const bqHtml = renderBossQuizPage('https://wowcosmos.com', 'en');
+  assert.match(bqHtml, /data-scorecard-canvas/);
+  assert.match(bqHtml, /data-download-card/);
+  assert.match(bqHtml, /data-copy-card-image/);
+  assert.match(bqHtml, /data-share-card-image/);
+  for (const platform of ['x', 'bluesky', 'reddit', 'threads', 'facebook', 'whatsapp', 'telegram']) {
+    assert.match(bqHtml, new RegExp(`data-share-platform="${platform}"`));
+  }
+  assert.match(bqHtml, /data-share-discord/);
+  assert.match(bqHtml, /data-share-native/);
+
+  const wgHtml = renderPlayPage('https://wowcosmos.com', 'en');
+  assert.match(wgHtml, /data-social-share/);
+  for (const platform of ['x', 'bluesky', 'reddit', 'threads', 'facebook', 'whatsapp', 'telegram']) {
+    assert.match(wgHtml, new RegExp(`data-share-platform="${platform}"`));
+  }
+  assert.match(wgHtml, /data-share-discord/);
+
+  // Verify generic helper handles empty URL gracefully
+  const bare = buildSocialShareLinks({ title: 'Test', text: 'Hello world' });
+  assert.match(bare.x, /^https:\/\/x\.com\/intent\/tweet\?/);
+});
+
+test('Cloudflare worker dynamically rewrites OG/Twitter metadata for shared boss-quiz and wowguesser links', async () => {
+  const bqHtml = renderBossQuizPage('https://wowcosmos.com', 'en');
+  const wgHtml = renderPlayPage('https://wowcosmos.com', 'en');
+
+  const bqUrl = encodeBossChallengeUrl('https://wowcosmos.com', {
+    seed: 12345,
+    difficulty: 'insane',
+    mode: 'ranked',
+    variant: 'world-boss',
+    rivalScore: 16400,
+    rivalMax: 22000,
+    rivalName: 'Khadgar',
+    rivalRank: 'Hall of Fame Mythic',
+    rivalAccuracy: 90,
+    rivalStreak: 6,
+    rivalGrid: '⚡🟩⚡🟩🟥',
+  });
+
+  const meta = resolveGameShareOgMeta(bqUrl, 'https://wowcosmos.com');
+  assert.ok(meta);
+  assert.match(meta.title, /Khadgar scored 16,400 \/ 22,000 in Who's That World Boss\?! \(Insane\)/);
+  assert.match(meta.description, /Hall of Fame Mythic/);
+  assert.match(meta.description, /90% accuracy/);
+  assert.match(meta.description, /⚡🟩⚡🟩🟥/);
+
+  const rewritten = rewriteGameShareOgHtml(bqHtml, meta);
+  assert.match(rewritten, /<meta property="og:title" content="Khadgar scored 16,400 \/ 22,000/);
+  assert.match(rewritten, /<meta name="twitter:title" content="Khadgar scored 16,400 \/ 22,000/);
+  assert.match(rewritten, /<link rel="canonical" href="https:\/\/wowcosmos\.com\/boss-quiz\/">/, 'preserves clean canonical URL');
+
+  // End-to-end worker.fetch test for boss-quiz challenge, variant link, and wowguesser challenge
+  const fakeEnv = {
+    ASSETS: {
+      async fetch(req) {
+        const u = new URL(req.url);
+        const body = u.pathname.includes('wowguesser') ? wgHtml : bqHtml;
+        return new Response(body, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      },
+    },
+  };
+
+  const bqRes = await worker.fetch(new Request(bqUrl), fakeEnv, {});
+  assert.equal(bqRes.status, 200);
+  const bqText = await bqRes.text();
+  assert.match(bqText, /<meta property="og:title" content="Khadgar scored 16,400 \/ 22,000/);
+
+  const variantRes = await worker.fetch(new Request('https://wowcosmos.com/fr/boss-quiz/?variant=battle-pet'), fakeEnv, {});
+  assert.equal(variantRes.status, 200);
+  const variantText = await variantRes.text();
+  assert.match(variantText, /Who&#39;s That Battle Pet\?!/);
+
+  const wgUrl = encodeWgChallengeUrl('https://wowcosmos.com', {
+    seed: 555,
+    difficulty: 'mythic',
+    pool: 'northrend',
+    rivalScore: 712.5,
+    rivalMax: 750,
+    rivalName: 'Brann',
+  });
+  const wgRes = await worker.fetch(new Request(wgUrl), fakeEnv, {});
+  assert.equal(wgRes.status, 200);
+  const wgText = await wgRes.text();
+  assert.match(wgText, /Brann scored 712\.50 \/ 750\.00 in WoWGuesser \(Mythic\)/);
+
+  // Plain /boss-quiz/ without params returns untouched static metadata
+  assert.equal(resolveGameShareOgMeta('https://wowcosmos.com/boss-quiz/', 'https://wowcosmos.com'), null);
 });

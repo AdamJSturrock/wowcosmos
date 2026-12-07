@@ -1399,12 +1399,13 @@ export function createAzerothFlightSim({
     lastTs: 0,
     loadToken: 0,
     loadedId: null,
+    loadingId: null,
     yaw: 0.62,
-    pitch: 0.16,
+    pitch: 0.14,
     targetYaw: 0.62,
-    targetPitch: 0.16,
-    dist: 2.85,
-    targetDist: 2.85,
+    targetPitch: 0.14,
+    dist: 3.1,
+    targetDist: 3.1,
     autoSpin: !reducedMotion,
     dragging: false,
     pointerId: null,
@@ -1590,20 +1591,20 @@ export function createAzerothFlightSim({
     }
 
     if (hangarPreview.pivot) {
-      const hoverY = reducedMotion ? 0.04 : 0.04 + Math.sin(now * 0.0019) * 0.045;
+      const hoverY = reducedMotion ? -0.06 : -0.06 + Math.sin(now * 0.0019) * 0.04;
       hangarPreview.pivot.position.set(0, hoverY, 0);
       hangarPreview.pivot.rotation.y = hangarPreview.yaw;
-      hangarPreview.pivot.rotation.z = reducedMotion ? 0 : Math.sin(now * 0.0012) * 0.025;
+      hangarPreview.pivot.rotation.z = reducedMotion ? 0 : Math.sin(now * 0.0012) * 0.022;
     }
 
     const p = hangarPreview.pitch;
     const d = hangarPreview.dist;
     hangarPreview.camera.position.set(
       0,
-      Math.sin(p) * d + 0.12,
+      Math.sin(p) * d + 0.14,
       Math.cos(p) * d,
     );
-    hangarPreview.camera.lookAt(0, 0.02, 0);
+    hangarPreview.camera.lookAt(0, -0.02, 0);
     hangarPreview.renderer.render(hangarPreview.scene, hangarPreview.camera);
   }
 
@@ -1627,6 +1628,8 @@ export function createAzerothFlightSim({
       startHangarPreviewLoop();
       return;
     }
+    if (hangarPreview.loadingId === vehicle.id) return;
+    hangarPreview.loadingId = vehicle.id;
     const token = ++hangarPreview.loadToken;
     if (hangarPreview.loadingEl) {
       hangarPreview.loadingEl.textContent = `Summoning ${vehicle.name}…`;
@@ -1634,7 +1637,10 @@ export function createAzerothFlightSim({
     }
     const ok = await ensureHangarPreviewScene();
     if (!ok || token !== hangarPreview.loadToken || !hangarOpen) {
-      if (hangarPreview.loadingEl) hangarPreview.loadingEl.hidden = true;
+      if (token === hangarPreview.loadToken) {
+        hangarPreview.loadingId = null;
+        if (hangarPreview.loadingEl) hangarPreview.loadingEl.hidden = true;
+      }
       return;
     }
     applyHangarPreviewLighting(vehicle);
@@ -1659,7 +1665,13 @@ export function createAzerothFlightSim({
         // Try next fallback URL
       }
     }
-    if (token !== hangarPreview.loadToken || !hangarOpen) return;
+    if (token !== hangarPreview.loadToken || !hangarOpen) {
+      if (token === hangarPreview.loadToken) {
+        hangarPreview.loadingId = null;
+        if (hangarPreview.loadingEl) hangarPreview.loadingEl.hidden = true;
+      }
+      return;
+    }
 
     clearHangarPreviewModel();
     let rootObj;
@@ -1688,7 +1700,7 @@ export function createAzerothFlightSim({
       box.getSize(size);
       box.getCenter(center);
       const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-      const targetSpan = vehicle.kind === 'mount' ? 1.56 : 1.72;
+      const targetSpan = vehicle.kind === 'mount' ? 1.46 : 1.38;
       const normScale = targetSpan / maxDim;
 
       const wrapper = new THREE.Group();
@@ -1740,35 +1752,8 @@ export function createAzerothFlightSim({
 
     hangarPreview.modelRoot = rootObj;
     hangarPreview.loadedId = vehicle.id;
+    hangarPreview.loadingId = null;
     hangarPreview.pivot.add(rootObj);
-
-    // Subtle idle stern glow cones for starships hovering over the astrolabe pad
-    if (vehicle.kind === 'starship' && THREE.ConeGeometry && THREE.MeshBasicMaterial) {
-      const anchors = getThrusterAnchorOffsets(vehicle, modelBounds);
-      if (anchors.length) {
-        const tGroup = new THREE.Group();
-        const isTwin = anchors.length > 1;
-        const glowColor = new THREE.Color(vehicle.thrustColor || vehicle.accent || '#fde047');
-        const geom = new THREE.ConeGeometry(isTwin ? 0.085 : 0.125, isTwin ? 0.48 : 0.62, 16, 1, true);
-        geom.rotateX(Math.PI / 2);
-        geom.translate(0, 0, (isTwin ? 0.48 : 0.62) * 0.5);
-        const mat = new THREE.MeshBasicMaterial({
-          color: glowColor,
-          transparent: true,
-          opacity: 0.48,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending ?? undefined,
-          depthWrite: false,
-        });
-        for (const [ax, ay, az] of anchors) {
-          const cone = new THREE.Mesh(geom, mat);
-          cone.position.set(ax, ay, az - 0.14);
-          tGroup.add(cone);
-        }
-        hangarPreview.thrusterGroup = tGroup;
-        hangarPreview.pivot.add(tGroup);
-      }
-    }
 
     if (hangarPreview.loadingEl) hangarPreview.loadingEl.hidden = true;
   }
@@ -1978,8 +1963,8 @@ export function createAzerothFlightSim({
       }, { passive: false });
       listen(hangarPreview.canvas, 'dblclick', () => {
         hangarPreview.targetYaw = 0.62;
-        hangarPreview.targetPitch = 0.16;
-        hangarPreview.targetDist = 2.85;
+        hangarPreview.targetPitch = 0.14;
+        hangarPreview.targetDist = 3.1;
       });
     }
 
@@ -1992,8 +1977,8 @@ export function createAzerothFlightSim({
     const resetBtn = dialog.querySelector('[data-hangar-reset]');
     listen(resetBtn, 'click', () => {
       hangarPreview.targetYaw = 0.62;
-      hangarPreview.targetPitch = 0.16;
-      hangarPreview.targetDist = 2.85;
+      hangarPreview.targetPitch = 0.14;
+      hangarPreview.targetDist = 3.1;
     });
 
     // Fallback light dismiss ONLY when native `closedby` is unsupported (e.g., Safari).
@@ -2013,6 +1998,7 @@ export function createAzerothFlightSim({
 
     listen(dialog, 'close', () => {
       hangarOpen = false;
+      hangarPreview.loadingId = null;
       stopHangarPreviewLoop();
       const rv = dialog.returnValue;
       dialog.returnValue = '';
@@ -3907,9 +3893,8 @@ export function createAzerothFlightSim({
       hangarOpen = true;
       hangarDialog.showModal();
     }
-    renderHangarCards();
     resizeHangarPreview();
-    loadHangarPreviewVehicle(selectedVehicle);
+    renderHangarCards();
   }
 
   async function startFlight({ vehicle = selectedVehicle, startLocationId = selectedStartId } = {}) {

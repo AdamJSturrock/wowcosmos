@@ -2215,8 +2215,9 @@ function traceJaggedBrushRibbon(ctx, x0, x1, cy, halfH, teeth, dir) {
   const left = Math.min(x0, x1);
   const right = Math.max(x0, x1);
   const toothLen = Math.min(span * 0.28, halfH * 0.72);
-  ctx.moveTo(dir > 0 ? left : right, cy - halfH);
+  // Always wind clockwise so overlapping left-to-right & right-to-left strokes union cleanly under nonzero clip!
   if (dir > 0) {
+    ctx.moveTo(left, cy - halfH);
     ctx.lineTo(right - toothLen, cy - halfH * 0.94);
     for (let i = 0; i < teeth.length; i++) {
       const f = (i + 0.5) / teeth.length;
@@ -2226,16 +2227,40 @@ function traceJaggedBrushRibbon(ctx, x0, x1, cy, halfH, teeth, dir) {
     ctx.lineTo(right - toothLen * 0.85, cy + halfH);
     ctx.lineTo(left, cy + halfH * 0.96);
   } else {
-    ctx.lineTo(left + toothLen, cy - halfH * 0.94);
-    for (let i = 0; i < teeth.length; i++) {
+    ctx.moveTo(left + toothLen, cy - halfH * 0.94);
+    ctx.lineTo(right, cy - halfH);
+    ctx.lineTo(right, cy + halfH * 0.96);
+    ctx.lineTo(left + toothLen * 0.85, cy + halfH);
+    for (let i = teeth.length - 1; i >= 0; i--) {
       const f = (i + 0.5) / teeth.length;
       const y = cy - halfH + f * halfH * 2;
       ctx.lineTo(left + toothLen * (1 - teeth[i]), y);
     }
-    ctx.lineTo(left + toothLen * 0.85, cy + halfH);
-    ctx.lineTo(right, cy + halfH * 0.96);
   }
   ctx.closePath();
+}
+
+function drawDryBrushTipBristles(ctx, tipX, cy, halfH, dir, color, inkColor, s, teeth, strength) {
+  const count = teeth.length;
+  const maxLen = (95 + strength * 115) * s;
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const f = (i + 0.5) / count;
+    const y = cy - halfH * 0.92 + f * halfH * 1.84;
+    const bristleLen = maxLen * (0.45 + teeth[i] * 0.85);
+    const thick = Math.max(1.5, (halfH * 2 / count) * (0.28 + teeth[i] * 0.34));
+    const tailX = tipX - dir * bristleLen * 0.72;
+    const headX = tipX + dir * bristleLen * 0.42;
+    ctx.globalAlpha = strength * (i % 3 === 0 ? 0.52 : 0.78);
+    ctx.fillStyle = i % 4 === 0 ? inkColor : color;
+    ctx.beginPath();
+    ctx.moveTo(tailX, y - thick * 0.5);
+    ctx.lineTo(headX, y);
+    ctx.lineTo(tailX, y + thick * 0.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /**
@@ -2245,7 +2270,7 @@ function traceJaggedBrushRibbon(ctx, x0, x1, cy, halfH, teeth, dir) {
  * Ben-Day halftone + dry-brush scratches stamp cleanly into the settled poster backdrop.
  */
 export function animateSplashBackdropToCanvas(canvas, pres, {
-  durationMs = 820,
+  durationMs = 960,
   maxWidth = 1280,
   maxHeight = 720,
   onComplete = null,
@@ -2302,47 +2327,47 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
   // 6 broad staggered dry-brush strokes sweeping across the ink-black backdrop
   const strokes = Array.from({ length: 6 }, (_, i) => {
     const dir = (i % 2 === 0) ? (subjectSide === 'right' ? -1 : 1) : (subjectSide === 'right' ? 1 : -1);
-    const teeth = Array.from({ length: 9 }, () => 0.15 + fxRng() * 0.85);
+    const teeth = Array.from({ length: 11 }, () => 0.12 + fxRng() * 0.88);
     return {
       dir,
-      start: 0.03 + i * 0.038,
-      end: 0.24 + i * 0.042,
+      start: 0.02 + i * 0.048,
+      end: 0.26 + i * 0.048,
       cy: height * (0.08 + (i / 5) * 0.84) + (fxRng() - 0.5) * height * 0.05,
-      halfH: height * (0.14 + fxRng() * 0.065),
+      halfH: height * (0.145 + fxRng() * 0.06),
       tilt: (-0.11 + (fxRng() - 0.5) * 0.07) * (subjectSide === 'right' ? 1 : -1),
       accent: i % 3 === 0 ? theme.primary : (i % 3 === 1 ? theme.splatter1 : theme.secondary),
       teeth,
     };
   });
 
-  // 18 radial high-velocity paint whip sparks exploding behind the 3D subject
-  const burstFlecks = Array.from({ length: 18 }, (_, i) => {
-    const angle = (i / 18) * Math.PI * 2 + (fxRng() - 0.5) * 0.28;
+  // 20 radial high-velocity paint whip sparks exploding behind the 3D subject
+  const burstFlecks = Array.from({ length: 20 }, (_, i) => {
+    const angle = (i / 20) * Math.PI * 2 + (fxRng() - 0.5) * 0.28;
     return {
       angle,
-      dist: height * (0.34 + fxRng() * 0.34),
-      len: (32 + fxRng() * 78) * s,
+      dist: height * (0.34 + fxRng() * 0.36),
+      len: (34 + fxRng() * 84) * s,
       thick: Math.max(2, (4 + fxRng() * 9) * s),
       color: i % 3 === 0 ? theme.primaryHi : (i % 2 === 0 ? theme.splatter1 : theme.splatter2),
       delay: fxRng() * 0.06,
     };
   });
 
-  // 5 snappy diagonal dry-brush slashes whipping across the title lane right before the title smashes
+  // 5 tapered jagged dry-brush ink slashes whipping across the title lane right before the title smashes
   const titleSlashes = Array.from({ length: 5 }, (_, i) => ({
-    start: 0.34 + i * 0.028,
-    end: 0.56 + i * 0.025,
-    y: height * (0.32 + i * 0.095) + (fxRng() - 0.5) * 26 * s,
-    h: Math.max(4, (10 + fxRng() * 24) * s),
+    start: 0.42 + i * 0.032,
+    end: 0.68 + i * 0.028,
+    y: height * (0.30 + i * 0.098) + (fxRng() - 0.5) * 26 * s,
+    h: Math.max(4, (10 + fxRng() * 22) * s),
     color: i % 2 === 0 ? theme.ink : theme.splatter1,
-    alpha: i % 2 === 0 ? 0.42 : 0.34,
+    alpha: i % 2 === 0 ? 0.46 : 0.36,
   }));
 
   // 6 gravity paint drips sliding downward behind the subject as the splatter lands
   const drips = Array.from({ length: 6 }, () => ({
     x: subjCx + (fxRng() - 0.5) * height * 0.46,
     y0: subjCy + height * (0.04 + fxRng() * 0.14),
-    len: height * (0.12 + fxRng() * 0.22),
+    len: height * (0.12 + fxRng() * 0.24),
     w: Math.max(2.5, (4.5 + fxRng() * 7.5) * s),
     color: fxRng() > 0.35 ? theme.splatter1 : theme.splatter2,
     delay: fxRng() * 0.08,
@@ -2366,7 +2391,7 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
     ctx.fillRect(0, 0, width, height);
 
     // 1. Paint-roller & dry-brush wipe revealing the painted wall + motif out of black
-    const wallFullAlpha = splashEaseOutCubic(splashSeg(p, 0.34, 0.52));
+    const wallFullAlpha = splashEaseOutCubic(splashSeg(p, 0.44, 0.62));
     if (wallFullAlpha >= 0.995) {
       ctx.drawImage(wallCvs, 0, 0);
     } else {
@@ -2374,7 +2399,7 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
       ctx.beginPath();
       let hasStroke = false;
       for (const st of strokes) {
-        const u = splashEaseOutExpo(splashSeg(p, st.start, st.end));
+        const u = splashEaseOutCubic(splashSeg(p, st.start, st.end));
         if (u <= 0.001) continue;
         hasStroke = true;
         const padX = width * 0.16;
@@ -2394,22 +2419,20 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
       }
       ctx.restore();
 
-      // Leading wet-paint bristle smear flashes on the tips of active brush strokes
+      // Leading tapered dry-brush bristle smears fanning off the tips of sweeping brush strokes
       for (const st of strokes) {
         const raw = splashSeg(p, st.start, st.end);
-        if (raw <= 0.01 || raw >= 0.96) continue;
-        const u = splashEaseOutExpo(raw);
+        if (raw <= 0.01 || raw >= 0.97) continue;
+        const u = splashEaseOutCubic(raw);
         const padX = width * 0.16;
         const spanW = width + padX * 2;
         const tipX = (st.dir > 0 ? -padX : width + padX) + st.dir * spanW * u;
-        const smearW = (44 + (1 - raw) * 90) * s;
+        const strength = raw < 0.2 ? (raw / 0.2) : (1 - (raw - 0.2) / 0.8);
         ctx.save();
         ctx.translate(width * 0.5, st.cy);
         ctx.rotate(st.tilt);
         ctx.translate(-width * 0.5, -st.cy);
-        ctx.globalAlpha = (1 - raw) * 0.72;
-        ctx.fillStyle = st.accent;
-        ctx.fillRect(tipX - smearW * 0.5, st.cy - st.halfH * 0.88, smearW, st.halfH * 1.76);
+        drawDryBrushTipBristles(ctx, tipX, st.cy, st.halfH, st.dir, st.accent, theme.ink, s, st.teeth, strength);
         ctx.restore();
       }
 
@@ -2422,24 +2445,24 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
     }
 
     // 2. Razor-bright diagonal comic panel cut slash shooting down the split line
-    const slashU = splashSeg(p, 0.12, 0.36);
+    const slashU = splashSeg(p, 0.18, 0.44);
     if (slashU > 0 && slashU < 1) {
       const slashProg = splashEaseOutExpo(Math.min(1, slashU * 1.45));
-      const slashFade = 1 - splashSeg(slashU, 0.45, 1);
+      const slashFade = 1 - splashSeg(slashU, 0.48, 1);
       const sx1 = splitTop + (splitBot - splitTop) * slashProg;
       const sy1 = height * slashProg;
       ctx.save();
       ctx.lineCap = 'round';
       ctx.strokeStyle = theme.ink;
-      ctx.globalAlpha = slashFade * 0.85;
-      ctx.lineWidth = Math.max(4, 15 * s);
+      ctx.globalAlpha = slashFade * 0.88;
+      ctx.lineWidth = Math.max(4, 16 * s);
       ctx.beginPath();
       ctx.moveTo(splitTop, 0);
       ctx.lineTo(sx1, sy1);
       ctx.stroke();
 
       ctx.strokeStyle = theme.primaryHi;
-      ctx.globalAlpha = slashFade * 0.92;
+      ctx.globalAlpha = slashFade * 0.94;
       ctx.lineWidth = Math.max(2, 6 * s);
       ctx.beginPath();
       ctx.moveTo(splitTop, 0);
@@ -2449,12 +2472,12 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
     }
 
     // 3. Explosive organic liquid paint splatter + spotlight behind 3D subject
-    const splatRaw = splashSeg(p, 0.18, 0.52);
+    const splatRaw = splashSeg(p, 0.26, 0.62);
     if (splatRaw > 0) {
-      const sc = 0.14 + 0.86 * splashEaseOutBack(splatRaw, 1.55);
-      const twist = (1 - splashEaseOutCubic(splatRaw)) * (subjectSide === 'right' ? 0.11 : -0.11);
+      const sc = 0.08 + 0.92 * splashEaseOutBack(splatRaw, 1.65);
+      const twist = (1 - splashEaseOutCubic(splatRaw)) * (subjectSide === 'right' ? 0.14 : -0.14);
       ctx.save();
-      ctx.globalAlpha = Math.min(1, splatRaw * 2.6);
+      ctx.globalAlpha = Math.min(1, splatRaw * 2.8);
       ctx.translate(subjCx, subjCy);
       ctx.rotate(twist);
       ctx.scale(sc, sc);
@@ -2463,21 +2486,21 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
     }
 
     // 4. High-velocity ink sparks & paint streaks whipping radially outward from behind subject
-    const fleckWindow = splashSeg(p, 0.20, 0.68);
+    const fleckWindow = splashSeg(p, 0.28, 0.76);
     if (fleckWindow > 0 && fleckWindow < 1) {
       ctx.save();
       for (const fl of burstFlecks) {
-        const fu = splashSeg(p, 0.20 + fl.delay, 0.62 + fl.delay);
+        const fu = splashSeg(p, 0.28 + fl.delay, 0.70 + fl.delay);
         if (fu <= 0 || fu >= 1) continue;
         const posU = splashEaseOutExpo(fu);
-        const fade = fu < 0.25 ? (fu / 0.25) : (1 - (fu - 0.25) / 0.75);
-        const rDist = fl.dist * (0.28 + posU * 0.92);
+        const fade = fu < 0.22 ? (fu / 0.22) : (1 - (fu - 0.22) / 0.78);
+        const rDist = fl.dist * (0.24 + posU * 0.96);
         const fx = subjCx + Math.cos(fl.angle) * rDist * 1.08;
         const fy = subjCy + Math.sin(fl.angle) * rDist * 0.92;
         ctx.save();
         ctx.translate(fx, fy);
         ctx.rotate(fl.angle);
-        ctx.globalAlpha = fade * 0.86;
+        ctx.globalAlpha = fade * 0.88;
         ctx.fillStyle = fl.color;
         ctx.beginPath();
         ctx.moveTo(-fl.len * 0.5, 0);
@@ -2491,34 +2514,43 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
       ctx.restore();
     }
 
-    // 5. Title-lane dry-brush ink whip slashes priming the typography zone
+    // 5. Tapered jagged dry-brush ink whip slashes priming the typography zone
     const isLeftText = subjectSide === 'right';
     const laneX0 = isLeftText ? width * 0.02 : width * 0.54;
     const laneW = width * 0.44;
     for (const sl of titleSlashes) {
       const su = splashSeg(p, sl.start, sl.end);
       if (su <= 0 || su >= 1) continue;
-      const sweep = splashEaseOutExpo(Math.min(1, su * 1.6));
-      const fade = 1 - splashSeg(su, 0.45, 1);
+      const sweep = splashEaseOutCubic(Math.min(1, su * 1.55));
+      const fade = 1 - splashSeg(su, 0.48, 1);
       ctx.save();
       ctx.globalAlpha = sl.alpha * fade;
       ctx.fillStyle = sl.color;
       ctx.translate(laneX0 + laneW * 0.5, sl.y);
       ctx.rotate(isLeftText ? -0.08 : 0.08);
       const curW = laneW * sweep;
-      ctx.fillRect(isLeftText ? -laneW * 0.5 : (laneW * 0.5 - curW), -sl.h * 0.5, curW, sl.h);
+      const xA = isLeftText ? -laneW * 0.5 : (laneW * 0.5 - curW);
+      const xB = xA + curW;
+      ctx.beginPath();
+      ctx.moveTo(xA, -sl.h * 0.42);
+      ctx.lineTo(xB, -sl.h * 0.14);
+      ctx.lineTo(xB + (isLeftText ? 18 : -18) * s, 0);
+      ctx.lineTo(xB, sl.h * 0.18);
+      ctx.lineTo(xA, sl.h * 0.45);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
 
     // 6. Wet gravity paint drips sliding downward behind subject
-    const dripPhase = splashSeg(p, 0.36, 0.96);
+    const dripPhase = splashSeg(p, 0.44, 0.98);
     if (dripPhase > 0 && dripPhase < 1) {
       ctx.save();
       for (const dr of drips) {
-        const du = splashEaseOutCubic(splashSeg(p, 0.36 + dr.delay, 0.92));
+        const du = splashEaseOutCubic(splashSeg(p, 0.44 + dr.delay, 0.94));
         if (du <= 0) continue;
         const curLen = dr.len * du;
-        ctx.globalAlpha = (1 - splashSeg(p, 0.78, 1)) * 0.55;
+        ctx.globalAlpha = (1 - splashSeg(p, 0.80, 1)) * 0.58;
         ctx.fillStyle = dr.color;
         ctx.beginPath();
         ctx.moveTo(dr.x - dr.w * 0.45, dr.y0);
@@ -2532,7 +2564,7 @@ export function animateSplashBackdropToCanvas(canvas, pres, {
     }
 
     // 7. Ben-Day halftone, dry-brush scratches & gritty corner vignette stamping in
-    const gritU = splashSeg(p, 0.36, 0.66);
+    const gritU = splashSeg(p, 0.44, 0.74);
     if (gritU > 0) {
       ctx.save();
       ctx.globalAlpha = splashEaseOutCubic(gritU);

@@ -9,6 +9,7 @@ import { boss3DManifest } from './boss-3d-manifest.js';
 import { bossRenderUrl, bossRendersById } from './boss-renders.js';
 import { showcase3DManifest } from './showcase-3d-manifest.js';
 import { canonicalSlugForBoss, SHOWCASE_CANONICAL_OVERRIDES } from './model-slugs.js';
+import { buildSocialShareLinks } from './game-social-share.js';
 
 export const EXPANSION_LABELS = Object.freeze({
   classic: 'Classic',
@@ -1098,6 +1099,11 @@ export function encodeBossChallengeUrl(
     rivalScore = null,
     rivalMax = null,
     rivalName = '',
+    rivalRank = '',
+    rivalAccuracy = null,
+    rivalStreak = null,
+    rivalGrid = '',
+    dailyNum = null,
     path = '/boss-quiz/',
   } = {},
 ) {
@@ -1111,6 +1117,27 @@ export function encodeBossChallengeUrl(
   if (Number.isFinite(rivalMax)) payload.rm = Math.round(rivalMax);
   if (typeof rivalName === 'string' && rivalName.trim()) {
     payload.rn = rivalName.trim().slice(0, 28);
+  }
+  if (typeof rivalRank === 'string' && rivalRank.trim()) {
+    payload.rr = rivalRank.trim().slice(0, 32);
+  }
+  if (Number.isFinite(rivalAccuracy)) {
+    payload.ra = Math.max(0, Math.min(100, Math.round(rivalAccuracy)));
+  }
+  if (Number.isFinite(rivalStreak) && rivalStreak > 0) {
+    payload.rk = Math.min(999, Math.round(rivalStreak));
+  }
+  if (typeof rivalGrid === 'string' && rivalGrid.trim()) {
+    // Store compact ASCII grid (F=fast ⚡, G=hit 🟩, R=miss 🟥) to keep URLs short
+    const compact = Array.from(rivalGrid)
+      .map((ch) => (ch === '⚡' || ch === 'F' ? 'F' : ch === '🟩' || ch === 'G' ? 'G' : ch === '🟥' || ch === 'R' ? 'R' : ''))
+      .filter(Boolean)
+      .slice(0, 12)
+      .join('');
+    if (compact) payload.rg = compact;
+  }
+  if (m === 'daily' && Number.isFinite(dailyNum) && dailyNum > 0) {
+    payload.dn = Math.round(dailyNum);
   }
 
   const token = toBase64Url(JSON.stringify(payload));
@@ -1149,7 +1176,7 @@ export function decodeBossChallengeParams(search) {
     const difficulty = BOSS_QUIZ_DIFFICULTIES[raw.d] ? raw.d : 'medium';
     const mode = raw.m === 'daily' ? 'daily' : 'ranked';
     const variant = QUIZ_VARIANTS[raw.vr] ? raw.vr : 'raid-boss';
-    return {
+    const result = {
       seed: seed >>> 0,
       difficulty,
       mode,
@@ -1158,9 +1185,38 @@ export function decodeBossChallengeParams(search) {
       rivalMax: Number.isFinite(Number(raw.rm)) ? Math.round(Number(raw.rm)) : null,
       rivalName: typeof raw.rn === 'string' ? raw.rn.slice(0, 28) : '',
     };
+    if (typeof raw.rr === 'string' && raw.rr.trim()) {
+      result.rivalRank = raw.rr.trim().slice(0, 32);
+    }
+    if (raw.ra != null && Number.isFinite(Number(raw.ra))) {
+      result.rivalAccuracy = Math.max(0, Math.min(100, Math.round(Number(raw.ra))));
+    }
+    if (raw.rk != null && Number.isFinite(Number(raw.rk)) && Number(raw.rk) > 0) {
+      result.rivalStreak = Math.min(999, Math.round(Number(raw.rk)));
+    }
+    if (typeof raw.rg === 'string' && /^[FGR]+$/.test(raw.rg)) {
+      result.rivalGrid = raw.rg
+        .slice(0, 12)
+        .split('')
+        .map((c) => (c === 'F' ? '⚡' : c === 'G' ? '🟩' : '🟥'))
+        .join('');
+    }
+    if (raw.dn != null && Number.isFinite(Number(raw.dn)) && Number(raw.dn) > 0) {
+      result.dailyNum = Math.round(Number(raw.dn));
+    }
+    return result;
   } catch {
     return null;
   }
+}
+
+export function buildBossRoundGrid(rounds = [], difficulty = 'medium') {
+  const diff = BOSS_QUIZ_DIFFICULTIES[difficulty] || BOSS_QUIZ_DIFFICULTIES.medium;
+  return rounds.map((r) => {
+    if (!r.correct) return '🟥';
+    if (r.timeTakenSec != null && r.timeTakenSec <= diff.timerSec * 0.35) return '⚡';
+    return '🟩';
+  }).join('');
 }
 
 export function formatBossShareCard({
@@ -1184,11 +1240,7 @@ export function formatBossShareCard({
       : `${vMeta.title} · Ranked 10-Round`;
 
   const correctCount = rounds.filter((r) => r.correct).length;
-  const grid = rounds.map((r) => {
-    if (!r.correct) return '🟥';
-    if (r.timeTakenSec != null && r.timeTakenSec <= diff.timerSec * 0.35) return '⚡';
-    return '🟩';
-  }).join('');
+  const grid = buildBossRoundGrid(rounds, difficulty);
 
   const lines = [
     `❓ ${header}`,
@@ -1203,4 +1255,82 @@ export function formatBossShareCard({
     lines.push('', 'Play on WoWCosmos: https://wowcosmos.com/boss-quiz/');
   }
   return lines.join('\n');
+}
+
+export function formatBossSocialShare({
+  mode = 'ranked',
+  variant = 'raid-boss',
+  dailyNum = null,
+  difficulty = 'medium',
+  rounds = [],
+  totalScore = 0,
+  maxTotal = 0,
+  bestStreak = 0,
+  rankTitle = 'Champion',
+  callsign = '',
+  challengeUrl = 'https://wowcosmos.com/boss-quiz/',
+} = {}) {
+  const diff = BOSS_QUIZ_DIFFICULTIES[difficulty] || BOSS_QUIZ_DIFFICULTIES.medium;
+  const vMeta = QUIZ_VARIANTS[variant] || QUIZ_VARIANTS['raid-boss'];
+  const correctCount = rounds.filter((r) => r.correct).length;
+  const grid = buildBossRoundGrid(rounds, difficulty);
+  const roundedScore = Math.round(totalScore).toLocaleString('en-US');
+  const scoreFraction = maxTotal > 0
+    ? `${roundedScore} / ${Math.round(maxTotal).toLocaleString('en-US')}`
+    : `${roundedScore} pts`;
+  const modeLabel = mode === 'daily' && Number.isFinite(dailyNum)
+    ? `Daily #${dailyNum}`
+    : mode === 'endless'
+      ? `Endless (${correctCount} Correct)`
+      : 'Ranked 10-Round';
+
+  const card = formatBossShareCard({
+    mode,
+    variant,
+    dailyNum,
+    difficulty,
+    rounds,
+    totalScore,
+    maxTotal,
+    bestStreak,
+    rankTitle,
+    challengeUrl,
+  });
+
+  const shortText = [
+    `❓ ${vMeta.title} · ${modeLabel} (${diff.label})`,
+    `🏆 ${rankTitle || 'Champion'} · ${scoreFraction} (${correctCount}/${rounds.length}) · 🔥 ${bestStreak}x`,
+    grid,
+    'Can you beat my silhouettes?',
+  ].filter(Boolean).join('\n');
+
+  const playerPrefix = callsign && callsign !== 'Champion' ? `${callsign} scored` : 'I scored';
+  const redditTitle = `${playerPrefix} ${scoreFraction} (${rankTitle || 'Champion'}) in ${vMeta.title} — ${modeLabel} · ${diff.label} · Can you beat my silhouettes?`;
+  const discordText = [
+    `❓ **${vMeta.title} · ${modeLabel}**`,
+    `🏆 **${rankTitle || 'Champion'}** · ${diff.label} (${diff.badge})`,
+    `⚔️ Score: **${scoreFraction}** · ${correctCount}/${rounds.length} correct · 🔥 ${bestStreak}x streak`,
+    grid,
+    `Can you beat my silhouettes? ${challengeUrl}`,
+  ].filter(Boolean).join('\n');
+
+  const hashtags = ['WorldOfWarcraft', 'WoW', 'WoWCosmos'];
+  const links = buildSocialShareLinks({
+    title: redditTitle,
+    text: card,
+    shortText,
+    url: challengeUrl,
+    hashtags,
+    discordText,
+  });
+
+  return {
+    card,
+    grid,
+    redditTitle,
+    discordText,
+    challengeUrl,
+    hashtags,
+    links,
+  };
 }

@@ -3,6 +3,8 @@ node_modules/
 test-results/
 .wrangler/
 dist/
+.dist-staging-*/
+.dist-backup-*/
 data/video-transcripts/
 data/video-exports/
 data/plinths/

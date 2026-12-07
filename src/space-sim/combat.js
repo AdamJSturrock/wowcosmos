@@ -355,6 +355,475 @@ function buildProceduralEnemyMesh(THREE, type) {
   return group;
 }
 
+const CAPITAL_BOSS_SPECS = {
+  'legion-dreadnought': {
+    bossType: 'legion-dreadnought',
+    bossName: "Kil'jaeden's Wrath",
+    bossTitle: 'Burning Legion Command Dreadnought',
+    maxHp: 2200,
+    maxShield: 900,
+    radius: 92,
+    shieldScale: [1.18, 0.72, 1.38],
+    speed: 22,
+    turnRate: 0.28,
+    orbitRadius: 420,
+    salvoCooldown: 3.1,
+    projectileSpeed: 245,
+    damage: 18,
+    score: 4500,
+    debrisCount: 36,
+    primaryColor: 0x4eff7b,
+    secondaryColor: 0xff8c2a,
+    shieldColor: 0x4dff7d,
+    boltColor: 0x4eff78,
+    subsystems: [
+      { key: 'port-shield', name: 'Port Shield Generator', role: 'shield', maxHp: 440, localOffset: [-62, 10, 8], hitRadius: 30, color: 0x4dff9e },
+      { key: 'starboard-shield', name: 'Starboard Shield Generator', role: 'shield', maxHp: 440, localOffset: [62, 10, 8], hitRadius: 30, color: 0x4dff9e },
+      { key: 'fel-core', name: 'Fel Core Conduit', role: 'core', maxHp: 850, localOffset: [0, 14, -18], hitRadius: 34, color: 0xffb838 },
+    ],
+  },
+  'void-leviathan': {
+    bossType: 'void-leviathan',
+    bossName: "Dimensius's Herald",
+    bossTitle: 'Void Singularity Leviathan',
+    maxHp: 2400,
+    maxShield: 1050,
+    radius: 96,
+    shieldScale: [1.08, 1.16, 1.18],
+    speed: 20,
+    turnRate: 0.26,
+    orbitRadius: 440,
+    salvoCooldown: 2.9,
+    projectileSpeed: 255,
+    damage: 19,
+    score: 5000,
+    debrisCount: 36,
+    primaryColor: 0xd94cff,
+    secondaryColor: 0x6236ff,
+    shieldColor: 0xb866ff,
+    boltColor: 0xe05cff,
+    subsystems: [
+      { key: 'void-anchor-alpha', name: 'Void Anchor Alpha', role: 'shield', maxHp: 480, localOffset: [-58, 16, -6], hitRadius: 30, color: 0xd966ff },
+      { key: 'void-anchor-beta', name: 'Void Anchor Beta', role: 'shield', maxHp: 480, localOffset: [58, -12, -6], hitRadius: 30, color: 0xd966ff },
+      { key: 'singularity-heart', name: 'Singularity Heart', role: 'core', maxHp: 920, localOffset: [0, 4, -22], hitRadius: 34, color: 0xff4ad9 },
+    ],
+  },
+  'fel-carrier': {
+    bossType: 'fel-carrier',
+    bossName: "Inquisitor's Bastion",
+    bossTitle: 'Shattered Abyss Orbital Carrier',
+    maxHp: 2100,
+    maxShield: 800,
+    radius: 90,
+    shieldScale: [1.24, 0.74, 1.32],
+    speed: 20,
+    turnRate: 0.25,
+    orbitRadius: 430,
+    salvoCooldown: 3.3,
+    projectileSpeed: 240,
+    damage: 17,
+    score: 4200,
+    debrisCount: 36,
+    hangarInterval: 18,
+    hangarWaveCap: 10,
+    primaryColor: 0x4dff78,
+    secondaryColor: 0xff6e2e,
+    shieldColor: 0x52ff92,
+    boltColor: 0x5eff72,
+    subsystems: [
+      { key: 'hangar-bay', name: 'Hangar Launch Bay', role: 'hangar', maxHp: 460, localOffset: [0, -18, 22], hitRadius: 32, color: 0xff9d38 },
+      { key: 'fel-artillery', name: 'Fel Artillery Battery', role: 'weapon', maxHp: 440, localOffset: [50, 16, -12], hitRadius: 28, color: 0x54ff7a },
+      { key: 'command-bridge', name: 'Command Bridge', role: 'core', maxHp: 820, localOffset: [0, 26, -30], hitRadius: 32, color: 0xffe066 },
+    ],
+  },
+  'legion-flagship': {
+    bossType: 'legion-flagship',
+    bossName: 'Doombringer Command Ship',
+    bossTitle: 'Legion Orbital Flagship',
+    maxHp: 1900,
+    maxShield: 750,
+    radius: 86,
+    shieldScale: [1.16, 0.76, 1.34],
+    speed: 24,
+    turnRate: 0.30,
+    orbitRadius: 400,
+    salvoCooldown: 3.2,
+    projectileSpeed: 240,
+    damage: 16,
+    score: 3800,
+    debrisCount: 36,
+    primaryColor: 0x4eff7b,
+    secondaryColor: 0xff9b38,
+    shieldColor: 0x54e8ff,
+    boltColor: 0x4eff78,
+    subsystems: [
+      { key: 'aegis-pylon', name: 'Aegis Shield Pylon', role: 'shield', maxHp: 420, localOffset: [-52, 14, 6], hitRadius: 28, color: 0x58e2ff },
+      { key: 'broadside-battery', name: 'Broadside Battery', role: 'weapon', maxHp: 420, localOffset: [52, 8, -10], hitRadius: 28, color: 0xff8c38 },
+      { key: 'command-core', name: 'Command Core', role: 'core', maxHp: 780, localOffset: [0, 18, -24], hitRadius: 32, color: 0xffd75e },
+    ],
+  },
+};
+
+function resolveBossType(systemId, explicitType) {
+  if (explicitType && CAPITAL_BOSS_SPECS[explicitType]) return explicitType;
+  const sys = String(systemId || '').toLowerCase();
+  if (sys.includes('argus') || sys.includes('cleaved') || sys.includes('pantheon')) {
+    return 'legion-dreadnought';
+  }
+  if (sys.includes('void') || sys.includes('karesh')) {
+    return 'void-leviathan';
+  }
+  if (sys.includes('mardum') || sys.includes('nathrezim')) {
+    return 'fel-carrier';
+  }
+  return 'legion-flagship';
+}
+
+function getBossPhaseLabel(phase) {
+  if (phase >= 3) return 'PHASE III · CRITICAL MELTDOWN';
+  if (phase === 2) return 'PHASE II · CORE EXPOSED';
+  return 'PHASE I · SHIELDS ACTIVE';
+}
+
+// Procedural multi-deck Cosmic Capital Boss 3D Hulls (dramatic silhouettes + animated rings/cores)
+function buildCapitalBossMesh(THREE, spec) {
+  const group = new THREE.Group();
+  const animatedParts = { riftRings: [], spinCores: [] };
+  const bossType = spec.bossType;
+
+  if (bossType === 'void-leviathan') {
+    const indigoMat = new THREE.MeshStandardMaterial({
+      color: 0x160f2b,
+      emissive: 0x260c4d,
+      emissiveIntensity: 0.45,
+      metalness: 0.82,
+      roughness: 0.26,
+    });
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: 0x3b1b6e,
+      emissive: 0x8b2be2,
+      emissiveIntensity: 0.55,
+      metalness: 0.65,
+      roughness: 0.2,
+    });
+    const magentaGlow = new THREE.MeshBasicMaterial({ color: 0xf05cff });
+    const voidCoreMat = new THREE.MeshBasicMaterial({ color: 0x12021f });
+
+    // Colossal central faceted obelisk monolith
+    const obelisk = new THREE.Mesh(new THREE.OctahedronGeometry(46, 0), indigoMat);
+    obelisk.scale.set(0.85, 1.45, 1.85);
+    group.add(obelisk);
+
+    // Forward crystalline spire & lower inverted spire
+    const upperSpire = new THREE.Mesh(new THREE.ConeGeometry(22, 82, 6), crystalMat);
+    upperSpire.rotation.x = -Math.PI / 2;
+    upperSpire.position.set(0, 6, -78);
+    group.add(upperSpire);
+
+    const dorsalFin = new THREE.Mesh(new THREE.ConeGeometry(16, 68, 4), indigoMat);
+    dorsalFin.position.set(0, 52, 8);
+    group.add(dorsalFin);
+
+    const ventralFin = new THREE.Mesh(new THREE.ConeGeometry(14, 58, 4), indigoMat);
+    ventralFin.rotation.x = Math.PI;
+    ventralFin.position.set(0, -48, 8);
+    group.add(ventralFin);
+
+    // Floating side crystal pylons
+    for (const s of [-1, 1]) {
+      const pylon = new THREE.Mesh(new THREE.OctahedronGeometry(22, 0), crystalMat);
+      pylon.scale.set(0.65, 1.5, 1.35);
+      pylon.position.set(s * 54, s * 6, -4);
+      pylon.rotation.z = s * 0.22;
+      group.add(pylon);
+
+      const fissure = new THREE.Mesh(new THREE.BoxGeometry(3.5, 36, 44), magentaGlow);
+      fissure.position.set(s * 34, 0, -6);
+      group.add(fissure);
+    }
+
+    // Dark singularity core orb with luminous halo
+    const singCore = new THREE.Mesh(new THREE.SphereGeometry(18, 18, 14), voidCoreMat);
+    singCore.position.set(0, 4, -22);
+    group.add(singCore);
+
+    // Orbiting Rift Rings (animated in update loop!)
+    const ringConfigs = [
+      { r: 78, tube: 2.2, rot: [Math.PI * 0.36, 0.25, 0], speed: 0.55, color: 0xd94cff },
+      { r: 94, tube: 1.8, rot: [-Math.PI * 0.32, -0.4, 0.3], speed: -0.42, color: 0x7b52ff },
+      { r: 64, tube: 2.4, rot: [Math.PI * 0.14, Math.PI * 0.45, 0.2], speed: 0.72, color: 0xff6ee0 },
+    ];
+    for (const rc of ringConfigs) {
+      const ringHolder = new THREE.Group();
+      ringHolder.rotation.set(rc.rot[0], rc.rot[1], rc.rot[2]);
+      const ringMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(rc.r, rc.tube, 10, 42),
+        new THREE.MeshBasicMaterial({
+          color: rc.color,
+          transparent: true,
+          opacity: 0.82,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      ringHolder.add(ringMesh);
+      // Floating rift shard beads along each ring
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2;
+        const bead = new THREE.Mesh(new THREE.OctahedronGeometry(4.5, 0), magentaGlow);
+        bead.position.set(Math.cos(a) * rc.r, Math.sin(a) * rc.r, 0);
+        ringHolder.add(bead);
+      }
+      group.add(ringHolder);
+      animatedParts.riftRings.push({ node: ringHolder, speed: rc.speed });
+    }
+    return { group, animatedParts };
+  }
+
+  // Shared dark obsidian / iron / fel materials for Legion capital hulls
+  const obsidianMat = new THREE.MeshStandardMaterial({
+    color: 0x161b21,
+    metalness: 0.88,
+    roughness: 0.32,
+  });
+  const ironTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x35423c,
+    emissive: 0x0d361a,
+    emissiveIntensity: 0.45,
+    metalness: 0.80,
+    roughness: 0.28,
+  });
+  const felGlowMat = new THREE.MeshBasicMaterial({ color: spec.primaryColor });
+  const accentGlowMat = new THREE.MeshBasicMaterial({ color: spec.secondaryColor });
+
+  if (bossType === 'legion-dreadnought') {
+    // Multi-deck obsidian & fel-green Legion Command Dreadnought
+    const lowerKeel = new THREE.Mesh(new THREE.BoxGeometry(44, 18, 134), obsidianMat);
+    lowerKeel.position.set(0, -10, 4);
+    group.add(lowerKeel);
+
+    const mainDeck = new THREE.Mesh(new THREE.BoxGeometry(58, 16, 118), obsidianMat);
+    mainDeck.position.set(0, 4, 0);
+    group.add(mainDeck);
+
+    const citadelDeck = new THREE.Mesh(new THREE.BoxGeometry(34, 18, 74), ironTrimMat);
+    citadelDeck.position.set(0, 18, 12);
+    group.add(citadelDeck);
+
+    // Tapered spearhead prow + dual demonic prow mandibles
+    const prow = new THREE.Mesh(new THREE.ConeGeometry(28, 62, 4), obsidianMat);
+    prow.rotation.x = -Math.PI / 2;
+    prow.rotation.y = Math.PI / 4;
+    prow.position.set(0, 0, -88);
+    group.add(prow);
+
+    for (const s of [-1, 1]) {
+      const mandible = new THREE.Mesh(new THREE.BoxGeometry(10, 12, 48), ironTrimMat);
+      mandible.position.set(s * 24, -2, -74);
+      mandible.rotation.y = s * 0.14;
+      group.add(mandible);
+
+      // Swept side wing nacelles + armored bridge struts
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(40, 8, 28), obsidianMat);
+      strut.position.set(s * 42, 4, 8);
+      strut.rotation.z = s * 0.12;
+      group.add(strut);
+
+      const nacelle = new THREE.Mesh(new THREE.BoxGeometry(20, 18, 84), ironTrimMat);
+      nacelle.position.set(s * 62, 6, 14);
+      nacelle.rotation.z = s * 0.18;
+      group.add(nacelle);
+
+      const nacelleBlade = new THREE.Mesh(new THREE.ConeGeometry(11, 34, 4), obsidianMat);
+      nacelleBlade.rotation.x = -Math.PI / 2;
+      nacelleBlade.position.set(s * 62, 6, -42);
+      group.add(nacelleBlade);
+
+      // Twin glowing wing engine rings
+      const wingThruster = new THREE.Mesh(new THREE.TorusGeometry(9.5, 1.8, 8, 22), felGlowMat);
+      wingThruster.position.set(s * 62, 6, 58);
+      group.add(wingThruster);
+    }
+
+    // Glowing dorsal fel spine core conduit
+    const spineBar = new THREE.Mesh(new THREE.BoxGeometry(8, 7, 92), felGlowMat);
+    spineBar.position.set(0, 14, -18);
+    group.add(spineBar);
+    for (let r = 0; r < 5; r++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(13, 1.6, 8, 16, Math.PI), ironTrimMat);
+      rib.position.set(0, 13, -46 + r * 18);
+      group.add(rib);
+    }
+
+    // Main stern reactor thruster rings
+    const mainThruster = new THREE.Mesh(new THREE.TorusGeometry(16, 2.6, 10, 28), felGlowMat);
+    mainThruster.position.set(0, 2, 72);
+    group.add(mainThruster);
+  } else if (bossType === 'fel-carrier') {
+    // Heavy armored orbital carrier with illuminated hangar bay
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(74, 24, 126), obsidianMat);
+    group.add(hull);
+
+    const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(52, 14, 98), ironTrimMat);
+    upperDeck.position.set(0, 16, -6);
+    group.add(upperDeck);
+
+    // Asymmetric Command Bridge Tower
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(24, 22, 34), obsidianMat);
+    bridge.position.set(0, 28, -28);
+    group.add(bridge);
+    const bridgeVisor = new THREE.Mesh(new THREE.BoxGeometry(20, 4.5, 4), accentGlowMat);
+    bridgeVisor.position.set(0, 31, -46);
+    group.add(bridgeVisor);
+
+    // Side Armored Sponsons & Artillery Deck
+    for (const s of [-1, 1]) {
+      const sponson = new THREE.Mesh(new THREE.BoxGeometry(22, 18, 92), ironTrimMat);
+      sponson.position.set(s * 48, 4, 2);
+      group.add(sponson);
+
+      const prowArm = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 38), obsidianMat);
+      prowArm.position.set(s * 30, 0, -76);
+      group.add(prowArm);
+
+      const thruster = new THREE.Mesh(new THREE.TorusGeometry(11, 2.0, 8, 22), felGlowMat);
+      thruster.position.set(s * 28, 2, 66);
+      group.add(thruster);
+    }
+
+    // Illuminated Hangar Launch Bay (ventral/aft glowing containment field + runway lights)
+    const hangarFrame = new THREE.Mesh(new THREE.BoxGeometry(44, 16, 46), ironTrimMat);
+    hangarFrame.position.set(0, -16, 20);
+    group.add(hangarFrame);
+
+    const hangarField = new THREE.Mesh(
+      new THREE.BoxGeometry(36, 10, 42),
+      new THREE.MeshBasicMaterial({
+        color: 0xffa43b,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    hangarField.position.set(0, -17, 22);
+    group.add(hangarField);
+
+    for (const s of [-1, 1]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 46), felGlowMat);
+      strip.position.set(s * 19, -20, 22);
+      group.add(strip);
+    }
+  } else {
+    // 'legion-flagship': Doombringer Command Ship
+    const coreHull = new THREE.Mesh(new THREE.BoxGeometry(48, 22, 124), obsidianMat);
+    group.add(coreHull);
+
+    const prow = new THREE.Mesh(new THREE.ConeGeometry(26, 56, 4), obsidianMat);
+    prow.rotation.x = -Math.PI / 2;
+    prow.rotation.y = Math.PI / 4;
+    prow.position.set(0, 0, -86);
+    group.add(prow);
+
+    const commandSpire = new THREE.Mesh(new THREE.BoxGeometry(26, 24, 46), ironTrimMat);
+    commandSpire.position.set(0, 20, -12);
+    group.add(commandSpire);
+
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(36, 12, 64), ironTrimMat);
+      wing.position.set(s * 42, 4, 4);
+      wing.rotation.z = s * 0.16;
+      group.add(wing);
+
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(8, 36, 4), ironTrimMat);
+      horn.rotation.x = -Math.PI / 2;
+      horn.position.set(s * 32, 6, -68);
+      group.add(horn);
+
+      const thruster = new THREE.Mesh(new THREE.TorusGeometry(10, 1.9, 8, 22), felGlowMat);
+      thruster.position.set(s * 34, 2, 64);
+      group.add(thruster);
+    }
+
+    const centerThruster = new THREE.Mesh(new THREE.TorusGeometry(14, 2.4, 10, 26), felGlowMat);
+    centerThruster.position.set(0, 0, 66);
+    group.add(centerThruster);
+
+    const reactorDome = new THREE.Mesh(new THREE.SphereGeometry(12, 16, 12), accentGlowMat);
+    reactorDome.position.set(0, 16, -24);
+    group.add(reactorDome);
+  }
+
+  return { group, animatedParts };
+}
+
+// Build a live 3D glowing hardpoint mesh for each destructible Boss Sub-System
+function buildBossSubsystemNode(THREE, subSpec) {
+  const holder = new THREE.Group();
+  holder.position.set(subSpec.localOffset[0], subSpec.localOffset[1], subSpec.localOffset[2]);
+
+  const mountMat = new THREE.MeshStandardMaterial({
+    color: 0x262d36,
+    metalness: 0.85,
+    roughness: 0.32,
+  });
+  const mount = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 12.5, 7, 8), mountMat);
+  holder.add(mount);
+
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: subSpec.color,
+  });
+  const coreGeo = subSpec.role === 'core'
+    ? new THREE.OctahedronGeometry(10.5, 1)
+    : subSpec.role === 'shield'
+      ? new THREE.IcosahedronGeometry(8.8, 1)
+      : new THREE.BoxGeometry(13, 9, 13);
+  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  coreMesh.position.y = 4.5;
+  holder.add(coreMesh);
+
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: subSpec.color,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(13.5, 1.35, 8, 24), ringMat);
+  ringMesh.position.y = 4.5;
+  ringMesh.rotation.x = Math.PI / 2;
+  holder.add(ringMesh);
+
+  return { holder, coreMesh, coreMat, ringMesh, ringMat, baseColor: subSpec.color };
+}
+
+const SLAB_RENDER_STYLES = new Set([
+  'slab-outland',
+  'slab-fel',
+  'slab-void',
+  'titan-dais',
+  'sanctuary-isle',
+]);
+
+function isSlabObstacle(obs) {
+  if (!obs) return false;
+  if (obs.isSlab === true || obs.shape === 'slab') return true;
+  if (typeof obs.yScale === 'number' && obs.yScale > 0 && obs.yScale < 0.95) return true;
+  return Boolean(obs.renderStyle && SLAB_RENDER_STYLES.has(obs.renderStyle));
+}
+
+function getObstacleCenter(obs, outVec) {
+  if (!obs || !Number.isFinite(obs.radius) || obs.radius <= 0) return null;
+  const p = obs.position || obs.center;
+  if (p && typeof p.x === 'number') {
+    return outVec.set(p.x, p.y, p.z);
+  }
+  if (Array.isArray(obs.pos) && obs.pos.length >= 3) {
+    return outVec.set(obs.pos[0], obs.pos[1], obs.pos[2]);
+  }
+  return null;
+}
+
 const ENEMY_SPECS = {
   fighter: {
     name: 'Immortal Squadron Fighter',
@@ -418,6 +887,7 @@ export function createCombatSystem({
   onExplosionFlash,
   onEnemyDestroyed,
   onPlayerDamaged,
+  onBossEvent,
 } = {}) {
   const enemies = [];
   const projectiles = [];
@@ -436,6 +906,11 @@ export function createCombatSystem({
   boltGeo.rotateX(Math.PI / 2);
   const boltHaloGeo = new THREE.CylinderGeometry(0.72, 0.72, 14, 6);
   boltHaloGeo.rotateX(Math.PI / 2);
+
+  const heavyPlasmaCoreGeo = new THREE.CylinderGeometry(1.15, 1.15, 22, 8);
+  heavyPlasmaCoreGeo.rotateX(Math.PI / 2);
+  const heavyPlasmaHaloGeo = new THREE.CylinderGeometry(2.85, 2.85, 26, 8);
+  heavyPlasmaHaloGeo.rotateX(Math.PI / 2);
 
   const meteorGeo = new THREE.IcosahedronGeometry(2.6, 1);
   const missileGeo = new THREE.ConeGeometry(0.65, 4.8, 6);
@@ -484,8 +959,115 @@ export function createCombatSystem({
   const tmpV2 = new THREE.Vector3();
   const tmpV3 = new THREE.Vector3();
   const tmpQuat = new THREE.Quaternion();
+  const obsCenter = new THREE.Vector3();
+  const obsOffset = new THREE.Vector3();
+  const obsNormal = new THREE.Vector3();
+  const obsTangent = new THREE.Vector3();
   const upAxis = new THREE.Vector3(0, 1, 0);
   const forwardAxis = new THREE.Vector3(0, 0, -1);
+
+  // ── OBSTACLE / PLANET COLLISION & AVOIDANCE HELPERS ───────────────────
+  function hitsObstacle(pos, obstacles, pad = 2.0) {
+    if (!Array.isArray(obstacles) || obstacles.length === 0) return null;
+    for (let i = 0; i < obstacles.length; i++) {
+      const obs = obstacles[i];
+      const c = getObstacleCenter(obs, obsCenter);
+      if (!c) continue;
+      const effR = obs.radius + pad;
+      const dx = pos.x - c.x;
+      const dz = pos.z - c.z;
+      let dy = pos.y - c.y;
+      if (isSlabObstacle(obs)) {
+        const yScale = typeof obs.yScale === 'number' && obs.yScale > 0 ? obs.yScale : 0.36;
+        dy /= yScale;
+      }
+      if (dx * dx + dy * dy + dz * dz <= effR * effR) {
+        return obs;
+      }
+    }
+    return null;
+  }
+
+  function applyObstacleAvoidanceToDir(pos, desiredDir, obstacles, shipRadius = 0) {
+    if (!Array.isArray(obstacles) || obstacles.length === 0) return desiredDir;
+    const shipPad = shipRadius > 20 ? shipRadius * 0.45 : 0;
+    for (let i = 0; i < obstacles.length; i++) {
+      const obs = obstacles[i];
+      const c = getObstacleCenter(obs, obsCenter);
+      if (!c) continue;
+      const obsR = obs.radius;
+      const avoidR = obsR * 1.18 + 90 + shipPad;
+      const clampR = obsR * 1.04 + 24 + shipPad;
+
+      const slab = isSlabObstacle(obs);
+      const yScale = slab ? (typeof obs.yScale === 'number' && obs.yScale > 0 ? obs.yScale : 0.36) : 1.0;
+
+      const dx = pos.x - c.x;
+      const dy = (pos.y - c.y) / yScale;
+      const dz = pos.z - c.z;
+      const effDist = Math.hypot(dx, dy, dz);
+
+      if (effDist < avoidR) {
+        if (effDist > 1e-4) {
+          obsNormal.set(dx, dy / yScale, dz).normalize();
+        } else {
+          obsNormal.set(0, 1, 0);
+        }
+        const urgency = Math.min(2.4, Math.max(0, (avoidR - effDist) / Math.max(1, avoidR - clampR)));
+        // Blend radial repulsion + tangential flow around the planet so ships arc cleanly
+        obsTangent.copy(desiredDir).addScaledVector(obsNormal, -desiredDir.dot(obsNormal));
+        if (obsTangent.lengthSq() > 1e-4) {
+          obsTangent.normalize();
+          desiredDir.addScaledVector(obsTangent, urgency * 0.75);
+        }
+        desiredDir.addScaledVector(obsNormal, urgency * 1.65);
+        if (desiredDir.lengthSq() > 1e-6) {
+          desiredDir.normalize();
+        } else {
+          desiredDir.copy(obsNormal);
+        }
+      }
+    }
+    return desiredDir;
+  }
+
+  function clampOutsideObstacles(pos, velocity, obstacles, shipRadius = 0) {
+    if (!Array.isArray(obstacles) || obstacles.length === 0) return false;
+    const shipPad = shipRadius > 20 ? shipRadius * 0.45 : 0;
+    let clamped = false;
+    for (let i = 0; i < obstacles.length; i++) {
+      const obs = obstacles[i];
+      const c = getObstacleCenter(obs, obsCenter);
+      if (!c) continue;
+      const clampR = obs.radius * 1.04 + 24 + shipPad;
+      const slab = isSlabObstacle(obs);
+      const yScale = slab ? (typeof obs.yScale === 'number' && obs.yScale > 0 ? obs.yScale : 0.36) : 1.0;
+
+      const dx = pos.x - c.x;
+      const dy = (pos.y - c.y) / yScale;
+      const dz = pos.z - c.z;
+      const effDist = Math.hypot(dx, dy, dz);
+
+      if (effDist < clampR) {
+        clamped = true;
+        if (effDist > 1e-4) {
+          const s = clampR / effDist;
+          pos.set(c.x + dx * s, c.y + dy * s * yScale, c.z + dz * s);
+          obsNormal.set(dx, dy / yScale, dz).normalize();
+        } else {
+          pos.set(c.x, c.y + clampR * yScale, c.z);
+          obsNormal.set(0, 1, 0);
+        }
+        if (velocity) {
+          const vn = velocity.dot(obsNormal);
+          if (vn < 0) {
+            velocity.addScaledVector(obsNormal, -vn);
+          }
+        }
+      }
+    }
+    return clamped;
+  }
 
   // ── WARP RING PORTAL VFX ──────────────────────────────────────────────
   function spawnWarpRing(position, radius = 34, colorHex = 0x42ff76) {
@@ -873,6 +1455,157 @@ export function createCombatSystem({
     return spawned;
   }
 
+  // ── MULTI-PHASE CAPITAL SHIP BOSS ENCOUNTERS ──────────────────────────
+  function syncBossSubsystemsWorldPos(boss) {
+    if (!boss || !boss.subsystems) return;
+    for (const sub of boss.subsystems) {
+      sub.worldPos.copy(sub.localOffset).applyQuaternion(boss.quaternion).add(boss.position);
+    }
+  }
+
+  function spawnCapitalBoss({ systemId = null, center = null, type = null } = {}) {
+    const bossType = resolveBossType(systemId, type);
+    const spec = CAPITAL_BOSS_SPECS[bossType] || CAPITAL_BOSS_SPECS['legion-flagship'];
+
+    const origin = Array.isArray(center)
+      ? new THREE.Vector3(center[0] || 0, center[1] || 0, center[2] || 0)
+      : center && typeof center.x === 'number'
+        ? new THREE.Vector3(center.x, center.y, center.z)
+        : new THREE.Vector3(0, 60, -480);
+
+    const root = new THREE.Group();
+    root.position.copy(origin);
+
+    const visualHolder = new THREE.Group();
+    root.add(visualHolder);
+
+    const { group: hullMesh, animatedParts } = buildCapitalBossMesh(THREE, spec);
+    visualHolder.add(hullMesh);
+
+    // Translucent Fresnel Energy Shield Shell (drops dramatically in Phase 2!)
+    const shieldMat = createShieldBubbleMaterial(THREE, spec.shieldColor);
+    const shieldMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(spec.radius * 1.15, 28, 20),
+      shieldMat,
+    );
+    if (spec.shieldScale) {
+      shieldMesh.scale.set(spec.shieldScale[0], spec.shieldScale[1], spec.shieldScale[2]);
+    }
+    shieldMesh.visible = spec.maxShield > 0;
+    root.add(shieldMesh);
+
+    const bossId = nextEnemyId++;
+    const boss = {
+      id: bossId,
+      isBoss: true,
+      type: 'boss',
+      bossType: spec.bossType,
+      bossName: spec.bossName,
+      bossTitle: spec.bossTitle,
+      name: spec.bossName,
+      title: spec.bossTitle,
+      root,
+      visualHolder,
+      shieldMesh,
+      shieldMat,
+      shieldFlash: 0,
+      animatedParts,
+      position: root.position,
+      quaternion: root.quaternion,
+      velocity: new THREE.Vector3(),
+      anchor: origin.clone(),
+      orbitAngle: Math.random() * Math.PI * 2,
+      orbitRadius: spec.orbitRadius,
+      hp: spec.maxHp,
+      maxHp: spec.maxHp,
+      shield: spec.maxShield,
+      maxShield: spec.maxShield,
+      phase: 1,
+      radius: spec.radius,
+      speed: spec.speed,
+      turnRate: spec.turnRate,
+      fireRate: spec.salvoCooldown,
+      fireCooldown: 2.2,
+      barrageCooldown: 5.5,
+      hangarTimer: spec.hangarInterval ? 6.5 : 0,
+      hangarInterval: spec.hangarInterval || 18,
+      hangarWaveCap: spec.hangarWaveCap || 10,
+      projectileSpeed: spec.projectileSpeed,
+      damage: spec.damage,
+      score: spec.score,
+      debrisCount: spec.debrisCount,
+      primaryColor: spec.primaryColor,
+      secondaryColor: spec.secondaryColor,
+      shieldColor: spec.shieldColor,
+      boltColor: spec.boltColor,
+      alive: true,
+      state: 'active', // 'active' | 'dying' | 'dead'
+      deathTimer: 0,
+      nextChainBlast: 0,
+      chainStage: 0,
+      meltdownSparkTimer: 0,
+      strafeSeed: Math.random() * Math.PI * 2,
+      animController: null,
+      subsystems: [],
+    };
+
+    // Build live 3D glowing destructible sub-system hardpoints attached to the boss group
+    boss.subsystems = spec.subsystems.map((subSpec, idx) => {
+      const node = buildBossSubsystemNode(THREE, subSpec);
+      root.add(node.holder);
+      const localOffset = new THREE.Vector3(
+        subSpec.localOffset[0],
+        subSpec.localOffset[1],
+        subSpec.localOffset[2],
+      );
+      const worldPos = localOffset.clone().add(origin);
+      const sub = {
+        id: `boss-${bossId}-sub-${idx}-${subSpec.key}`,
+        key: subSpec.key,
+        name: subSpec.name,
+        role: subSpec.role,
+        type: 'subsystem',
+        isSubsystem: true,
+        bossId,
+        boss,
+        hp: subSpec.maxHp,
+        maxHp: subSpec.maxHp,
+        shield: 0,
+        maxShield: 0,
+        alive: true,
+        localOffset,
+        worldPos,
+        position: worldPos,
+        velocity: boss.velocity,
+        hitRadius: subSpec.hitRadius,
+        radius: subSpec.hitRadius,
+        holder: node.holder,
+        coreMesh: node.coreMesh,
+        coreMat: node.coreMat,
+        ringMesh: node.ringMesh,
+        ringMat: node.ringMat,
+        baseColor: node.baseColor,
+        hitFlash: 0,
+        smokeTimer: 0,
+        get state() {
+          return this.alive && boss.alive && boss.state === 'active' ? 'active' : 'dead';
+        },
+      };
+      return sub;
+    });
+
+    scene.add(root);
+    syncBossSubsystemsWorldPos(boss);
+    spawnWarpRing(origin, spec.radius * 1.85, spec.primaryColor);
+    enemies.push(boss);
+    onBossEvent?.('boss-spawned', boss);
+    return boss;
+  }
+
+  function getActiveBoss() {
+    return enemies.find((e) => e.isBoss && e.alive && e.state !== 'dead') || null;
+  }
+
   // ── PLAYER WEAPONS ────────────────────────────────────────────────────
   function fireProjectile({
     origin,
@@ -882,6 +1615,7 @@ export function createCombatSystem({
     color = 0xffd76e,
     fromPlayer = true,
     isMeteor = false,
+    isHeavyPlasma = false,
   }) {
     const group = new THREE.Group();
     group.position.copy(origin);
@@ -899,6 +1633,17 @@ export function createCombatSystem({
       const shell = new THREE.Mesh(meteorGeo, shellMat);
       shell.scale.setScalar(1.48);
       group.add(core, shell);
+    } else if (isHeavyPlasma) {
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const haloMat = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.84,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      group.add(new THREE.Mesh(heavyPlasmaCoreGeo, coreMat), new THREE.Mesh(heavyPlasmaHaloGeo, haloMat));
+      group.lookAt(tmpV1.copy(origin).add(direction));
     } else {
       const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
       const haloMat = new THREE.MeshBasicMaterial({
@@ -919,15 +1664,19 @@ export function createCombatSystem({
       damage,
       fromPlayer,
       isMeteor,
+      isHeavyPlasma,
       color,
       age: 0,
-      maxAge: isMeteor ? 4.2 : 2.3,
+      maxAge: isMeteor ? 4.2 : isHeavyPlasma ? 4.8 : 2.3,
+      tracerTimer: 0,
     });
   }
 
-  function firePrimary({ shipPos, shipQuat, color = 0xffd76e, damage = 24, dual = true }) {
+  function firePrimary({ shipPos, shipQuat, color = 0xffd76e, damage = 24, dual = true, damageMultiplier = 1 }) {
     const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(shipQuat);
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(shipQuat);
+    const mult = Number.isFinite(damageMultiplier) ? damageMultiplier : 1;
+    const boltDamage = (dual ? damage * 0.62 : damage) * mult;
     const offsets = dual ? [-3.4, 3.4] : [0];
     for (const ox of offsets) {
       const origin = shipPos.clone().addScaledVector(forward, 7.5).addScaledVector(right, ox);
@@ -935,7 +1684,7 @@ export function createCombatSystem({
         origin,
         direction: forward,
         speed: 580,
-        damage: dual ? damage * 0.62 : damage,
+        damage: boltDamage,
         color,
         fromPlayer: true,
       });
@@ -1071,10 +1820,19 @@ export function createCombatSystem({
 
       // Instant heavy radial damage blast
       for (const e of enemies) {
-        if (!e.alive) continue;
+        if (!e.alive || e.state !== 'active') continue;
         const d = e.position.distanceTo(shipPos);
-        if (d < 360) {
-          damageEnemy(e, 220 * (1 - d / 440), shipPos);
+        if (d < 360 + (e.isBoss ? e.radius : 0)) {
+          if (e.isBoss && e.subsystems) {
+            for (const sub of e.subsystems) {
+              if (!sub.alive) continue;
+              const sd = sub.worldPos.distanceTo(shipPos);
+              if (sd < 380) {
+                damageBossSubsystem(e, sub, 145 * Math.max(0.25, 1 - sd / 460), shipPos);
+              }
+            }
+          }
+          damageEnemy(e, 220 * Math.max(0.2, 1 - d / (440 + (e.isBoss ? e.radius : 0))), shipPos);
         }
       }
       ultimates.push({ type, group, sphere, sphereMat, ring, ringMat, age: 0, maxAge: 1.85 });
@@ -1107,8 +1865,8 @@ export function createCombatSystem({
       scene.add(group);
       ultimates.push({ type, group, disk, center, age: 0, maxAge: 3.1, imploded: false });
     } else {
-      // phase-barrage: Rapid-fire 8-missile lock-on swarm!
-      const liveEnemies = enemies.filter(e => e.alive);
+      // phase-barrage: Rapid-fire 8-missile lock-on swarm (targets boss sub-systems + fighters!)
+      const liveTargets = getLockableTargets();
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(shipQuat);
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(shipQuat);
       for (let i = 0; i < 8; i++) {
@@ -1121,7 +1879,7 @@ export function createCombatSystem({
           .addScaledVector(forward, 9)
           .addScaledVector(right, Math.cos(angle) * 5)
           .addScaledVector(up, Math.sin(angle) * 3);
-        const tgt = liveEnemies.length ? liveEnemies[i % liveEnemies.length] : null;
+        const tgt = liveTargets.length ? liveTargets[i % liveTargets.length] : null;
         const group = new THREE.Group();
         group.position.copy(origin);
         group.add(
@@ -1147,11 +1905,167 @@ export function createCombatSystem({
     }
   }
 
-  // ── DAMAGE & DEATH / CHAIN-DETONATION ─────────────────────────────────
+  // ── DAMAGE, MULTI-PHASE BOSS TRANSITIONS & CHAIN-DETONATION ──────────
+  function clearBossLocks(boss) {
+    if (!boss) return;
+    if (lockedTargetId === boss.id) {
+      lockedTargetId = null;
+    }
+    if (boss.subsystems) {
+      for (const sub of boss.subsystems) {
+        if (lockedTargetId === sub.id) lockedTargetId = null;
+      }
+    }
+  }
+
+  function triggerBossPhase2(boss, playerPos) {
+    if (!boss || !boss.isBoss || boss.phase >= 2) return;
+    boss.phase = 2;
+    boss.shield = 0;
+    if (boss.shieldMesh) {
+      boss.shieldMesh.visible = false;
+    }
+    spawnExplosion({
+      position: boss.position.clone(),
+      scale: 2.8,
+      isCapital: true,
+      debrisCount: 0,
+      innerColor: 0xe6fbff,
+      outerColor: boss.shieldColor,
+      ringColor: boss.shieldColor,
+      playerPos,
+    });
+    onBossEvent?.('phase2', boss);
+  }
+
+  function checkBossPhaseAndDeath(boss, playerPos) {
+    if (!boss || !boss.isBoss || !boss.alive || boss.state !== 'active') return;
+
+    const nonCoreAlive = boss.subsystems.some((s) => s.alive && s.role !== 'core');
+    if (boss.phase < 2 && (!nonCoreAlive || boss.shield <= 0)) {
+      triggerBossPhase2(boss, playerPos);
+    }
+
+    if (boss.hp > 0 && boss.hp / boss.maxHp < 0.30 && boss.phase < 3) {
+      if (boss.phase < 2) {
+        triggerBossPhase2(boss, playerPos);
+      }
+      boss.phase = 3;
+      spawnExplosion({
+        position: boss.position.clone(),
+        scale: 2.1,
+        isCapital: false,
+        debrisCount: 8,
+        innerColor: 0xfff0b0,
+        outerColor: boss.secondaryColor,
+        ringColor: 0xff6e38,
+        playerPos,
+      });
+      onBossEvent?.('phase3', boss);
+    }
+
+    if (boss.hp <= 0) {
+      boss.hp = 0;
+      boss.state = 'dying';
+      boss.deathTimer = 0;
+      boss.chainStage = 0;
+      boss.nextChainBlast = 0.08;
+      if (boss.shieldMesh) {
+        boss.shieldMesh.visible = false;
+      }
+      clearBossLocks(boss);
+    }
+  }
+
+  function damageBossSubsystem(boss, sub, amount, playerPos) {
+    if (!boss || !boss.isBoss || !boss.alive || boss.state !== 'active') return;
+    if (!sub || !sub.alive) return;
+
+    const hasShieldGens = boss.subsystems.some((s) => s.role === 'shield');
+    const aliveShieldGens = boss.subsystems.filter((s) => s.alive && s.role === 'shield').length;
+    const aliveNonCore = boss.subsystems.filter((s) => s.alive && s.role !== 'core').length;
+
+    let dmgMult = 1.0;
+    if (sub.role === 'core') {
+      const coreMitigated = hasShieldGens
+        ? aliveShieldGens > 0
+        : (boss.phase === 1 && aliveNonCore > 0);
+      if (coreMitigated) {
+        dmgMult = 0.25;
+        boss.shieldFlash = Math.max(boss.shieldFlash, 0.85);
+      }
+    }
+
+    const effective = amount * dmgMult;
+    sub.hp = Math.max(0, sub.hp - effective);
+    sub.hitFlash = 1.0;
+
+    if (sub.role === 'core') {
+      boss.hp = Math.max(0, boss.hp - effective);
+    } else {
+      if (boss.shield > 0) {
+        boss.shield = Math.max(0, boss.shield - effective * 0.45);
+        boss.shieldFlash = 1.0;
+      }
+      boss.hp = Math.max(0, boss.hp - effective * 0.45);
+    }
+
+    if (sub.hp <= 0 && sub.alive) {
+      sub.alive = false;
+      sub.hp = 0;
+      if (sub.coreMat) {
+        sub.coreMat.color.setHex(0x281e1a);
+      }
+      if (sub.ringMesh) {
+        sub.ringMesh.visible = false;
+      }
+      spawnExplosion({
+        position: sub.worldPos.clone(),
+        scale: 1.75,
+        isCapital: false,
+        debrisCount: 10,
+        innerColor: 0xfff0a8,
+        outerColor: boss.secondaryColor,
+        ringColor: boss.primaryColor,
+        playerPos,
+      });
+      if (lockedTargetId === sub.id) {
+        lockedTargetId = null;
+      }
+      if (sub.role === 'core' && boss.hp > 0) {
+        // Destroying the exposed core ruptures the capital reactor!
+        boss.hp = Math.max(0, boss.hp - boss.maxHp * 0.35);
+      }
+      onBossEvent?.('subsystem-destroyed', boss, sub);
+    }
+
+    checkBossPhaseAndDeath(boss, playerPos);
+  }
+
   function damageEnemy(enemy, amount, playerPos) {
     if (!enemy || !enemy.alive || enemy.state !== 'active') return;
-    let remaining = amount;
 
+    if (enemy.isBoss) {
+      let remaining = amount;
+      if (enemy.shield > 0) {
+        const absorbed = Math.min(enemy.shield, remaining);
+        enemy.shield -= absorbed;
+        remaining -= absorbed;
+        enemy.shieldFlash = 1.0;
+        if (enemy.shield <= 0 && enemy.shieldMesh) {
+          enemy.shieldMesh.visible = false;
+        }
+      }
+      if (remaining > 0) {
+        const nonCoreAlive = enemy.subsystems.some((s) => s.alive && s.role !== 'core');
+        const hullScale = enemy.phase === 1 && nonCoreAlive ? 0.35 : 1.0;
+        enemy.hp = Math.max(0, enemy.hp - remaining * hullScale);
+      }
+      checkBossPhaseAndDeath(enemy, playerPos);
+      return;
+    }
+
+    let remaining = amount;
     if (enemy.shield > 0) {
       const absorbed = Math.min(enemy.shield, remaining);
       enemy.shield -= absorbed;
@@ -1195,45 +2109,100 @@ export function createCombatSystem({
   function cleanupEnemy(enemy) {
     scene.remove(enemy.root);
     enemy.animController?.dispose?.();
-    if (lockedTargetId === enemy.id) lockedTargetId = null;
+    if (enemy.isBoss) {
+      clearBossLocks(enemy);
+    } else if (lockedTargetId === enemy.id) {
+      lockedTargetId = null;
+    }
   }
 
   // ── TARGET LOCKING & PREDICTIVE LEAD PIP ──────────────────────────────
-  function findNearestEnemy(origin, forwardDir = null) {
-    let best = null;
-    let bestScore = Infinity;
+  function getSubsystemRolePriority(role) {
+    if (role === 'shield') return 0;
+    if (role === 'hangar' || role === 'weapon') return 1;
+    return 2; // 'core'
+  }
+
+  function getLockableTargets() {
+    const targets = [];
     for (const e of enemies) {
       if (!e.alive || e.state !== 'active') continue;
-      const dist = e.position.distanceTo(origin);
+      if (e.isBoss) {
+        const aliveSubs = (e.subsystems || []).filter((s) => s.alive);
+        if (aliveSubs.length > 0) {
+          aliveSubs.sort((a, b) => getSubsystemRolePriority(a.role) - getSubsystemRolePriority(b.role));
+          for (const sub of aliveSubs) targets.push(sub);
+        } else {
+          targets.push(e);
+        }
+      } else {
+        targets.push(e);
+      }
+    }
+    return targets;
+  }
+
+  function findNearestEnemy(origin, forwardDir = null) {
+    const candidates = getLockableTargets();
+    let best = null;
+    let bestScore = Infinity;
+    for (const t of candidates) {
+      const dist = origin ? t.position.distanceTo(origin) : 0;
       let score = dist;
-      if (forwardDir) {
-        tmpV1.copy(e.position).sub(origin).normalize();
-        const dot = tmpV1.dot(forwardDir);
-        score *= (1.45 - dot * 0.55);
+      if (forwardDir && origin) {
+        tmpV1.copy(t.position).sub(origin);
+        if (tmpV1.lengthSq() > 1e-6) {
+          tmpV1.normalize();
+          const dot = tmpV1.dot(forwardDir);
+          score *= (1.45 - dot * 0.55);
+        }
+      }
+      // Prioritize alive Boss sub-systems (shield generators -> hangar/weapon -> exposed core)
+      if (t.isSubsystem && t.boss) {
+        const bossHasShieldGens = t.boss.subsystems.some((s) => s.alive && s.role === 'shield');
+        if (t.role === 'shield') {
+          score *= 0.42;
+        } else if (t.role === 'hangar' || t.role === 'weapon') {
+          score *= 0.54;
+        } else if (t.role === 'core') {
+          score *= bossHasShieldGens ? 1.18 : 0.48;
+        }
       }
       if (score < bestScore) {
         bestScore = score;
-        best = e;
+        best = t;
       }
     }
     return best;
   }
 
   function cycleTarget(playerPos, forwardDir) {
-    const live = enemies.filter(e => e.alive && e.state === 'active');
+    const live = getLockableTargets();
     if (live.length === 0) {
       lockedTargetId = null;
       return null;
     }
-    live.sort((a, b) => a.position.distanceTo(playerPos) - b.position.distanceTo(playerPos));
-    const idx = live.findIndex(e => e.id === lockedTargetId);
+    live.sort((a, b) => {
+      const aSub = a.isSubsystem ? 0 : 1;
+      const bSub = b.isSubsystem ? 0 : 1;
+      if (aSub !== bSub) return aSub - bSub;
+      if (a.isSubsystem && b.isSubsystem) {
+        const pr = getSubsystemRolePriority(a.role) - getSubsystemRolePriority(b.role);
+        if (pr !== 0) return pr;
+      }
+      const da = playerPos ? a.position.distanceTo(playerPos) : 0;
+      const db = playerPos ? b.position.distanceTo(playerPos) : 0;
+      return da - db;
+    });
+    const idx = live.findIndex((t) => t.id === lockedTargetId);
     const next = live[(idx + 1) % live.length] || findNearestEnemy(playerPos, forwardDir);
     lockedTargetId = next ? next.id : null;
     return next;
   }
 
   function getActiveTarget(playerPos, forwardDir) {
-    let target = enemies.find(e => e.id === lockedTargetId && e.alive && e.state === 'active');
+    const live = getLockableTargets();
+    let target = live.find((t) => t.id === lockedTargetId);
     if (!target) {
       target = findNearestEnemy(playerPos, forwardDir);
       lockedTargetId = target ? target.id : null;
@@ -1255,15 +2224,72 @@ export function createCombatSystem({
   }
 
   function getHudTelemetry({ camera, playerPos, playerQuat, width, height }) {
-    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(playerQuat);
+    const forward = playerQuat
+      ? new THREE.Vector3(0, 0, -1).applyQuaternion(playerQuat)
+      : new THREE.Vector3(0, 0, -1);
     const target = getActiveTarget(playerPos, forward);
     const markers = [];
 
     for (const e of enemies) {
       if (!e.alive || e.state === 'dead') continue;
+
+      if (e.isBoss) {
+        const aliveSubs = (e.subsystems || []).filter((s) => s.alive);
+        if (aliveSubs.length > 0 && e.state === 'active') {
+          for (const sub of aliveSubs) {
+            const proj = projectToScreen(sub.worldPos, camera, width, height);
+            const dist = playerPos ? sub.worldPos.distanceTo(playerPos) : 0;
+            const isLocked = Boolean(target && sub.id === target.id);
+            let lead = null;
+            if (isLocked) {
+              const flightTime = Math.min(1.8, dist / 580);
+              const leadPos = tmpV2.copy(sub.worldPos).addScaledVector(e.velocity, flightTime);
+              lead = projectToScreen(leadPos, camera, width, height);
+            }
+            markers.push({
+              id: sub.id,
+              name: sub.name,
+              type: 'subsystem',
+              role: sub.role,
+              isSubsystem: true,
+              bossId: e.id,
+              dist,
+              hpPct: sub.maxHp > 0 ? sub.hp / sub.maxHp : 0,
+              shieldPct: 0,
+              isLocked,
+              screen: proj,
+              lead,
+            });
+          }
+        } else {
+          const proj = projectToScreen(e.position, camera, width, height);
+          const dist = playerPos ? e.position.distanceTo(playerPos) : 0;
+          const isLocked = Boolean(target && e.id === target.id);
+          let lead = null;
+          if (isLocked && e.state === 'active') {
+            const flightTime = Math.min(1.8, dist / 580);
+            const leadPos = tmpV2.copy(e.position).addScaledVector(e.velocity, flightTime);
+            lead = projectToScreen(leadPos, camera, width, height);
+          }
+          markers.push({
+            id: e.id,
+            name: e.bossName,
+            type: 'boss',
+            isBoss: true,
+            dist,
+            hpPct: e.maxHp > 0 ? e.hp / e.maxHp : 0,
+            shieldPct: e.maxShield > 0 ? e.shield / e.maxShield : 0,
+            isLocked,
+            screen: proj,
+            lead,
+          });
+        }
+        continue;
+      }
+
       const proj = projectToScreen(e.position, camera, width, height);
-      const dist = e.position.distanceTo(playerPos);
-      const isLocked = target && e.id === target.id;
+      const dist = playerPos ? e.position.distanceTo(playerPos) : 0;
+      const isLocked = Boolean(target && e.id === target.id);
       let lead = null;
       if (isLocked && e.state === 'active') {
         const flightTime = Math.min(1.8, dist / 580);
@@ -1283,20 +2309,50 @@ export function createCombatSystem({
       });
     }
 
+    const activeBoss = getActiveBoss();
+    const boss = activeBoss
+      ? {
+          id: activeBoss.id,
+          bossType: activeBoss.bossType,
+          name: activeBoss.bossName,
+          title: activeBoss.bossTitle,
+          hpPct: activeBoss.maxHp > 0 ? Math.max(0, activeBoss.hp / activeBoss.maxHp) : 0,
+          shieldPct: activeBoss.maxShield > 0 ? Math.max(0, activeBoss.shield / activeBoss.maxShield) : 0,
+          phase: activeBoss.phase,
+          phaseLabel: getBossPhaseLabel(activeBoss.phase),
+          dist: playerPos ? activeBoss.position.distanceTo(playerPos) : 0,
+          screen: projectToScreen(activeBoss.position, camera, width, height),
+          subsystems: activeBoss.subsystems.map((sub) => ({
+            id: sub.id,
+            name: sub.name,
+            role: sub.role,
+            hpPct: sub.maxHp > 0 ? Math.max(0, sub.hp / sub.maxHp) : 0,
+            alive: sub.alive,
+            isLocked: Boolean(target && target.id === sub.id),
+            screen: projectToScreen(sub.worldPos, camera, width, height),
+            dist: playerPos ? sub.worldPos.distanceTo(playerPos) : 0,
+          })),
+        }
+      : null;
+
+    const enemyCount = enemies.filter((e) => e.alive && e.state !== 'dead').length;
     return {
       target,
-      targetDistance: target ? target.position.distanceTo(playerPos) : null,
+      targetDistance: target && playerPos ? target.position.distanceTo(playerPos) : null,
       markers,
-      hostileCount: enemies.filter(e => e.alive && e.state !== 'dead').length,
+      hostileCount: enemyCount,
+      enemyCount,
+      boss,
     };
   }
 
   // ── MAIN COMBAT UPDATE LOOP ───────────────────────────────────────────
-  function update(dt, { playerPos, playerQuat, playerRadius = 9, paused = false } = {}) {
+  function update(dt, { playerPos, playerQuat, playerRadius = 9, paused = false, obstacles = [] } = {}) {
     if (paused) return;
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    const hasObstacles = Array.isArray(obstacles) && obstacles.length > 0;
 
-    // 1. Update Enemies & AI Squadrons
+    // 1. Update Enemies, Capital Bosses & AI Squadrons
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.state === 'dead') {
@@ -1310,10 +2366,63 @@ export function createCombatSystem({
       if (e.shieldMat) {
         e.shieldMat.uniforms.uTime.value += safeDt;
         e.shieldFlash = Math.max(0, e.shieldFlash - safeDt * 3.8);
-        e.shieldMat.uniforms.uIntensity.value = 0.14 + e.shieldFlash * 1.15;
+        e.shieldMat.uniforms.uIntensity.value = (e.isBoss ? 0.22 : 0.14) + e.shieldFlash * 1.15;
       }
 
-      // Capital Ship 1.6s Chain-Detonation Sequence!
+      // Choreographed Capital Boss Multi-Stage Chain Detonation (3 staggered blasts + huge shockwave + 36 debris!)
+      if (e.isBoss && e.state === 'dying') {
+        e.deathTimer += safeDt;
+        e.root.rotation.z += safeDt * 0.22;
+        e.root.rotation.x += safeDt * 0.11;
+        e.position.y -= safeDt * 3.2;
+        syncBossSubsystemsWorldPos(e);
+
+        const stageTimes = [0.08, 0.65, 1.22];
+        const stageOffsets = [
+          [-e.radius * 0.62, 12, 18],
+          [e.radius * 0.64, -10, -24],
+          [0, 22, -12],
+        ];
+        if (e.chainStage < 3 && e.deathTimer >= stageTimes[e.chainStage]) {
+          const off = stageOffsets[e.chainStage];
+          const blastPos = new THREE.Vector3(off[0], off[1], off[2])
+            .applyQuaternion(e.quaternion)
+            .add(e.position);
+          spawnExplosion({
+            position: blastPos,
+            scale: 1.85 + e.chainStage * 0.35,
+            isCapital: false,
+            debrisCount: 6,
+            innerColor: 0xfff0b0,
+            outerColor: e.secondaryColor,
+            ringColor: e.primaryColor,
+            playerPos,
+          });
+          e.chainStage += 1;
+        }
+
+        if (e.deathTimer >= 1.85) {
+          e.alive = false;
+          e.state = 'dead';
+          spawnExplosion({
+            position: e.position.clone(),
+            scale: 3.8,
+            isCapital: true,
+            debrisCount: 36,
+            innerColor: 0xfff8c2,
+            outerColor: e.secondaryColor,
+            ringColor: e.primaryColor,
+            playerPos,
+          });
+          cleanupEnemy(e);
+          onBossEvent?.('boss-defeated', e);
+          onEnemyDestroyed?.(e);
+          enemies.splice(i, 1);
+        }
+        continue;
+      }
+
+      // Standard Capital Battleship 1.6s Chain-Detonation Sequence!
       if (e.state === 'dying') {
         e.deathTimer += safeDt;
         e.nextChainBlast -= safeDt;
@@ -1362,23 +2471,181 @@ export function createCombatSystem({
         continue;
       }
 
-      // Active AI Flight Behavior
+      // Active Capital Boss AI, Orbit, Sub-System Animation, Dual Plasma Salvos & Hangar Bay
+      if (e.isBoss) {
+        // Animate Void Leviathan orbiting Rift Rings
+        if (e.animatedParts?.riftRings) {
+          for (const rr of e.animatedParts.riftRings) {
+            rr.node.rotation.z += rr.speed * safeDt;
+          }
+        }
+
+        // Slow majestic broadside orbit around anchor
+        const angularStep = (e.speed / Math.max(120, e.orbitRadius)) * safeDt;
+        e.orbitAngle += angularStep;
+        const targetX = e.anchor.x + Math.cos(e.orbitAngle) * e.orbitRadius;
+        const targetY = e.anchor.y + Math.sin(e.orbitAngle * 2.0) * 28;
+        const targetZ = e.anchor.z + Math.sin(e.orbitAngle) * e.orbitRadius;
+        const desiredDir = new THREE.Vector3(targetX - e.position.x, targetY - e.position.y, targetZ - e.position.z);
+        if (desiredDir.lengthSq() > 1e-4) {
+          desiredDir.normalize();
+        } else {
+          desiredDir.set(0, 0, -1);
+        }
+        if (hasObstacles) {
+          applyObstacleAvoidanceToDir(e.position, desiredDir, obstacles, e.radius);
+        }
+        if (forwardAxis.dot(desiredDir) < -0.999) {
+          tmpQuat.setFromAxisAngle(upAxis, Math.PI);
+        } else {
+          tmpQuat.setFromUnitVectors(forwardAxis, desiredDir);
+        }
+        e.quaternion.slerp(tmpQuat, 1 - Math.exp(-e.turnRate * safeDt));
+        const fwd = tmpV2.set(0, 0, -1).applyQuaternion(e.quaternion);
+        e.velocity.copy(fwd).multiplyScalar(e.speed);
+        e.position.addScaledVector(e.velocity, safeDt);
+        if (hasObstacles) {
+          clampOutsideObstacles(e.position, e.velocity, obstacles, e.radius);
+        }
+        syncBossSubsystemsWorldPos(e);
+
+        // Animate Sub-System hardpoint rings, hit flashes & ruined smoke embers
+        for (const sub of e.subsystems) {
+          if (sub.alive) {
+            if (sub.ringMesh) {
+              sub.ringMesh.rotation.z += safeDt * 1.85;
+            }
+            if (sub.coreMesh) {
+              sub.coreMesh.rotation.y += safeDt * 1.1;
+              const pulse = 1.0 + Math.sin((e.shieldMat?.uniforms?.uTime?.value || 0) * 4.2 + sub.hitRadius) * 0.08 + sub.hitFlash * 0.25;
+              sub.coreMesh.scale.setScalar(pulse);
+            }
+            if (sub.hitFlash > 0) {
+              sub.hitFlash = Math.max(0, sub.hitFlash - safeDt * 5.0);
+              if (sub.coreMat) {
+                sub.coreMat.color.setHex(sub.hitFlash > 0.35 ? 0xffffff : sub.baseColor);
+              }
+            }
+          } else {
+            sub.smokeTimer -= safeDt;
+            if (sub.smokeTimer <= 0) {
+              sub.smokeTimer = 0.35 + Math.random() * 0.25;
+              spawnEmberBurst(sub.worldPos, 2, [6, 26], 0xff8c2a, 0xff4518, 0.65);
+            }
+          }
+        }
+
+        // Phase 3 Critical Meltdown hull spark venting
+        if (e.phase >= 3) {
+          e.meltdownSparkTimer -= safeDt;
+          if (e.meltdownSparkTimer <= 0) {
+            e.meltdownSparkTimer = 0.28 + Math.random() * 0.22;
+            const ventPos = e.position.clone().add(new THREE.Vector3(
+              (Math.random() - 0.5) * e.radius * 0.9,
+              (Math.random() - 0.5) * e.radius * 0.4,
+              (Math.random() - 0.5) * e.radius * 1.1,
+            ));
+            spawnEmberBurst(ventPos, 5, [14, 52], e.secondaryColor, 0xffc84a, 0.75);
+          }
+        }
+
+        // Fel Carrier Hangar Launch Bay: spawns a pair of Legion fighters every 18s while alive
+        if (e.bossType === 'fel-carrier') {
+          const hangarSub = e.subsystems.find((s) => s.role === 'hangar');
+          if (hangarSub && hangarSub.alive) {
+            e.hangarTimer -= safeDt;
+            if (e.hangarTimer <= 0) {
+              e.hangarTimer = e.hangarInterval || 18;
+              const activeMinions = enemies.filter((en) => en.alive && !en.isBoss).length;
+              const cap = e.hangarWaveCap || 10;
+              if (activeMinions < cap) {
+                const launchCount = Math.min(2, cap - activeMinions);
+                const rightVec = new THREE.Vector3(1, 0, 0).applyQuaternion(e.quaternion);
+                for (let k = 0; k < launchCount; k++) {
+                  const side = k === 0 ? -1 : 1;
+                  const spawnPos = hangarSub.worldPos.clone()
+                    .addScaledVector(rightVec, side * 24)
+                    .add(new THREE.Vector3(0, -14, 0));
+                  spawnEnemy('fighter', spawnPos, { withWarp: true });
+                }
+                onBossEvent?.('hangar-launch', e, hangarSub);
+              }
+            }
+          }
+        }
+
+        // Heavy Dual Plasma Salvos with glowing tracers (readable & dodgeable!)
+        if (playerPos) {
+          tmpV1.copy(playerPos).sub(e.position);
+          const dist = tmpV1.length();
+          if (dist > 1e-4 && dist < 1650) {
+            const dirToPlayer = tmpV1.normalize();
+            e.fireCooldown -= safeDt;
+            if (e.fireCooldown <= 0) {
+              const weaponSub = e.subsystems.find((s) => s.role === 'weapon');
+              const weaponPenalty = weaponSub && !weaponSub.alive ? 1.35 : 1.0;
+              const phaseSpeedup = e.phase >= 3 ? 0.72 : e.phase === 2 ? 0.86 : 1.0;
+              e.fireCooldown = e.fireRate * phaseSpeedup * weaponPenalty;
+
+              const rightVec = new THREE.Vector3(1, 0, 0).applyQuaternion(e.quaternion);
+              const upVec = new THREE.Vector3(0, 1, 0).applyQuaternion(e.quaternion);
+              const salvoOffsets = e.phase >= 2
+                ? [[-46, 6], [46, 6], [-24, -10], [24, -10]]
+                : [[-46, 6], [46, 6]];
+              for (const [ox, oy] of salvoOffsets) {
+                const emitterPos = e.position.clone()
+                  .addScaledVector(rightVec, ox)
+                  .addScaledVector(upVec, oy);
+                const aimDir = playerPos.clone().sub(emitterPos).normalize();
+                aimDir.x += (Math.random() - 0.5) * 0.04;
+                aimDir.y += (Math.random() - 0.5) * 0.04;
+                aimDir.z += (Math.random() - 0.5) * 0.04;
+                aimDir.normalize();
+                fireProjectile({
+                  origin: emitterPos,
+                  direction: aimDir,
+                  speed: e.projectileSpeed,
+                  damage: e.damage,
+                  color: e.boltColor,
+                  fromPlayer: false,
+                  isHeavyPlasma: true,
+                });
+              }
+            }
+          }
+        }
+        continue;
+      }
+
+      // Active AI Flight Behavior (Battleship, Corvette, Fighter)
       if (playerPos) {
         tmpV1.copy(playerPos).sub(e.position);
         const dist = tmpV1.length();
-        const dirToPlayer = tmpV1.normalize();
+        const dirToPlayer = dist > 1e-4 ? tmpV1.normalize() : tmpV1.set(0, 0, -1);
 
         if (e.type === 'battleship') {
           // Capital ship circles majestically at broadside range & launches Fel Meteor bombardments
           const desiredDir = dirToPlayer.clone();
           if (dist < 260) {
-            desiredDir.cross(upAxis).normalize();
+            desiredDir.cross(upAxis);
+            if (desiredDir.lengthSq() > 1e-4) desiredDir.normalize();
+            else desiredDir.set(1, 0, 0);
           }
-          tmpQuat.setFromUnitVectors(forwardAxis, desiredDir);
+          if (hasObstacles) {
+            applyObstacleAvoidanceToDir(e.position, desiredDir, obstacles, e.radius);
+          }
+          if (forwardAxis.dot(desiredDir) < -0.999) {
+            tmpQuat.setFromAxisAngle(upAxis, Math.PI);
+          } else {
+            tmpQuat.setFromUnitVectors(forwardAxis, desiredDir);
+          }
           e.quaternion.slerp(tmpQuat, 1 - Math.exp(-e.turnRate * safeDt));
           const fwd = tmpV2.set(0, 0, -1).applyQuaternion(e.quaternion);
           e.velocity.copy(fwd).multiplyScalar(e.speed);
           e.position.addScaledVector(e.velocity, safeDt);
+          if (hasObstacles) {
+            clampOutsideObstacles(e.position, e.velocity, obstacles, e.radius);
+          }
 
           // Heavy Fel Meteor Bombardment (triggers authentic WoW `Cast` animation!)
           e.barrageCooldown -= safeDt;
@@ -1418,12 +2685,22 @@ export function createCombatSystem({
             desiredDir.y += Math.cos(e.strafeSeed * 0.9) * 0.18;
             desiredDir.normalize();
           }
+          if (hasObstacles) {
+            applyObstacleAvoidanceToDir(e.position, desiredDir, obstacles, e.radius);
+          }
 
-          tmpQuat.setFromUnitVectors(forwardAxis, desiredDir);
+          if (forwardAxis.dot(desiredDir) < -0.999) {
+            tmpQuat.setFromAxisAngle(upAxis, Math.PI);
+          } else {
+            tmpQuat.setFromUnitVectors(forwardAxis, desiredDir);
+          }
           e.quaternion.slerp(tmpQuat, 1 - Math.exp(-e.turnRate * safeDt));
           const fwd = tmpV2.set(0, 0, -1).applyQuaternion(e.quaternion);
           e.velocity.copy(fwd).multiplyScalar(e.speed);
           e.position.addScaledVector(e.velocity, safeDt);
+          if (hasObstacles) {
+            clampOutsideObstacles(e.position, e.velocity, obstacles, e.radius);
+          }
 
           // Fire emerald fel bolts when facing player
           e.fireCooldown -= safeDt;
@@ -1446,10 +2723,12 @@ export function createCombatSystem({
             }
           }
         }
+      } else if (hasObstacles) {
+        clampOutsideObstacles(e.position, e.velocity, obstacles, e.radius);
       }
     }
 
-    // 2. Update Projectiles & Hit Detection
+    // 2. Update Projectiles & Hit Detection (Sub-Systems, Hulls, Player & Solid Planet Obstacles)
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
       p.age += safeDt;
@@ -1457,12 +2736,30 @@ export function createCombatSystem({
       if (p.isMeteor) {
         p.group.rotation.x += safeDt * 3.5;
         p.group.rotation.y += safeDt * 2.8;
+      } else if (p.isHeavyPlasma) {
+        p.tracerTimer = (p.tracerTimer || 0) - safeDt;
+        if (p.tracerTimer <= 0) {
+          p.tracerTimer = 0.045;
+          spawnEmberBurst(p.group.position, 1, [4, 14], p.color, 0xffffff, 0.36);
+        }
       }
 
       let hit = false;
       if (p.fromPlayer) {
         for (const e of enemies) {
           if (!e.alive || e.state !== 'active') continue;
+          if (e.isBoss && e.subsystems) {
+            for (const sub of e.subsystems) {
+              if (!sub.alive) continue;
+              if (p.group.position.distanceTo(sub.worldPos) <= sub.hitRadius + 5.5) {
+                damageBossSubsystem(e, sub, p.damage, playerPos);
+                spawnEmberBurst(p.group.position, 12, [20, 72], p.color, 0xffffff, 0.48);
+                hit = true;
+                break;
+              }
+            }
+            if (hit) break;
+          }
           if (p.group.position.distanceTo(e.position) <= e.radius + 5.5) {
             damageEnemy(e, p.damage, playerPos);
             spawnEmberBurst(p.group.position, 10, [18, 65], p.color, 0xffffff, 0.45);
@@ -1471,10 +2768,19 @@ export function createCombatSystem({
           }
         }
       } else if (playerPos) {
-        const hitRad = p.isMeteor ? playerRadius + 5.5 : playerRadius + 2.5;
+        const hitRad = p.isMeteor ? playerRadius + 5.5 : p.isHeavyPlasma ? playerRadius + 4.2 : playerRadius + 2.5;
         if (p.group.position.distanceTo(playerPos) <= hitRad) {
           onPlayerDamaged?.(p.damage);
-          spawnEmberBurst(p.group.position, 14, [20, 75], 0x4eff78, 0xffae42, 0.5);
+          spawnEmberBurst(p.group.position, 14, [20, 75], p.color || 0x4eff78, 0xffae42, 0.5);
+          hit = true;
+        }
+      }
+
+      // Terminate projectiles that impact planets, suns, or oblate slabs
+      if (!hit && hasObstacles) {
+        const obsPad = p.isMeteor ? 4.5 : p.isHeavyPlasma ? 3.5 : 2.0;
+        if (hitsObstacle(p.group.position, obstacles, obsPad)) {
+          spawnEmberBurst(p.group.position, 8, [14, 52], p.color, 0xffd28a, 0.38);
           hit = true;
         }
       }
@@ -1510,6 +2816,27 @@ export function createCombatSystem({
       let hit = false;
       for (const e of enemies) {
         if (!e.alive || e.state !== 'active') continue;
+        if (e.isBoss && e.subsystems) {
+          for (const sub of e.subsystems) {
+            if (!sub.alive) continue;
+            if (m.group.position.distanceTo(sub.worldPos) <= sub.hitRadius + 8.5) {
+              damageBossSubsystem(e, sub, m.damage, playerPos);
+              spawnExplosion({
+                position: m.group.position.clone(),
+                scale: 0.72,
+                isCapital: false,
+                debrisCount: 0,
+                innerColor: 0xfff5c0,
+                outerColor: m.color,
+                ringColor: m.color,
+                playerPos,
+              });
+              hit = true;
+              break;
+            }
+          }
+          if (hit) break;
+        }
         if (m.group.position.distanceTo(e.position) <= e.radius + 7.5) {
           damageEnemy(e, m.damage, playerPos);
           spawnExplosion({
@@ -1525,6 +2852,11 @@ export function createCombatSystem({
           hit = true;
           break;
         }
+      }
+
+      if (!hit && hasObstacles && hitsObstacle(m.group.position, obstacles, 3.0)) {
+        spawnEmberBurst(m.group.position, 10, [16, 60], m.color, 0xffd28a, 0.42);
+        hit = true;
       }
 
       if (hit || m.age >= m.maxAge) {
@@ -1551,14 +2883,33 @@ export function createCombatSystem({
           u.damageTick = 0.12;
           for (const e of enemies) {
             if (!e.alive || e.state !== 'active') continue;
-            tmpV1.copy(e.position).sub(playerPos);
-            const along = tmpV1.dot(fwd);
-            if (along > 0 && along < u.length) {
-              tmpV2.copy(fwd).multiplyScalar(along);
-              const perpDist = tmpV1.sub(tmpV2).length();
-              if (perpDist < e.radius + 26) {
-                damageEnemy(e, 46, playerPos);
-                spawnEmberBurst(e.position, 8, [25, 95], 0xffe484, 0xffffff, 0.5);
+            let hitSub = false;
+            if (e.isBoss && e.subsystems) {
+              for (const sub of e.subsystems) {
+                if (!sub.alive) continue;
+                tmpV1.copy(sub.worldPos).sub(playerPos);
+                const alongSub = tmpV1.dot(fwd);
+                if (alongSub > 0 && alongSub < u.length) {
+                  tmpV2.copy(fwd).multiplyScalar(alongSub);
+                  const perpSub = tmpV1.sub(tmpV2).length();
+                  if (perpSub < sub.hitRadius + 24) {
+                    damageBossSubsystem(e, sub, 46, playerPos);
+                    spawnEmberBurst(sub.worldPos, 8, [25, 95], 0xffe484, 0xffffff, 0.5);
+                    hitSub = true;
+                  }
+                }
+              }
+            }
+            if (!hitSub) {
+              tmpV1.copy(e.position).sub(playerPos);
+              const along = tmpV1.dot(fwd);
+              if (along > 0 && along < u.length) {
+                tmpV2.copy(fwd).multiplyScalar(along);
+                const perpDist = tmpV1.sub(tmpV2).length();
+                if (perpDist < e.radius + 26) {
+                  damageEnemy(e, 46, playerPos);
+                  spawnEmberBurst(e.position, 8, [25, 95], 0xffe484, 0xffffff, 0.5);
+                }
               }
             }
           }
@@ -1578,7 +2929,9 @@ export function createCombatSystem({
           const pullVec = tmpV1.copy(u.center).sub(e.position);
           const dist = pullVec.length();
           if (dist < 320 && dist > 16) {
-            e.position.addScaledVector(pullVec.normalize(), (e.type === 'battleship' ? 28 : 95) * safeDt);
+            const pullSpeed = e.isBoss ? 8 : e.type === 'battleship' ? 28 : 95;
+            e.position.addScaledVector(pullVec.normalize(), pullSpeed * safeDt);
+            if (e.isBoss) syncBossSubsystemsWorldPos(e);
           }
         }
         if (!u.imploded && t > 0.85) {
@@ -1595,7 +2948,14 @@ export function createCombatSystem({
           });
           for (const e of enemies) {
             if (!e.alive || e.state !== 'active') continue;
-            if (e.position.distanceTo(u.center) < 260) {
+            if (e.isBoss && e.subsystems) {
+              for (const sub of e.subsystems) {
+                if (sub.alive && sub.worldPos.distanceTo(u.center) < 280) {
+                  damageBossSubsystem(e, sub, 160, playerPos);
+                }
+              }
+            }
+            if (e.position.distanceTo(u.center) < 260 + (e.isBoss ? e.radius : 0)) {
               damageEnemy(e, 210, playerPos);
             }
           }
@@ -1742,12 +3102,15 @@ export function createCombatSystem({
     enemies,
     spawnEnemy,
     spawnWave,
+    spawnCapitalBoss,
+    getActiveBoss,
     spawnWarpRing,
     spawnExplosion,
     firePrimary,
     fireHomingMissile,
     triggerUltimate,
     damageEnemy,
+    damageBossSubsystem,
     cycleTarget,
     getActiveTarget,
     getHudTelemetry,

@@ -1996,6 +1996,77 @@
   opacity: 1;
 }
 
+.play-social-share {
+  margin-block-start: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--wg-edge);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgb(24 22 40 / 0.88), rgb(14 13 24 / 0.94));
+  display: grid;
+  gap: 12px;
+}
+
+.play-social-share-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.play-social-status {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--wg-lavender);
+}
+
+.play-social-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.play-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-inline-size: 44px;
+  min-block-size: 42px;
+  padding: 8px 13px;
+  border: 1px solid var(--wg-edge);
+  border-radius: 10px;
+  background: var(--wg-raised);
+  color: var(--wg-text);
+  font: 600 13.5px/1.15 var(--wg-sans, inherit);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.play-social-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--wg-focus);
+  background: rgb(42 36 68 / 0.95);
+}
+
+.play-social-btn:focus-visible {
+  outline: 2px solid var(--wg-gold-bright);
+  outline-offset: 2px;
+}
+
+.play-social-btn--x:hover { background: #1e232b; border-color: #71767b; }
+.play-social-btn--bluesky:hover { background: #154d8f; border-color: #4ea2ff; }
+.play-social-btn--reddit:hover { background: #942b11; border-color: #ff6a3d; }
+.play-social-btn--discord:hover { background: #4752c4; border-color: #8892ff; }
+.play-social-btn--threads:hover { background: #262233; border-color: #a39bb8; }
+.play-social-btn--facebook:hover { background: #174f9c; border-color: #5b9dff; }
+.play-social-btn--whatsapp:hover { background: #14693d; border-color: #46d98a; }
+.play-social-btn--telegram:hover { background: #17648c; border-color: #54bdf5; }
+.play-social-btn--native { border-color: rgb(239 201 142 / 0.45); color: var(--wg-gold-bright); }
+.play-social-btn[hidden] { display: none !important; }
+
 /* ── Native Quit Dialog ────────────────────────────────────────────────── */
 .play-dialog {
   max-inline-size: min(420px, calc(100vw - 28px));

@@ -126,6 +126,7 @@ export function createPegmanController({
   getProjector,
   getViewport,
   getActiveEra,
+  resolveAnywhereDrop = null,
   buttonElement = null,
   onEnterStreetView,
   onModeChange,
@@ -286,12 +287,19 @@ export function createPegmanController({
     }
     const textEl = statusPillEl.querySelector('.sv-coverage-pill-text');
     if (textEl) {
+      const hasAnywhere = typeof resolveAnywhereDrop === 'function';
       if (mode === 'coverage' || pointerType === 'touch' || isMobileViewport()) {
-        textEl.textContent = 'Street View · Tap any blue road or dot';
+        textEl.textContent = hasAnywhere
+          ? 'Live 3D Street View · Tap anywhere on land or a blue dot'
+          : 'Street View · Tap any blue road or dot';
       } else if (mode === 'carry') {
-        textEl.textContent = 'Street View · Drop Pegman on any blue road or dot';
+        textEl.textContent = hasAnywhere
+          ? 'Live 3D Street View · Drop Pegman anywhere on land or a blue dot'
+          : 'Street View · Drop Pegman on any blue road or dot';
       } else {
-        textEl.textContent = 'Street View · Release over a blue road or dot';
+        textEl.textContent = hasAnywhere
+          ? 'Live 3D Street View · Release anywhere on land or a blue dot'
+          : 'Street View · Release over a blue road or dot';
       }
     }
     statusPillEl.hidden = false;
@@ -305,8 +313,11 @@ export function createPegmanController({
     const fallbackThumb = buildProceduralThumbDataUrl(node);
     const thumbSrc = node.assets?.thumb || fallbackThumb;
     const activeEra = typeof getActiveEra === 'function' ? getActiveEra() : null;
-    const eraText = formatEraLabel(activeEra || node.eraMask?.[0]);
+    const eraText = node.isLive3dDrop ? 'Live 3D CASC' : formatEraLabel(activeEra || node.eraMask?.[0]);
     const subLine = [node.subzone, regionDisplayName(node.regionId)].filter(Boolean).join(' · ');
+    const actionHint = node.isLive3dDrop
+      ? (mode === 'dragging' ? 'Release to drop into Live 3D' : 'Click to drop into Live 3D')
+      : (mode === 'dragging' ? 'Release to enter Live 3D / 360°' : 'Click to enter Live 3D / 360°');
 
     if (hovercardEl.dataset.nodeId !== node.id) {
       hovercardEl.dataset.nodeId = node.id;
@@ -318,7 +329,7 @@ export function createPegmanController({
         <div class="sv-pegman-hovercard-body">
           <strong>${escapeHtml(node.name)}</strong>
           <span>${escapeHtml(subLine)}</span>
-          <small>${mode === 'dragging' ? 'Release to enter 360° view' : 'Click to enter 360° view'}</small>
+          <small>${escapeHtml(actionHint)}</small>
         </div>
       `;
       const img = hovercardEl.querySelector('.sv-pegman-hovercard-img');
@@ -436,6 +447,14 @@ export function createPegmanController({
       snappedNode = hit.node;
       snappedScreen = { x: hit.x, y: hit.y, clientX: local.rect.left + hit.x, clientY: local.rect.top + hit.y };
       return hit;
+    }
+    if (typeof resolveAnywhereDrop === 'function') {
+      const dropNode = resolveAnywhereDrop(dropClientX, dropClientY);
+      if (dropNode) {
+        snappedNode = dropNode;
+        snappedScreen = { x: local.x, y: local.y, clientX: dropClientX, clientY: dropClientY, isAnywhere: true };
+        return { node: dropNode, x: local.x, y: local.y, dist: 0, isAnywhere: true };
+      }
     }
     snappedNode = null;
     snappedScreen = null;
@@ -745,7 +764,11 @@ export function createPegmanController({
     // Coverage drop mode (desktop click or mobile tap)
     const local = clientToLocal(event.clientX, event.clientY);
     const radius = pType === 'touch' ? SNAP_RADIUS_TOUCH : 42;
-    const hit = findNearestNode(getVisibleNodes(), project, local.x, local.y, radius);
+    let hit = findNearestNode(getVisibleNodes(), project, local.x, local.y, radius);
+    if (!hit?.node && typeof resolveAnywhereDrop === 'function') {
+      const anywhere = resolveAnywhereDrop(event.clientX, event.clientY);
+      if (anywhere) hit = { node: anywhere, x: local.x, y: local.y, dist: 0, isAnywhere: true };
+    }
     if (!hit?.node) {
       if (pType === 'touch') showTouchSheet(null);
       return;

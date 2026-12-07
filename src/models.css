@@ -2340,33 +2340,33 @@ body.models-body {
   }
 
   .models-stage[data-splashing='true'][data-splash-intro='true'] .models-canvas-host {
-    animation: modelsSplashModelReveal 470ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+    animation: modelsSplashModelReveal 500ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
   }
 
   .models-stage[data-splashing='true'][data-splash-intro='true'] .models-splash-flash {
-    animation: modelsSplashFlashPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+    animation: modelsSplashFlashPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 310ms both;
   }
 
   .models-stage[data-splashing='true'][data-splash-intro='true'] .models-splash-sparks {
     animation:
-      modelsSplashSparksBurst 380ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both,
-      modelsSplashSparksDrift 9s ease-in-out 640ms infinite alternate;
+      modelsSplashSparksBurst 380ms cubic-bezier(0.16, 1, 0.3, 1) 320ms both,
+      modelsSplashSparksDrift 9s ease-in-out 710ms infinite alternate;
   }
 
   .models-stage[data-splashing='true'][data-splash-intro='true'] .models-splash-tag {
-    animation: modelsSplashKickerWhip 260ms cubic-bezier(0.16, 1, 0.3, 1) 330ms both;
+    animation: modelsSplashKickerWhip 260ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
   }
 
   .models-stage[data-splashing='true'][data-splash-intro='true'] .models-splash-name {
-    animation: modelsSplashSlam 340ms cubic-bezier(0.16, 1, 0.3, 1) 400ms both;
+    animation: modelsSplashSlam 340ms cubic-bezier(0.16, 1, 0.3, 1) 490ms both;
   }
 
   .models-stage[data-splashing='true'][data-splash-intro='true'] .models-splash-tagline {
-    animation: modelsSplashTagPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both;
+    animation: modelsSplashTagPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 610ms both;
   }
 
   .models-stage[data-splashing='true'][data-splash-intro='true'] .models-splash-sub {
-    animation: modelsSplashSubIn 240ms cubic-bezier(0.16, 1, 0.3, 1) 600ms both;
+    animation: modelsSplashSubIn 240ms cubic-bezier(0.16, 1, 0.3, 1) 690ms both;
   }
 
   .models-stage[data-splash-slam='true']:not([data-splash-intro='true']) .models-splash-flash {

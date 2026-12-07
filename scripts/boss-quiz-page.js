@@ -586,8 +586,92 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <button type="button" class="bq-btn bq-btn--secondary" data-copy-share>${escape(tr('Copy Results', locale))}</button>
         <button type="button" class="bq-btn bq-btn--secondary" data-copy-challenge>${escape(tr('Challenge a Friend', locale))}</button>
         <button type="button" class="bq-btn bq-btn--ghost" data-back-lobby>${escape(tr('Change Variant / Difficulty', locale))}</button>
-        <span class="bq-copy-status" data-copy-status role="status"></span>
+        <span class="bq-copy-status" data-copy-status role="status" aria-live="polite"></span>
       </div>
+
+      <!-- Visual Scorecard + Direct Social Platform Share Hub -->
+      <section class="bq-panel bq-share-panel" data-share-panel aria-labelledby="bq-share-heading">
+        <div class="bq-panel-head">
+          <div>
+            <h3 id="bq-share-heading" class="bq-panel-title">${escape(tr('Share Your Results & Challenge Friends', locale))}</h3>
+            <p class="bq-panel-note">${escape(tr('Post your emoji scorecard directly to social platforms or save the comic results card for Discord, X, Reddit & more.', locale))}</p>
+          </div>
+          <span class="bq-share-status" data-share-status role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="bq-share-layout">
+          <div class="bq-share-card-col">
+            <div class="bq-scorecard-frame">
+              <canvas
+                class="bq-scorecard-canvas"
+                data-scorecard-canvas
+                width="1200"
+                height="630"
+                role="img"
+                aria-label="${escape(tr('Generated comic quiz results scorecard image', locale))}"
+              ></canvas>
+            </div>
+            <div class="bq-scorecard-actions">
+              <button type="button" class="bq-btn bq-btn--comic-gold bq-btn--sm" data-download-card>
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0-3.5-3.5M10 13l3.5-3.5M4 15.5h12"/></svg>
+                <span>${escape(tr('Download Card PNG', locale))}</span>
+              </button>
+              <button type="button" class="bq-btn bq-btn--secondary bq-btn--sm" data-copy-card-image hidden>
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="2"/><path d="M13.5 6.5V4.8A1.8 1.8 0 0 0 11.7 3H4.8A1.8 1.8 0 0 0 3 4.8v6.9a1.8 1.8 0 0 0 1.8 1.8h1.7"/></svg>
+                <span>${escape(tr('Copy Image', locale))}</span>
+              </button>
+              <button type="button" class="bq-btn bq-btn--secondary bq-btn--sm" data-share-card-image hidden>
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M4 11.5V15a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3.5"/></svg>
+                <span>${escape(tr('Share Card Image', locale))}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bq-share-social-col">
+            <div class="bq-social-grid" role="group" aria-label="${escape(tr('Share results to social platforms', locale))}">
+              <a class="bq-social-btn bq-social-btn--x" data-share-platform="x" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                <span>X / Twitter</span>
+              </a>
+              <a class="bq-social-btn bq-social-btn--bluesky" data-share-platform="bluesky" href="https://bsky.app/intent/compose" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M5.2 3.8c2.6 2 5.4 6 6.8 8.3 1.4-2.3 4.2-6.3 6.8-8.3 1.9-1.4 4.9-2.5 4.9 1 0 .7-.4 5.9-.6 6.7-.8 2.9-3.7 3.7-6.3 3.2 4.5.8 5.7 3.3 3.2 5.8-4.7 4.8-6.8-1.2-7.3-2.8-.1-.3-.2-.5-.2-.3 0-.2-.1 0-.2.3-.5 1.6-2.6 7.6-7.3 2.8-2.5-2.5-1.3-5 3.2-5.8-2.6.5-5.5-.3-6.3-3.2-.2-.8-.6-6-.6-6.7 0-3.5 3-2.4 4.9-1Z"/></svg>
+                <span>Bluesky</span>
+              </a>
+              <a class="bq-social-btn bq-social-btn--reddit" data-share-platform="reddit" href="https://www.reddit.com/submit" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20Zm5.5-10.3a1.4 1.4 0 0 0-2.4-.9 6.9 6.9 0 0 0-3.7-1.2l.7-3 2.2.5a1 1 0 1 0 .1-.7l-2.6-.6a.35.35 0 0 0-.4.25l-.8 3.35a6.9 6.9 0 0 0-3.7 1.2 1.4 1.4 0 1 0-1.5 2.3 2.8 2.8 0 0 0 0 .4c0 2.1 2.5 3.8 5.6 3.8s5.6-1.7 5.6-3.8c0-.14 0-.28-.02-.4a1.4 1.4 0 0 0 .92-1.2Zm-8.5.7a1 1 0 1 1 2 0 1 1 0 0 1-2 0Zm5.5 2.6c-.7.7-1.9.8-2.5.8s-1.8-.1-2.5-.8a.26.26 0 0 1 .37-.37c.46.46 1.4.62 2.13.62s1.67-.16 2.13-.62a.26.26 0 0 1 .37.37Zm-.5-1.6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>
+                <span>Reddit</span>
+              </a>
+              <button type="button" class="bq-social-btn bq-social-btn--discord" data-share-discord>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3c-.2.4-.5.9-.6 1.3a18.3 18.3 0 0 0-5.6 0c-.2-.4-.4-.9-.6-1.3-1.7.3-3.4.8-4.9 1.5C.6 9.1-.3 13.7.2 18.2a19.9 19.9 0 0 0 6 3c.5-.6.9-1.4 1.3-2.1-.7-.3-1.4-.6-2-.9.2-.1.3-.3.5-.4a14 14 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a19.8 19.8 0 0 0 6-3c.6-5.2-.9-9.7-3.5-13.8ZM8 15.4c-1.2 0-2.1-1.1-2.1-2.4 0-1.3.9-2.4 2.1-2.4s2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm8 0c-1.2 0-2.1-1.1-2.1-2.4 0-1.3.9-2.4 2.1-2.4s2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/></svg>
+                <span>Discord</span>
+              </button>
+              <a class="bq-social-btn bq-social-btn--threads" data-share-platform="threads" href="https://www.threads.net/intent/post" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12.2 2C6.7 2 2.8 6 2.8 12s3.9 10 9.4 10c4.8 0 8.2-2.7 8.9-6.6h-2.5c-.6 2.6-2.9 4.3-6.4 4.3-4.2 0-6.9-3-6.9-7.7s2.7-7.7 6.9-7.7c3.9 0 6.5 2.4 6.7 6.2 0 1.9-.6 3.1-1.7 3.1-.8 0-1.3-.5-1.3-1.5V9.1h-2.2v1.2c-.6-.9-1.6-1.5-2.9-1.5-2.3 0-4 1.8-4 4.3s1.7 4.3 4 4.3c1.4 0 2.6-.7 3.2-1.7.4 1.1 1.4 1.7 2.8 1.7 2.4 0 4-1.9 4-5.1C21.1 5.6 17.4 2 12.2 2Zm-.8 13.4c-1.3 0-2.2-1-2.2-2.3s.9-2.3 2.2-2.3 2.2 1 2.2 2.3-.9 2.3-2.2 2.3Z"/></svg>
+                <span>Threads</span>
+              </a>
+              <a class="bq-social-btn bq-social-btn--facebook" data-share-platform="facebook" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V22h3.3Z"/></svg>
+                <span>Facebook</span>
+              </a>
+              <a class="bq-social-btn bq-social-btn--whatsapp" data-share-platform="whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.6 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.5-.1-1-.3-1.8-.7-3.1-1.3-5.1-4.5-5.3-4.7-.1-.2-1.3-1.7-1.3-3.2 0-1.5.8-2.3 1.1-2.6.3-.3.6-.4.8-.4h.6c.2 0 .5-.1.7.5.2.6.9 2.1 1 2.3.1.2.1.3 0 .5-.1.2-.2.3-.3.5l-.4.5c-.2.2-.3.4-.1.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.8 1.8.3.2.5.1.7-.1.2-.2.8-.9 1-1.3.2-.3.4-.3.7-.2.3.1 1.9.9 2.2 1.1.3.2.6.2.7.4.1.2.1.9-.1 1.5Z"/></svg>
+                <span>WhatsApp</span>
+              </a>
+              <a class="bq-social-btn bq-social-btn--telegram" data-share-platform="telegram" href="https://t.me/share/url" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 11-7c.5-.3 1-.1.6.2l-8.9 8.1-.3 4.8c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.3-1.6Z"/></svg>
+                <span>Telegram</span>
+              </a>
+            </div>
+
+            <div class="bq-share-native-row">
+              <button type="button" class="bq-social-btn bq-social-btn--native" data-share-native hidden>
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M4 11.5V15a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3.5"/></svg>
+                <span>${escape(tr('More Sharing Options…', locale))}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div class="bq-summary-grid">
         <div class="bq-panel">

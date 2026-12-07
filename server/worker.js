@@ -2,6 +2,7 @@ import { audioResponse } from './audio-response.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-redirect.js';
 import { CASC_API_RE, handleCascProxyRequest } from './casc-proxy.js';
 import { handleLeaderboardRequest, LEADERBOARD_API_PATH } from './leaderboard-api.js';
+import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from './game-og.js';
 import {
   handleModelOgImageRequest,
   MODEL_DOSSIER_MANIFEST,
@@ -138,6 +139,20 @@ export default {
       ogHeaders.delete('Content-Length');
       ogHeaders.delete('Content-Encoding');
       ogHeaders.set('Content-Type', 'text/html; charset=utf-8');
+      return new Response(request.method === 'HEAD' ? null : rewritten, {
+        status: asset.status,
+        statusText: asset.statusText,
+        headers: ogHeaders,
+      });
+    }
+    const gameShareOg = resolveGameShareOgMeta(url, `https://${CANONICAL_HOST}`);
+    if (gameShareOg && asset.status === 200 && (asset.headers.get('Content-Type') || '').includes('text/html')) {
+      const rewritten = rewriteGameShareOgHtml(await asset.text(), gameShareOg);
+      const ogHeaders = new Headers(asset.headers);
+      ogHeaders.delete('Content-Length');
+      ogHeaders.delete('Content-Encoding');
+      ogHeaders.set('Content-Type', 'text/html; charset=utf-8');
+      ogHeaders.set('Cache-Control', 'public, max-age=3600');
       return new Response(request.method === 'HEAD' ? null : rewritten, {
         status: asset.status,
         statusText: asset.statusText,

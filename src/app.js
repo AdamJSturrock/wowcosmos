@@ -54,6 +54,7 @@ import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubBy
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
 import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog } from './streetview-data.js';
+import { CASC_WORLD_REGIONS, inferAtmosphereForPoint } from './streetview-world-coords.js';
 import { createStreetViewCoverageLayer } from './streetview-coverage.js';
 import { createPegmanController, createWayfarerPegmanSvg } from './streetview-pegman.js';
 import { createStreetViewViewer } from './streetview-viewer.js';
@@ -3648,7 +3649,6 @@ const streetViewViewer = createStreetViewViewer({
     const activeRegion = state.catalog?.regionById?.get(state.region);
     const activeWorld = activeRegion?.world || 'azeroth';
     return streetViewCatalog.nodes.filter(n => {
-      if (!n.hasLivePano) return false;
       const nodeWorld = STREETVIEW_REGIONS[n.regionId]?.world || 'azeroth';
       return nodeWorld === activeWorld;
     });
@@ -3812,18 +3812,15 @@ pegmanController = createPegmanController({
     const activeRegion = state.catalog?.regionById?.get(state.region);
     const activeWorld = activeRegion?.world || 'azeroth';
     return streetViewCatalog.nodes.filter(n => {
-      if (!n.hasLivePano) return false;
       const nodeWorld = STREETVIEW_REGIONS[n.regionId]?.world || 'azeroth';
       return nodeWorld === activeWorld;
     });
   },
-  getRoads: () => {
-    const liveIds = new Set(streetViewCatalog.nodes.filter(n => n.hasLivePano).map(n => n.id));
-    return streetViewCatalog.roads.filter(r => liveIds.has(r.fromId) && liveIds.has(r.toId));
-  },
+  getRoads: () => streetViewCatalog.roads,
   getProjector: () => (u, v, node) => globe.projectWorldUv(u, v, node),
   getViewport: () => globe.getEarthPose(),
   getActiveEra: () => state.expansion?.id || 'midnight',
+  resolveAnywhereDrop: (clientX, clientY) => globe.resolveCascDropAtScreen(clientX, clientY),
   onEnterStreetView: (node, { dive = false } = {}) => {
     if (!node) return;
     ensureStreetViewCatalog().then(() => {
@@ -3862,10 +3859,39 @@ if (typeof requestIdleCallback === 'function') {
   setTimeout(() => ensureStreetViewCatalog(), 1200);
 }
 
-// Check for `?sv=<nodeId>` deep-link (e.g., from WoWGuesser or shared Street View link).
+// Check for `?sv=<nodeId>` or `?sv3d=<regionId>,<worldX>,<worldY>[,<yaw>]` deep-link.
 {
-  const initialSvId = new URLSearchParams(location.search).get('sv');
-  if (initialSvId) {
+  const params = new URLSearchParams(location.search);
+  const initialSvId = params.get('sv');
+  const initialSv3d = params.get('sv3d');
+  if (initialSv3d) {
+    const parts = initialSv3d.split(',');
+    const regId = parts[0]?.trim();
+    const wx = Number(parts[1]);
+    const wy = Number(parts[2]);
+    const yaw = Number(parts[3] || 0);
+    const reg = CASC_WORLD_REGIONS[regId];
+    if (reg && Number.isFinite(wx) && Number.isFinite(wy)) {
+      streetViewViewer.open({
+        id: `live3d-${regId}-${Math.round(wx)}-${Math.round(wy)}`,
+        isLive3dDrop: true,
+        hasLivePano: false,
+        regionId: regId,
+        name: reg.name,
+        subzone: 'Live 3D CASC',
+        worldPos: [wx, wy, 0],
+        worldX: wx,
+        worldY: wy,
+        mapDir: reg.mapDir,
+        wdtFid: reg.wdtFid,
+        atmosphere: inferAtmosphereForPoint(regId, wx, wy),
+        defaultYawDeg: Number.isFinite(yaw) ? yaw : 0,
+        loreSnippet: `Live 3D exploration in ${reg.name}. Click ground to walk, use WASD, or press F to fly freely.`,
+        eraMask: [state.expansion?.id || 'midnight'],
+        links: [],
+      }, { mode: 'live3d' });
+    }
+  } else if (initialSvId) {
     const findSvNode = cat => cat.nodeById?.get(initialSvId) || cat.nodes.find(n => n.id === initialSvId || n.cascPanoId === initialSvId);
     const immediateNode = findSvNode(streetViewCatalog);
     if (immediateNode) {

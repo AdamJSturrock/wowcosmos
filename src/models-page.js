@@ -2880,10 +2880,10 @@ async function initModelsStudio(root) {
       splashSlamTimer = setTimeout(() => {
         delete stageEl.dataset.splashIntro;
         delete stageEl.dataset.splashSlam;
-      }, 940);
+      }, 1080);
     }
     if (splashBgCanvasEl && state.activeSplashPresentation) {
-      animateSplashBackdropToCanvas(splashBgCanvasEl, state.activeSplashPresentation, { durationMs: 820 });
+      animateSplashBackdropToCanvas(splashBgCanvasEl, state.activeSplashPresentation, { durationMs: 960 });
     }
   }
 

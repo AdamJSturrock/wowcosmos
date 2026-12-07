@@ -15,6 +15,7 @@ import {
   SHOWCASE_WORLD_BOSSES,
   booksForRaidBoss,
   buildBattlePetPool,
+  buildBossRoundGrid,
   buildQuestionChoices,
   buildWorldBossPool,
   computeRankTier,
@@ -23,6 +24,7 @@ import {
   decodeBossChallengeParams,
   encodeBossChallengeUrl,
   formatBossShareCard,
+  formatBossSocialShare,
   getPoolForDifficulty,
   maxPossibleScore,
   msUntilNextUtcMidnight,
@@ -32,6 +34,18 @@ import {
   simulateRivalsRound,
   utcDateKey,
 } from './boss-quiz-logic.js';
+import {
+  canvasToPngBlob,
+  renderBossScorecardCanvas,
+} from './boss-quiz-scorecard.js';
+import {
+  copyImageBlobToClipboard,
+  createStatusReporter,
+  downloadBlobAsFile,
+  shareImageFileNatively,
+  supportsClipboardImageCopy,
+  supportsNativeFileShare,
+} from './game-social-share.js';
 import {
   createBoss3DStage,
   loadCatalogShard,
@@ -308,6 +322,15 @@ function initBossQuiz() {
     copyChallengeBtn: qs('[data-copy-challenge]'),
     backLobbyBtn: qs('[data-back-lobby]'),
     copyStatus: qs('[data-copy-status]'),
+    sharePanel: qs('[data-share-panel]'),
+    shareStatus: qs('[data-share-status]'),
+    scorecardCanvas: qs('[data-scorecard-canvas]'),
+    downloadCardBtn: qs('[data-download-card]'),
+    copyCardImgBtn: qs('[data-copy-card-image]'),
+    shareCardImgBtn: qs('[data-share-card-image]'),
+    sharePlatformLinks: qsa('[data-share-platform]'),
+    shareDiscordBtn: qs('[data-share-discord]'),
+    shareNativeBtn: qs('[data-share-native]'),
     summaryMatchLb: qs('[data-summary-match-lb]'),
     summaryHofLb: qs('[data-summary-hof-lb]'),
     summaryRounds: qs('[data-summary-rounds]'),
@@ -1594,27 +1617,162 @@ function initBossQuiz() {
 
     sfx.playVictory();
     switchView('summary');
+    syncSummaryShareHub({
+      variant: state.variant,
+      mode: state.mode,
+      difficulty: state.difficulty,
+      dailyNum: state.dailyNum,
+      rounds: state.rounds,
+      score: state.score,
+      maxScore,
+      accuracy,
+      bestStreak: state.bestStreak,
+      avgSpeed,
+      callsign,
+      rankTitle: rank.title,
+      rankBadge: rank.badge,
+      rankColor: rank.color,
+    });
     syncLobbyUI();
     els.summaryRank?.focus({ preventScroll: true });
     announce(`Game complete! ${rank.title} with ${Math.round(state.score)} points and ${accuracy}% accuracy.`);
   }
 
-  async function copyText(text, okLabel, shareOpts = null) {
+  const reportCopyStatus = createStatusReporter(els.copyStatus, 3400);
+  const reportShareStatus = createStatusReporter(els.shareStatus, 3400);
+  let lastShareBundle = null;
+  let scorecardRenderPromise = null;
+
+  function buildCurrentShareBundle() {
+    const totalRounds = state.rounds.length || 5;
+    const correctCount = state.rounds.filter((r) => r.correct).length;
+    const accuracy = state.rounds.length ? Math.round((correctCount / state.rounds.length) * 100) : 0;
+    const maxTotal = state.mode === 'endless'
+      ? Math.max(1, state.score)
+      : maxPossibleScore(totalRounds, state.difficulty);
+    const rank = computeRankTier({
+      accuracy,
+      totalScore: state.score,
+      maxScore: maxTotal,
+      difficultyId: state.difficulty,
+    });
+    const avgSpeed = state.rounds.length
+      ? state.rounds.reduce((sum, r) => sum + (r.timeTakenSec || 0), 0) / state.rounds.length
+      : 0;
+    const callsign = store.callsign || 'Champion';
+    const grid = buildBossRoundGrid(state.rounds, state.difficulty);
+
+    const challengeUrl = encodeBossChallengeUrl(productionOrigin, {
+      seed: state.seed,
+      difficulty: state.difficulty,
+      mode: state.mode === 'daily' ? 'daily' : 'ranked',
+      variant: state.variant,
+      rivalScore: state.score,
+      rivalMax: state.mode === 'endless' ? null : maxTotal,
+      rivalName: callsign,
+      rivalRank: rank.title,
+      rivalAccuracy: accuracy,
+      rivalStreak: state.bestStreak,
+      rivalGrid: grid,
+      dailyNum: state.mode === 'daily' ? state.dailyNum : null,
+      path: quizPath,
+    });
+
+    const social = formatBossSocialShare({
+      mode: state.mode,
+      variant: state.variant,
+      dailyNum: state.dailyNum,
+      difficulty: state.difficulty,
+      rounds: state.rounds,
+      totalScore: state.score,
+      maxTotal: state.mode === 'endless' ? 0 : maxTotal,
+      bestStreak: state.bestStreak,
+      rankTitle: rank.title,
+      callsign,
+      challengeUrl,
+    });
+
+    const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
+    const scorecardData = {
+      variant: state.variant,
+      mode: state.mode,
+      difficulty: state.difficulty,
+      dailyNum: state.dailyNum,
+      rounds: state.rounds,
+      score: state.score,
+      maxScore: state.mode === 'endless' ? 0 : maxTotal,
+      accuracy,
+      bestStreak: state.bestStreak,
+      avgSpeed,
+      callsign,
+      rankTitle: rank.title,
+      rankBadge: rank.badge,
+      rankColor: rank.color,
+    };
+
+    return {
+      vMeta,
+      rank,
+      challengeUrl,
+      social,
+      scorecardData,
+      filename: `wowcosmos-${state.variant}-${state.mode === 'daily' ? `daily-${state.dailyNum}` : state.difficulty}.png`,
+    };
+  }
+
+  function syncSummaryShareHub(overrideData = null) {
+    const bundle = buildCurrentShareBundle();
+    lastShareBundle = bundle;
+
+    for (const link of els.sharePlatformLinks) {
+      const platform = link.dataset.sharePlatform;
+      if (platform && bundle.social.links[platform]) {
+        link.href = bundle.social.links[platform];
+      }
+    }
+
+    if (els.copyCardImgBtn) {
+      els.copyCardImgBtn.hidden = !supportsClipboardImageCopy();
+    }
+    if (els.shareCardImgBtn) {
+      els.shareCardImgBtn.hidden = !supportsNativeFileShare('image/png');
+    }
+    if (els.shareNativeBtn) {
+      els.shareNativeBtn.hidden = typeof navigator.share !== 'function';
+    }
+
+    if (els.scorecardCanvas) {
+      const data = overrideData || bundle.scorecardData;
+      scorecardRenderPromise = ensureSplashFonts()
+        .catch(() => {})
+        .then(() => renderBossScorecardCanvas(els.scorecardCanvas, data));
+    }
+  }
+
+  async function ensureScorecardBlob() {
+    if (!els.scorecardCanvas) return null;
+    if (scorecardRenderPromise) {
+      await scorecardRenderPromise;
+    } else if (lastShareBundle?.scorecardData) {
+      await renderBossScorecardCanvas(els.scorecardCanvas, lastShareBundle.scorecardData);
+    }
+    return canvasToPngBlob(els.scorecardCanvas);
+  }
+
+  async function copyText(text, okLabel, shareOpts = null, reporter = reportCopyStatus) {
     const outcome = await shareScoreText({
       title: shareOpts?.title || "Who's That Raid Boss?! — WoWCosmos",
       text,
       url: shareOpts?.url,
+      preferNativeShare: shareOpts?.preferNativeShare,
     });
-    if (els.copyStatus) {
-      els.copyStatus.textContent = outcome === 'shared'
+    reporter(
+      outcome === 'shared'
         ? '✓ Shared!'
         : outcome === 'copied'
           ? okLabel
-          : text;
-    }
-    setTimeout(() => {
-      if (els.copyStatus) els.copyStatus.textContent = '';
-    }, 3400);
+          : 'Could not copy automatically — try selecting a social platform below.',
+    );
   }
 
   // ── Event Wiring ────────────────────────────────────────────────────────
@@ -1724,51 +1882,86 @@ function initBossQuiz() {
   });
 
   els.copyShareBtn?.addEventListener('click', () => {
-    const maxTotal = maxPossibleScore(state.rounds.length || 5, state.difficulty);
-    const rank = computeRankTier({
-      accuracy: state.rounds.length ? (state.rounds.filter((r) => r.correct).length / state.rounds.length) * 100 : 0,
-      totalScore: state.score,
-      maxScore: maxTotal,
-      difficultyId: state.difficulty,
+    const bundle = lastShareBundle || buildCurrentShareBundle();
+    copyText(bundle.social.card, '✓ Share card copied to clipboard!', {
+      title: bundle.social.redditTitle,
+      url: bundle.challengeUrl,
     });
-    const challengeUrl = encodeBossChallengeUrl(productionOrigin, {
-      seed: state.seed,
-      difficulty: state.difficulty,
-      mode: state.mode === 'daily' ? 'daily' : 'ranked',
-      variant: state.variant,
-      rivalScore: state.score,
-      rivalMax: maxTotal,
-      rivalName: store.callsign || 'Champion',
-      path: quizPath,
-    });
-    const card = formatBossShareCard({
-      mode: state.mode,
-      variant: state.variant,
-      dailyNum: state.dailyNum,
-      difficulty: state.difficulty,
-      rounds: state.rounds,
-      totalScore: state.score,
-      maxTotal,
-      bestStreak: state.bestStreak,
-      rankTitle: rank.title,
-      challengeUrl,
-    });
-    copyText(card, '✓ Share card copied to clipboard!');
   });
 
   els.copyChallengeBtn?.addEventListener('click', () => {
-    const maxTotal = maxPossibleScore(state.rounds.length || 5, state.difficulty);
-    const url = encodeBossChallengeUrl(productionOrigin, {
-      seed: state.seed,
-      difficulty: state.difficulty,
-      mode: state.mode === 'daily' ? 'daily' : 'ranked',
-      variant: state.variant,
-      rivalScore: state.score,
-      rivalMax: maxTotal,
-      rivalName: store.callsign || 'Champion',
-      path: quizPath,
+    const bundle = lastShareBundle || buildCurrentShareBundle();
+    copyText(bundle.challengeUrl, '✓ Challenge link copied! Send it to a guildmate.', {
+      title: bundle.social.redditTitle,
+      url: bundle.challengeUrl,
     });
-    copyText(url, '✓ Challenge link copied! Send it to a guildmate.');
+  });
+
+  els.shareDiscordBtn?.addEventListener('click', () => {
+    const bundle = lastShareBundle || buildCurrentShareBundle();
+    copyText(bundle.social.discordText, '✓ Discord scorecard copied! Paste straight into Discord.', {
+      title: bundle.social.redditTitle,
+      preferNativeShare: false,
+    }, reportShareStatus);
+  });
+
+  els.shareNativeBtn?.addEventListener('click', async () => {
+    const bundle = lastShareBundle || buildCurrentShareBundle();
+    if (typeof navigator.share !== 'function') {
+      copyText(bundle.social.card, '✓ Share card copied to clipboard!', {
+        title: bundle.social.redditTitle,
+        preferNativeShare: false,
+      }, reportShareStatus);
+      return;
+    }
+    try {
+      await navigator.share(bundle.social.links.native);
+      reportShareStatus('✓ Shared!');
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        reportShareStatus('Could not open device share sheet — try a platform button above.');
+      }
+    }
+  });
+
+  els.downloadCardBtn?.addEventListener('click', async () => {
+    const bundle = lastShareBundle || buildCurrentShareBundle();
+    const blob = await ensureScorecardBlob();
+    if (blob && downloadBlobAsFile(blob, bundle.filename)) {
+      reportShareStatus('✓ Scorecard PNG downloaded!');
+    } else {
+      reportShareStatus('Could not generate PNG image.');
+    }
+  });
+
+  els.copyCardImgBtn?.addEventListener('click', async () => {
+    const blob = await ensureScorecardBlob();
+    const ok = await copyImageBlobToClipboard(blob);
+    reportShareStatus(ok
+      ? '✓ Scorecard image copied! Paste directly into Discord, X, or Slack.'
+      : 'Image copy blocked by browser — try Download Card PNG.');
+  });
+
+  els.shareCardImgBtn?.addEventListener('click', async () => {
+    const bundle = lastShareBundle || buildCurrentShareBundle();
+    const blob = await ensureScorecardBlob();
+    if (!blob || typeof File !== 'function') {
+      reportShareStatus('Could not prepare scorecard image.');
+      return;
+    }
+    const file = new File([blob], bundle.filename, { type: 'image/png' });
+    const outcome = await shareImageFileNatively({
+      file,
+      title: bundle.social.redditTitle,
+      text: bundle.social.links.native.text,
+      url: bundle.challengeUrl,
+    });
+    if (outcome === 'shared') {
+      reportShareStatus('✓ Scorecard image shared!');
+    } else if (outcome !== 'cancelled') {
+      downloadBlobAsFile(blob, bundle.filename);
+      reportShareStatus('✓ Scorecard PNG downloaded!');
+    }
   });
 
   document.addEventListener('keydown', (event) => {

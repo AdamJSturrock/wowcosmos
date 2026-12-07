@@ -9,6 +9,10 @@ import {
   submitGlobalScore,
 } from './leaderboard-client.js';
 import {
+  buildSocialShareLinks,
+  createStatusReporter,
+} from './game-social-share.js';
+import {
   BULLSEYE_RADIUS_YARDS,
   DEFAULT_BASE_POINTS,
   DIFFICULTIES,
@@ -1368,6 +1372,10 @@ function initWoWGuesser() {
     copyResultsStatus: qs('[data-copy-results-status]'),
     copyChallengeBtn: qs('[data-copy-challenge]'),
     copyChallengeStatus: qs('[data-copy-challenge-status]'),
+    socialSharePlatformLinks: qsa('[data-social-share] [data-share-platform]'),
+    socialShareDiscordBtn: qs('[data-social-share] [data-share-discord]'),
+    socialShareNativeBtn: qs('[data-social-share] [data-share-native]'),
+    socialShareStatus: qs('[data-social-share-status]'),
     playAgainBtn: qs('[data-play-again]'),
 
     quitDialog: qs('[data-quit-dialog]'),
@@ -2557,6 +2565,63 @@ function initWoWGuesser() {
     renderSummaryLeaderboard();
   }
 
+  const reportSocialStatus = createStatusReporter(els.socialShareStatus, 3200);
+  let lastSocialShare = null;
+
+  function buildWowGuesserSocialShare(rankTitle = '') {
+    const pool = REGION_POOLS[state.pool] || REGION_POOLS.all;
+    const diff = DIFFICULTIES[state.difficulty] || DIFFICULTIES.normal;
+    const challengeUrl = currentChallengeUrl();
+    const scoreStr = roundToHundredth(state.runningScore).toFixed(2);
+    const maxStr = roundToHundredth(state.runningMax).toFixed(2);
+    const modeText = state.mode === 'daily'
+      ? `Daily Azeroth #${state.dailyNum}`
+      : state.mode === 'streak'
+        ? `Endless Streak (${state.rounds.filter(r => r.sameRegion).length} Survived)`
+        : '5-Round Classic';
+    const card = formatShareCard({
+      mode: state.mode,
+      dailyNum: state.dailyNum,
+      difficulty: state.difficulty,
+      poolLabel: pool.label,
+      rounds: state.rounds,
+      totalScore: state.runningScore,
+      maxTotal: state.runningMax,
+      challengeUrl,
+    });
+    const stars = state.rounds.map((r) => (r.bullseye ? '🎯' : r.sameRegion ? '🟩' : '🟥')).join('');
+    const shortText = [
+      `◈ WoWGuesser · ${modeText} (${diff.label})`,
+      `${rankTitle ? `${rankTitle} · ` : ''}${scoreStr} / ${maxStr} ${stars}`.trim(),
+      'Can you beat my Azeroth 360° expedition?',
+    ].join('\n');
+    const title = `I scored ${scoreStr} / ${maxStr}${rankTitle ? ` (${rankTitle})` : ''} in WoWGuesser ${modeText} (${diff.label}) — Can you beat my score?`;
+    const discordText = `**◈ WoWGuesser · ${modeText} (${diff.label})**\n${card}`;
+    const links = buildSocialShareLinks({
+      title,
+      text: card,
+      shortText,
+      url: challengeUrl,
+      hashtags: ['WorldOfWarcraft', 'WoW', 'WoWGuesser', 'WoWCosmos'],
+      discordText,
+    });
+    return { card, title, challengeUrl, links };
+  }
+
+  function syncSocialShareLinks(rankTitle = '') {
+    const bundle = buildWowGuesserSocialShare(rankTitle);
+    lastSocialShare = bundle;
+    for (const link of els.socialSharePlatformLinks || []) {
+      const platform = link.dataset.sharePlatform;
+      if (platform && bundle.links[platform]) {
+        link.href = bundle.links[platform];
+      }
+    }
+    if (els.socialShareNativeBtn) {
+      els.socialShareNativeBtn.hidden = typeof navigator.share !== 'function';
+    }
+  }
+
   async function showMatchSummary() {
     setView('summary');
     const totalScore = roundToHundredth(state.runningScore);
@@ -2580,6 +2645,7 @@ function initWoWGuesser() {
     if (els.summaryRank) els.summaryRank.textContent = rankTitle;
     if (els.summaryScore) els.summaryScore.textContent = totalScore.toFixed(2);
     if (els.summaryMax) els.summaryMax.textContent = `/ ${maxTotal.toFixed(2)}`;
+    syncSocialShareLinks(rankTitle);
 
     // Friend challenge verdict
     if (els.summaryVerdict) {
@@ -2905,6 +2971,31 @@ function initWoWGuesser() {
       const row = e.target.closest('[data-focus-region]');
       if (!row) return;
       renderSummaryMapView(row.dataset.focusRegion);
+    });
+
+    els.socialShareDiscordBtn?.addEventListener('click', async () => {
+      const bundle = lastSocialShare || buildWowGuesserSocialShare();
+      const outcome = await shareScoreText({
+        title: bundle.title,
+        text: bundle.links.discord,
+        preferNativeShare: false,
+      });
+      reportSocialStatus(outcome === 'copied'
+        ? '✓ Discord scorecard copied! Paste straight into Discord.'
+        : 'Could not copy to clipboard.');
+    });
+
+    els.socialShareNativeBtn?.addEventListener('click', async () => {
+      const bundle = lastSocialShare || buildWowGuesserSocialShare();
+      if (typeof navigator.share !== 'function') return;
+      try {
+        await navigator.share(bundle.links.native);
+        reportSocialStatus('✓ Shared!');
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          reportSocialStatus('Could not open device share sheet.');
+        }
+      }
     });
 
     els.copyResultsBtn?.addEventListener('click', async () => {

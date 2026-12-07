@@ -1,0 +1,204 @@
+import { readdir, rename, rm, stat } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { audioTours } from '../src/audio-tours-data.js';
+import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
+import { tourPath, toursPath } from '../src/library-paths.js';
+import { homeSocialImagePath } from './home-page.js';
+import { libraryCardPath, libraryCards } from './library-metadata.js';
+import { sectionSocialCards } from './render-social-card.js';
+import { siteDiscovery } from './site-discovery.js';
+import { socialCards } from './social-pages.js';
+import { tourCards, tourSocialImagePath } from './tours-page.js';
+
+const STAGING_DIR_RE = /^\.dist-(?:staging|backup)-(\d+)-/;
+
+export function expectedDistPaths() {
+  const core = [
+    '/index.html',
+    '/404.html',
+    '/_headers',
+    '/favicon.ico',
+    '/models-dossier.json',
+    '/src/atlas-bundle.css',
+    ...siteDiscovery.keys(),
+  ];
+
+  const socialAtlasAndSections = [
+    homeSocialImagePath,
+    ...sectionSocialCards.map(section => section.path),
+    ...[...socialCards()].map(([path]) => path),
+  ];
+  const socialLibrary = libraryCards.map(book => libraryCardPath(book));
+  const socialTours = tourCards.map(tour => tourSocialImagePath(tour));
+
+  const tourPages = [
+    `${toursPath}index.html`,
+    ...audioTours.map(tour => `${tourPath(tour.id)}index.html`),
+  ];
+
+  const tourArtSet = new Set();
+  for (const tour of audioTours) {
+    const backdrop = tourFallbackArt[tour.id]?.src;
+    if (backdrop && backdrop.startsWith('/')) tourArtSet.add(backdrop);
+    const cutout = presentationForTour(tour.id)?.cutout;
+    if (cutout && cutout.startsWith('/')) tourArtSet.add(cutout);
+  }
+  const tourArt = [...tourArtSet];
+
+  return {
+    core,
+    socialAtlasAndSections,
+    socialLibrary,
+    socialTours,
+    tourPages,
+    tourArt,
+  };
+}
+
+function classifyMissing(path) {
+  if (path.startsWith('/social/tours/')) return '/social/tours/*';
+  if (path.startsWith('/social/library/')) return '/social/library/*';
+  if (path.startsWith('/social/')) return '/social/*';
+  if (path.startsWith('/tours/')) return '/tours/*';
+  if (path.startsWith('/src/audio-tours/')) return '/src/audio-tours/*';
+  return 'core';
+}
+
+export async function verifyDist(distDir) {
+  const baseUrl = distDir instanceof URL ? distDir : pathToFileURL(distDir.endsWith('/') ? distDir : `${distDir}/`);
+  const groups = expectedDistPaths();
+  const allPaths = [...new Set([
+    ...groups.core,
+    ...groups.socialAtlasAndSections,
+    ...groups.socialLibrary,
+    ...groups.socialTours,
+    ...groups.tourPages,
+    ...groups.tourArt,
+  ])];
+
+  const missing = [];
+  const empty = [];
+  let index = 0;
+  const concurrency = 64;
+
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (index < allPaths.length) {
+      const rel = allPaths[index++];
+      const fileUrl = new URL(rel.slice(1), baseUrl);
+      try {
+        const info = await stat(fileUrl);
+        if (!info.isFile()) missing.push(rel);
+        else if (info.size <= 0) empty.push(rel);
+      } catch {
+        missing.push(rel);
+      }
+    }
+  }));
+
+  if (missing.length || empty.length) {
+    const byGroup = {};
+    for (const p of [...missing, ...empty]) {
+      const bucket = classifyMissing(p);
+      byGroup[bucket] = (byGroup[bucket] || 0) + 1;
+    }
+    const breakdown = Object.entries(byGroup)
+      .map(([bucket, count]) => `${bucket}: ${count}`)
+      .join(', ');
+    const sample = [...missing.map(p => `missing ${p}`), ...empty.map(p => `empty ${p}`)].slice(0, 12);
+    const err = new Error(
+      `Incomplete dist build (${missing.length} missing, ${empty.length} empty across ${breakdown}).\n` +
+      `Sample:\n  ${sample.join('\n  ')}`
+    );
+    err.missing = missing;
+    err.empty = empty;
+    err.byGroup = byGroup;
+    throw err;
+  }
+
+  return {
+    checkedCount: allPaths.length,
+    socialCount: groups.socialAtlasAndSections.length + groups.socialLibrary.length + groups.socialTours.length,
+    socialAtlasAndSectionsCount: groups.socialAtlasAndSections.length,
+    socialLibraryCount: groups.socialLibrary.length,
+    socialToursCount: groups.socialTours.length,
+    tourPagesCount: groups.tourPages.length,
+    tourArtCount: groups.tourArt.length,
+  };
+}
+
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err?.code === 'EPERM';
+  }
+}
+
+export async function cleanupStaleStagingDirs(parentDir) {
+  const parentUrl = parentDir instanceof URL ? parentDir : pathToFileURL(parentDir.endsWith('/') ? parentDir : `${parentDir}/`);
+  const entries = await readdir(parentUrl, { withFileTypes: true }).catch(() => []);
+  const removed = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const match = STAGING_DIR_RE.exec(entry.name);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    if (pid === process.pid || isProcessAlive(pid)) continue;
+    await rm(new URL(`${entry.name}/`, parentUrl), { recursive: true, force: true });
+    removed.push(entry.name);
+  }
+  return removed;
+}
+
+export async function atomicPublishDist(stagingDir, targetDir) {
+  const stagingPath = stagingDir instanceof URL ? fileURLToPath(stagingDir) : stagingDir;
+  const targetPath = targetDir instanceof URL ? fileURLToPath(targetDir) : targetDir;
+  const cleanTarget = targetPath.replace(/\/+$/, '');
+  const cleanStaging = stagingPath.replace(/\/+$/, '');
+  const backupPath = `${cleanTarget.slice(0, cleanTarget.lastIndexOf('/') + 1)}.dist-backup-${process.pid}-${Date.now()}`;
+
+  let hadExisting = false;
+  try {
+    await stat(cleanTarget);
+    hadExisting = true;
+  } catch {
+    hadExisting = false;
+  }
+
+  if (hadExisting) {
+    await rename(cleanTarget, backupPath);
+  }
+
+  try {
+    await rename(cleanStaging, cleanTarget);
+  } catch (err) {
+    if (hadExisting) {
+      await rename(backupPath, cleanTarget).catch(() => {});
+    }
+    throw err;
+  }
+
+  if (hadExisting) {
+    await rm(backupPath, { recursive: true, force: true });
+  }
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const project = new URL('../', import.meta.url);
+  const targetArg = process.argv[2];
+  const distDir = targetArg ? pathToFileURL(targetArg.endsWith('/') ? targetArg : `${targetArg}/`) : new URL('dist/', project);
+  try {
+    const summary = await verifyDist(distDir);
+    console.log(
+      `Verified ${fileURLToPath(distDir)}: ${summary.checkedCount} required files present ` +
+      `(${summary.socialCount} social cards: ${summary.socialToursCount} tours, ${summary.socialLibraryCount} library, ${summary.socialAtlasAndSectionsCount} atlas/section; ` +
+      `${summary.tourPagesCount} tour pages; ${summary.tourArtCount} tour art assets).`
+    );
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+}

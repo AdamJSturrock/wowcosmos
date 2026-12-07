@@ -2229,10 +2229,157 @@ html {
   gap: 10px;
 }
 
-.bq-copy-status {
+.bq-copy-status,
+.bq-share-status {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--bq-emerald);
+}
+
+.bq-share-status:empty,
+.bq-copy-status:empty {
+  display: inline-block;
+  min-block-size: 1em;
+}
+
+/* Social Share Hub + Generated Visual Scorecard */
+.bq-share-panel {
+  border-color: var(--bq-ink);
+  background: linear-gradient(180deg, #1d1734 0%, #130e24 100%);
+}
+
+.bq-share-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.bq-share-card-col {
+  display: grid;
+  gap: 12px;
+}
+
+.bq-scorecard-frame {
+  border: 3px solid var(--bq-ink);
+  border-radius: 13px;
+  overflow: hidden;
+  background: #0a0814;
+  box-shadow: 5px 5px 0 var(--bq-ink);
+  aspect-ratio: 1200 / 630;
+}
+
+.bq-scorecard-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.bq-scorecard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bq-btn--sm {
+  min-block-size: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  gap: 7px;
+}
+
+.bq-share-social-col {
+  display: grid;
+  gap: 10px;
+}
+
+.bq-social-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.bq-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 9px 13px;
+  border: 2.5px solid var(--bq-ink);
+  border-radius: 10px;
+  background: #241d3e;
+  color: #f6f2ff;
+  font-family: var(--bq-font-condensed);
+  font-size: 15.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--bq-ink);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.bq-social-btn:hover {
+  transform: translate(-1px, -2px);
+  box-shadow: 5px 5px 0 var(--bq-ink);
+  border-color: var(--bq-gold);
+}
+
+.bq-social-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--bq-ink);
+}
+
+.bq-social-btn:focus-visible {
+  outline: 3px solid var(--bq-gold);
+  outline-offset: 2px;
+}
+
+.bq-social-btn--x { background: #14171c; color: #ffffff; }
+.bq-social-btn--x:hover { background: #222831; }
+
+.bq-social-btn--bluesky { background: #124d94; color: #eef7ff; }
+.bq-social-btn--bluesky:hover { background: #1962ba; }
+
+.bq-social-btn--reddit { background: #a83214; color: #fff5f0; }
+.bq-social-btn--reddit:hover { background: #cc3e18; }
+
+.bq-social-btn--discord { background: #4752c4; color: #f5f6ff; }
+.bq-social-btn--discord:hover { background: #5865f2; }
+
+.bq-social-btn--threads { background: #1c1926; color: #ffffff; }
+.bq-social-btn--threads:hover { background: #2c283b; }
+
+.bq-social-btn--facebook { background: #1857ad; color: #f0f6ff; }
+.bq-social-btn--facebook:hover { background: #1f6cd4; }
+
+.bq-social-btn--whatsapp { background: #157343; color: #eefff6; }
+.bq-social-btn--whatsapp:hover { background: #1c9156; }
+
+.bq-social-btn--telegram { background: #186e99; color: #eefaff; }
+.bq-social-btn--telegram:hover { background: #2188bc; }
+
+.bq-share-native-row {
+  display: grid;
+}
+
+.bq-social-btn--native {
+  inline-size: 100%;
+  background: linear-gradient(135deg, #32265c, #241b44);
+  border-color: rgba(255, 216, 54, 0.55);
+  color: var(--bq-gold);
+}
+
+.bq-social-btn--native:hover {
+  background: linear-gradient(135deg, #3f3073, #2d2254);
+}
+
+.bq-social-btn[hidden],
+.bq-btn[hidden] {
+  display: none !important;
 }
 
 .bq-summary-grid {
@@ -2482,7 +2629,8 @@ html {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .bq-reveal-dock-grid,
-  .bq-summary-grid {
+  .bq-summary-grid,
+  .bq-share-layout {
     grid-template-columns: 1fr;
   }
 }

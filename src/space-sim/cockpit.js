@@ -10,71 +10,169 @@
 const FACTION_THEMES = {
   lightforged: {
     id: 'lightforged',
+    archetype: 'draenei',
     hullColor: 0x222736,
     hullEmissive: 0x090c14,
-    trimColor: 0xf4c453,
-    trimEmissive: 0x704c0f,
+    trimColor: 0xcfa44e,
+    trimEmissive: 0x52370b,
     accentHex: '#ffd76e',
-    accentSoft: 'rgba(255, 215, 110, 0.28)',
-    secondaryHex: '#7be3ff',
+    accentSoft: 'rgba(255, 215, 110, 0.26)',
+    secondaryHex: '#6ce2ff',
     glowColor: 0xffd56b,
-    metalness: 0.76,
-    roughness: 0.42,
+    indicatorColor: 0x6ce2ff,
+    metalness: 0.40,
+    roughness: 0.70,
     talisman: 'naaru-gold',
     mfdBg: '#0c101a',
   },
+  naaru: {
+    id: 'naaru',
+    archetype: 'draenei',
+    hullColor: 0x252042,
+    hullEmissive: 0x100b26,
+    trimColor: 0x9b82e0,
+    trimEmissive: 0x24466b,
+    accentHex: '#76e8ff',
+    accentSoft: 'rgba(118, 232, 255, 0.24)',
+    secondaryHex: '#ffd76e',
+    glowColor: 0x72e6ff,
+    indicatorColor: 0x72e6ff,
+    metalness: 0.38,
+    roughness: 0.70,
+    talisman: 'naaru-cyan',
+    mfdBg: '#0b0c1c',
+  },
   legion: {
     id: 'legion',
-    hullColor: 0x171b22,
-    hullEmissive: 0x050e08,
-    trimColor: 0x2e3940,
-    trimEmissive: 0x145a28,
-    accentHex: '#4eff7d',
-    accentSoft: 'rgba(78, 255, 125, 0.25)',
-    secondaryHex: '#ff8a3d',
-    glowColor: 0x42ff74,
-    metalness: 0.85,
-    roughness: 0.34,
+    archetype: 'legion',
+    hullColor: 0x151920,
+    hullEmissive: 0x040b07,
+    trimColor: 0x2c353e,
+    trimEmissive: 0x104521,
+    accentHex: '#42e878',
+    accentSoft: 'rgba(66, 232, 120, 0.24)',
+    secondaryHex: '#ff9a3e',
+    glowColor: 0x42e878,
+    indicatorColor: 0x42e878,
+    metalness: 0.42,
+    roughness: 0.72,
     talisman: 'fel-rune',
     mfdBg: '#07110d',
   },
   illidari: {
     id: 'illidari',
-    hullColor: 0x141920,
-    hullEmissive: 0x04120a,
-    trimColor: 0x3b2f4a,
-    trimEmissive: 0x1e6e35,
-    accentHex: '#5dff8f',
-    accentSoft: 'rgba(93, 255, 143, 0.26)',
-    secondaryHex: '#c87cff',
-    glowColor: 0x52ff88,
-    metalness: 0.84,
-    roughness: 0.32,
+    archetype: 'legion',
+    hullColor: 0x141820,
+    hullEmissive: 0x040d08,
+    trimColor: 0x352e42,
+    trimEmissive: 0x124a24,
+    accentHex: '#42e878',
+    accentSoft: 'rgba(66, 232, 120, 0.24)',
+    secondaryHex: '#ff9e42',
+    glowColor: 0x42e878,
+    indicatorColor: 0x42e878,
+    metalness: 0.42,
+    roughness: 0.72,
     talisman: 'fel-rune',
     mfdBg: '#081012',
   },
-  naaru: {
-    id: 'naaru',
-    hullColor: 0x261f47,
-    hullEmissive: 0x120b2e,
-    trimColor: 0x9b82f2,
-    trimEmissive: 0x274e78,
-    accentHex: '#76e8ff',
-    accentSoft: 'rgba(118, 232, 255, 0.26)',
-    secondaryHex: '#d5a8ff',
-    glowColor: 0x72e6ff,
-    metalness: 0.65,
-    roughness: 0.24,
-    talisman: 'naaru-cyan',
-    mfdBg: '#0b0c1c',
+  gunship: {
+    id: 'gunship',
+    archetype: 'gunship',
+    hullColor: 0x23272f,
+    hullEmissive: 0x090a0d,
+    trimColor: 0x9b7944,
+    trimEmissive: 0x2b1d08,
+    accentHex: '#e6be66',
+    accentSoft: 'rgba(230, 190, 102, 0.24)',
+    secondaryHex: '#e8554d',
+    glowColor: 0xe86c42,
+    indicatorColor: 0xe85a3c,
+    metalness: 0.42,
+    roughness: 0.72,
+    talisman: 'gunship-crest',
+    mfdBg: '#12100f',
+  },
+  gunshipAlliance: {
+    id: 'gunshipAlliance',
+    archetype: 'gunship',
+    hullColor: 0x212733,
+    hullEmissive: 0x080c14,
+    trimColor: 0xa6844b,
+    trimEmissive: 0x261c0a,
+    accentHex: '#e6be66',
+    accentSoft: 'rgba(230, 190, 102, 0.24)',
+    secondaryHex: '#e8554d',
+    glowColor: 0x5ca6ff,
+    indicatorColor: 0x4c9cff,
+    metalness: 0.42,
+    roughness: 0.71,
+    talisman: 'gunship-crest',
+    mfdBg: '#0d111a',
   },
 };
 
-function resolveTheme(faction = 'lightforged') {
-  const key = String(faction || '').toLowerCase();
-  if (key.includes('illidari') || key.includes('demon')) return FACTION_THEMES.illidari;
-  if (key.includes('legion') || key.includes('fel')) return FACTION_THEMES.legion;
-  if (key.includes('naaru') || key.includes('tempest') || key.includes('draenei') || key.includes('exodar') || key.includes('arcane')) {
+function resolveArchetype(shipOrFaction = 'lightforged') {
+  const id = typeof shipOrFaction === 'object' && shipOrFaction
+    ? String(shipOrFaction.id || '').toLowerCase()
+    : '';
+  const faction = typeof shipOrFaction === 'object' && shipOrFaction
+    ? String(shipOrFaction.faction || shipOrFaction.name || '').toLowerCase()
+    : String(shipOrFaction || '').toLowerCase();
+
+  if (
+    id.includes('fel-hammer') ||
+    id.includes('legion-cruiser') ||
+    id.includes('immortal-squadron') ||
+    faction.includes('legion') ||
+    faction.includes('illidari') ||
+    faction.includes('fel') ||
+    faction.includes('demon')
+  ) {
+    return 'legion';
+  }
+  if (
+    id.includes('skybreaker') ||
+    id.includes('orgrims-hammer') ||
+    id.includes('orgrim') ||
+    id.includes('gunship') ||
+    faction.includes('alliance') ||
+    faction.includes('horde') ||
+    faction.includes('gunship')
+  ) {
+    return 'gunship';
+  }
+  return 'draenei';
+}
+
+function resolveTheme(shipOrFaction = 'lightforged') {
+  const id = typeof shipOrFaction === 'object' && shipOrFaction
+    ? String(shipOrFaction.id || '').toLowerCase()
+    : '';
+  const faction = typeof shipOrFaction === 'object' && shipOrFaction
+    ? String(shipOrFaction.faction || shipOrFaction.name || '').toLowerCase()
+    : String(shipOrFaction || '').toLowerCase();
+  const archetype = resolveArchetype(shipOrFaction);
+
+  if (archetype === 'legion') {
+    if (id.includes('fel-hammer') || faction.includes('illidari') || faction.includes('demon')) {
+      return FACTION_THEMES.illidari;
+    }
+    return FACTION_THEMES.legion;
+  }
+  if (archetype === 'gunship') {
+    if (id.includes('skybreaker') || faction.includes('alliance')) {
+      return FACTION_THEMES.gunshipAlliance;
+    }
+    return FACTION_THEMES.gunship;
+  }
+  if (
+    id.includes('exodar') ||
+    id.includes('tempest-keep') ||
+    id.includes('genedar') ||
+    faction.includes('naaru') ||
+    faction.includes('arcane')
+  ) {
     return FACTION_THEMES.naaru;
   }
   return FACTION_THEMES.lightforged;
@@ -103,6 +201,7 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   let mode = 'third'; // 'third' | 'first'
   let theme = FACTION_THEMES.lightforged;
   let shipFaction = 'lightforged';
+  let canopyArchetype = 'draenei'; // 'draenei' | 'legion' | 'gunship'
 
   // Camera rig state
   let shipRadius = 5.2;
@@ -110,6 +209,9 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   const chaseLook = new THREE.Vector3();
   const desiredPos = new THREE.Vector3();
   const desiredLook = new THREE.Vector3();
+  const photoPos = new THREE.Vector3();
+  const photoLook = new THREE.Vector3();
+  let wasPhotoMode = false;
   const tmpForward = new THREE.Vector3();
   const tmpUp = new THREE.Vector3();
   const tmpRight = new THREE.Vector3();
@@ -213,6 +315,70 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     side: THREE.DoubleSide,
   });
 
+  // Dedicated anti-glare matte/satin PBR materials for modular faction canopy frames
+  // (roughness 0.64-0.74, metalness 0.22-0.44, low emissiveIntensity <= 0.26 for zero bloom glare)
+  const draeneiBronzeMat = new THREE.MeshStandardMaterial({
+    color: 0xc89e48,
+    emissive: 0x3b2808,
+    emissiveIntensity: 0.14,
+    metalness: 0.44,
+    roughness: 0.64,
+  });
+  const draeneiCrystalMat = new THREE.MeshStandardMaterial({
+    color: 0x5ab8d8,
+    emissive: 0x6cd8ff,
+    emissiveIntensity: 0.24,
+    metalness: 0.22,
+    roughness: 0.65,
+  });
+  const legionObsidianMat = new THREE.MeshStandardMaterial({
+    color: 0x13171d,
+    emissive: 0x040a06,
+    emissiveIntensity: 0.12,
+    metalness: 0.38,
+    roughness: 0.72,
+  });
+  const legionGunmetalMat = new THREE.MeshStandardMaterial({
+    color: 0x2a333c,
+    emissive: 0x06100a,
+    emissiveIntensity: 0.10,
+    metalness: 0.44,
+    roughness: 0.66,
+  });
+  const legionFelAccentMat = new THREE.MeshStandardMaterial({
+    color: 0x2b6e44,
+    emissive: 0x42e878,
+    emissiveIntensity: 0.25,
+    metalness: 0.22,
+    roughness: 0.68,
+  });
+  const gunshipIronMat = new THREE.MeshStandardMaterial({
+    color: 0x252a32,
+    emissive: 0x07090d,
+    emissiveIntensity: 0.08,
+    metalness: 0.42,
+    roughness: 0.73,
+  });
+  const gunshipBrassMat = new THREE.MeshStandardMaterial({
+    color: 0x9b7944,
+    emissive: 0x221708,
+    emissiveIntensity: 0.10,
+    metalness: 0.44,
+    roughness: 0.64,
+  });
+  const gunshipRivetMat = new THREE.MeshStandardMaterial({
+    color: 0x4e545e,
+    metalness: 0.40,
+    roughness: 0.70,
+  });
+  const gunshipIndicatorMat = new THREE.MeshStandardMaterial({
+    color: 0xc2683e,
+    emissive: 0xe85a3c,
+    emissiveIntensity: 0.26,
+    metalness: 0.22,
+    roughness: 0.66,
+  });
+
   // ── 1. SCULPTED 3D INTERIOR COCKPIT GEOMETRY ──────────────────────────
   function addBox(parent, w, h, d, mat, pos, rot) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -246,36 +412,166 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
         [-0.14, -side * 0.26, side * 0.12],
       );
     }
+  }
 
-    // Tapered, dark beveled obsidian/titanium PBR A-Pillar struts (no flat bright ladders!)
+  // ── 1B. MODULAR FACTION-UNIQUE CANOPY FRAME VARIANTS (ZERO REALLOC ON SWAP) ──
+  const draeneiCanopyGroup = new THREE.Group();
+  draeneiCanopyGroup.name = 'CanopyFrame_draenei';
+  structureGroup.add(draeneiCanopyGroup);
+
+  const legionCanopyGroup = new THREE.Group();
+  legionCanopyGroup.name = 'CanopyFrame_legion';
+  legionCanopyGroup.visible = false;
+  structureGroup.add(legionCanopyGroup);
+
+  const gunshipCanopyGroup = new THREE.Group();
+  gunshipCanopyGroup.name = 'CanopyFrame_gunship';
+  gunshipCanopyGroup.visible = false;
+  structureGroup.add(gunshipCanopyGroup);
+
+  const canopyFrames = {
+    draenei: draeneiCanopyGroup,
+    legion: legionCanopyGroup,
+    gunship: gunshipCanopyGroup,
+  };
+
+  // Variant A: Draenei / Lightforged / Naaru — Refined golden-bronze arched crystalline struts
+  for (const side of [-1, 1]) {
     const pillarLower = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.056, 0.72, 6), darkMetalMat);
     pillarLower.position.set(side * 1.07, -0.22, -1.05);
     pillarLower.rotation.set(0.08, -side * 0.18, side * 0.14);
-    structureGroup.add(pillarLower);
+    draeneiCanopyGroup.add(pillarLower);
 
     const pillarUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.038, 0.68, 6), hullMat);
     pillarUpper.position.set(side * 0.99, 0.34, -1.06);
     pillarUpper.rotation.set(0.11, -side * 0.16, side * 0.16);
-    structureGroup.add(pillarUpper);
+    draeneiCanopyGroup.add(pillarUpper);
 
-    // Beveled metallic inner trim rib along A-pillar
-    addBox(structureGroup, 0.018, 1.24, 0.022, trimMat, [side * 1.015, 0.06, -1.02], [0.09, -side * 0.17, side * 0.15]);
+    // Beveled golden-bronze inner trim rib along A-pillar
+    addBox(draeneiCanopyGroup, 0.018, 1.24, 0.022, draeneiBronzeMat, [side * 1.015, 0.06, -1.02], [0.09, -side * 0.17, side * 0.15]);
 
-    // Confine subtle glowing runic accents strictly to 2 recessed structural joint notches
-    addBox(structureGroup, 0.044, 0.034, 0.052, darkMetalMat, [side * 1.03, 0.08, -1.045], [0.09, -side * 0.17, side * 0.15]);
-    addBox(structureGroup, 0.014, 0.022, 0.016, glowStripMat, [side * 1.005, 0.08, -1.018], [0.09, -side * 0.17, side * 0.15]);
-    addBox(structureGroup, 0.014, 0.018, 0.016, glowStripMat, [side * 0.96, 0.50, -1.02], [0.11, -side * 0.16, side * 0.16]);
+    // Recessed crystalline structural joint notches
+    addBox(draeneiCanopyGroup, 0.044, 0.034, 0.052, darkMetalMat, [side * 1.03, 0.08, -1.045], [0.09, -side * 0.17, side * 0.15]);
+    addBox(draeneiCanopyGroup, 0.014, 0.022, 0.016, draeneiCrystalMat, [side * 1.005, 0.08, -1.018], [0.09, -side * 0.17, side * 0.15]);
+    addBox(draeneiCanopyGroup, 0.014, 0.018, 0.016, draeneiCrystalMat, [side * 0.96, 0.50, -1.02], [0.11, -side * 0.16, side * 0.16]);
 
     // Lower diagonal side-sill brace connecting A-pillar to console
-    addBox(structureGroup, 0.058, 0.44, 0.075, darkMetalMat, [side * 0.96, -0.48, -0.92], [0.48, -side * 0.24, side * 0.36]);
+    addBox(draeneiCanopyGroup, 0.058, 0.44, 0.075, darkMetalMat, [side * 0.96, -0.48, -0.92], [0.48, -side * 0.24, side * 0.36]);
 
-    // Upper angled canopy corner gussets
-    addBox(structureGroup, 0.34, 0.05, 0.07, darkMetalMat, [side * 0.78, 0.615, -1.04], [0.12, -side * 0.15, -side * 0.14]);
+    // Arched upper Naaru canopy corner gussets & golden arch ribs
+    addBox(draeneiCanopyGroup, 0.36, 0.048, 0.07, darkMetalMat, [side * 0.78, 0.615, -1.04], [0.12, -side * 0.15, -side * 0.16]);
+    addBox(draeneiCanopyGroup, 0.42, 0.018, 0.032, draeneiBronzeMat, [side * 0.66, 0.625, -1.01], [0.13, -side * 0.10, -side * 0.11]);
+
+    // Swept crystalline chevron fins along upper brow
+    const fin = new THREE.Mesh(new THREE.OctahedronGeometry(0.040, 0), draeneiBronzeMat);
+    fin.scale.set(2.3, 0.34, 0.48);
+    fin.position.set(side * 0.54, 0.628, -1.005);
+    fin.rotation.z = -side * 0.16;
+    draeneiCanopyGroup.add(fin);
   }
+  addBox(draeneiCanopyGroup, 1.88, 0.062, 0.092, darkMetalMat, [0, 0.668, -1.05], [0.15, 0, 0]);
+  addBox(draeneiCanopyGroup, 1.46, 0.016, 0.030, draeneiBronzeMat, [0, 0.635, -1.01], [0.15, 0, 0]);
+  const apexGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), draeneiCrystalMat);
+  apexGem.scale.set(1.6, 0.48, 0.42);
+  apexGem.position.set(0, 0.638, -0.995);
+  draeneiCanopyGroup.add(apexGem);
 
-  // Upper Canopy Brow Crossbar (dark beveled titanium + subtle recessed gold/trim edge)
-  addBox(structureGroup, 1.88, 0.064, 0.095, darkMetalMat, [0, 0.665, -1.05], [0.15, 0, 0]);
-  addBox(structureGroup, 1.48, 0.016, 0.032, trimMat, [0, 0.632, -1.01], [0.15, 0, 0]);
+  // Variant B: Legion / Illidari — Jagged dark obsidian-iron struts + angled upper mandibles/spikes + crisp low-emissive emerald-fel accents
+  for (const side of [-1, 1]) {
+    const obsLower = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.064, 0.74, 4), legionObsidianMat);
+    obsLower.position.set(side * 1.06, -0.22, -1.04);
+    obsLower.rotation.set(0.08, -side * 0.18 + Math.PI / 4, side * 0.15);
+    legionCanopyGroup.add(obsLower);
+
+    const obsUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.044, 0.68, 4), legionObsidianMat);
+    obsUpper.position.set(side * 0.98, 0.34, -1.05);
+    obsUpper.rotation.set(0.11, -side * 0.16 + Math.PI / 4, side * 0.17);
+    legionCanopyGroup.add(obsUpper);
+
+    // Chiseled dark gunmetal spine trim + serrated outer blade plates
+    addBox(legionCanopyGroup, 0.022, 1.24, 0.028, legionGunmetalMat, [side * 1.005, 0.06, -1.015], [0.09, -side * 0.17, side * 0.16]);
+    addBox(legionCanopyGroup, 0.056, 0.16, 0.028, legionGunmetalMat, [side * 1.02, -0.04, -1.02], [0.09, -side * 0.18, side * 0.34]);
+    addBox(legionCanopyGroup, 0.052, 0.15, 0.028, legionGunmetalMat, [side * 0.97, 0.32, -1.02], [0.11, -side * 0.16, side * 0.36]);
+
+    // Low-emissive emerald-fel recessed rune slits (emissiveIntensity 0.25 -> zero bloom glare)
+    addBox(legionCanopyGroup, 0.011, 0.044, 0.014, legionFelAccentMat, [side * 0.992, 0.08, -1.005], [0.09, -side * 0.17, side * 0.16]);
+    addBox(legionCanopyGroup, 0.011, 0.032, 0.014, legionFelAccentMat, [side * 0.948, 0.46, -1.01], [0.11, -side * 0.16, side * 0.17]);
+
+    // Angular lower side-sill armor brace
+    addBox(legionCanopyGroup, 0.064, 0.45, 0.078, legionObsidianMat, [side * 0.95, -0.48, -0.92], [0.48, -side * 0.24, side * 0.38]);
+
+    // Angled upper canopy mandibles & secondary spikes
+    const outerMandible = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.24, 4), legionObsidianMat);
+    outerMandible.position.set(side * 0.88, 0.56, -1.01);
+    outerMandible.rotation.set(0.14, 0, side * 0.92);
+    legionCanopyGroup.add(outerMandible);
+
+    const innerSpike = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.15, 4), legionGunmetalMat);
+    innerSpike.position.set(side * 0.62, 0.608, -1.00);
+    innerSpike.rotation.set(0.12, 0, side * 0.64);
+    legionCanopyGroup.add(innerSpike);
+
+    addBox(legionCanopyGroup, 0.022, 0.012, 0.014, legionFelAccentMat, [side * 0.78, 0.605, -0.995], [0.12, -side * 0.14, -side * 0.16]);
+
+    // Fierce chevron brow armor plates meeting at center
+    addBox(legionCanopyGroup, 0.98, 0.070, 0.098, legionObsidianMat, [side * 0.46, 0.665, -1.05], [0.15, -side * 0.06, -side * 0.07]);
+    addBox(legionCanopyGroup, 0.76, 0.018, 0.032, legionGunmetalMat, [side * 0.42, 0.628, -1.01], [0.15, -side * 0.06, -side * 0.07]);
+  }
+  const legionBeak = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.095, 4), legionGunmetalMat);
+  legionBeak.position.set(0, 0.624, -1.01);
+  legionBeak.rotation.z = Math.PI;
+  legionCanopyGroup.add(legionBeak);
+  addBox(legionCanopyGroup, 0.14, 0.009, 0.014, legionFelAccentMat, [0, 0.635, -0.996], [0.14, 0, 0]);
+
+  // Variant C: Gunship (Skybreaker / Orgrim's Hammer) — Riveted heavy iron & weathered brass airship helm frame
+  addBox(gunshipCanopyGroup, 1.96, 0.094, 0.124, gunshipIronMat, [0, 0.672, -1.05], [0.12, 0, 0]);
+  addBox(gunshipCanopyGroup, 1.86, 0.022, 0.044, gunshipBrassMat, [0, 0.622, -1.005], [0.12, 0, 0]);
+  // Rivet line across chunky overhead girder
+  for (let i = -4; i <= 4; i++) {
+    const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.018, 6), gunshipRivetMat);
+    rivet.rotation.x = Math.PI / 2;
+    rivet.position.set(i * 0.20, 0.674, -0.986);
+    gunshipCanopyGroup.add(rivet);
+  }
+  for (const side of [-1, 1]) {
+    // Overhead gusset brackets & recessed indicator lamps
+    addBox(gunshipCanopyGroup, 0.048, 0.088, 0.086, gunshipIronMat, [side * 0.46, 0.652, -1.02], [0.12, 0, 0]);
+    addBox(gunshipCanopyGroup, 0.082, 0.022, 0.022, gunshipIronMat, [side * 0.34, 0.622, -0.996], [0.12, 0, 0]);
+    addBox(gunshipCanopyGroup, 0.064, 0.011, 0.016, gunshipIndicatorMat, [side * 0.34, 0.622, -0.988], [0.12, 0, 0]);
+
+    // Heavy weathered brass side stanchions
+    const stanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 1.24, 10), gunshipBrassMat);
+    stanchion.position.set(side * 0.99, 0.04, -1.02);
+    stanchion.rotation.set(0.08, -side * 0.14, side * 0.09);
+    gunshipCanopyGroup.add(stanchion);
+
+    // Heavy riveted iron outer reinforcement channel behind stanchion
+    addBox(gunshipCanopyGroup, 0.064, 1.28, 0.082, gunshipIronMat, [side * 1.06, 0.04, -1.06], [0.08, -side * 0.14, side * 0.09]);
+
+    // 3 Iron mounting collar bands + rivets along each brass stanchion
+    for (const cy of [-0.34, 0.08, 0.48]) {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.038, 10), gunshipIronMat);
+      collar.position.set(side * (1.025 - (cy + 0.34) * 0.085), cy, -1.02);
+      collar.rotation.set(0.08, -side * 0.14, side * 0.09);
+      gunshipCanopyGroup.add(collar);
+    }
+    for (let r = 0; r < 4; r++) {
+      const sRivet = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.016, 6), gunshipRivetMat);
+      sRivet.rotation.x = Math.PI / 2;
+      sRivet.position.set(side * (1.05 - r * 0.025), -0.32 + r * 0.26, -1.015);
+      gunshipCanopyGroup.add(sRivet);
+    }
+
+    // Side stanchion indicator trim lamp
+    addBox(gunshipCanopyGroup, 0.015, 0.036, 0.016, gunshipIndicatorMat, [side * 0.962, 0.08, -0.992], [0.08, -side * 0.14, side * 0.09]);
+
+    // Chunky iron corner elbow gusset + brass bracket
+    addBox(gunshipCanopyGroup, 0.32, 0.086, 0.082, gunshipIronMat, [side * 0.80, 0.602, -1.03], [0.12, -side * 0.12, -side * 0.12]);
+    addBox(gunshipCanopyGroup, 0.28, 0.018, 0.036, gunshipBrassMat, [side * 0.78, 0.562, -1.005], [0.12, -side * 0.12, -side * 0.12]);
+
+    // Heavy iron lower deck brace
+    addBox(gunshipCanopyGroup, 0.068, 0.44, 0.082, gunshipIronMat, [side * 0.96, -0.48, -0.92], [0.48, -side * 0.24, side * 0.34]);
+  }
 
   // Subtle Canopy Glass Glint Plane + Shield Damage Spark Plane
   const glassTex = new THREE.CanvasTexture(createGlassTexture());
@@ -299,10 +595,6 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   const sparkArcRight = new THREE.Mesh(new THREE.RingGeometry(0.10, 0.13, 6), sparkMat);
   sparkArcRight.position.set(0.76, -0.14, -0.98);
   structureGroup.add(sparkArcRight);
-
-  // Faction-specific architectural accents (rebuilt cleanly on setFaction)
-  const factionOrnamentsGroup = new THREE.Group();
-  structureGroup.add(factionOrnamentsGroup);
 
   // ── 2. ANIMATED 3D HOTAS CONTROLS (RIGHT STICK + LEFT THROTTLE) ───────
   // Right-hand Flight Stick framed clearly in lower-right foreground (clear of Right MFD!)
@@ -422,99 +714,94 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   talismanCharmGroup.scale.setScalar(0.72);
   talismanPendulum.add(talismanCharmGroup);
 
-  function rebuildTalismanAndOrnaments() {
-    while (talismanCharmGroup.children.length) {
-      const c = talismanCharmGroup.children.pop();
-      c.geometry?.dispose?.();
-      c.material?.dispose?.();
+  // Pre-allocated modular talisman charm variants (zero geometry reallocation on ship swaps)
+  function buildNaaruTalisman(primaryColor, secondaryColor) {
+    const grp = new THREE.Group();
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.026, 0),
+      new THREE.MeshBasicMaterial({ color: secondaryColor }),
+    );
+    core.scale.set(0.65, 1.6, 0.65);
+    grp.add(core);
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.018, 0),
+        new THREE.MeshBasicMaterial({ color: primaryColor }),
+      );
+      wing.scale.set(0.42, 1.35, 0.42);
+      wing.position.set(side * 0.034, 0.005, 0);
+      wing.rotation.z = -side * 0.32;
+      grp.add(wing);
     }
-    while (factionOrnamentsGroup.children.length) {
-      const c = factionOrnamentsGroup.children.pop();
-      c.geometry?.dispose?.();
-      c.material?.dispose?.();
+    const aura = new THREE.Mesh(
+      new THREE.RingGeometry(0.036, 0.043, 24),
+      new THREE.MeshBasicMaterial({
+        color: primaryColor,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    grp.add(aura);
+    return grp;
+  }
+
+  function buildFelTalisman() {
+    const grp = new THREE.Group();
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.028, 0),
+      new THREE.MeshBasicMaterial({ color: 0x42e878 }),
+    );
+    core.scale.set(0.75, 1.55, 0.75);
+    grp.add(core);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0045, 6, 6), legionGunmetalMat);
+    ring.rotation.y = Math.PI / 6;
+    grp.add(ring);
+    const halo = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.038, 0),
+      new THREE.MeshBasicMaterial({
+        color: 0x42e878,
+        transparent: true,
+        opacity: 0.24,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    halo.scale.set(0.95, 1.65, 0.95);
+    grp.add(halo);
+    return grp;
+  }
+
+  function buildGunshipTalisman() {
+    const grp = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.006, 8, 16), gunshipBrassMat);
+    grp.add(ring);
+    addBox(grp, 0.056, 0.012, 0.012, gunshipIronMat, [0, 0, 0]);
+    addBox(grp, 0.012, 0.056, 0.012, gunshipIronMat, [0, 0, 0]);
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.016, 0), gunshipIndicatorMat);
+    grp.add(core);
+    return grp;
+  }
+
+  const talismanVariants = {
+    'naaru-gold': buildNaaruTalisman(0xffe07d, 0xfff5cc),
+    'naaru-cyan': buildNaaruTalisman(0x8df0ff, 0xcfa3ff),
+    'fel-rune': buildFelTalisman(),
+    'gunship-crest': buildGunshipTalisman(),
+  };
+  for (const [key, grp] of Object.entries(talismanVariants)) {
+    grp.visible = key === theme.talisman;
+    talismanCharmGroup.add(grp);
+  }
+
+  function syncTalismanAndCanopy() {
+    for (const [key, grp] of Object.entries(canopyFrames)) {
+      grp.visible = key === canopyArchetype;
     }
-
-    if (theme.talisman === 'fel-rune') {
-      // Jagged obsidian-framed glowing emerald Fel Rune Crystal
-      const coreMat = new THREE.MeshBasicMaterial({ color: 0x6dff93 });
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), coreMat);
-      core.scale.set(0.75, 1.55, 0.75);
-      talismanCharmGroup.add(core);
-
-      const cageMat = new THREE.MeshStandardMaterial({
-        color: 0x1a1e24,
-        metalness: 0.9,
-        roughness: 0.25,
-      });
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0045, 6, 6), cageMat);
-      ring.rotation.y = Math.PI / 6;
-      talismanCharmGroup.add(ring);
-
-      const halo = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.038, 0),
-        new THREE.MeshBasicMaterial({
-          color: 0x3eff70,
-          transparent: true,
-          opacity: 0.28,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      halo.scale.set(0.95, 1.65, 0.95);
-      talismanCharmGroup.add(halo);
-
-      // Jagged Legion/Illidari spikes on upper brow corners
-      for (const side of [-1, 1]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.18, 5), hullMat);
-        horn.position.set(side * 0.88, 0.56, -1.01);
-        horn.rotation.z = side * 0.85;
-        factionOrnamentsGroup.add(horn);
-      }
-    } else {
-      // Radiant miniature Naaru Crystal Prism (Lightforged gold or Naaru cyan)
-      const isCyan = theme.talisman === 'naaru-cyan';
-      const primaryColor = isCyan ? 0x8df0ff : 0xffe07d;
-      const secondaryColor = isCyan ? 0xcfa3ff : 0xfff5cc;
-
-      const core = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.026, 0),
-        new THREE.MeshBasicMaterial({ color: secondaryColor }),
-      );
-      core.scale.set(0.65, 1.6, 0.65);
-      talismanCharmGroup.add(core);
-
-      for (const side of [-1, 1]) {
-        const wing = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.018, 0),
-          new THREE.MeshBasicMaterial({ color: primaryColor }),
-        );
-        wing.scale.set(0.42, 1.35, 0.42);
-        wing.position.set(side * 0.034, 0.005, 0);
-        wing.rotation.z = -side * 0.32;
-        talismanCharmGroup.add(wing);
-      }
-
-      const aura = new THREE.Mesh(
-        new THREE.RingGeometry(0.036, 0.043, 24),
-        new THREE.MeshBasicMaterial({
-          color: primaryColor,
-          transparent: true,
-          opacity: 0.55,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      talismanCharmGroup.add(aura);
-
-      // Swept crystalline chevron fins along upper brow
-      for (const side of [-1, 1]) {
-        const fin = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), trimMat);
-        fin.scale.set(2.4, 0.35, 0.5);
-        fin.position.set(side * 0.56, 0.62, -1.01);
-        fin.rotation.z = -side * 0.16;
-        factionOrnamentsGroup.add(fin);
-      }
+    for (const [key, grp] of Object.entries(talismanVariants)) {
+      grp.visible = key === theme.talisman;
     }
   }
 
@@ -765,12 +1052,22 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     centerMFD.texture.needsUpdate = true;
   }
 
-  function drawLeftShipMFD(state) {
+  function resolveBossPhase(boss) {
+    if (boss.phaseLabel) return String(boss.phaseLabel).toUpperCase().slice(0, 24);
+    const p = boss.phase;
+    if (typeof p === 'string' && p.trim()) return p.toUpperCase().slice(0, 24);
+    const num = Number(p) || 1;
+    if (num >= 3) return 'PHASE 3: MELTDOWN';
+    if (num === 2) return 'PHASE 2: CORE EXPOSED';
+    return 'PHASE 1: SHIELDS';
+  }
+
+  function drawLeftShipMFD(data) {
     const { ctx, canvas } = leftMFD;
     const w = canvas.width;
     const h = canvas.height;
-    const shieldPct = Math.max(0, Math.min(1, state.shieldPct ?? 1));
-    const hullPct = Math.max(0, Math.min(1, state.hullPct ?? 1));
+    const shieldPct = Math.max(0, Math.min(1, data.shieldPct ?? 1));
+    const hullPct = Math.max(0, Math.min(1, data.hullPct ?? 1));
 
     ctx.fillStyle = theme.mfdBg;
     ctx.fillRect(0, 0, w, h);
@@ -779,37 +1076,69 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     ctx.lineWidth = 4;
     ctx.strokeRect(8, 8, w - 16, h - 16);
 
-    ctx.fillStyle = theme.accentHex;
-    ctx.font = 'bold 24px "DM Sans", monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('VESSEL INTEGRITY', 26, 44);
+    // Top Header OR Crisp Proximity / Solar Heat Warning Strip
+    const prox = data.proximityWarning;
+    if (prox && prox.active) {
+      const proxType = String(prox.type || prox.kind || '').toLowerCase();
+      const rawMsg = prox.message || prox.label || '';
+      const isSolar = proxType.includes('solar') || proxType.includes('heat') || Boolean(prox.solarHeat) || String(rawMsg).toUpperCase().includes('SOLAR');
+      const isCritical = isSolar || prox.severity === 'critical' || Boolean(prox.critical);
+      let warnText = '';
+      if (rawMsg) {
+        warnText = String(rawMsg).toUpperCase().slice(0, 26);
+      } else if (isSolar) {
+        warnText = 'SOLAR HEAT';
+      } else {
+        const bodyLabel = String(prox.bodyName || prox.name || 'PROXIMITY').toUpperCase().slice(0, 14);
+        warnText = `PULL UP · ${bodyLabel}`;
+      }
+      const pulse = 0.84 + 0.16 * Math.sin(radarSweep * 4);
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = isCritical ? 'rgba(218, 42, 52, 0.90)' : 'rgba(218, 132, 22, 0.90)';
+      ctx.fillRect(16, 14, w - 32, 42);
+      ctx.strokeStyle = isCritical ? '#ff8a92' : '#ffe082';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(16, 14, w - 32, 42);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px "DM Sans", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`▲  ${warnText}  ▲`, w * 0.5, 43);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = theme.accentHex;
+      ctx.font = 'bold 24px "DM Sans", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('VESSEL INTEGRITY', 26, 44);
+    }
 
     // Holographic wireframe ship silhouette + Shield & Hull arc meters
-    const cx = w * 0.35;
+    const cx = w * 0.31;
     const cy = h * 0.54;
 
     // Outer shield arc
     ctx.lineWidth = 12;
     ctx.strokeStyle = 'rgba(85, 190, 255, 0.16)';
     ctx.beginPath();
-    ctx.arc(cx, cy, 122, -Math.PI * 0.75, Math.PI * 0.75);
+    ctx.arc(cx, cy, 116, -Math.PI * 0.75, Math.PI * 0.75);
     ctx.stroke();
 
     ctx.strokeStyle = shieldPct < 0.25 ? '#ff5566' : '#58d2ff';
     ctx.beginPath();
-    ctx.arc(cx, cy, 122, -Math.PI * 0.75, -Math.PI * 0.75 + Math.PI * 1.5 * shieldPct);
+    ctx.arc(cx, cy, 116, -Math.PI * 0.75, -Math.PI * 0.75 + Math.PI * 1.5 * shieldPct);
     ctx.stroke();
 
     // Inner hull arc
     ctx.lineWidth = 10;
     ctx.strokeStyle = 'rgba(255, 210, 110, 0.15)';
     ctx.beginPath();
-    ctx.arc(cx, cy, 98, -Math.PI * 0.75, Math.PI * 0.75);
+    ctx.arc(cx, cy, 92, -Math.PI * 0.75, Math.PI * 0.75);
     ctx.stroke();
 
     ctx.strokeStyle = hullPct < 0.35 ? '#ff4444' : theme.accentHex;
     ctx.beginPath();
-    ctx.arc(cx, cy, 98, -Math.PI * 0.75, -Math.PI * 0.75 + Math.PI * 1.5 * hullPct);
+    ctx.arc(cx, cy, 92, -Math.PI * 0.75, -Math.PI * 0.75 + Math.PI * 1.5 * hullPct);
     ctx.stroke();
 
     // Wireframe ship silhouette
@@ -818,62 +1147,157 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     ctx.strokeStyle = theme.accentHex;
     ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(0, -68);
-    ctx.lineTo(26, -12);
-    ctx.lineTo(64, 32);
-    ctx.lineTo(28, 28);
-    ctx.lineTo(18, 56);
-    ctx.lineTo(0, 40);
-    ctx.lineTo(-18, 56);
-    ctx.lineTo(-28, 28);
-    ctx.lineTo(-64, 32);
-    ctx.lineTo(-26, -12);
+    ctx.moveTo(0, -64);
+    ctx.lineTo(24, -12);
+    ctx.lineTo(60, 30);
+    ctx.lineTo(26, 26);
+    ctx.lineTo(17, 52);
+    ctx.lineTo(0, 38);
+    ctx.lineTo(-17, 52);
+    ctx.lineTo(-26, 26);
+    ctx.lineTo(-60, 30);
+    ctx.lineTo(-24, -12);
     ctx.closePath();
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(0, -68);
-    ctx.lineTo(0, 40);
-    ctx.moveTo(-26, -12);
-    ctx.lineTo(26, -12);
+    ctx.moveTo(0, -64);
+    ctx.lineTo(0, 38);
+    ctx.moveTo(-24, -12);
+    ctx.lineTo(24, -12);
     ctx.stroke();
     ctx.restore();
 
-    // Right column: Enlarged 2x Shield/Hull readouts + Power Distribution Bars
-    const rx = w * 0.62;
+    // Right column: Shield/Hull Readouts + Interactive 8-Pip Power Triangle (WEP / ENG / SHD)
+    const rx = 408;
+    const colW = 276;
     ctx.textAlign = 'left';
-    ctx.font = 'bold 24px monospace';
+    ctx.font = 'bold 23px monospace';
     ctx.fillStyle = '#7adfff';
-    ctx.fillText(`SHD  ${Math.round(shieldPct * 100)}%`, rx, 112);
+    ctx.fillText(`SHD  ${Math.round(shieldPct * 100)}%`, rx, 102);
     ctx.fillStyle = theme.accentHex;
-    ctx.fillText(`HULL ${Math.round(hullPct * 100)}%`, rx, 152);
+    ctx.fillText(`HULL ${Math.round(hullPct * 100)}%`, rx, 136);
 
-    const bars = [
-      { label: 'WEP', val: state.firing ? 0.95 : 0.72, color: '#ff9452' },
-      { label: 'ENG', val: state.boosting ? 1.0 : 0.45 + (state.throttle || 0) * 0.45, color: theme.accentHex },
-      { label: 'SHD', val: 0.4 + shieldPct * 0.55, color: '#64d2ff' },
+    ctx.strokeStyle = 'rgba(180, 210, 255, 0.20)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rx, 154);
+    ctx.lineTo(rx + colW, 154);
+    ctx.stroke();
+
+    const powerState = data.powerState || null;
+    const activePowerMode = String(powerState?.mode || 'balanced').toLowerCase();
+    const rawPips = powerState?.pips || null;
+    const pipCounts = rawPips
+      ? {
+          wep: Math.max(0, Math.min(8, Math.round(rawPips.wep ?? 4))),
+          eng: Math.max(0, Math.min(8, Math.round(rawPips.eng ?? 4))),
+          shd: Math.max(0, Math.min(8, Math.round(rawPips.shd ?? 4))),
+        }
+      : {
+          wep: data.firing ? 6 : 4,
+          eng: data.boosting ? 7 : Math.max(2, Math.min(6, Math.round(3 + (data.throttle || 0) * 3))),
+          shd: Math.max(2, Math.min(6, Math.round(2 + shieldPct * 4))),
+        };
+
+    // Power distribution header + active mode tag
+    ctx.font = 'bold 18px monospace';
+    ctx.fillStyle = 'rgba(210, 228, 252, 0.78)';
+    ctx.textAlign = 'left';
+    ctx.fillText('POWER DIST', rx, 182);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = activePowerMode === 'balanced' ? theme.accentHex : '#ffffff';
+    ctx.fillText(activePowerMode.toUpperCase(), rx + colW, 182);
+    ctx.textAlign = 'left';
+
+    const channels = [
+      { key: 'wep', label: 'WEP', pips: pipCounts.wep, color: '#ff8e47', soft: 'rgba(255, 142, 71, 0.16)' },
+      { key: 'eng', label: 'ENG', pips: pipCounts.eng, color: theme.accentHex, soft: theme.accentSoft },
+      { key: 'shd', label: 'SHD', pips: pipCounts.shd, color: '#58d2ff', soft: 'rgba(88, 210, 255, 0.16)' },
     ];
-    bars.forEach((b, idx) => {
-      const y = 212 + idx * 72;
-      ctx.fillStyle = '#d4e2fa';
-      ctx.font = 'bold 20px monospace';
-      ctx.fillText(b.label, rx, y);
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(rx, y + 12, 204, 20);
-      ctx.fillStyle = b.color;
-      ctx.fillRect(rx, y + 12, 204 * Math.min(1, b.val), 20);
+
+    const pipCountMax = 8;
+    const pipGap = 6;
+    const pipW = Math.floor((colW - pipGap * (pipCountMax - 1)) / pipCountMax);
+
+    channels.forEach((ch, idx) => {
+      const rowTop = 198 + idx * 72;
+      const isFocused = activePowerMode === ch.key;
+
+      // Glowing focus bracket around active power channel
+      if (isFocused) {
+        const bx = rx - 10;
+        const bw = colW + 20;
+        const bh = 60;
+        ctx.fillStyle = ch.soft;
+        ctx.fillRect(bx, rowTop, bw, bh);
+        ctx.strokeStyle = ch.color;
+        ctx.lineWidth = 3;
+        const corner = 12;
+        ctx.beginPath();
+        // Left bracket
+        ctx.moveTo(bx + corner, rowTop);
+        ctx.lineTo(bx, rowTop);
+        ctx.lineTo(bx, rowTop + bh);
+        ctx.lineTo(bx + corner, rowTop + bh);
+        // Right bracket
+        ctx.moveTo(bx + bw - corner, rowTop);
+        ctx.lineTo(bx + bw, rowTop);
+        ctx.lineTo(bx + bw, rowTop + bh);
+        ctx.lineTo(bx + bw - corner, rowTop + bh);
+        ctx.stroke();
+      }
+
+      ctx.font = 'bold 19px monospace';
+      ctx.fillStyle = isFocused ? '#ffffff' : '#d4e2fa';
+      ctx.textAlign = 'left';
+      ctx.fillText(isFocused ? `▸ ${ch.label}` : ch.label, rx, rowTop + 22);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = isFocused ? ch.color : 'rgba(205, 222, 248, 0.78)';
+      ctx.fillText(`${ch.pips}/8`, rx + colW, rowTop + 22);
+      ctx.textAlign = 'left';
+
+      // Segmented 8-pip power bar
+      const barY = rowTop + 32;
+      for (let i = 0; i < pipCountMax; i++) {
+        const px = rx + i * (pipW + pipGap);
+        if (i < ch.pips) {
+          ctx.fillStyle = ch.color;
+          ctx.fillRect(px, barY, pipW, 18);
+          if (isFocused) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.fillRect(px, barY, pipW, 4);
+          }
+        } else {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+          ctx.fillRect(px, barY, pipW, 18);
+          ctx.strokeStyle = 'rgba(200, 220, 255, 0.16)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px + 0.5, barY + 0.5, pipW - 1, 17);
+        }
+      }
     });
 
-    ctx.fillStyle = 'rgba(220,236,255,0.85)';
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText(String(state.shipName || 'STARSHIP').toUpperCase().slice(0, 20), 26, h - 22);
+    // Bottom footer: ship name (left) + subtle [1/2/3/4] power hotkey tag (right)
+    ctx.fillStyle = 'rgba(220, 236, 255, 0.85)';
+    ctx.font = 'bold 19px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(String(data.shipName || 'STARSHIP').toUpperCase().slice(0, 18), 26, h - 22);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(200, 224, 255, 0.68)';
+    ctx.font = 'bold 17px monospace';
+    ctx.fillText('[1/2/3/4] PWR', w - 26, h - 22);
+    ctx.textAlign = 'left';
 
     leftMFD.texture.needsUpdate = true;
   }
 
-  function drawRightTargetMFD(state) {
+  function drawRightTargetMFD(data) {
     const { ctx, canvas } = rightMFD;
     const w = canvas.width;
     const h = canvas.height;
+    const rightEdge = w - 42;
+    const barW = w - 68;
 
     ctx.fillStyle = theme.mfdBg;
     ctx.fillRect(0, 0, w, h);
@@ -882,47 +1306,162 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     ctx.lineWidth = 4;
     ctx.strokeRect(8, 8, w - 16, h - 16);
 
-    ctx.fillStyle = theme.accentHex;
-    ctx.font = 'bold 24px "DM Sans", monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('TARGET & WEAPONS', 26, 44);
+    const boss = data.boss && data.boss.alive !== false ? data.boss : null;
 
-    const target = state.target;
-    if (target && target.alive) {
+    if (boss) {
+      // Compact CAPITAL BOSS telemetry block (respecting w - 42 right margin!)
       ctx.fillStyle = '#ff6b6b';
-      ctx.font = 'bold 26px "DM Sans", sans-serif';
-      // Crisp short class title that NEVER truncates with ellipsis!
-      ctx.fillText(formatShortTargetName(target), 26, 92);
+      ctx.font = 'bold 22px "DM Sans", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('CAPITAL BOSS', 26, 40);
 
-      ctx.fillStyle = '#c8d6ee';
-      ctx.font = 'bold 21px monospace';
-      const dist = formatMfdDist(state.targetDistance);
-      ctx.fillText(`LOCK: ${String(target.type || 'FIGHTER').toUpperCase()}`, 26, 130);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#ffe17a';
-      ctx.fillText(dist, w - 42, 130);
+      ctx.font = 'bold 19px monospace';
+      const bossDistText = boss.distance != null ? formatMfdDist(boss.distance) : 'DREADNOUGHT';
+      ctx.fillText(bossDistText, rightEdge, 40);
       ctx.textAlign = 'left';
 
-      // Target Shield & Hull bars
-      const tShd = target.maxShield > 0 ? Math.max(0, target.shield / target.maxShield) : 0;
-      const tHull = target.maxHp > 0 ? Math.max(0, target.hp / target.maxHp) : 0;
+      // Boss name + overall hull percentage
+      const bShd = Number.isFinite(boss.shieldPct)
+        ? Math.max(0, Math.min(1, boss.shieldPct))
+        : (boss.maxShield > 0 ? Math.max(0, Math.min(1, (boss.shield ?? 0) / boss.maxShield)) : 0);
+      const bHull = Number.isFinite(boss.hullPct)
+        ? Math.max(0, Math.min(1, boss.hullPct))
+        : (boss.maxHp > 0 ? Math.max(0, Math.min(1, (boss.hp ?? 0) / boss.maxHp)) : 0);
 
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 23px "DM Sans", sans-serif';
+      ctx.fillText(String(boss.name || 'LEGION DREADNOUGHT').toUpperCase().slice(0, 20), 26, 74);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ff7b82';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText(`${Math.round(bHull * 100)}%`, rightEdge, 74);
+      ctx.textAlign = 'left';
+
+      // Phase readout (PHASE 1: SHIELDS / PHASE 2: CORE EXPOSED / PHASE 3: MELTDOWN)
+      const phaseText = resolveBossPhase(boss);
+      const phaseNum = Number(boss.phase) || (phaseText.includes('3') || phaseText.includes('MELT') ? 3 : phaseText.includes('2') || phaseText.includes('CORE') ? 2 : 1);
+      ctx.fillStyle = phaseNum >= 3 ? '#ff5263' : phaseNum === 2 ? '#ffbe55' : '#6ce2ff';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(phaseText, 26, 100);
+
+      // Boss Shield & Hull bars
       ctx.fillStyle = 'rgba(90, 200, 255, 0.16)';
-      ctx.fillRect(26, 152, w - 68, 20);
+      ctx.fillRect(26, 112, barW, 14);
       ctx.fillStyle = '#58d2ff';
-      ctx.fillRect(26, 152, (w - 68) * tShd, 20);
+      ctx.fillRect(26, 112, barW * bShd, 14);
 
       ctx.fillStyle = 'rgba(255, 85, 85, 0.18)';
-      ctx.fillRect(26, 184, w - 68, 24);
+      ctx.fillRect(26, 134, barW, 18);
       ctx.fillStyle = '#ff4f5e';
-      ctx.fillRect(26, 184, (w - 68) * tHull, 24);
+      ctx.fillRect(26, 134, barW * bHull, 18);
+
+      // 3 Live Sub-System mini status dots & bars across 26..rightEdge
+      const rawSubs = boss.subsystems || boss.subSystems || boss.systems;
+      const defaultSubs = [
+        { name: 'SHIELD GEN', hpPct: bShd, alive: bShd > 0.01 },
+        { name: 'TURRET BAY', hpPct: bHull, alive: bHull > 0.01 },
+        { name: 'FEL CORE', hpPct: bHull, alive: bHull > 0.01 },
+      ];
+      const subs = Array.isArray(rawSubs) && rawSubs.length > 0 ? rawSubs.slice(0, 3) : defaultSubs;
+      while (subs.length < 3) {
+        subs.push({ name: `SUB-${subs.length + 1}`, hpPct: 0, alive: false });
+      }
+
+      const subGap = 14;
+      const colW = Math.floor((barW - subGap * 2) / 3);
+      const subY = 162;
+      const subH = 64;
+
+      subs.forEach((sub, idx) => {
+        const sx = 26 + idx * (colW + subGap);
+        const subPct = Number.isFinite(sub?.hpPct)
+          ? Math.max(0, Math.min(1, sub.hpPct))
+          : (sub?.maxHp > 0 ? Math.max(0, Math.min(1, (sub.hp ?? 0) / sub.maxHp)) : (sub?.alive === false || sub?.destroyed ? 0 : 1));
+        const online = sub?.alive !== false && !sub?.destroyed && subPct > 0.001;
+
+        ctx.fillStyle = online ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 50, 65, 0.08)';
+        ctx.fillRect(sx, subY, colW, subH);
+        ctx.strokeStyle = online ? 'rgba(180, 210, 255, 0.24)' : 'rgba(255, 75, 90, 0.34)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(sx, subY, colW, subH);
+
+        // Live status dot
+        const dotColor = !online ? '#525866' : subPct > 0.5 ? '#42e878' : subPct > 0.2 ? '#ffbe44' : '#ff4b5c';
+        ctx.fillStyle = dotColor;
+        ctx.beginPath();
+        ctx.arc(sx + 16, subY + 21, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sub-system short name
+        const subLabel = String(sub?.shortName || sub?.label || sub?.name || `SYS-${idx + 1}`).toUpperCase().slice(0, 11);
+        ctx.fillStyle = online ? '#e6eefc' : 'rgba(255, 135, 145, 0.72)';
+        ctx.font = 'bold 15px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(subLabel, sx + 28, subY + 26);
+
+        // Mini integrity bar
+        const mbX = sx + 12;
+        const mbY = subY + 40;
+        const mbW = colW - 24;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fillRect(mbX, mbY, mbW, 12);
+        if (online) {
+          ctx.fillStyle = dotColor;
+          ctx.fillRect(mbX, mbY, mbW * subPct, 12);
+        } else {
+          ctx.fillStyle = 'rgba(255, 110, 120, 0.78)';
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('OFFLINE', sx + colW * 0.5, mbY + 10);
+          ctx.textAlign = 'left';
+        }
+      });
     } else {
-      ctx.fillStyle = 'rgba(200, 218, 245, 0.72)';
-      ctx.font = 'bold 24px monospace';
-      ctx.fillText('NO HOSTILE LOCK [T]', 26, 124);
-      ctx.fillStyle = 'rgba(180, 200, 235, 0.45)';
-      ctx.font = '20px monospace';
-      ctx.fillText('SCANNING SECTOR...', 26, 166);
+      ctx.fillStyle = theme.accentHex;
+      ctx.font = 'bold 24px "DM Sans", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('TARGET & WEAPONS', 26, 44);
+
+      const target = data.target;
+      if (target && target.alive) {
+        ctx.fillStyle = '#ff6b6b';
+        ctx.font = 'bold 26px "DM Sans", sans-serif';
+        // Crisp short class title that NEVER truncates with ellipsis!
+        ctx.fillText(formatShortTargetName(target), 26, 92);
+
+        ctx.fillStyle = '#c8d6ee';
+        ctx.font = 'bold 21px monospace';
+        const dist = formatMfdDist(data.targetDistance);
+        ctx.fillText(`LOCK: ${String(target.type || 'FIGHTER').toUpperCase()}`, 26, 130);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffe17a';
+        ctx.fillText(dist, rightEdge, 130);
+        ctx.textAlign = 'left';
+
+        // Target Shield & Hull bars
+        const tShd = target.maxShield > 0 ? Math.max(0, target.shield / target.maxShield) : 0;
+        const tHull = target.maxHp > 0 ? Math.max(0, target.hp / target.maxHp) : 0;
+
+        ctx.fillStyle = 'rgba(90, 200, 255, 0.16)';
+        ctx.fillRect(26, 152, barW, 20);
+        ctx.fillStyle = '#58d2ff';
+        ctx.fillRect(26, 152, barW * tShd, 20);
+
+        ctx.fillStyle = 'rgba(255, 85, 85, 0.18)';
+        ctx.fillRect(26, 184, barW, 24);
+        ctx.fillStyle = '#ff4f5e';
+        ctx.fillRect(26, 184, barW * tHull, 24);
+      } else {
+        ctx.fillStyle = 'rgba(200, 218, 245, 0.72)';
+        ctx.font = 'bold 24px monospace';
+        ctx.fillText('NO HOSTILE LOCK [T]', 26, 124);
+        ctx.fillStyle = 'rgba(180, 200, 235, 0.45)';
+        ctx.font = '20px monospace';
+        ctx.fillText('SCANNING SECTOR...', 26, 166);
+      }
     }
 
     // Divider
@@ -930,14 +1469,14 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(26, 238);
-    ctx.lineTo(w - 42, 238);
+    ctx.lineTo(rightEdge, 238);
     ctx.stroke();
 
-    // Throttle, Boost & Weapon Heat Gauges (2x crisp bold)
+    // Throttle, Boost & Weapon Heat Gauges (2x crisp bold, preserving w - 42 right padding!)
     const gauges = [
-      { label: 'THROTTLE', val: state.throttle ?? 0.3, color: theme.accentHex },
-      { label: 'BOOST CAP', val: state.boostEnergy ?? 1, color: '#5be2ff' },
-      { label: 'WPN HEAT', val: state.weaponHeat ?? 0, color: (state.weaponHeat || 0) > 0.78 ? '#ff4444' : '#ffad4d' },
+      { label: 'THROTTLE', val: data.throttle ?? 0.3, color: theme.accentHex },
+      { label: 'BOOST CAP', val: data.boostEnergy ?? 1, color: '#5be2ff' },
+      { label: 'WPN HEAT', val: data.weaponHeat ?? 0, color: (data.weaponHeat || 0) > 0.78 ? '#ff4444' : '#ffad4d' },
     ];
     gauges.forEach((g, idx) => {
       const y = 278 + idx * 62;
@@ -946,19 +1485,23 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
       ctx.textAlign = 'left';
       ctx.fillText(g.label, 26, y);
       ctx.textAlign = 'right';
-      ctx.fillText(`${Math.round(Math.max(0, Math.min(1, g.val)) * 100)}%`, w - 42, y);
+      ctx.fillText(`${Math.round(Math.max(0, Math.min(1, g.val)) * 100)}%`, rightEdge, y);
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(26, y + 10, w - 68, 16);
+      ctx.fillRect(26, y + 10, barW, 16);
       ctx.fillStyle = g.color;
-      ctx.fillRect(26, y + 10, (w - 68) * Math.max(0, Math.min(1, g.val)), 16);
+      ctx.fillRect(26, y + 10, barW * Math.max(0, Math.min(1, g.val)), 16);
     });
 
     rightMFD.texture.needsUpdate = true;
   }
 
-  function setFaction(faction) {
-    shipFaction = faction || 'lightforged';
-    theme = resolveTheme(shipFaction);
+  function setShipStyle(ship) {
+    const input = ship || 'lightforged';
+    shipFaction = typeof input === 'object' ? (input.faction || input.id || 'lightforged') : String(input);
+    canopyArchetype = resolveArchetype(input);
+    theme = resolveTheme(input);
+
+    // Update shared matte/satin PBR materials (strictly preserving anti-glare roughness/metalness bounds)
     hullMat.color.setHex(theme.hullColor);
     hullMat.emissive.setHex(theme.hullEmissive);
     hullMat.metalness = Math.min(0.42, theme.metalness);
@@ -973,14 +1516,32 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
       p.emissive.setHex(theme.glowColor);
     }
     ambientDashLight.color.setHex(theme.glowColor);
-    rebuildTalismanAndOrnaments();
+
+    // Tune variant accent materials cleanly (low emissiveIntensity <= 0.26)
+    if (canopyArchetype === 'gunship') {
+      const indColor = theme.indicatorColor ?? 0xe85a3c;
+      gunshipIndicatorMat.color.setHex(indColor);
+      gunshipIndicatorMat.emissive.setHex(indColor);
+    } else if (canopyArchetype === 'draenei') {
+      const crystalColor = theme.id === 'naaru' ? 0x76e8ff : 0x6cd8ff;
+      draeneiCrystalMat.emissive.setHex(crystalColor);
+      draeneiBronzeMat.color.setHex(theme.id === 'naaru' ? 0x9b82e0 : 0xc89e48);
+    }
+
+    syncTalismanAndCanopy();
+    mfdTimer = 0.05;
+    return canopyArchetype;
   }
 
-  setFaction('lightforged');
+  function setFaction(faction) {
+    return setShipStyle(faction || 'lightforged');
+  }
+
+  setShipStyle('lightforged');
 
   function setMode(nextMode) {
     mode = nextMode === 'first' ? 'first' : 'third';
-    cockpitRoot.visible = mode === 'first';
+    cockpitRoot.visible = !wasPhotoMode && mode === 'first';
     return mode;
   }
 
@@ -1055,6 +1616,77 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     const throttle = state.throttle ?? 0.35;
     const boosting = Boolean(state.boosting);
     const firing = Boolean(state.firing);
+    const photoMode = state.photoMode;
+
+    // Cinematic Free-Orbit Photo Mode Camera
+    if (photoMode?.active) {
+      cockpitRoot.visible = false;
+      const photoFov = Number.isFinite(photoMode.fov)
+        ? THREE.MathUtils.clamp(photoMode.fov, 20, 110)
+        : 58;
+      if (Math.abs(camera.fov - photoFov) > 0.01) {
+        camera.fov = photoFov;
+        camera.updateProjectionMatrix();
+      }
+      if (shipPos) {
+        const yaw = Number.isFinite(photoMode.yaw) ? photoMode.yaw : 0;
+        const pitch = THREE.MathUtils.clamp(
+          Number.isFinite(photoMode.pitch) ? photoMode.pitch : 0.22,
+          -Math.PI * 0.48,
+          Math.PI * 0.48,
+        );
+        const dist = Number.isFinite(photoMode.distance) && photoMode.distance > 0.5
+          ? photoMode.distance
+          : shipRadius * 2.8;
+        const roll = Number.isFinite(photoMode.roll) ? photoMode.roll : 0;
+
+        const cosP = Math.cos(pitch);
+        const sinP = Math.sin(pitch);
+        const sinY = Math.sin(yaw);
+        const cosY = Math.cos(yaw);
+        tmpOffset.set(
+          sinY * cosP * dist,
+          sinP * dist,
+          cosY * cosP * dist,
+        );
+        desiredPos.copy(shipPos).add(tmpOffset);
+        desiredLook.copy(shipPos);
+
+        if (!wasPhotoMode) {
+          photoPos.copy(camera.position);
+          photoLook.copy(shipPos);
+          wasPhotoMode = true;
+        }
+        const kPhoto = 1 - Math.exp(-12 * safeDt);
+        photoPos.lerp(desiredPos, kPhoto);
+        photoLook.lerp(desiredLook, kPhoto);
+
+        camera.position.copy(photoPos);
+        camera.up.set(0, 1, 0);
+        camera.lookAt(photoLook);
+        if (Math.abs(roll) > 1e-5) {
+          camera.rotateZ(roll);
+        }
+      } else {
+        wasPhotoMode = true;
+      }
+      return;
+    }
+
+    // Seamless transition when exiting Photo Mode
+    const exitingPhotoMode = wasPhotoMode;
+    if (exitingPhotoMode) {
+      wasPhotoMode = false;
+      cockpitRoot.visible = mode === 'first';
+      if (shipPos && shipQuat) {
+        tmpUp.set(0, 1, 0).applyQuaternion(shipQuat);
+        camera.up.copy(tmpUp);
+        if (mode === 'third') {
+          chasePos.copy(camera.position);
+          chaseLook.copy(shipPos);
+        }
+      }
+    }
 
     // Decay trauma & flashes
     trauma = Math.max(0, trauma - safeDt * 1.45);
@@ -1068,7 +1700,10 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     const targetFov = mode === 'first'
       ? (boosting ? 73 : 66)
       : (boosting ? 70 : 64);
-    if (Math.abs(camera.fov - targetFov) > 0.04) {
+    if (exitingPhotoMode && Math.abs(camera.fov - targetFov) > 0.01) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    } else if (Math.abs(camera.fov - targetFov) > 0.04) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-6.5 * safeDt));
       camera.updateProjectionMatrix();
     }
@@ -1241,9 +1876,11 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
 
   return {
     get mode() { return mode; },
+    get archetype() { return canopyArchetype; },
     cockpitRoot,
     setMode,
     toggleMode() { return setMode(mode === 'first' ? 'third' : 'first'); },
+    setShipStyle,
     setFaction,
     addTrauma,
     triggerRecoil,

@@ -114,6 +114,7 @@ const CANONICAL_TO_CASC_PANO_ID = new Map(
 // Curated heading overrides where a baked manifest heading faces the signature Warcraft landmark vista.
 const CASC_YAW_OVERRIDES = {
   'stormwind-gates': 325,
+  'goldshire-inn': 0,
   'dark-portal-blasted-lands': 180,
   'stranglethorn-booty-bay': 120,
   'icecrown-glacier': 180,

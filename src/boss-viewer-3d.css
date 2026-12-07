@@ -883,33 +883,33 @@
   }
 
   .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-3d-overlay-stage {
-    animation: bossSplashModelReveal 470ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+    animation: bossSplashModelReveal 500ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
   }
 
   .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-flash {
-    animation: bossSplashFlashPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+    animation: bossSplashFlashPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 310ms both;
   }
 
   .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-sparks {
     animation:
-      bossSplashSparksBurst 380ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both,
-      bossSplashSparksDrift 9s ease-in-out 640ms infinite alternate;
+      bossSplashSparksBurst 380ms cubic-bezier(0.16, 1, 0.3, 1) 320ms both,
+      bossSplashSparksDrift 9s ease-in-out 710ms infinite alternate;
   }
 
   .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-tag {
-    animation: bossSplashKickerWhip 260ms cubic-bezier(0.16, 1, 0.3, 1) 330ms both;
+    animation: bossSplashKickerWhip 260ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
   }
 
   .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-name {
-    animation: bossSplashTitleSlam 340ms cubic-bezier(0.16, 1, 0.3, 1) 400ms both;
+    animation: bossSplashTitleSlam 340ms cubic-bezier(0.16, 1, 0.3, 1) 490ms both;
   }
 
   .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-tagline {
-    animation: bossSplashTagPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both;
+    animation: bossSplashTagPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 610ms both;
   }
 
   .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-sub {
-    animation: bossSplashSubIn 240ms cubic-bezier(0.16, 1, 0.3, 1) 600ms both;
+    animation: bossSplashSubIn 240ms cubic-bezier(0.16, 1, 0.3, 1) 690ms both;
   }
 
   .boss-3d-overlay[data-splash-slam="true"]:not([data-splash-intro="true"]) .boss-splash-flash {

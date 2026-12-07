@@ -9,8 +9,10 @@
     "addon:export": "node scripts/export-wow-addon.mjs",
     "addon:wtrb": "node scripts/export-wtrb-addon.mjs --package",
     "build": "node scripts/build-static.js",
+    "deploy": "node scripts/verify-dist.js && npx wrangler deploy",
     "start": "node serve.js",
-    "test": "node --test"
+    "test": "node --test",
+    "verify:dist": "node scripts/verify-dist.js"
   },
   "engines": {
     "node": ">=20.9.0"

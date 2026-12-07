@@ -7,7 +7,7 @@ import { launchEvent3DMonuments } from './launch-events.js';
 import { activeLaunchEventVfx } from './launch-event-vfx.js';
 import { monumentFrameOnPose, monumentFrameOnSphere, projectMonumentHit } from './world-landmark-gl.js';
 import { historicalTeldrassilId, teldrassilFireSite } from './retail-teldrassil.js';
-import { clipRealmArtwork } from './realm-artwork.js';
+import { clipRealmArtwork, realmOutline } from './realm-artwork.js';
 import { createElementalChartEffect } from './elemental-preview-effects.js';
 import { shadowlandsOverview } from './shadowlands-atlas.js';
 import { firelandsOverview } from './firelands-atlas.js';
@@ -20,6 +20,7 @@ import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './characte
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
 import { CASC_REGION_ART_SUBRECTS, DEFAULT_3D_TILT_RAD, MAX_TILT_RAD, calibrateCascRegionRect, computeElevationScale, effectiveTiltForScale, loadRegionMinimapImage, projectTiltedPoint, rankCameraRegions, unprojectTiltedPoint } from './terrain-3d.js';
+import { resolveGlobeUvToCascWorld } from './streetview-world-coords.js';
 import { azerothOrbitalCloudMix, createSpherePreviewRenderer, createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
 import { capitalMaskBounds, capitalMaskRings } from './capital-masks.js';
@@ -1772,7 +1773,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           if (CASC_REGION_ART_SUBRECTS[region.id]) {
             const miniImg = loadRegionMinimapImage(region.id, () => { lastFrame = -Infinity; schedule(); });
             if (miniImg) {
-              minimapOverlay = { image: miniImg, rect: calibrateCascRegionRect(region.id, regionChart(region)) };
+              const outline = realmOutline(region.id);
+              minimapOverlay = {
+                image: miniImg,
+                rect: calibrateCascRegionRect(region.id, regionChart(region)),
+                ...(outline ? { outline } : {}),
+                ...(region.id === 'deepholm' ? { rimBackdrop: true } : {}),
+              };
             }
           } else if (region.id === 'shadowlands') {
             const slHubIds = new Set(['bastion', 'maldraxxus', 'ardenweald', 'revendreth', 'the-maw']);
@@ -3984,6 +3991,87 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return project(wx, wy);
   }
 
+  /**
+   * Unproject any screen coordinate on the globe/map into an arbitrary Live 3D Blizzard CASC
+   * Street View drop node so Wayfarer Pegman can land literally anywhere on Azeroth or Outland/Draenor.
+   */
+  function resolveCascDropAtScreen(clientX, clientY) {
+    if (state.worlds || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
+    const rect = element.getBoundingClientRect?.();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+    const lx = clientX - rect.left;
+    const ly = clientY - rect.top;
+    if (lx < 0 || ly < 0 || lx > rect.width || ly > rect.height) return null;
+
+    const region = currentRegion();
+    const activeWorld = region?.world || (state.region === 'argus' ? 'argus' : 'azeroth');
+
+    let coords = null;
+    let candidates = [];
+    let u = 0;
+    let v = 0;
+
+    if (flatTransform && region?.projection === 'plane') {
+      coords = unprojectFlat(lx, ly, flatFocus, center, flatTransform[2]);
+      if (!coords) return null;
+      const ext = regionChart(region);
+      u = (coords[0] - ext[0]) / ext[2];
+      v = (coords[1] - ext[1]) / ext[3];
+      candidates = [{ regionId: region.id, rect: [0, 0, 1, 1] }];
+    } else if (isArgus()) {
+      coords = argus?.pick?.((lx - center[0]) / radius, (center[1] - ly) / radius, view);
+      if (!coords) return null;
+      const zHit = visibleZoneAt(coords, true);
+      if (!zHit) return null;
+      const ext = localZoneChart(region, zHit);
+      u = (coords[0] - ext[0]) / ext[2];
+      v = (coords[1] - ext[1]) / ext[3];
+      candidates = [{ regionId: zHit.id, rect: [0, 0, 1, 1] }];
+    } else {
+      const sx = (lx - center[0]) / radius;
+      const sy = (center[1] - ly) / radius;
+      coords = unproject(sx, sy);
+      if (!coords) return null;
+      u = (coords[0] - textureBounds[0]) / textureBounds[2];
+      v = (coords[1] - textureBounds[1]) / textureBounds[3];
+      if (region && !isAzeroth(region)) {
+        candidates = [{ regionId: region.id, rect: toAtlasRect(region) }];
+      } else {
+        candidates = sharedAzerothRegionEntries();
+      }
+    }
+
+    const resolved = resolveGlobeUvToCascWorld([u, v], candidates, activeWorld);
+    if (!resolved) return null;
+
+    const zone = coords ? visibleZoneAt(coords, false) : null;
+    const zoneName = zone?.name || resolved.name;
+    const worldUv = flatTransform || isArgus() ? [0.5, 0.5] : [u, v];
+
+    return {
+      id: `live3d-${resolved.regionId}-${Math.round(resolved.worldX)}-${Math.round(resolved.worldY)}`,
+      isLive3dDrop: true,
+      hasLivePano: false,
+      regionId: resolved.regionId,
+      zoneId: zone?.id || '',
+      name: zoneName,
+      subzone: zone?.name ? resolved.name : 'Live 3D Drop',
+      worldPos: [resolved.worldX, resolved.worldY, 0],
+      worldX: resolved.worldX,
+      worldY: resolved.worldY,
+      worldUv,
+      continentUv: resolved.continentUv,
+      zoneUv: [0.5, 0.5],
+      mapDir: resolved.mapDir,
+      wdtFid: resolved.wdtFid,
+      atmosphere: resolved.atmosphere,
+      defaultYawDeg: 0,
+      loreSnippet: `Live 3D exploration in ${zoneName} (${resolved.name}). Click the ground to walk, use WASD, or press F to fly freely.`,
+      eraMask: [state.expansion?.id || 'midnight'],
+      links: [],
+    };
+  }
+
   function diveToWorldUv(u, v, onArrive, node = null) {
     const [wx, wy] = resolveStreetViewChartPoint(u, v, node);
     if (flatTransform || isArgus() || reducedMotion.matches) {
@@ -4045,5 +4133,5 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     focusMonument, clearMonumentFocus, focusChartPoint,
     setTilt, toggle3D, setBasemap, getBasemap, setBearing, orbitBy, resetNorth, getEarthPose,
     setFlightPose, getFlightLocation,
-    projectWorldPoint, projectWorldUv, diveToWorldUv, subscribeFrame };
+    projectWorldPoint, projectWorldUv, resolveCascDropAtScreen, diveToWorldUv, subscribeFrame };
 }

@@ -48,6 +48,13 @@ export const MINIMAP_ARTIFACT_CUTOUTS = {
     [0.0, 0.54, 0.08, 0.25],
     [0.84, 0.18, 0.16, 0.15],
   ],
+  // Strip Blizzard's exterior untextured void strips and disconnected dev terrain outside Deepholm's cavern rim.
+  deepholm: [
+    [0.0, 0.0, 0.16, 1.0],
+    [0.84, 0.0, 0.16, 1.0],
+    [0.0, 0.0, 1.0, 0.19],
+    [0.0, 0.80, 1.0, 0.20],
+  ],
 };
 
 /**
