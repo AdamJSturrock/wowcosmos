@@ -2,25 +2,13 @@
  * Styled in obsidian (#10101A / #181524 / #232033), silver (#EEE8F7), and restrained violet (#7042A0 / #C9A6FF).
  * Complies with modern-web-guidance dialog, tabs, accessibility, and motion rules. */
 
-/* ── Hide distracting atlas chrome & offworld pickers while actively flying ── */
-.workspace[data-flight-sim] :is(
-  #cinematic-open, .index, .map-navigation, .map-tools,
-  .map-title, #map-tour-menu, .detail, .legend, .map-controls, .globe-inset, #region-soundtrack,
-  .atlas-library, .atlas-videos, .atlas-tours, .atlas-site-menu, .atlas-tour-shop,
-  .lang-switcher--atlas, .place-lore-dock, .era-timeline,
-  .instances-filter, .instance-hub-popover, .instance-floor-bar,
-  .mobile-hud-restore, .legion-invasions, .argus-formation, .argus-formation-label,
-  .celestial-detail, .celestial-focus, .celestial-sightings-layer,
-  .streetview-coverage-layer, .globe-hover-label, .worlds-tools,
-  .launch-event-bar, .launch-event-controls
-) {
-  display: none;
-}
-
+/* ── Frame-0 Seamless Space -> Planetary Flight Curtain (Zero Atlas UI Flash!) ── */
+html[data-flight-launching="true"] .workspace,
 .workspace[data-flight-sim] {
   display: block;
 }
 
+html[data-flight-launching="true"] .workspace .map-panel,
 .workspace[data-flight-sim] .map-panel {
   position: relative;
   display: block;
@@ -28,9 +16,68 @@
   overflow: hidden;
 }
 
+html[data-flight-launching="true"] .workspace .map-shell,
 .workspace[data-flight-sim] .map-shell {
   position: absolute;
   inset: 0;
+}
+
+/* ── Hide ALL Atlas chrome & pickers from frame 0 when launching or actively flying ── */
+html[data-flight-launching="true"] .workspace :is(
+  #cinematic-open, .index, .map-navigation, .map-tools,
+  .map-title, #map-tour-menu, .detail, .legend, .map-controls, .globe-inset, #region-soundtrack,
+  .atlas-library, .atlas-videos, .atlas-tours, .atlas-site-menu, .atlas-tour-shop,
+  .atlas-cinematic-brand, .lang-switcher--atlas, .place-lore-dock, .era-timeline,
+  .instances-filter, .instance-hub-popover, .instance-floor-bar,
+  .mobile-hud-restore, .legion-invasions, .argus-formation, .argus-formation-label,
+  .celestial-detail, .celestial-focus, .celestial-sightings-layer,
+  .streetview-coverage-layer, .globe-hover-label, .worlds-tools, .worlds-scene,
+  .world-landmarks-layer, .world-bosses-layer, .monument-lore-card,
+  .earth-controls, .gathering-toggle, .gathering-node-card,
+  .launch-event-bar, .launch-event-controls
+),
+.workspace[data-flight-sim] :is(
+  #cinematic-open, .index, .map-navigation, .map-tools,
+  .map-title, #map-tour-menu, .detail, .legend, .map-controls, .globe-inset, #region-soundtrack,
+  .atlas-library, .atlas-videos, .atlas-tours, .atlas-site-menu, .atlas-tour-shop,
+  .atlas-cinematic-brand, .lang-switcher--atlas, .place-lore-dock, .era-timeline,
+  .instances-filter, .instance-hub-popover, .instance-floor-bar,
+  .mobile-hud-restore, .legion-invasions, .argus-formation, .argus-formation-label,
+  .celestial-detail, .celestial-focus, .celestial-sightings-layer,
+  .streetview-coverage-layer, .globe-hover-label, .worlds-tools, .worlds-scene,
+  .world-landmarks-layer, .world-bosses-layer, .monument-lore-card,
+  .earth-controls, .gathering-toggle, .gathering-node-card,
+  .launch-event-bar, .launch-event-controls
+) {
+  display: none !important;
+}
+
+/* Seamless full-screen plasma/atmosphere veil bridging Space Sim -> Planetary Flight navigation */
+html[data-flight-launching="true"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--flight-boot-color, #ff8838) 46%, #ffaa52) 0%, rgba(18, 12, 24, 0.98) 76%, #080914 100%);
+  animation: flightBootVeilPulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes flightBootVeilPulse {
+  from { opacity: 0.96; }
+  to { opacity: 1; }
+}
+
+/* When flying over any of the 56 Cosmic Worlds, render the 3D planetary world full-bleed without Azeroth leaking behind */
+.globe-view[data-cosmic-flight="true"] > canvas:not(.flight-sim-canvas),
+.globe-view[data-cosmic-flight="true"] > svg {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.flight-sim-overlay[data-cosmic-world="true"] {
+  background: #040712;
 }
 
 /* ── 3D Flight Canvas & Overlay Container ─────────────────────────────── */
@@ -1676,23 +1723,28 @@ dialog.flight-hangar-dialog[open] {
     inset 0 0 36px rgba(132, 232, 255, 0.44);
 }
 
-/* A2. Atmospheric Re-Entry: Rushing Bright Upper-Atmosphere Cloud-Break Streaks */
+/* A2. Atmospheric Re-Entry: Soft Peripheral Cloud-Break Vapor Mist (no rigid stripes) */
 .flight-transition-fx[data-flight-transition-fx="reentry"] .flight-fx-reentry-clouds {
-  opacity: calc(var(--fx-clouds, 0) * 0.86);
+  opacity: calc(var(--fx-clouds, 0) * 0.72);
   background:
     radial-gradient(
-      ellipse 125% 75% at 50% 52%,
-      rgba(255, 252, 244, 0.34) 0%,
-      rgba(220, 238, 255, 0.52) 48%,
-      rgba(255, 244, 222, 0.22) 78%,
+      ellipse 95% 58% at 50% 62%,
+      rgba(255, 250, 240, 0.16) 0%,
+      rgba(218, 238, 255, 0.34) 48%,
+      rgba(255, 240, 214, 0.16) 76%,
       transparent 100%
     ),
-    repeating-linear-gradient(
-      108deg,
-      transparent 0 46px,
-      rgba(255, 252, 245, 0.26) 46px 54px,
-      transparent 54px 128px
+    radial-gradient(
+      ellipse 52% 28% at 18% 36%,
+      rgba(255, 248, 235, 0.24) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 56% 30% at 84% 42%,
+      rgba(220, 240, 255, 0.22) 0%,
+      transparent 72%
     );
+  mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.85) 72%, #000 100%);
 }
 
 /* B. Orbital Ascent: Stratosphere-to-Cosmos Deep Indigo-Black Sky Darkening */
@@ -1707,30 +1759,28 @@ dialog.flight-hangar-dialog[open] {
     );
 }
 
-/* B2. Orbital Ascent: Crisp Vertical Blue-White Starfield Emergence Streaks */
+/* B2. Orbital Ascent: Organic Tapered Star-Streak Filaments (peripheral motion, clear ship core) */
 .flight-transition-fx[data-flight-transition-fx="ascent"] .flight-fx-ascent-stars {
-  opacity: calc(var(--fx-stars, 0) * 0.94);
+  opacity: calc(var(--fx-stars, 0) * 0.92);
   background-image:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 58px,
-      rgba(218, 244, 255, 0.42) 58px 59.5px,
-      transparent 59.5px 146px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 112px,
-      rgba(148, 212, 255, 0.55) 112px 114px,
-      transparent 114px 238px
-    ),
-    radial-gradient(1.5px 18px at 14% 24%, rgba(240, 250, 255, 0.92), transparent),
-    radial-gradient(1.5px 24px at 31% 62%, rgba(168, 224, 255, 0.9), transparent),
-    radial-gradient(2px 28px at 47% 18%, rgba(255, 255, 255, 0.95), transparent),
-    radial-gradient(1.5px 22px at 66% 54%, rgba(196, 178, 255, 0.88), transparent),
-    radial-gradient(2px 30px at 82% 30%, rgba(182, 236, 255, 0.95), transparent),
-    radial-gradient(1.5px 20px at 91% 72%, rgba(240, 250, 255, 0.88), transparent);
-  background-size: 100% 240px, 100% 320px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.85) 68%, transparent 100%);
+    radial-gradient(1.5px 42px at 9% 18%, rgba(235, 248, 255, 0.92), transparent),
+    radial-gradient(1.2px 28px at 16% 64%, rgba(168, 224, 255, 0.85), transparent),
+    radial-gradient(1.8px 54px at 22% 36%, rgba(255, 255, 255, 0.94), transparent),
+    radial-gradient(1.2px 32px at 29% 78%, rgba(188, 178, 255, 0.82), transparent),
+    radial-gradient(1.6px 46px at 36% 22%, rgba(210, 242, 255, 0.88), transparent),
+    radial-gradient(1.2px 24px at 44% 12%, rgba(244, 250, 255, 0.84), transparent),
+    radial-gradient(1.4px 30px at 56% 16%, rgba(176, 232, 255, 0.86), transparent),
+    radial-gradient(1.8px 48px at 65% 28%, rgba(255, 255, 255, 0.92), transparent),
+    radial-gradient(1.2px 34px at 72% 72%, rgba(196, 178, 255, 0.84), transparent),
+    radial-gradient(1.8px 56px at 80% 40%, rgba(182, 236, 255, 0.94), transparent),
+    radial-gradient(1.3px 30px at 87% 18%, rgba(240, 250, 255, 0.88), transparent),
+    radial-gradient(1.6px 44px at 93% 66%, rgba(168, 226, 255, 0.90), transparent);
+  background-size: 100% 240px;
+  mask-image:
+    radial-gradient(ellipse 36% 42% at 50% 52%, transparent 25%, rgba(0, 0, 0, 0.78) 72%, #000 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.82) 72%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
 }
 
 /* B3. Orbital Ascent: Mach / Gravity-Break Sonic Shockwave Ring */
@@ -1797,10 +1847,10 @@ dialog.flight-hangar-dialog[open] {
 
   @keyframes flight-ascent-star-climb {
     0% {
-      background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
+      background-position: 0 0;
     }
     100% {
-      background-position: 0 240px, 0 320px, 0 160px, 0 180px, 0 210px, 0 170px, 0 230px, 0 190px;
+      background-position: 0 240px;
     }
   }
 

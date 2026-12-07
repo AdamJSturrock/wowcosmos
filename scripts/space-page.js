@@ -117,6 +117,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image" content="${escape(ogImage)}">
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
+  <script>(function(){try{var p=new URLSearchParams(location.search);var f=p.get('fromOrbit');if(f==='1'||f==='true'){var d=document.documentElement;d.dataset.orbitAscending='true';var h=sessionStorage.getItem('wowcosmos-orbital-handoff');if(h){var o=JSON.parse(h);if(o&&o.color&&Date.now()-Number(o.at||0)<20000)d.style.setProperty('--orbit-boot-color',String(o.color));}}}catch(e){}})();</script>
   <link rel="stylesheet" href="/src/space-sim/space-sim.css">
   <script type="module" src="/src/analytics.js"></script>
   <script type="module" src="/src/space-sim/main.js"></script>

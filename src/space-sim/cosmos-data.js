@@ -473,6 +473,108 @@ export const PLAYABLE_SHIPS = [
     ],
     lore: 'The hallowed vessel that carried Prophet Velen and the draenei across thousands of light-years from Argus before resting in Nagrand as Oshu’gun—reborn here to chart the farthest reaches of the cosmos.',
   },
+  {
+    id: 'tempest-keep',
+    name: 'Tempest Keep',
+    title: 'Naaru Dimensional Citadel',
+    class: 'Dimensional Fortress',
+    faction: 'naaru',
+    sightingId: 'tempest-eye',
+    modelUrl: 'https://models.wowcosmos.com/showcase/tempest-keep.glb',
+    fallbackModelUrl: 'https://models.wowcosmos.com/showcase/the-exodar.glb',
+    modelScale: 1.32,
+    baseLength: 22,
+    modelRotationY: Math.PI,
+    accentColor: '#e879f9',
+    secondaryColor: '#f5d0fe',
+    maxSpeed: 265,
+    boostSpeed: 495,
+    accel: 158,
+    turnRate: 1.54,
+    maxHull: 1720,
+    maxShield: 1640,
+    shieldRegen: 58,
+    primaryWeapon: {
+      name: 'Arcane Prism Broadsides',
+      damage: 58,
+      fireRate: 4.8,
+      speed: 1460,
+      color: '#e879f9',
+      spread: 0.009,
+    },
+    secondaryWeapon: {
+      name: 'Netherstorm Singularity Orbs',
+      damage: 185,
+      cooldown: 3.6,
+      speed: 780,
+      color: '#c084fc',
+      salvo: 2,
+    },
+    ultimate: 'arcane-singularity',
+    ultimateName: 'Tempest Void-Prism Nova',
+    ultimateCooldown: 24,
+    engineOffsets: [
+      [-3.2, -0.2, 8.6],
+      [3.2, -0.2, 8.6],
+      [0, 0.4, 9.2],
+    ],
+    weaponHardpoints: [
+      [-4.2, -0.4, -4.6],
+      [4.2, -0.4, -4.6],
+    ],
+    lore: 'An immense crystalline fortress forged by the naaru to traverse the Great Dark Beyond—anchored above Netherstorm and capable of devastating arcane resonance salvos.',
+  },
+  {
+    id: 'legion-destroyer',
+    name: 'Legion Command Destroyer',
+    title: 'Burning Legion Siege Dreadnought',
+    class: 'Heavy Fel Dreadnought',
+    faction: 'legion',
+    sightingId: 'fel-hammer',
+    modelUrl: '/src/models/legion-destroyer.glb',
+    fallbackModelUrl: 'https://models.wowcosmos.com/showcase/the-fel-hammer.glb',
+    modelScale: 1.3,
+    baseLength: 22,
+    modelRotationY: Math.PI,
+    accentColor: '#4ade80',
+    secondaryColor: '#ff7a3d',
+    maxSpeed: 270,
+    boostSpeed: 505,
+    accel: 162,
+    turnRate: 1.62,
+    maxHull: 1840,
+    maxShield: 1120,
+    shieldRegen: 34,
+    primaryWeapon: {
+      name: 'Twin Fel-Annihilation Batteries',
+      damage: 64,
+      fireRate: 4.5,
+      speed: 1380,
+      color: '#4ade80',
+      spread: 0.011,
+    },
+    secondaryWeapon: {
+      name: 'Antoran Siege Torpedoes',
+      damage: 195,
+      cooldown: 3.8,
+      speed: 760,
+      color: '#ff8a3d',
+      salvo: 2,
+    },
+    ultimate: 'fel-nova',
+    ultimateName: 'Antoran Orbital Cataclysm',
+    ultimateCooldown: 23,
+    engineOffsets: [
+      [-3.2, 0.0, 8.8],
+      [3.2, 0.0, 8.8],
+      [0, 0.6, 9.4],
+    ],
+    weaponHardpoints: [
+      [-4.4, -0.4, -4.8],
+      [4.4, -0.4, -4.8],
+    ],
+    lore: 'A colossal fel-iron warship of the Burning Legion’s orbital armada, commandeered for deep-space dominance and armed with twin green annihilation cannons.',
+  },
 ];
 
 export const STAR_SYSTEMS = [
@@ -2561,8 +2663,23 @@ for (const sys of STAR_SYSTEMS) {
   }
 }
 
+const SHIP_ID_ALIASES = Object.freeze({
+  vindicaar: 'the-vindicaar',
+  'fel-hammer': 'the-fel-hammer',
+  xenedar: 'the-xenedar',
+  exodar: 'the-exodar',
+  genedar: 'the-genedar',
+  skybreaker: 'the-skybreaker',
+  'skybreaker-gunship': 'the-skybreaker',
+  'orgrim-hammer': 'orgrims-hammer',
+  'orgrims-hammer-gunship': 'orgrims-hammer',
+  interceptor: 'immortal-squadron-fighter',
+});
+
 export function getShipById(id) {
-  return shipById.get(id) || PLAYABLE_SHIPS[0];
+  const clean = String(id || '').trim().toLowerCase();
+  const normalized = SHIP_ID_ALIASES[clean] || clean;
+  return shipById.get(normalized) || PLAYABLE_SHIPS[0];
 }
 
 export function getSystemById(id) {

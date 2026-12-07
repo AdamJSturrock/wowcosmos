@@ -23,13 +23,19 @@ let memoryCallsign = '';
 let memoryLocalScores = [];
 
 // ── Verified 1-to-1 Canonical Atlas Routes for All 61 Celestial Bodies ──
-export const ATMOSPHERIC_FLIGHT_WORLDS = new Set([
+export const CORE_ATLAS_FLIGHT_WORLDS = new Set([
   'azeroth',
   'outland',
   'draenor',
   'mardum',
   'argus',
 ]);
+
+// Every planetary body, moon, shattered realm, and citadel in STAR_SYSTEMS supports
+// seamless No Man's Sky-style Orbital Descent <-> Atmospheric Flight <-> Orbital Ascent!
+export const ATMOSPHERIC_FLIGHT_WORLDS = new Set(
+  STAR_SYSTEMS.flatMap(sys => (sys.bodies || []).map(body => body.id)),
+);
 
 export const ORBITAL_DESCENT_ROUTES = Object.freeze({
   // 1. Azeroth System
@@ -988,7 +994,7 @@ function applyLocalePrefix(path, localePrefix) {
  * Maps any celestial body (`{ id, name, systemId, atlasHref }` or bodyId string)
  * to its exact canonical WoWCosmos Atlas route and optional atmospheric flight URL.
  */
-export function getOrbitalDescentRoute(body, locale = 'en', { shipId = '', systemId = '' } = {}) {
+export function getOrbitalDescentRoute(body, locale = 'en', { shipId = '', systemId = '', cameraMode = '' } = {}) {
   const localePrefix = normalizeLocalePrefix(locale);
   const bodyObj = typeof body === 'string' ? { id: body } : (body || {});
   const id = String(bodyObj.id || '').trim().toLowerCase();
@@ -1002,17 +1008,26 @@ export function getOrbitalDescentRoute(body, locale = 'en', { shipId = '', syste
 
   const basePath = mappedPath || customHref || '/midnight/worlds/';
   const atlasUrl = applyLocalePrefix(basePath, localePrefix);
-  const supportsAtmosphericFlight = ATMOSPHERIC_FLIGHT_WORLDS.has(id);
-  const canDescend = Boolean(mappedPath || customHref);
+  const isCoreAtlasWorld = CORE_ATLAS_FLIGHT_WORLDS.has(id);
+  const supportsAtmosphericFlight = Boolean(id && (ATMOSPHERIC_FLIGHT_WORLDS.has(id) || mappedPath || customHref));
+  const canDescend = Boolean(supportsAtmosphericFlight || mappedPath || customHref);
 
   const cleanShipId = String(shipId || '').trim();
   const cleanSystemId = String(systemId || bodyObj.systemId || '').trim();
+  const cleanCam = String(cameraMode || '').trim().toLowerCase();
   let flightUrl = null;
   if (supportsAtmosphericFlight) {
+    // Core Atlas worlds boot directly on their canonical CASC globe/crust route;
+    // all other cosmic worlds/moons/citadels boot cleanly on the lightweight Atlas host
+    // so Flight Mode opens immediately into true-3D planetary flight with zero Worlds-UI overhead.
+    const flightHostUrl = isCoreAtlasWorld
+      ? atlasUrl
+      : applyLocalePrefix('/midnight/', localePrefix);
     let query = `flight=1&entry=orbital&body=${encodeURIComponent(id)}`;
     if (cleanShipId) query += `&ship=${encodeURIComponent(cleanShipId)}`;
     if (cleanSystemId) query += `&system=${encodeURIComponent(cleanSystemId)}`;
-    flightUrl = `${atlasUrl}?${query}`;
+    if (cleanCam === 'first' || cleanCam === 'third') query += `&cam=${encodeURIComponent(cleanCam)}`;
+    flightUrl = `${flightHostUrl}?${query}`;
   }
 
   let label = 'Explore Great Dark Beyond Atlas';

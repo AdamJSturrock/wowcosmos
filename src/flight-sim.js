@@ -4,6 +4,7 @@
 
 import { SHOWCASE_3D_BASE_URL, showcase3DManifest } from './showcase-3d-manifest.js';
 import { FLIGHT_MODELS_MANIFEST } from './flight-models-manifest.js';
+import { getBodyById as getCosmosBodyById, getSystemById as getCosmosSystemById } from './space-sim/cosmos-data.js';
 
 const TAU = Math.PI * 2;
 const DEG_TO_RAD = Math.PI / 180;
@@ -96,20 +97,20 @@ export const FLIGHT_STARSHIPS = [
   },
   {
     id: 'immortal-squadron-fighter',
-    name: 'Immortal Squadron Fighter',
+    name: 'Immortal Squadron Interceptor',
     kind: 'starship',
-    classLabel: 'Orbital Interceptor',
+    classLabel: 'Burning Legion Fel Strike Craft',
     blurb: 'Agile high-speed starfighter built for atmospheric swoops and orbital ascent.',
     flightManifestKey: 'immortal-squadron-fighter',
     localUrl: '/src/models/immortal-squadron-fighter.glb',
     urls: [
       '/src/models/immortal-squadron-fighter.glb',
-      `${SHOWCASE_3D_BASE_URL}/catalog/cdi/78587.glb`,
+      `${SHOWCASE_3D_BASE_URL}/showcase/the-fel-hammer.glb`,
       `${SHOWCASE_3D_BASE_URL}/showcase/the-vindicaar.glb`,
     ],
-    lighting: 'frost',
-    accent: '#38bdf8',
-    thrustColor: '#38bdf8',
+    lighting: 'fel',
+    accent: '#56ff72',
+    thrustColor: '#ff8a3d',
     spaceCapable: true,
     cruiseSpeedKts: 390,
     maxSpeedKts: 720,
@@ -143,14 +144,17 @@ export const FLIGHT_STARSHIPS = [
   },
   {
     id: 'micronax',
-    name: 'Micronax',
+    name: 'Micronax Recon Skiff',
     kind: 'starship',
-    classLabel: 'Legion Reconnaissance Cruiser',
-    blurb: 'Compact fel-powered dimensional scout craft deployed from the Antoran fleet.',
-    urls: [`${SHOWCASE_3D_BASE_URL}/catalog/cdi/78587.glb`],
-    lighting: 'fel',
-    accent: '#34d399',
-    thrustColor: '#10b981',
+    classLabel: 'Lightforged Micro-Recon Craft',
+    blurb: 'Agile dimensional scout crafted by Lightforged artificers for orbital reconnaissance.',
+    urls: [
+      `${SHOWCASE_3D_BASE_URL}/catalog/cdi/78587.glb`,
+      `${SHOWCASE_3D_BASE_URL}/showcase/the-vindicaar.glb`,
+    ],
+    lighting: 'gold',
+    accent: '#78f2ff',
+    thrustColor: '#ffe082',
     spaceCapable: true,
     cruiseSpeedKts: 350,
     maxSpeedKts: 640,
@@ -163,17 +167,17 @@ export const FLIGHT_STARSHIPS = [
     id: 'the-skybreaker',
     name: 'The Skybreaker',
     kind: 'starship',
-    classLabel: 'Alliance Sky-Gunship',
-    blurb: 'Armored flagship of the Alliance air fleet patrolling Icecrown and the Eastern Kingdoms.',
+    classLabel: 'Alliance Flagship Sky-Gunship',
+    blurb: 'Armored flagship of the Alliance air fleet reinforced with arcane plating for orbital flight.',
     showcaseSlug: 'the-skybreaker',
     urls: [`${SHOWCASE_3D_BASE_URL}/showcase/the-skybreaker.glb`],
     lighting: 'gold',
-    accent: '#60a5fa',
-    thrustColor: '#93c5fd',
-    spaceCapable: false,
-    cruiseSpeedKts: 220,
-    maxSpeedKts: 390,
-    turnRate: 0.85,
+    accent: '#5cb2ff',
+    thrustColor: '#f0c869',
+    spaceCapable: true,
+    cruiseSpeedKts: 265,
+    maxSpeedKts: 495,
+    turnRate: 0.92,
     scaleFactor: 1.15,
     modelYawOffset: Math.PI,
     engineOffsets: [[-0.65, 0.02, 1.1], [0.65, 0.02, 1.1]],
@@ -182,17 +186,17 @@ export const FLIGHT_STARSHIPS = [
     id: 'orgrims-hammer',
     name: "Orgrim's Hammer",
     kind: 'starship',
-    classLabel: 'Horde Sky-Gunship',
-    blurb: 'Ironclad Horde dreadnought armed with heavy cannons and furnace-driven turbines.',
+    classLabel: 'Horde Dreadnought Sky-Gunship',
+    blurb: 'Ironclad Horde dreadnought armed with heavy cannons and turbo-engines built for orbital raids.',
     showcaseSlug: 'orgrims-hammer',
     urls: [`${SHOWCASE_3D_BASE_URL}/showcase/orgrims-hammer.glb`],
     lighting: 'ember',
-    accent: '#f87171',
-    thrustColor: '#fb923c',
-    spaceCapable: false,
-    cruiseSpeedKts: 220,
-    maxSpeedKts: 395,
-    turnRate: 0.85,
+    accent: '#ff5c4a',
+    thrustColor: '#f5b041',
+    spaceCapable: true,
+    cruiseSpeedKts: 272,
+    maxSpeedKts: 510,
+    turnRate: 0.92,
     scaleFactor: 1.15,
     modelYawOffset: Math.PI,
     engineOffsets: [[-0.65, 0.02, 1.1], [0.65, 0.02, 1.1]],
@@ -849,10 +853,12 @@ export const ORBITAL_REENTRY_CRUISE_ALT_FT = 4800;
 export const ORBITAL_REENTRY_DURATION_SEC = 2.4;
 export const ORBITAL_REENTRY_INITIAL_PITCH_DEG = -18;
 
-export const ORBITAL_ASCENT_CEILING_FT = 17600;
-export const ORBITAL_ASCENT_MIN_PITCH_DEG = 14;
+export const ORBITAL_ASCENT_CEILING_FT = 16800;
+export const ORBITAL_ASCENT_MIN_PITCH_DEG = 10;
 export const ORBITAL_ASCENT_TARGET_PITCH_DEG = 32;
-export const ORBITAL_ASCENT_DURATION_SEC = 1.55;
+export const ORBITAL_ASCENT_DURATION_SEC = 1.4;
+
+export const CORE_ATLAS_FLIGHT_WORLDS = new Set(['azeroth', 'outland', 'draenor', 'mardum', 'argus']);
 
 export const FLIGHT_WORLD_TO_SPACE_SYSTEM = Object.freeze({
   azeroth: 'azeroth-system',
@@ -861,6 +867,15 @@ export const FLIGHT_WORLD_TO_SPACE_SYSTEM = Object.freeze({
   argus: 'argus-system',
   mardum: 'mardum-front',
 });
+
+export function resolveSpaceSystemForBody(bodyId) {
+  const clean = String(bodyId || '').trim().toLowerCase();
+  if (!clean) return 'azeroth-system';
+  if (FLIGHT_WORLD_TO_SPACE_SYSTEM[clean]) return FLIGHT_WORLD_TO_SPACE_SYSTEM[clean];
+  const body = getCosmosBodyById(clean);
+  if (body?.systemId) return body.systemId;
+  return 'azeroth-system';
+}
 
 const FLIGHT_SHIP_ID_ALIASES = Object.freeze({
   vindicaar: 'the-vindicaar',
@@ -905,7 +920,7 @@ export function shouldTriggerOrbitalAscent(physicsState, vehicle) {
   const pitchDeg = Number(physicsState.pitchDeg) || 0;
   const throttle = Number(physicsState.throttle) || 0;
   const boosting = Boolean(physicsState.boosting);
-  return altFt >= ORBITAL_ASCENT_CEILING_FT && pitchDeg > ORBITAL_ASCENT_MIN_PITCH_DEG && (boosting || throttle >= 0.55);
+  return altFt >= ORBITAL_ASCENT_CEILING_FT && pitchDeg > ORBITAL_ASCENT_MIN_PITCH_DEG && (boosting || throttle >= 0.40);
 }
 
 export function normalizeHeadingDeg(deg) {
@@ -1661,6 +1676,11 @@ export function createAzerothFlightSim({
   let lastFrameTs = 0;
   let lastLocationPoll = 0;
   let currentLocation = { region: 'Eastern Kingdoms', zone: 'Elwynn Forest' };
+  let activeCosmicBody = null;
+  let cosmicWorldRig = null;
+  let cosmicTexLoader = null;
+  let cosmicLoadToken = 0;
+  let bootVeilCleared = false;
   let resizeObserver = null;
 
   // Live 3D Hangar Bay preview turntable state
@@ -3087,7 +3107,7 @@ export function createAzerothFlightSim({
     THREE = await loadThreeEngine();
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(58, 1, 0.08, 1200);
+    camera = new THREE.PerspectiveCamera(58, 1, 0.08, 2600);
     camera.position.set(0, 0.34, 2.2);
     flightViewProjMat = new THREE.Matrix4();
     flightInvViewProjMat = new THREE.Matrix4();
@@ -3138,6 +3158,7 @@ export function createAzerothFlightSim({
     // Multi-layered world-locked 3D atmospheric sky clouds + upper zenith starfield
     buildSkyClouds();
     buildSkyStars();
+    buildCosmicWorldRig();
 
     // Boost/high-speed-only radial speed lines radiating outward from the center vanishing point
     buildWindStreaks();
@@ -3438,6 +3459,430 @@ export function createAzerothFlightSim({
     scene.add(skyStars);
   }
 
+  // ── Universal 3D Cosmic World Renderer (All 56 Non-Core Planets, Moons & Realms) ──
+  function deriveCosmicBiomeColors(body) {
+    const atmo = new THREE.Color(body?.atmosphereColor || '#58c8ff');
+    const type = String(body?.type || 'pristine').toLowerCase();
+    const zenith = new THREE.Color('#050b1c').lerp(atmo, 0.16);
+    const horizon = atmo.clone().multiplyScalar(0.68).lerp(new THREE.Color('#c8e4ff'), 0.24);
+    const groundTint = atmo.clone().lerp(new THREE.Color('#5a6b80'), 0.54);
+    let glowMode = 0.0; // 0 = pristine/ocean, 1 = fel/volcanic, 2 = void/arcane, 3 = lunar/barren
+    if (type === 'legion-corrupted') {
+      zenith.set('#050e0a').lerp(atmo, 0.14);
+      horizon.copy(atmo).multiplyScalar(0.58).lerp(new THREE.Color('#e8b474'), 0.20);
+      glowMode = 1.0;
+    } else if (type === 'void-shattered') {
+      zenith.set('#08051a').lerp(atmo, 0.18);
+      horizon.copy(atmo).multiplyScalar(0.64).lerp(new THREE.Color('#d2b0ff'), 0.22);
+      glowMode = 2.0;
+    } else if (type === 'moon') {
+      zenith.set('#03060e').lerp(atmo, 0.08);
+      horizon.copy(atmo).multiplyScalar(0.45).lerp(new THREE.Color('#9ab2d4'), 0.22);
+      glowMode = 3.0;
+    } else if (type === 'titan' || type === 'station') {
+      zenith.set('#0b0a1c').lerp(atmo, 0.16);
+      horizon.copy(atmo).multiplyScalar(0.62).lerp(new THREE.Color('#f7e4b5'), 0.26);
+      glowMode = 2.0;
+    }
+    return { atmo, zenith, horizon, groundTint, glowMode };
+  }
+
+  function buildCosmicWorldRig() {
+    if (!THREE || !scene || cosmicWorldRig || !THREE.ShaderMaterial || !THREE.SphereGeometry) return;
+
+    const group = new THREE.Group();
+    group.visible = false;
+    group.frustumCulled = false;
+
+    // 1. Custom GLSL No Man's Sky Atmospheric Scattering Sky Dome (dissolves to starry cosmos with altitude)
+    const skyGeo = new THREE.SphereGeometry(1400, 48, 32);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uZenithColor: { value: new THREE.Color('#0a1b3d') },
+        uHorizonColor: { value: new THREE.Color('#74b8ec') },
+        uAtmoColor: { value: new THREE.Color('#54c8ff') },
+        uSpaceMix: { value: 0.0 },
+        uSunDir: { value: new THREE.Vector3(-0.48, 0.62, -0.62).normalize() },
+        uTime: { value: 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uZenithColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uAtmoColor;
+        uniform float uSpaceMix;
+        uniform vec3 uSunDir;
+        uniform float uTime;
+        varying vec3 vDir;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        vec3 hash33(vec3 p) {
+          p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+          p += dot(p, p.yxz + 33.33);
+          return fract((p.xxy + p.yxx) * p.zyx);
+        }
+
+        float starLayer(vec3 dir, float scale, float threshold, float radius, float timeScale) {
+          vec3 p = dir * scale;
+          vec3 cell = floor(p);
+          vec3 f = fract(p) - 0.5;
+          vec3 rnd = hash33(cell);
+          float presence = smoothstep(threshold, 0.9995, rnd.x);
+          vec3 jitter = (rnd - 0.5) * 0.55;
+          float dist = length(f - jitter);
+          float dotMask = smoothstep(radius, radius * 0.14, dist);
+          float twinkle = 0.72 + 0.28 * sin(uTime * timeScale + rnd.y * 62.8318);
+          return presence * dotMask * twinkle;
+        }
+
+        void main() {
+          vec3 d = normalize(vDir);
+          float up = clamp(d.y, -1.0, 1.0);
+          float hBand = pow(clamp(1.0 - abs(up + 0.02), 0.0, 1.0), 5.2);
+          float skyGrad = smoothstep(-0.04, 0.34, up);
+          vec3 atmoSky = mix(uHorizonColor, uZenithColor, skyGrad);
+          atmoSky += uAtmoColor * hBand * 0.26;
+
+          // Deep cosmos crisp pinpoint starfield & subtle nebula glow emerging smoothly with altitude
+          vec3 spaceCol = vec3(0.012, 0.018, 0.040) + uAtmoColor * 0.04 * pow(hBand, 2.2);
+          float starBright = starLayer(d, 130.0, 0.968, 0.16, 1.9);
+          float starFine = starLayer(d, 260.0, 0.976, 0.20, 2.6) * 0.62;
+          float star = clamp(starBright + starFine, 0.0, 1.4);
+          float starVis = smoothstep(0.08, 0.38, up) * (0.28 + uSpaceMix * 0.92);
+          vec3 starCol = mix(vec3(0.86, 0.93, 1.0), vec3(1.0, 0.95, 0.88), hash31(floor(d * 130.0)));
+          spaceCol += starCol * star * 1.35;
+
+          // Sun disk & Mie corona glow
+          float sunCos = max(0.0, dot(d, normalize(uSunDir)));
+          float sunGlow = pow(sunCos, 28.0) * 0.36 + pow(sunCos, 280.0) * 1.05;
+          vec3 col = mix(atmoSky, spaceCol, clamp(uSpaceMix, 0.0, 1.0));
+          col += starCol * star * starVis * (1.0 - uSpaceMix);
+          col += mix(uHorizonColor, vec3(1.0, 0.95, 0.85), 0.76) * sunGlow;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+    skyMesh.frustumCulled = false;
+    skyMesh.renderOrder = -3;
+    group.add(skyMesh);
+
+    // 2. Colossal Curved 3D Planetary Sphere (R = FLIGHT_PLANET_RADIUS = 240) with micro-relief & biome shading
+    const planetPivot = new THREE.Group();
+    planetPivot.position.set(0, -FLIGHT_PLANET_RADIUS - 12, 0);
+    group.add(planetPivot);
+
+    const planetGeo = new THREE.SphereGeometry(FLIGHT_PLANET_RADIUS, 96, 64);
+    const planetMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: null },
+        uHasMap: { value: 0.0 },
+        uAtmoColor: { value: new THREE.Color('#54c8ff') },
+        uGroundTint: { value: new THREE.Color('#4a6e82') },
+        uSunDir: { value: new THREE.Vector3(-0.48, 0.68, -0.55).normalize() },
+        uSpaceMix: { value: 0.0 },
+        uGlowMode: { value: 0.0 },
+        uTime: { value: 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vLocalPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPos;
+        void main() {
+          vUv = uv;
+          vLocalPos = normalize(position);
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uMap;
+        uniform float uHasMap;
+        uniform vec3 uAtmoColor;
+        uniform vec3 uGroundTint;
+        uniform vec3 uSunDir;
+        uniform float uSpaceMix;
+        uniform float uGlowMode;
+        uniform float uTime;
+        varying vec2 vUv;
+        varying vec3 vLocalPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPos;
+
+        float pHash(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        float pNoise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          float n000 = pHash(i);
+          float n100 = pHash(i + vec3(1.0, 0.0, 0.0));
+          float n010 = pHash(i + vec3(0.0, 1.0, 0.0));
+          float n110 = pHash(i + vec3(1.0, 1.0, 0.0));
+          float n001 = pHash(i + vec3(0.0, 0.0, 1.0));
+          float n101 = pHash(i + vec3(1.0, 0.0, 1.0));
+          float n011 = pHash(i + vec3(0.0, 1.0, 1.0));
+          float n111 = pHash(i + vec3(1.0, 1.0, 1.0));
+          return mix(
+            mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+            mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+            f.z
+          );
+        }
+
+        float fbm(vec3 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * pNoise(p);
+            p = p * 2.15 + vec3(7.3, -4.1, 5.9);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 N = normalize(vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uSunDir);
+
+          // Multi-scale procedural terrain detail so low-altitude flight looks sharp & geological
+          float detailMacro = fbm(vLocalPos * 14.0);
+          float detailMicro = fbm(vLocalPos * 62.0);
+          float ridge = 1.0 - abs(detailMicro * 2.0 - 1.0);
+          float relief = (detailMacro * 0.65 + ridge * 0.35);
+
+          vec3 texCol = uHasMap > 0.5
+            ? texture2D(uMap, vUv).rgb
+            : mix(uGroundTint * 0.55, uGroundTint * 1.25, relief);
+
+          // Crisp micro-contrast modulation from terrain ridges
+          texCol *= (0.76 + relief * 0.48);
+
+          // Biome-specific emissive veins (fel magma on Legion worlds, void rifts on Void worlds)
+          vec3 emissive = vec3(0.0);
+          if (uGlowMode > 0.5 && uGlowMode < 1.5) {
+            float crack = smoothstep(0.76, 0.90, ridge) * (0.75 + 0.25 * sin(uTime * 2.4 + detailMacro * 9.0));
+            emissive = uAtmoColor * crack * 0.52;
+          } else if (uGlowMode >= 1.5 && uGlowMode < 2.5) {
+            float rift = smoothstep(0.78, 0.92, ridge);
+            emissive = uAtmoColor * rift * 0.42;
+          }
+
+          // Lambertian + subtle relief lighting + specular sheen
+          float ndl = max(0.0, dot(N, L));
+          float hemi = 0.34 + 0.66 * smoothstep(-0.35, 0.75, ndl);
+          vec3 lit = texCol * (0.30 + hemi * 0.88) + emissive;
+
+          // Aerial perspective & curved atmospheric Rayleigh/Mie rim glow
+          float fresnel = pow(clamp(1.0 - max(0.0, dot(N, V)), 0.0, 1.0), 2.8);
+          float distFade = clamp(length(cameraPosition - vWorldPos) / 360.0, 0.0, 1.0);
+          float hazeAmt = clamp(fresnel * (0.68 - uSpaceMix * 0.14) + distFade * (0.28 * (1.0 - uSpaceMix * 0.65)), 0.0, 0.88);
+          vec3 col = mix(lit, uAtmoColor * 1.15, hazeAmt);
+          col += uAtmoColor * pow(fresnel, 4.2) * (0.55 + uSpaceMix * 0.45);
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    const planetMesh = new THREE.Mesh(planetGeo, planetMat);
+    planetMesh.frustumCulled = false;
+    planetMesh.renderOrder = -2;
+    planetPivot.add(planetMesh);
+
+    // 3. Outer Glowing Atmospheric Limb Halo Shell (makes climbing to orbit look just like No Man's Sky!)
+    const haloGeo = new THREE.SphereGeometry(FLIGHT_PLANET_RADIUS * 1.018, 64, 48);
+    const haloMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uAtmoColor: { value: new THREE.Color('#54c8ff') },
+        uSpaceMix: { value: 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          vViewDir = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uAtmoColor;
+        uniform float uSpaceMix;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float rim = pow(clamp(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0), 4.0);
+          float alpha = rim * (0.24 + uSpaceMix * 0.44);
+          gl_FragColor = vec4(uAtmoColor * 1.15, alpha);
+        }
+      `,
+    });
+    const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+    haloMesh.frustumCulled = false;
+    haloMesh.renderOrder = -1;
+    planetPivot.add(haloMesh);
+
+    scene.add(group);
+    cosmicWorldRig = {
+      group,
+      skyMesh,
+      skyMat,
+      planetPivot,
+      planetMesh,
+      planetMat,
+      haloMesh,
+      haloMat,
+      texture: null,
+      qHeading: new THREE.Quaternion(),
+      qLat: new THREE.Quaternion(),
+      qLon: new THREE.Quaternion(),
+      axisX: new THREE.Vector3(1, 0, 0),
+      axisY: new THREE.Vector3(0, 1, 0),
+    };
+  }
+
+  function clearCosmicWorld() {
+    activeCosmicBody = null;
+    if (cosmicWorldRig) {
+      cosmicWorldRig.group.visible = false;
+    }
+    if (hostElement) {
+      delete hostElement.dataset.cosmicFlight;
+    }
+    if (overlayRoot) {
+      delete overlayRoot.dataset.cosmicWorld;
+    }
+    if (basemapBtnEl) basemapBtnEl.hidden = false;
+  }
+
+  function configureCosmicWorld(bodyId, systemId = '') {
+    const cleanId = String(bodyId || '').trim().toLowerCase();
+    if (!cleanId || CORE_ATLAS_FLIGHT_WORLDS.has(cleanId)) {
+      clearCosmicWorld();
+      return null;
+    }
+    const body = getCosmosBodyById(cleanId);
+    if (!body) {
+      clearCosmicWorld();
+      return null;
+    }
+    const resolvedSys = systemId || body.systemId || 'azeroth-system';
+    const sysObj = getCosmosSystemById(resolvedSys);
+    activeCosmicBody = {
+      ...body,
+      systemId: resolvedSys,
+      systemName: sysObj?.name || body.systemName || 'Great Dark Beyond',
+    };
+
+    if (hostElement) hostElement.dataset.cosmicFlight = 'true';
+    if (overlayRoot) overlayRoot.dataset.cosmicWorld = 'true';
+    if (basemapBtnEl) basemapBtnEl.hidden = true;
+
+    if (cosmicWorldRig) {
+      const { atmo, zenith, horizon, groundTint, glowMode } = deriveCosmicBiomeColors(activeCosmicBody);
+      cosmicWorldRig.group.visible = true;
+      cosmicWorldRig.skyMat.uniforms.uZenithColor.value.copy(zenith);
+      cosmicWorldRig.skyMat.uniforms.uHorizonColor.value.copy(horizon);
+      cosmicWorldRig.skyMat.uniforms.uAtmoColor.value.copy(atmo);
+      cosmicWorldRig.planetMat.uniforms.uAtmoColor.value.copy(atmo);
+      cosmicWorldRig.planetMat.uniforms.uGroundTint.value.copy(groundTint);
+      cosmicWorldRig.planetMat.uniforms.uGlowMode.value = glowMode;
+      cosmicWorldRig.haloMat.uniforms.uAtmoColor.value.copy(atmo);
+
+      if (activeCosmicBody.texture && THREE?.TextureLoader) {
+        const tok = ++cosmicLoadToken;
+        cosmicTexLoader = cosmicTexLoader || new THREE.TextureLoader();
+        cosmicTexLoader.setCrossOrigin?.('anonymous');
+        cosmicWorldRig.planetMat.uniforms.uHasMap.value = 0.0;
+        cosmicTexLoader.load(
+          activeCosmicBody.texture,
+          (tex) => {
+            if (tok !== cosmicLoadToken || !cosmicWorldRig) {
+              tex.dispose?.();
+              return;
+            }
+            if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            tex.anisotropy = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 4);
+            cosmicWorldRig.texture?.dispose?.();
+            cosmicWorldRig.texture = tex;
+            cosmicWorldRig.planetMat.uniforms.uMap.value = tex;
+            cosmicWorldRig.planetMat.uniforms.uHasMap.value = 1.0;
+          },
+          undefined,
+          () => {
+            // Keep procedural biome surface cleanly if texture fails
+          },
+        );
+      } else {
+        cosmicWorldRig.planetMat.uniforms.uHasMap.value = 0.0;
+      }
+    }
+    return activeCosmicBody;
+  }
+
+  function updateCosmicWorld(shipAltWorld) {
+    if (!cosmicWorldRig || !activeCosmicBody) return;
+    cosmicWorldRig.group.visible = true;
+    const spaceMix = clamp((physics.altitudeFt - 7800) / (16200 - 7800), 0, 1);
+
+    // Keep sky dome centered around camera; position curved planet directly beneath ship at exact world height!
+    if (camera) {
+      cosmicWorldRig.skyMesh.position.copy(camera.position);
+    }
+    cosmicWorldRig.planetPivot.position.set(0, -(FLIGHT_PLANET_RADIUS + shipAltWorld), 0);
+
+    // 1:1 spherical globe orientation under the starship matching heading, latitude (pitch) & longitude (yaw)
+    cosmicWorldRig.qHeading.setFromAxisAngle(cosmicWorldRig.axisY, physics.heading);
+    cosmicWorldRig.qLat.setFromAxisAngle(cosmicWorldRig.axisX, physics.pitch - Math.PI / 2);
+    cosmicWorldRig.qLon.setFromAxisAngle(cosmicWorldRig.axisY, -physics.yaw);
+    cosmicWorldRig.planetMesh.quaternion
+      .copy(cosmicWorldRig.qHeading)
+      .multiply(cosmicWorldRig.qLat)
+      .multiply(cosmicWorldRig.qLon);
+
+    const ch = Math.cos(physics.heading);
+    const sh = Math.sin(physics.heading);
+    const sbx = -0.48 * ch - 0.62 * sh;
+    const sby = -0.48 * sh + 0.62 * ch;
+    cosmicWorldRig.skyMat.uniforms.uSunDir.value.set(sbx, 0.62, -sby).normalize();
+    cosmicWorldRig.planetMat.uniforms.uSunDir.value.set(sbx, 0.72, -sby).normalize();
+
+    cosmicWorldRig.skyMat.uniforms.uSpaceMix.value = spaceMix;
+    cosmicWorldRig.skyMat.uniforms.uTime.value = physics.flightTime;
+    cosmicWorldRig.planetMat.uniforms.uSpaceMix.value = spaceMix;
+    cosmicWorldRig.planetMat.uniforms.uTime.value = physics.flightTime;
+    cosmicWorldRig.haloMat.uniforms.uSpaceMix.value = spaceMix;
+  }
+
   function updateSkyClouds(dt) {
     if (!cloudField) return;
     const { mesh, puffs, span } = cloudField;
@@ -3450,11 +3895,19 @@ export function createAzerothFlightSim({
     mesh.visible = atmoFade > 0.005;
     if (!mesh.visible) return;
 
-    // Tint clouds subtly to match active Warcraft realm atmosphere
-    const worldKey = String(currentLocation?.world || 'azeroth').toLowerCase();
+    // Tint clouds subtly to match active Warcraft realm or cosmic planet atmosphere
+    const worldKey = activeCosmicBody
+      ? `cosmic:${activeCosmicBody.id}`
+      : String(currentLocation?.world || 'azeroth').toLowerCase();
     if (cloudField.realmKey !== worldKey) {
       cloudField.realmKey = worldKey;
-      if (worldKey === 'mardum') {
+      if (activeCosmicBody) {
+        const atmoCol = new THREE.Color(activeCosmicBody.atmosphereColor || '#88ccff');
+        const topCol = atmoCol.clone().lerp(new THREE.Color('#ffffff'), 0.58);
+        const botCol = atmoCol.clone().multiplyScalar(0.42);
+        uniforms.uTopColor.value.copy(topCol);
+        uniforms.uBottomColor.value.copy(botCol);
+      } else if (worldKey === 'mardum') {
         uniforms.uTopColor.value.set('#b8f5c8');
         uniforms.uBottomColor.value.set('#224634');
       } else if (worldKey === 'outland' || worldKey === 'argus') {
@@ -3464,6 +3917,9 @@ export function createAzerothFlightSim({
         uniforms.uTopColor.value.set('#fffaf0');
         uniforms.uBottomColor.value.set('#9ab6d8');
       }
+    }
+    if (activeCosmicBody && (activeCosmicBody.type === 'moon' || activeCosmicBody.type === 'station')) {
+      uniforms.uAtmoFade.value = atmoFade * 0.24;
     }
 
     // Exact world-space cloud positions on concentric spherical shells above the curved planet (NEVER clip underground!)
@@ -3763,7 +4219,8 @@ export function createAzerothFlightSim({
     const token = ++loadToken;
     if (loadingPillEl) {
       loadingPillEl.textContent = `Summoning ${vehicle.name}…`;
-      loadingPillEl.hidden = false;
+      // Avoid crowding/overlapping the orbital transition callout banner during re-entry or ascent
+      loadingPillEl.hidden = transitionFx.mode !== 'none';
     }
     await ensureThreeScene();
     if (token !== loadToken) return;
@@ -3930,11 +4387,28 @@ export function createAzerothFlightSim({
   }
 
   function resolveCurrentWorldBodyId() {
+    if (activeCosmicBody?.id) return activeCosmicBody.id;
     const poseWorld = String(globe?.getEarthPose?.()?.worldId || '').trim().toLowerCase();
     if (poseWorld && FLIGHT_WORLD_TO_SPACE_SYSTEM[poseWorld]) return poseWorld;
     const locWorld = String(currentLocation?.world || '').trim().toLowerCase();
     if (locWorld && FLIGHT_WORLD_TO_SPACE_SYSTEM[locWorld]) return locWorld;
     return 'azeroth';
+  }
+
+  function resolveCurrentSpaceSystemId(bodyId = '') {
+    const id = bodyId || resolveCurrentWorldBodyId();
+    if (activeCosmicBody?.id === id && activeCosmicBody.systemId) {
+      return activeCosmicBody.systemId;
+    }
+    return resolveSpaceSystemForBody(id);
+  }
+
+  function clearFlightBootVeil() {
+    if (bootVeilCleared || typeof document === 'undefined') return;
+    bootVeilCleared = true;
+    delete document.documentElement.dataset.flightLaunching;
+    delete document.documentElement.dataset.flightEntry;
+    document.documentElement.style.removeProperty('--flight-boot-color');
   }
 
   function resetTransitionFx() {
@@ -3967,10 +4441,20 @@ export function createAzerothFlightSim({
     transitionFx.startRollDeg = 0;
     transitionFx.startSpeedKts = physics.speedKts;
     transitionFx.bodyId = bodyId || resolveCurrentWorldBodyId();
-    transitionFx.systemId = FLIGHT_WORLD_TO_SPACE_SYSTEM[transitionFx.bodyId] || 'azeroth-system';
+    transitionFx.systemId = resolveCurrentSpaceSystemId(transitionFx.bodyId);
     transitionFx.navigated = false;
     transitionFx.karmanWarned = false;
 
+    const reentryBodyName = activeCosmicBody?.name
+      || getCosmosBodyById(transitionFx.bodyId)?.name
+      || transitionFx.bodyId.toUpperCase();
+
+    if (loadingPillEl) {
+      loadingPillEl.hidden = true;
+    }
+    if (statusBannerEl) {
+      statusBannerEl.classList.remove('is-visible');
+    }
     if (transitionFxEl) {
       transitionFxEl.hidden = false;
       transitionFxEl.setAttribute('data-flight-transition-fx', 'reentry');
@@ -3982,7 +4466,7 @@ export function createAzerothFlightSim({
       transitionFxEl.style.setProperty('--fx-ring', '0');
     }
     if (transitionCalloutEl) {
-      transitionCalloutEl.textContent = 'ATMOSPHERIC RE-ENTRY · HEAT SHIELDS NOMINAL';
+      transitionCalloutEl.textContent = `ENTERING ${reentryBodyName.toUpperCase()} ATMOSPHERE · HEAT SHIELDS NOMINAL`;
     }
     if (windParticles?.material?.color) {
       windParticles.material.color.setHex(0xffe6b3);
@@ -3992,10 +4476,25 @@ export function createAzerothFlightSim({
 
   function completeSpaceSimNavigation(vehicle, context = {}) {
     const bodyId = context.bodyId || resolveCurrentWorldBodyId();
-    const systemId = context.systemId || FLIGHT_WORLD_TO_SPACE_SYSTEM[bodyId] || 'azeroth-system';
+    const systemId = context.systemId || resolveCurrentSpaceSystemId(bodyId);
+    const spaceCamMode = (FLIGHT_CAMERA_MODES[cameraModeIndex]?.id === 'nose') ? 'first' : 'third';
+    const handoffColor = activeCosmicBody?.atmosphereColor
+      || getCosmosBodyById(bodyId)?.atmosphereColor
+      || '#68d4ff';
+    try {
+      sessionStorage.setItem('wowcosmos-orbital-handoff', JSON.stringify({
+        direction: 'ascent',
+        bodyId,
+        systemId,
+        shipId: vehicle?.kind === 'starship' ? vehicle.id : '',
+        cameraMode: spaceCamMode,
+        color: handoffColor,
+        at: Date.now(),
+      }));
+    } catch { /* ignore storage errors */ }
     stop({ restoreView: false, keepOverlayForNavigation: true });
     if (typeof onLaunchSpaceSim === 'function') {
-      onLaunchSpaceSim(vehicle, { bodyId, systemId, fromOrbit: true });
+      onLaunchSpaceSim(vehicle, { bodyId, systemId, fromOrbit: true, cameraMode: spaceCamMode });
     } else if (typeof window !== 'undefined') {
       const params = new URLSearchParams();
       if (vehicle?.kind === 'starship' && vehicle?.id) {
@@ -4004,6 +4503,7 @@ export function createAzerothFlightSim({
       params.set('fromOrbit', '1');
       params.set('body', bodyId);
       params.set('system', systemId);
+      params.set('cam', spaceCamMode);
       window.location.href = `/space/?${params.toString()}`;
     }
   }
@@ -4012,7 +4512,7 @@ export function createAzerothFlightSim({
     if (transitionFx.mode === 'ascent' || transitionFx.mode === 'warp-handoff') return;
     ensureOverlay();
     const bodyId = resolveCurrentWorldBodyId();
-    const systemId = FLIGHT_WORLD_TO_SPACE_SYSTEM[bodyId] || 'azeroth-system';
+    const systemId = resolveCurrentSpaceSystemId(bodyId);
 
     transitionFx.mode = quickHandoff ? 'warp-handoff' : 'ascent';
     transitionFx.elapsed = 0;
@@ -4025,6 +4525,12 @@ export function createAzerothFlightSim({
     transitionFx.systemId = systemId;
     transitionFx.navigated = false;
 
+    if (loadingPillEl) {
+      loadingPillEl.hidden = true;
+    }
+    if (statusBannerEl) {
+      statusBannerEl.classList.remove('is-visible');
+    }
     if (transitionFxEl) {
       transitionFxEl.hidden = false;
       transitionFxEl.setAttribute('data-flight-transition-fx', 'ascent');
@@ -4536,42 +5042,49 @@ export function createAzerothFlightSim({
       camera.updateMatrixWorld(true);
     }
 
-    // Build shared 4x4 unified 3D camera payload for spherical worlds (Azeroth, Draenor)
+    // Build shared 4x4 unified 3D camera payload for spherical Atlas worlds (Azeroth, Draenor),
+    // OR drive the dedicated 3D Cosmic World Sphere + Rayleigh/Mie Sky Dome for all other 56 worlds!
     let unifiedFlightCamera = null;
-    if (camera && flightViewProjMat && flightInvViewProjMat && (physics.worldProjection || 'sphere') === 'sphere') {
-      flightViewProjMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      flightInvViewProjMat.copy(flightViewProjMat).invert();
-      const spaceMix = clamp((physics.altitudeFt - 8200) / (16200 - 8200), 0, 1);
-      const worldKey = String(currentLocation?.world || 'azeroth').toLowerCase();
-      const isDraenor = worldKey === 'draenor';
-      unifiedFlightCamera = {
-        viewProj: flightViewProjMat.elements,
-        invViewProj: flightInvViewProjMat.elements,
-        cameraPos: [camera.position.x, camera.position.y, camera.position.z],
-        planetRadius: FLIGHT_PLANET_RADIUS,
-        altitudeWorld: shipAltWorld,
-        heading: physics.heading,
-        elevationScale: 0.0045,
-        spaceMix,
-        zenithColor: isDraenor ? [0.10, 0.08, 0.24] : [0.05, 0.14, 0.34],
-        horizonColor: isDraenor ? [0.64, 0.50, 0.72] : [0.54, 0.74, 0.92],
-      };
-    }
-    chaseCam.unified3D = Boolean(unifiedFlightCamera);
+    if (activeCosmicBody) {
+      chaseCam.unified3D = true;
+      updateCosmicWorld(shipAltWorld);
+    } else {
+      if (camera && flightViewProjMat && flightInvViewProjMat && (physics.worldProjection || 'sphere') === 'sphere') {
+        flightViewProjMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        flightInvViewProjMat.copy(flightViewProjMat).invert();
+        const spaceMix = clamp((physics.altitudeFt - 8200) / (16200 - 8200), 0, 1);
+        const worldKey = String(currentLocation?.world || 'azeroth').toLowerCase();
+        const isDraenor = worldKey === 'draenor';
+        unifiedFlightCamera = {
+          viewProj: flightViewProjMat.elements,
+          invViewProj: flightInvViewProjMat.elements,
+          cameraPos: [camera.position.x, camera.position.y, camera.position.z],
+          planetRadius: FLIGHT_PLANET_RADIUS,
+          altitudeWorld: shipAltWorld,
+          heading: physics.heading,
+          elevationScale: 0.0045,
+          spaceMix,
+          zenithColor: isDraenor ? [0.10, 0.08, 0.24] : [0.05, 0.14, 0.34],
+          horizonColor: isDraenor ? [0.64, 0.50, 0.72] : [0.54, 0.74, 0.92],
+        };
+      }
+      chaseCam.unified3D = Boolean(unifiedFlightCamera);
 
-    // Drive the live 3D planet, sky dome, and 3D landmarks synchronously in exact 0-frame-lag lockstep!
-    globe?.setFlightPose?.({
-      yaw: physics.yaw,
-      pitch: physics.pitch,
-      bearing: globeCameraPose.bearing,
-      tilt: globeCameraPose.tilt,
-      scale: globeScale,
-      flightCamera: unifiedFlightCamera,
-      syncRender: true,
-    });
+      // Drive the live 3D planet, sky dome, and 3D landmarks synchronously in exact 0-frame-lag lockstep!
+      globe?.setFlightPose?.({
+        yaw: physics.yaw,
+        pitch: physics.pitch,
+        bearing: globeCameraPose.bearing,
+        tilt: globeCameraPose.tilt,
+        scale: globeScale,
+        flightCamera: unifiedFlightCamera,
+        syncRender: true,
+      });
+    }
 
     if (renderer && scene && camera) {
       renderer.render(scene, camera);
+      clearFlightBootVeil();
     }
 
     // Update Web Audio wind / engine / wingbeat
@@ -4642,13 +5155,22 @@ export function createAzerothFlightSim({
       }
     }
 
-    // Throttle live world/zone location lookup to ~4Hz (accurately shows Mardum/Outland/Draenor/Argus/Azeroth!)
+    // Throttle live world/zone location lookup to ~4Hz (accurately shows all 61 worlds!)
     if (now - lastLocationPoll > 250) {
       lastLocationPoll = now;
-      const loc = globe?.getFlightLocation?.();
-      if (loc && (loc.zone || loc.region || loc.world)) {
-        currentLocation = loc;
-        if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(loc).toUpperCase();
+      if (activeCosmicBody) {
+        currentLocation = {
+          zone: '',
+          region: activeCosmicBody.systemName || 'Great Dark Beyond',
+          world: activeCosmicBody.name,
+        };
+        if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(currentLocation).toUpperCase();
+      } else {
+        const loc = globe?.getFlightLocation?.();
+        if (loc && (loc.zone || loc.region || loc.world)) {
+          currentLocation = loc;
+          if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(loc).toUpperCase();
+        }
       }
     }
   }
@@ -4673,30 +5195,48 @@ export function createAzerothFlightSim({
     renderHangarCards();
   }
 
-  async function startFlight({ vehicle = selectedVehicle, startLocationId = selectedStartId, entryMode = 'standard', bodyId = '' } = {}) {
+  async function startFlight({ vehicle = selectedVehicle, startLocationId = selectedStartId, entryMode = 'standard', bodyId = '', systemId = '', cameraMode = '' } = {}) {
     selectedVehicle = vehicle || FLIGHT_STARSHIPS[0];
     selectedStartId = startLocationId || 'current';
     stopHangarPreviewLoop();
     ensureOverlay();
     resetTransitionFx();
 
+    if (cameraMode === 'first' || cameraMode === 'nose') {
+      const noseIdx = FLIGHT_CAMERA_MODES.findIndex(m => m.id === 'nose');
+      if (noseIdx >= 0) cameraModeIndex = noseIdx;
+    } else if (cameraMode === 'third' || cameraMode === 'chase') {
+      const chaseIdx = FLIGHT_CAMERA_MODES.findIndex(m => m.id === 'chase');
+      if (chaseIdx >= 0) cameraModeIndex = chaseIdx;
+    }
+    if (cameraBtnEl) {
+      cameraBtnEl.textContent = FLIGHT_CAMERA_MODES[cameraModeIndex]?.label || 'Chase';
+    }
+
     if (!active) {
       savedGlobeView = globe?.captureView?.() || null;
       savedBasemap = globe?.getBasemap?.() || 'artwork';
     }
 
-    // Resolve departure realm & coordinates
+    // Resolve departure realm & coordinates (supports both 5 Core Atlas Worlds and all 56 Cosmic Worlds!)
     const normalizedBodyId = String(bodyId || '').trim().toLowerCase();
     const preset = FLIGHT_START_LOCATIONS.find(l => l.id === selectedStartId) || FLIGHT_START_LOCATIONS[0];
-    const beforePose = globe?.getEarthPose?.() || {};
-    const targetWorldId = preset.worldId || (normalizedBodyId && normalizedBodyId !== 'azeroth' ? normalizedBodyId : null);
-    if (targetWorldId && targetWorldId !== beforePose.worldId) {
-      await onSelectWorld?.(targetWorldId);
+    const cosmicCandidate = !preset.worldId && normalizedBodyId && !CORE_ATLAS_FLIGHT_WORLDS.has(normalizedBodyId)
+      ? getCosmosBodyById(normalizedBodyId)
+      : null;
+
+    if (!cosmicCandidate) {
+      clearCosmicWorld();
+      const beforePose = globe?.getEarthPose?.() || {};
+      const targetWorldId = preset.worldId || (normalizedBodyId && normalizedBodyId !== 'azeroth' ? normalizedBodyId : null);
+      if (targetWorldId && CORE_ATLAS_FLIGHT_WORLDS.has(targetWorldId) && targetWorldId !== beforePose.worldId) {
+        await onSelectWorld?.(targetWorldId);
+      }
     }
 
-    const currentPose = globe?.getEarthPose?.() || {};
-    const startYaw = preset.yaw !== null ? preset.yaw : (Number.isFinite(currentPose.yaw) ? currentPose.yaw : 0);
-    const startPitch = preset.pitch !== null ? preset.pitch : (Number.isFinite(currentPose.pitch) ? currentPose.pitch : 0);
+    const currentPose = cosmicCandidate ? { yaw: 0, pitch: 0.14, projection: 'sphere', canBasemap: false } : (globe?.getEarthPose?.() || {});
+    const startYaw = cosmicCandidate ? 0.45 : (preset.yaw !== null ? preset.yaw : (Number.isFinite(currentPose.yaw) ? currentPose.yaw : 0));
+    const startPitch = cosmicCandidate ? 0.18 : (preset.pitch !== null ? preset.pitch : (Number.isFinite(currentPose.pitch) ? currentPose.pitch : 0));
     const isOrbitalReentry = entryMode === 'orbital';
 
     physics = createFlightPhysicsState({
@@ -4713,7 +5253,9 @@ export function createAzerothFlightSim({
       physics.pitchDeg = ORBITAL_REENTRY_INITIAL_PITCH_DEG;
       physics.verticalSpeedFpm = -4200;
     }
-    physics.worldProjection = currentPose.projection || (targetWorldId === 'outland' || targetWorldId === 'mardum' ? 'plane' : targetWorldId === 'argus' ? 'argus' : 'sphere');
+    physics.worldProjection = cosmicCandidate
+      ? 'sphere'
+      : (currentPose.projection || (normalizedBodyId === 'outland' || normalizedBodyId === 'mardum' ? 'plane' : normalizedBodyId === 'argus' ? 'argus' : 'sphere'));
     orbitOffset.yaw = 0;
     orbitOffset.pitch = 0;
     orbitOffset.targetYaw = 0;
@@ -4735,37 +5277,31 @@ export function createAzerothFlightSim({
     updateAimReticleVisual(0, 0);
     syncTouchThrottleSlider();
 
-    // Automatically engage 3D tilted view + satellite minimap basemap when supported
-    globe?.setTilt?.(0.96, false);
-    if (globe?.setBasemap && currentPose.canBasemap !== false) {
-      const applied = globe.setBasemap('minimap');
-      if (basemapBtnEl) {
-        const isSat = applied === 'minimap';
-        basemapBtnEl.setAttribute('aria-pressed', String(isSat));
-        basemapBtnEl.querySelector('span').textContent = isSat ? 'Sat' : 'Art';
+    if (!cosmicCandidate) {
+      // Automatically engage 3D tilted view + satellite minimap basemap when supported
+      globe?.setTilt?.(0.96, false);
+      if (globe?.setBasemap && currentPose.canBasemap !== false) {
+        const applied = globe.setBasemap('minimap');
+        if (basemapBtnEl) {
+          const isSat = applied === 'minimap';
+          basemapBtnEl.setAttribute('aria-pressed', String(isSat));
+          basemapBtnEl.querySelector('span').textContent = isSat ? 'Sat' : 'Art';
+        }
       }
+      globe?.setFlightPose?.({
+        yaw: physics.yaw,
+        pitch: physics.pitch,
+        bearing: physics.heading,
+        tilt: altitudeToGlobeTilt(physics.altitudeFt),
+        scale: altitudeToGlobeScale(physics.altitudeFt),
+      });
     }
-    globe?.setFlightPose?.({
-      yaw: physics.yaw,
-      pitch: physics.pitch,
-      bearing: physics.heading,
-      tilt: altitudeToGlobeTilt(physics.altitudeFt),
-      scale: altitudeToGlobeScale(physics.altitudeFt),
-    });
 
     if (vehiclePillNameEl) vehiclePillNameEl.textContent = selectedVehicle.name;
     if (ascendBtnEl) {
       ascendBtnEl.classList.toggle('is-starship', Boolean(selectedVehicle.spaceCapable));
       ascendBtnEl.classList.toggle('is-orbital-ready', Boolean(selectedVehicle.spaceCapable) && physics.altitudeFt >= 13500);
     }
-    const locNow = globe?.getFlightLocation?.() || {};
-    const initLoc = {
-      zone: preset.zone || locNow.zone || '',
-      region: preset.worldId ? preset.region : (locNow.region || ''),
-      world: locNow.world || (preset.worldId ? preset.region : (normalizedBodyId || '')),
-    };
-    currentLocation = initLoc;
-    if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(initLoc).toUpperCase();
 
     active = true;
     overlayRoot.hidden = false;
@@ -4773,6 +5309,25 @@ export function createAzerothFlightSim({
 
     audio.resume();
     await ensureThreeScene();
+
+    if (cosmicCandidate) {
+      const configured = configureCosmicWorld(normalizedBodyId, systemId);
+      currentLocation = {
+        zone: '',
+        region: configured?.systemName || 'Great Dark Beyond',
+        world: configured?.name || cosmicCandidate.name,
+      };
+    } else {
+      clearCosmicWorld();
+      const locNow = globe?.getFlightLocation?.() || {};
+      currentLocation = {
+        zone: preset.zone || locNow.zone || '',
+        region: preset.worldId ? preset.region : (locNow.region || ''),
+        world: locNow.world || (preset.worldId ? preset.region : (normalizedBodyId || '')),
+      };
+    }
+    if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(currentLocation).toUpperCase();
+
     if (isOrbitalReentry) {
       beginOrbitalReentryFx(normalizedBodyId || currentPose.worldId || 'azeroth');
       if (!rafId && active) {
@@ -4817,6 +5372,8 @@ export function createAzerothFlightSim({
       rafId = null;
     }
     if (!keepOverlayForNavigation) {
+      clearCosmicWorld();
+      clearFlightBootVeil();
       resetTransitionFx();
       if (overlayRoot) overlayRoot.hidden = true;
     }
@@ -4840,11 +5397,12 @@ export function createAzerothFlightSim({
     }
   }
 
-  async function openDirect({ shipId = '', entryMode = 'orbital', bodyId = '' } = {}) {
+  async function openDirect({ shipId = '', entryMode = 'orbital', bodyId = '', systemId = '', cameraMode = '' } = {}) {
     const vehicle = resolveFlightVehicleById(shipId, { preferSpaceCapable: true });
     const normalizedBody = String(bodyId || '').trim().toLowerCase();
     const poseWorld = String(globe?.getEarthPose?.()?.worldId || '').trim().toLowerCase();
-    const presetForBody = normalizedBody && normalizedBody !== poseWorld
+    const isCoreWorld = !normalizedBody || CORE_ATLAS_FLIGHT_WORLDS.has(normalizedBody);
+    const presetForBody = isCoreWorld && normalizedBody && normalizedBody !== poseWorld
       ? FLIGHT_START_LOCATIONS.find(l => l.worldId === normalizedBody)
       : null;
     const startLocationId = presetForBody ? presetForBody.id : 'current';
@@ -4854,6 +5412,8 @@ export function createAzerothFlightSim({
       startLocationId,
       entryMode: entryMode || 'orbital',
       bodyId: normalizedBody || poseWorld || 'azeroth',
+      systemId,
+      cameraMode,
     });
   }
 
@@ -4863,6 +5423,8 @@ export function createAzerothFlightSim({
         shipId: options.shipId || '',
         entryMode: options.entryMode || 'orbital',
         bodyId: options.bodyId || '',
+        systemId: options.systemId || '',
+        cameraMode: options.cameraMode || '',
       });
     }
     openHangar();
@@ -4905,6 +5467,17 @@ export function createAzerothFlightSim({
       windParticles.material?.dispose?.();
       windParticles = null;
     }
+    if (cosmicWorldRig) {
+      scene?.remove?.(cosmicWorldRig.group);
+      cosmicWorldRig.skyMesh?.geometry?.dispose?.();
+      cosmicWorldRig.skyMat?.dispose?.();
+      cosmicWorldRig.planetMesh?.geometry?.dispose?.();
+      cosmicWorldRig.planetMat?.dispose?.();
+      cosmicWorldRig.haloMesh?.geometry?.dispose?.();
+      cosmicWorldRig.haloMat?.dispose?.();
+      cosmicWorldRig.texture?.dispose?.();
+      cosmicWorldRig = null;
+    }
     resizeObserver?.disconnect?.();
     resizeObserver = null;
     audio.dispose();
@@ -4935,6 +5508,11 @@ export function createAzerothFlightSim({
       vehicle: selectedVehicle,
       physics: { ...physics },
       location: { ...currentLocation },
+      bodyId: resolveCurrentWorldBodyId(),
+      systemId: resolveCurrentSpaceSystemId(),
+      cosmicBody: activeCosmicBody
+        ? { id: activeCosmicBody.id, name: activeCosmicBody.name, systemId: activeCosmicBody.systemId }
+        : null,
       cameraMode: FLIGHT_CAMERA_MODES[cameraModeIndex]?.id || 'chase',
       transitionMode: transitionFx.mode,
     }),

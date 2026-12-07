@@ -434,7 +434,7 @@ function initSpaceSim() {
   let lastHudKills = 0;
   let lastTransitionFxAt = 0;
 
-  // Inspect URL query params for seamless planetary-flight -> orbital ascent (?fromOrbit=1&ship=...&system=...&body=...)
+  // Inspect URL query params for seamless planetary-flight -> orbital ascent (?fromOrbit=1&ship=...&system=...&body=...&cam=...)
   const pendingOrbitAscent = (() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -442,10 +442,13 @@ function initSpaceSim() {
       if (fromOrbit !== '1' && fromOrbit !== 'true') return null;
       const rawSystem = params.get('system') || params.get('systemId') || undefined;
       const systemId = rawSystem === 'mardum-rift' ? 'mardum-front' : rawSystem;
+      const rawCam = (params.get('cam') || params.get('camera') || '').trim().toLowerCase();
+      const cameraMode = rawCam === 'first' || rawCam === 'third' ? rawCam : undefined;
       return {
         shipId: params.get('ship') || params.get('shipId') || undefined,
         systemId,
         bodyId: params.get('body') || params.get('bodyId') || undefined,
+        cameraMode,
       };
     } catch {
       return null;
@@ -545,17 +548,22 @@ function initSpaceSim() {
           : '');
     }
 
+    const hasProgress = typeof fx?.progress === 'number';
+    const progress = hasProgress ? Math.max(0, Math.min(1, fx.progress)) : 0;
+    orbitalTransitionEl.style.setProperty('--trans-progress', hasProgress ? String(progress) : (mode === 'reentry' ? '0.6' : '0'));
     orbitalTransitionEl.hidden = false;
     orbitalTransitionEl.classList.add('is-active');
 
-    // Continuous progress updates from engine loop: smoothly fade out near completion instead of resetting timers every frame
-    if (typeof fx?.progress === 'number' && fx.progress > 0) {
-      if (fx.progress >= 0.78) {
+    // Continuous progress updates from engine loop:
+    // - 'ascent-arrive': smoothly fade out near completion so Space Sim opens cleanly
+    // - 'reentry': stay luminous/opaque through p=1.0 so it bridges seamlessly into Flight Mode's frame-0 veil!
+    if (hasProgress && progress > 0) {
+      if (mode !== 'reentry' && progress >= 0.78) {
         orbitalTransitionEl.classList.add('is-fading');
       } else {
         orbitalTransitionEl.classList.remove('is-fading');
       }
-      if (fx.progress >= 1) {
+      if (mode !== 'reentry' && progress >= 1) {
         clearTimeout(orbitalTransTimer);
         clearTimeout(orbitalTransFadeTimer);
         orbitalTransTimer = setTimeout(() => {
@@ -640,8 +648,14 @@ function initSpaceSim() {
   function clearFromOrbitQueryParam() {
     try {
       const url = new URL(window.location.href);
-      if (url.searchParams.has('fromOrbit')) {
-        url.searchParams.delete('fromOrbit');
+      let mutated = false;
+      for (const key of ['fromOrbit', 'cam', 'camera']) {
+        if (url.searchParams.has(key)) {
+          url.searchParams.delete(key);
+          mutated = true;
+        }
+      }
+      if (mutated) {
         window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
       }
     } catch {
@@ -653,10 +667,10 @@ function initSpaceSim() {
     if (!pendingOrbitAscent || orbitAscentLaunched) return;
     orbitAscentLaunched = true;
     clearFromOrbitQueryParam();
-    const { shipId, systemId, bodyId } = pendingOrbitAscent;
+    const { shipId, systemId, bodyId, cameraMode } = pendingOrbitAscent;
     const beforeFxAt = lastTransitionFxAt;
     if (typeof engine.launchFromOrbit === 'function') {
-      await engine.launchFromOrbit({ shipId, systemId, bodyId });
+      await engine.launchFromOrbit({ shipId, systemId, bodyId, cameraMode });
       if (lastTransitionFxAt === beforeFxAt) {
         showOrbitalTransition({
           mode: 'ascent-arrive',
@@ -676,6 +690,10 @@ function initSpaceSim() {
         bodyName: bodyId || systemId || '',
       });
     }
+    requestAnimationFrame(() => {
+      delete document.documentElement.dataset.orbitAscending;
+      document.documentElement.style.removeProperty('--orbit-boot-color');
+    });
   }
 
   function syncPhaseUi(phase) {
@@ -1003,7 +1021,7 @@ function initSpaceSim() {
         if (descentLabel) {
           descentLabel.textContent = compact
             ? `DESCEND · ${descentTarget.name.toUpperCase()}`
-            : `Enter ${descentTarget.name} Atmosphere [Enter]`;
+            : `Dive Into ${descentTarget.name} or Press [Enter]`;
         }
       } else {
         descentPromptBtn.hidden = true;

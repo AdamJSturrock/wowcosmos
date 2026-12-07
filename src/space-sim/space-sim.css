@@ -4044,6 +4044,24 @@ body.space-body {
   to { opacity: 1; transform: translateX(0); }
 }
 
+/* ── FRAME-0 SEAMLESS ORBITAL ASCENT CURTAIN (ZERO LOADER / HANGAR FLASH) ── */
+html[data-orbit-ascending='true'] .space-loader,
+html[data-orbit-ascending='true'] .space-menu {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+html[data-orbit-ascending='true'] .space-body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--orbit-boot-color, #68d4ff) 32%, transparent) 0%, rgba(7, 13, 30, 0.96) 62%, #040712 100%);
+}
+
 /* ── DISTINCT ATMOSPHERIC RE-ENTRY vs. ORBITAL ASCENT VFX OVERLAYS ─────── */
 .space-orbital-transition {
   position: fixed;
@@ -4052,6 +4070,7 @@ body.space-body {
   pointer-events: none;
   overflow: hidden;
   --trans-color: #ff7c2b;
+  --trans-progress: 0;
   opacity: 0;
   transition: opacity 0.45s ease;
 }
@@ -4098,7 +4117,10 @@ body.space-body {
 }
 
 .space-orbital-transition[data-mode='reentry'] .space-orb-fx-vignette {
-  background: radial-gradient(circle at 50% 50%, rgba(255, 148, 56, 0.08) 0%, rgba(168, 46, 12, 0.36) 100%);
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--trans-color) 42%, #ff9a44) 0%, rgba(18, 12, 22, 0.96) 100%),
+    radial-gradient(circle at 50% 50%, rgba(255, 148, 56, 0.08) 0%, rgba(168, 46, 12, 0.36) 100%);
+  opacity: calc(0.28 + var(--trans-progress, 0) * 0.72);
 }
 
 /* Mode 2: Emerging Into Orbit From Planetary Flight (Cosmic Starfield Insertion) */

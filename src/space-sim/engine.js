@@ -637,8 +637,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   function resolveAudioArchetype(ship) {
     const id = ship?.id || '';
     if (id === 'the-skybreaker' || id === 'orgrims-hammer') return 'gunship';
-    if (id === 'the-exodar' || id === 'the-genedar') return 'naaru';
-    if (id === 'the-fel-hammer' || id === 'immortal-squadron-fighter') return 'legion';
+    if (id === 'the-exodar' || id === 'the-genedar' || id === 'tempest-keep') return 'naaru';
+    if (id === 'the-fel-hammer' || id === 'immortal-squadron-fighter' || id === 'legion-destroyer') return 'legion';
     if (id === 'the-vindicaar' || id === 'the-xenedar' || id === 'micronax') return 'draenei';
     const fac = ship?.faction || '';
     if (fac === 'alliance' || fac === 'horde') return 'gunship';
@@ -698,6 +698,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   };
   let orbitalDescentState = null;
   let orbitalAscentState = null;
+  let orbitalAscentGrace = 0;
 
   // Photo Mode Free-Orbit State
   const photoMode = {
@@ -1888,13 +1889,27 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     const locale = typeof document !== 'undefined'
       ? (document.querySelector('[data-space-root]')?.dataset?.locale || 'en')
       : 'en';
+    const camMode = cockpit.mode === 'first' ? 'first' : 'third';
     const route = getOrbitalDescentRoute(body, locale, {
       shipId: selectedShip.id,
       systemId: currentSystem.id,
+      cameraMode: camMode,
     });
     const destUrl = route.supportsAtmosphericFlight && useFlightSim && route.flightUrl
       ? route.flightUrl
       : route.atlasUrl;
+    try {
+      sessionStorage.setItem('wowcosmos-orbital-handoff', JSON.stringify({
+        direction: 'descent',
+        bodyId: body.id,
+        bodyName: body.name,
+        systemId: currentSystem.id,
+        shipId: selectedShip.id,
+        cameraMode: camMode,
+        color: body.atmosphereColor || '#ff8838',
+        at: Date.now(),
+      }));
+    } catch { /* ignore storage errors */ }
     audio.unlock();
     audio.playWarpCharge();
     audio.playBoostSonicBoom?.();
@@ -1903,10 +1918,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       body,
       destUrl,
       age: 0,
-      duration: 1.45,
+      duration: 1.25,
       navigated: false,
     };
     callbacks.onTransitionFx?.({
+      mode: 'reentry',
       kind: 'reentry',
       progress: 0,
       bodyName: body.name,
@@ -1916,7 +1932,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     return route;
   }
 
-  async function launchFromOrbit({ shipId = null, systemId = null, bodyId = null } = {}) {
+  async function launchFromOrbit({ shipId = null, systemId = null, bodyId = null, cameraMode = null } = {}) {
     externalLaunchRequested = true;
     exitHangarPreviewIfNeeded();
     multiplayer.leaveRoom();
@@ -1927,6 +1943,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
     if (shipId) {
       await selectShip(shipId);
+    }
+
+    if (cameraMode === 'first' || cameraMode === 'third') {
+      cockpit.setMode(cameraMode);
+      audio.setCameraMode?.(cameraMode);
+      callbacks.onCameraChange?.(cameraMode);
     }
 
     loadSystem(resolvedSystemId, {
@@ -1942,7 +1964,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       const radialUp = isSlab
         ? new THREE.Vector3(0.18, 0.96, 0.22).normalize()
         : new THREE.Vector3(0.28, 0.42, 0.86).normalize();
-      const orbitAltitude = isSlab ? r * 0.48 + 90 : r * 1.18 + 65;
+      const orbitAltitude = isSlab ? r * 0.48 + 95 : r * 1.2 + 70;
       const emergePos = targetBody.position.clone().addScaledVector(radialUp, orbitAltitude);
       const skywardTarget = emergePos.clone().addScaledVector(radialUp, 800);
 
@@ -1954,12 +1976,14 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
       playerRoot.position.copy(flight.state.position);
       playerRoot.quaternion.copy(flight.state.quaternion);
+      playerRoot.visible = cockpit.mode !== 'first';
       cockpit.snapToShip(flight.state.position, flight.state.quaternion);
       shipFlightVFX.reset();
     }
 
     playerHull = effectiveMaxHull;
     playerShield = effectiveMaxShield;
+    orbitalAscentGrace = 3.6;
     setPhase('playing');
     if ((combat.getWingmen?.() || []).length === 0) {
       spawnAlliedWingmen();
@@ -2751,8 +2775,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         mouseSteerEnabled: input.mouseSteerEnabled,
       });
 
-      // SOLID PLANETARY / MOON / SUN / SLAB COLLISION ENFORCEMENT & LOW-ATMOSPHERE ENVELOPE!
+      // SOLID PLANETARY / MOON / SUN / SLAB COLLISION ENFORCEMENT & SEAMLESS NO MAN'S SKY ATMOSPHERIC ENTRY!
+      if (orbitalAscentGrace > 0) {
+        orbitalAscentGrace = Math.max(0, orbitalAscentGrace - dt);
+      }
       const col = flight.resolveCollisions(obstacles, shipCollisionRadius);
+      let autoDescentTriggered = false;
       if (col.collided || col.proximityWarning) {
         const wb = col.body || col.warningBody;
         const maxWarnDist = Math.max(75, (wb?.radius || 220) * 0.22);
@@ -2762,6 +2790,13 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         const locale = typeof document !== 'undefined'
           ? (document.querySelector('[data-space-root]')?.dataset?.locale || 'en')
           : 'en';
+        const descentRoute = wb && wb.type !== 'sun'
+          ? getOrbitalDescentRoute(wb, locale, {
+              shipId: selectedShip.id,
+              systemId: currentSystem.id,
+              cameraMode: cockpit.mode === 'first' ? 'first' : 'third',
+            })
+          : null;
         lowOrbitState = {
           active: true,
           body: wb,
@@ -2769,12 +2804,26 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
           intensity: normProx,
           color: col.isSun ? '#ff9d3b' : (wb?.atmosphereColor || '#52d2ff'),
           isSun: Boolean(col.isSun),
-          descentRoute: wb && wb.type !== 'sun'
-            ? getOrbitalDescentRoute(wb, locale, { shipId: selectedShip.id, systemId: currentSystem.id })
-            : null,
+          descentRoute,
         };
         if (normProx > 0.35) {
           cockpit.addTrauma(normProx * 0.08 * dt * 10);
+        }
+
+        // Seamless No Man's Sky-style auto-entry: diving nose-first into ANY planet/moon/world
+        // smoothly breaches the atmosphere straight into live planetary flight (zero bounce, zero damage!).
+        if (!col.isSun && wb && descentRoute?.supportsAtmosphericFlight && orbitalAscentGrace <= 0 && !multiplayer.getState().active) {
+          const toBodyDir = wb.position.clone().sub(flight.state.position).normalize();
+          const fwdDir = flight.getForward();
+          const diveDot = fwdDir.dot(toBodyDir);
+          const inwardSpeed = flight.state.velocity.dot(toBodyDir);
+          const entryInterfaceDist = Math.max(24, (wb.radius || 220) * 0.055);
+          const breachingAtmo = (col.collided && diveDot > 0.22)
+            || ((col.minClearance || 999) <= entryInterfaceDist && diveDot > 0.46 && inwardSpeed > 40);
+          if (breachingAtmo) {
+            autoDescentTriggered = true;
+            triggerOrbitalDescent(wb, { useFlightSim: true });
+          }
         }
       } else {
         lowOrbitState = {
@@ -2788,25 +2837,32 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         };
       }
 
-      if (col.collided) {
-        playerShieldHit = Math.max(playerShieldHit, 0.85);
-        cockpit.addTrauma(Math.min(0.7, 0.25 + (col.impactSpeed || 0) / 360));
-        gamepad.pulseRumble(0.45, 0.75, 180);
+      if (col.collided && !autoDescentTriggered) {
         if (col.isSun) {
+          playerShieldHit = Math.max(playerShieldHit, 0.85);
+          cockpit.addTrauma(Math.min(0.7, 0.25 + (col.impactSpeed || 0) / 360));
+          gamepad.pulseRumble(0.45, 0.75, 180);
           applyPlayerDamage(48 * dt * 8, { isCollision: true });
-        } else if ((col.impactSpeed || 0) > 135 && collisionFeedbackCd <= 0) {
-          applyPlayerDamage(Math.min(95, (col.impactSpeed - 120) * 0.32), { isCollision: true });
-        }
-        if (collisionFeedbackCd <= 0) {
-          collisionFeedbackCd = 1.6;
-          audio.playShieldHit?.();
-          callbacks.onBanner?.(
-            col.isSun ? 'SOLAR CORONA DEFLECTION' : 'ATMOSPHERIC FLOOR · ORBITAL SKIM',
-            col.isSun
-              ? `Thermal shields deflecting off ${col.body?.name || 'Star'} — pull away!`
-              : `Skimming ${col.body?.name || 'Planet'} crust · Press [Enter] for Orbital Descent`,
-            2400,
-          );
+          if (collisionFeedbackCd <= 0) {
+            collisionFeedbackCd = 1.6;
+            audio.playShieldHit?.();
+            callbacks.onBanner?.(
+              'SOLAR CORONA DEFLECTION',
+              `Thermal shields deflecting off ${col.body?.name || 'Star'} — pull away!`,
+              2400,
+            );
+          }
+        } else {
+          // Tangential low-orbit skim: smooth atmospheric buffet without jarring hull damage
+          cockpit.addTrauma(Math.min(0.28, 0.10 + (col.impactSpeed || 0) / 620));
+          if (collisionFeedbackCd <= 0) {
+            collisionFeedbackCd = 1.8;
+            callbacks.onBanner?.(
+              'UPPER ATMOSPHERE SKIM',
+              `Nose down to enter ${col.body?.name || 'Planet'} atmosphere · or press [Enter]`,
+              2400,
+            );
+          }
         }
       }
 
