@@ -17,7 +17,7 @@ import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import sharp from 'sharp';
+import { buildAddonArtwork } from './addon-art.mjs';
 import { audioTours } from '../src/audio-tours-data.js';
 import { audioTourTimings } from '../src/audio-tours-timings.js';
 import { deepLoreById } from '../src/lore/index.js';
@@ -34,7 +34,7 @@ const CHRON_DIR = join(ADDON_DIR, 'WoWCosmos_Audio_Chronicles');
 const RAIDS_DIR = join(ADDON_DIR, 'WoWCosmos_Audio_Raids');
 const DIST_DIR = join(ROOT, 'addon-dist');
 
-export const ADDON_VERSION = '1.0.0';
+export const ADDON_VERSION = '1.1.0';
 
 // Comprehensive WoW uiMapID -> WoWCosmos placeId mapping (Retail + Classic Era + Midnight)
 export const WOW_UIMAP_TO_PLACE = {
@@ -317,36 +317,6 @@ function serializeRanges(ranges) {
   return '{' + ranges.map(([a, b]) => `{${Number(a).toFixed(4)},${Number(b).toFixed(4)}}`).join(',') + '}';
 }
 
-async function writeTgaFromPng(pngPath, tgaPath, size = 256) {
-  const { data, info } = await sharp(pngPath)
-    .resize(size, size, { fit: 'cover' })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  const width = info.width;
-  const height = info.height;
-  // Uncompressed 32-bit BGRA TGA, top-left origin (descriptor 0x28 = 8-bit alpha + top-left)
-  const header = Buffer.alloc(18, 0);
-  header[2] = 2; // Uncompressed True-Color
-  header.writeUInt16LE(width, 12);
-  header.writeUInt16LE(height, 14);
-  header[16] = 32; // 32 bpp
-  header[17] = 0x28; // 8-bit alpha, top-left origin
-
-  const pixels = Buffer.alloc(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    const off = i * 4;
-    pixels[off] = data[off + 2];     // B
-    pixels[off + 1] = data[off + 1]; // G
-    pixels[off + 2] = data[off];     // R
-    pixels[off + 3] = data[off + 3]; // A
-  }
-
-  await mkdir(join(CORE_DIR, 'Media'), { recursive: true });
-  await writeFile(tgaPath, Buffer.concat([header, pixels]));
-}
-
 async function collectPlaceBooks() {
   const raw = JSON.parse(await readFile(join(ROOT, 'src/library/place-books.json'), 'utf8'));
   const bookTitleById = new Map(libraryBooks.map(b => [b.id, b.title]));
@@ -557,12 +527,8 @@ export async function generateAddonLuaData() {
   }
   await writeFile(join(CORE_DIR, 'Data', 'MapIndex.lua'), mapLines.join('\n') + '\n', 'utf8');
 
-  // 4. Generate 256x256 uncompressed 32-bit TGA icon from brand/icon-512.png
-  await writeTgaFromPng(
-    join(ROOT, 'brand', 'icon-512.png'),
-    join(CORE_DIR, 'Media', 'WoWCosmosIcon.tga'),
-    256,
-  );
+  // 4. Compile the illustrated UI and minimap icon into native textures.
+  await buildAddonArtwork();
 
   return {
     version: ADDON_VERSION,
@@ -620,7 +586,7 @@ async function main() {
   const buildAudio = args.has('--audio');
   const buildPackages = args.has('--package');
 
-  console.log('[wow-addon] Exporting Lua tables & TGA icon...');
+  console.log('[wow-addon] Exporting Lua tables & interface textures...');
   const stats = await generateAddonLuaData();
   console.log(`[wow-addon] Exported ${stats.tourCount} tours, ${stats.stopCount} chapters, ${stats.loreCount} lore entries, ${stats.audioJobs.length} audio references.`);
 

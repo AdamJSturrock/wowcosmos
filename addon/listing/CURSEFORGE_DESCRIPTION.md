@@ -4,13 +4,13 @@
 
 **Bring the Warcraft universe directly into your World of Warcraft client.**
 
-**WoWCosmos** is the 100% free official companion addon to [wowcosmos.com](https://wowcosmos.com/), bringing **106 narrated Audio Tours (608 chapters)**, **540 deep Lore Codex dossiers**, and a **native World Map Lore Side Drawer** straight into Retail (**Midnight 12.x** & **The War Within 11.x**), **Classic Era / Anniversary / Forever**, **TBC**, and **Mists of Pandaria Classic**.
+**WoWCosmos** is the 100% free official companion addon to [wowcosmos.com](https://wowcosmos.com/), bringing **106 narrated Audio Tours (619 chapters)**, **540 deep Lore Codex dossiers**, and a **native World Map Lore Side Drawer** straight into Retail (**Midnight 12.x** & **The War Within 11.x**), **Classic Era / Anniversary / Forever**, **TBC**, and **Mists of Pandaria Classic**.
 
 ---
 
 ## Key Features
 
-* **106 Guided Audio Tours (608 Chapters):** Listen to Expansion Stories, Character Sagas (*Arthas, Sylvanas, Thrall, Jaina, Xal'atath, Bronzebeards*...), World Chronicles, and **all 64 Raid Lore Tours** right inside WoW via native `PlaySoundFile` audio on your Dialog/Master channel.
+* **106 Guided Audio Tours (619 Chapters):** Listen to Expansion Stories, Character Sagas (*Arthas, Sylvanas, Thrall, Jaina, Xal'atath, Bronzebeards*...), World Chronicles, and **all 64 Raid Lore Tours** right inside WoW via native `PlaySoundFile` audio on your Dialog/Master channel.
 * **Location-Aware Zone & Raid Prompts:** Walk into Tirisfal Glades, Stratholme, Ulduar, or Icecrown Citadel and receive an unobtrusive, combat-safe notification offering to play the matching lore tour.
 * **World Map Lore Side Drawer:** Open Blizzard's native World Map (`M`) and click any continent or zone to read its origins, geography, notable figures, era changes, Warcraft Lore Library book references, and launch matching audio tours — with zero frame taint.
 * **Live Synced Subtitles & Full Transcripts:** Follow along sentence-by-sentence while audio plays, or read every chapter in full transcript mode even without installing an audio pack.
@@ -21,10 +21,10 @@
 
 ## Modular Audio Packs (Optional)
 
-Just like *VoiceOver*, the core **WoWCosmos** addon is ultra-lightweight (**~0.7 MB**) so UI updates download in a split second. To hear full voice narration in-game, install one or both optional sound packs (also 100% free):
+Install the core **WoWCosmos** add-on for the illustrated atlas, lore and transcripts. To hear the narration in game, install one or both free audio packs:
 
-1. **`WoWCosmos_Audio_Chronicles`** (~89 MB) — Voice narration & optional themes for all **42 Expansion Stories, Character Sagas, and World Chronicles**.
-2. **`WoWCosmos_Audio_Raids`** (~149 MB) — Voice narration & optional themes for all **64 Boss-by-Boss Raid Lore Tours** (Classic through Midnight).
+1. **`WoWCosmos_Audio_Chronicles`** — Voice narration & optional themes for all **42 Expansion Stories, Character Sagas, and World Chronicles**.
+2. **`WoWCosmos_Audio_Raids`** — Voice narration & optional themes for all **64 Boss-by-Boss Raid Lore Tours** (Classic through Midnight).
 
 > **Note:** Because of how WoW's audio engine works, restart the game client completely (not just `/reload`) after installing an audio pack for the first time.
 
@@ -55,10 +55,10 @@ Just like *VoiceOver*, the core **WoWCosmos** addon is ultra-lightweight (**~0.7
 
 > **Requires:** `WoWCosmos` (Core Addon)
 >
-> Contains all **42 Expansion Stories, Character Sagas, and World Chronicles** narrated MP3 audio tracks and optional atmospheric theme beds for the **WoWCosmos** addon (~89 MB). Install alongside `WoWCosmos` and restart your WoW client to enable full voice narration in-game.
+> Contains all **42 Expansion Stories, Character Sagas, and World Chronicles** narrated MP3 audio tracks and optional atmospheric theme beds for the **WoWCosmos** addon. Install alongside `WoWCosmos` and restart your WoW client to enable full voice narration in-game.
 
 ### Companion Pack Description — `WoWCosmos_Audio_Raids`
 
 > **Requires:** `WoWCosmos` (Core Addon)
 >
-> Contains all **64 Boss-by-Boss Raid Lore Tours** spanning Classic (*Molten Core, Blackwing Lair, Ahn'Qiraj, Naxxramas*) through *The War Within* and *Midnight* (~149 MB). Install alongside `WoWCosmos` and restart your WoW client so stepping into any raid lets you hear its narrated lore tour in-game.
+> Contains all **64 Boss-by-Boss Raid Lore Tours** spanning Classic (*Molten Core, Blackwing Lair, Ahn'Qiraj, Naxxramas*) through *The War Within* and *Midnight*. Install alongside `WoWCosmos` and restart your WoW client so stepping into any raid lets you hear its narrated lore tour in-game.

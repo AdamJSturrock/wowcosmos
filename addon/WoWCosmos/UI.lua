@@ -3,12 +3,13 @@
 
 local _, NS = ...
 local WoWCosmos = NS.Addon
+local Skin = WoWCosmos.Skin
 
 local UI = {
   frame = nil,
   minimapBtn = nil,
   copyDialog = nil,
-  activeTab = "tours",
+  activeTab = "here",
   selectedCategory = "all",
   tourSearch = "",
   loreSearch = "",
@@ -19,8 +20,6 @@ local UI = {
 }
 
 WoWCosmos.UI = UI
-
-local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 
 local CATEGORIES = {
   { id = "all", label = "All" },
@@ -37,38 +36,9 @@ local function FormatTime(seconds)
   return string.format("%d:%02d", m, rem)
 end
 
-local function ApplyDarkBackdrop(frame, borderAlpha)
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true,
-      tileSize = 16,
-      edgeSize = 14,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    frame:SetBackdropColor(0.05, 0.07, 0.12, 0.96)
-    frame:SetBackdropBorderColor(0.83, 0.69, 0.22, borderAlpha or 0.92)
-  end
-end
-
-local function ApplyPanelBackdrop(frame)
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8x8",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = false,
-      edgeSize = 12,
-      insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    frame:SetBackdropColor(0.08, 0.10, 0.16, 0.88)
-    frame:SetBackdropBorderColor(0.32, 0.37, 0.48, 0.75)
-  end
-end
-
 function UI:ShowCopyLink(url, caption)
   if not self.copyDialog then
-    local d = CreateFrame("Frame", "WoWCosmosCopyDialog", UIParent, BACKDROP_TEMPLATE)
+    local d = CreateFrame("Frame", "WoWCosmosCopyDialog", UIParent)
     d:SetSize(460, 134)
     d:SetPoint("CENTER")
     d:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -77,7 +47,7 @@ function UI:ShowCopyLink(url, caption)
     d:RegisterForDrag("LeftButton")
     d:SetScript("OnDragStart", d.StartMoving)
     d:SetScript("OnDragStop", d.StopMovingOrSizing)
-    ApplyDarkBackdrop(d, 0.98)
+    Skin.Panel(d)
 
     local title = d:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", d, "TOPLEFT", 16, -14)
@@ -89,7 +59,7 @@ function UI:ShowCopyLink(url, caption)
     desc:SetJustifyH("LEFT")
     d.desc = desc
 
-    local editBox = CreateFrame("EditBox", nil, d, "InputBoxTemplate")
+    local editBox = Skin.EditBox(d)
     editBox:SetSize(420, 26)
     editBox:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 4, -12)
     editBox:SetAutoFocus(true)
@@ -101,7 +71,7 @@ function UI:ShowCopyLink(url, caption)
     hint:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 16, 14)
     hint:SetText("Press Ctrl+C (Cmd+C on Mac) to copy, then paste into your browser.")
 
-    local closeBtn = CreateFrame("Button", nil, d, "UIPanelButtonTemplate")
+    local closeBtn = Skin.Button(d)
     closeBtn:SetSize(74, 22)
     closeBtn:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -14, 10)
     closeBtn:SetText("Close")
@@ -158,14 +128,9 @@ function UI:CreateMinimapButton()
   btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
   local bg = btn:CreateTexture(nil, "BACKGROUND")
-  bg:SetSize(22, 22)
+  bg:SetSize(30, 30)
   bg:SetPoint("CENTER")
   bg:SetTexture("Interface\\AddOns\\WoWCosmos\\Media\\WoWCosmosIcon")
-
-  local border = btn:CreateTexture(nil, "OVERLAY")
-  border:SetSize(52, 52)
-  border:SetPoint("TOPLEFT")
-  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
 
   btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   btn:RegisterForDrag("LeftButton")
@@ -240,8 +205,8 @@ function UI:CreateToursTab(parent)
   local prevBtn = nil
   for i = 1, #CATEGORIES do
     local cat = CATEGORIES[i]
-    local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    b:SetSize(88, 22)
+    local b = Skin.Button(panel, nil, "tab")
+    b:SetSize(88, 24)
     if prevBtn then
       b:SetPoint("LEFT", prevBtn, "RIGHT", 6, 0)
     else
@@ -259,7 +224,7 @@ function UI:CreateToursTab(parent)
   panel.catButtons = catButtons
 
   -- Search box
-  local search = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+  local search = Skin.EditBox(panel, "Search tours")
   search:SetSize(230, 22)
   search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, -2)
   search:SetAutoFocus(false)
@@ -270,23 +235,19 @@ function UI:CreateToursTab(parent)
   search:SetScript("OnEscapePressed", function(selfBox) selfBox:ClearFocus() end)
   panel.search = search
 
-  local searchLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  searchLabel:SetPoint("RIGHT", search, "LEFT", -8, 0)
-  searchLabel:SetText("Search:")
-
   -- Left column: Scrollable Tours List
-  local listBox = CreateFrame("Frame", nil, panel, BACKDROP_TEMPLATE)
+  local listBox = CreateFrame("Frame", nil, panel)
   listBox:SetPoint("TOPLEFT", panel, "TOPLEFT", 2, -32)
   listBox:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 2, 4)
   listBox:SetWidth(290)
-  ApplyPanelBackdrop(listBox)
+  Skin.Panel(listBox)
 
-  local listScroll = CreateFrame("ScrollFrame", "WoWCosmosToursScroll", listBox, "UIPanelScrollFrameTemplate")
+  local listScroll = Skin.Scroll(listBox, "WoWCosmosToursScroll")
   listScroll:SetPoint("TOPLEFT", listBox, "TOPLEFT", 6, -6)
   listScroll:SetPoint("BOTTOMRIGHT", listBox, "BOTTOMRIGHT", -28, 6)
 
   local listChild = CreateFrame("Frame", nil, listScroll)
-  listChild:SetWidth(252)
+  listChild:SetWidth(254)
   listChild:SetHeight(400)
   listScroll:SetScrollChild(listChild)
   panel.listChild = listChild
@@ -294,34 +255,35 @@ function UI:CreateToursTab(parent)
   panel.listRows = {}
 
   -- Right column: Active Tour Detail + Audio Player
-  local detailBox = CreateFrame("Frame", nil, panel, BACKDROP_TEMPLATE)
+  local detailBox = CreateFrame("Frame", nil, panel)
   detailBox:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 8, 0)
   detailBox:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -2, 4)
-  ApplyPanelBackdrop(detailBox)
+  Skin.Panel(detailBox)
   panel.detailBox = detailBox
+  panel.cover = Skin.Banner(detailBox, 646, 154, 2, -2)
 
   local tourTitle = detailBox:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  tourTitle:SetPoint("TOPLEFT", detailBox, "TOPLEFT", 14, -12)
+  tourTitle:SetPoint("BOTTOMLEFT", detailBox, "TOPLEFT", 14, -126)
   tourTitle:SetPoint("RIGHT", detailBox, "RIGHT", -14, 0)
   tourTitle:SetJustifyH("LEFT")
-  tourTitle:SetTextColor(0.95, 0.84, 0.45)
+  Skin.Heading(tourTitle, 27)
   panel.tourTitle = tourTitle
 
   local tourMeta = detailBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   tourMeta:SetPoint("TOPLEFT", tourTitle, "BOTTOMLEFT", 0, -4)
   tourMeta:SetPoint("RIGHT", detailBox, "RIGHT", -14, 0)
   tourMeta:SetJustifyH("LEFT")
-  tourMeta:SetTextColor(0.66, 0.74, 0.86)
+  tourMeta:SetTextColor(0.90, 0.80, 0.71)
   panel.tourMeta = tourMeta
 
   -- Player control bar
   local controls = CreateFrame("Frame", nil, detailBox)
   controls:SetHeight(32)
-  controls:SetPoint("TOPLEFT", tourMeta, "BOTTOMLEFT", 0, -10)
+  controls:SetPoint("TOPLEFT", detailBox, "TOPLEFT", 14, -159)
   controls:SetPoint("RIGHT", detailBox, "RIGHT", -14, 0)
 
-  local playBtn = CreateFrame("Button", nil, controls, "UIPanelButtonTemplate")
-  playBtn:SetSize(96, 24)
+  local playBtn = Skin.Button(controls, nil, "primary")
+  playBtn:SetSize(118, 26)
   playBtn:SetPoint("LEFT", controls, "LEFT", 0, 0)
   playBtn:SetText("Play Chapter")
   playBtn:SetScript("OnClick", function()
@@ -337,10 +299,10 @@ function UI:CreateToursTab(parent)
   end)
   panel.playBtn = playBtn
 
-  local prevBtn = CreateFrame("Button", nil, controls, "UIPanelButtonTemplate")
-  prevBtn:SetSize(64, 24)
+  local prevBtn = Skin.Button(controls)
+  prevBtn:SetSize(74, 26)
   prevBtn:SetPoint("LEFT", playBtn, "RIGHT", 6, 0)
-  prevBtn:SetText("Prev")
+  prevBtn:SetText("Previous")
   prevBtn:SetScript("OnClick", function()
     if UI.selectedTourId then
       UI.selectedStopIndex = math.max(1, (UI.selectedStopIndex or 1) - 1)
@@ -349,8 +311,8 @@ function UI:CreateToursTab(parent)
     end
   end)
 
-  local nextBtn = CreateFrame("Button", nil, controls, "UIPanelButtonTemplate")
-  nextBtn:SetSize(64, 24)
+  local nextBtn = Skin.Button(controls)
+  nextBtn:SetSize(74, 26)
   nextBtn:SetPoint("LEFT", prevBtn, "RIGHT", 6, 0)
   nextBtn:SetText("Next")
   nextBtn:SetScript("OnClick", function()
@@ -362,10 +324,10 @@ function UI:CreateToursTab(parent)
     end
   end)
 
-  local webBtn = CreateFrame("Button", nil, controls, "UIPanelButtonTemplate")
-  webBtn:SetSize(102, 24)
+  local webBtn = Skin.Button(controls)
+  webBtn:SetSize(128, 26)
   webBtn:SetPoint("RIGHT", controls, "RIGHT", 0, 0)
-  webBtn:SetText("Web Tour URL")
+  webBtn:SetText("Copy Web Tour URL")
   webBtn:SetScript("OnClick", function()
     local slug = UI.selectedTourId or ""
     UI:ShowCopyLink("https://wowcosmos.com/tours/" .. slug .. "/", "Open this tour with animated 3D visuals on wowcosmos.com:")
@@ -377,12 +339,12 @@ function UI:CreateToursTab(parent)
   bar:SetPoint("TOPLEFT", controls, "BOTTOMLEFT", 0, -6)
   bar:SetPoint("RIGHT", detailBox, "RIGHT", -14, 0)
   bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  bar:SetStatusBarColor(0.83, 0.69, 0.22, 0.95)
+  bar:SetStatusBarColor(0.77, 0.48, 0.24, 1)
   bar:SetMinMaxValues(0, 1)
   bar:SetValue(0)
   local barBg = bar:CreateTexture(nil, "BACKGROUND")
   barBg:SetAllPoints()
-  barBg:SetColorTexture(0.12, 0.16, 0.24, 0.9)
+  barBg:SetColorTexture(0.16, 0.10, 0.20, 1)
   local barText = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   barText:SetPoint("CENTER")
   barText:SetText("Ready")
@@ -390,11 +352,11 @@ function UI:CreateToursTab(parent)
   panel.progressText = barText
 
   -- Live Subtitle / Pack Status Banner
-  local subBox = CreateFrame("Frame", nil, detailBox, BACKDROP_TEMPLATE)
-  subBox:SetHeight(64)
+  local subBox = CreateFrame("Frame", nil, detailBox)
+  subBox:SetHeight(56)
   subBox:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -8)
   subBox:SetPoint("RIGHT", detailBox, "RIGHT", -14, 0)
-  ApplyPanelBackdrop(subBox)
+  Skin.Panel(subBox)
 
   local subText = subBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   subText:SetPoint("TOPLEFT", subBox, "TOPLEFT", 10, -8)
@@ -406,12 +368,12 @@ function UI:CreateToursTab(parent)
   panel.subtitleText = subText
 
   -- Chapters + Transcript Scroll Area
-  local contentScroll = CreateFrame("ScrollFrame", "WoWCosmosTourContentScroll", detailBox, "UIPanelScrollFrameTemplate")
+  local contentScroll = Skin.Scroll(detailBox, "WoWCosmosTourContentScroll")
   contentScroll:SetPoint("TOPLEFT", subBox, "BOTTOMLEFT", 0, -10)
   contentScroll:SetPoint("BOTTOMRIGHT", detailBox, "BOTTOMRIGHT", -32, 10)
 
   local contentChild = CreateFrame("Frame", nil, contentScroll)
-  contentChild:SetWidth(420)
+  contentChild:SetWidth(604)
   contentChild:SetHeight(420)
   contentScroll:SetScrollChild(contentChild)
   panel.contentScroll = contentScroll
@@ -425,7 +387,7 @@ function UI:CreateToursTab(parent)
 
   local narrationBody = contentChild:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   narrationBody:SetPoint("TOPLEFT", narrationHeader, "BOTTOMLEFT", 0, -6)
-  narrationBody:SetWidth(408)
+  narrationBody:SetWidth(598)
   narrationBody:SetJustifyH("LEFT")
   narrationBody:SetSpacing(3)
   narrationBody:SetWordWrap(true)
@@ -481,26 +443,24 @@ function UI:RefreshToursList()
     local tour = filtered[i]
     local row = panel.listRows[i]
     if not row then
-      row = CreateFrame("Button", nil, panel.listChild)
-      row:SetSize(248, 42)
-      row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-
-      local bg = row:CreateTexture(nil, "BACKGROUND")
-      bg:SetAllPoints()
-      row.bg = bg
+      row = Skin.Row(panel.listChild, 254, 58)
+      row.cover = Skin.Art(row)
+      row.cover:SetPoint("LEFT", row, "LEFT", 4, 0)
+      row.cover:SetSize(76, 50)
 
       local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      label:SetPoint("TOPLEFT", row, "TOPLEFT", 8, -5)
+      label:SetPoint("TOPLEFT", row, "TOPLEFT", 89, -9)
       label:SetPoint("RIGHT", row, "RIGHT", -8, 0)
       label:SetJustifyH("LEFT")
-      label:SetWordWrap(false)
+      label:SetMaxLines(2)
       row.label = label
 
-      local sub = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-      sub:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -2)
+      local sub = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      sub:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 89, 7)
       sub:SetPoint("RIGHT", row, "RIGHT", -8, 0)
       sub:SetJustifyH("LEFT")
       sub:SetWordWrap(false)
+      sub:SetTextColor(0.79, 0.68, 0.62)
       row.sub = sub
 
       panel.listRows[i] = row
@@ -508,15 +468,15 @@ function UI:RefreshToursList()
 
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", panel.listChild, "TOPLEFT", 0, y)
-    y = y - 44
+    y = y - 62
 
     local isSelected = (tour.id == self.selectedTourId)
+    Skin.SelectRow(row, isSelected)
+    Skin.Paint(row.cover, Skin.ForTour(tour.id), 76, 50)
     if isSelected then
-      row.bg:SetColorTexture(0.24, 0.20, 0.08, 0.82)
-      row.label:SetTextColor(1, 0.88, 0.45)
+      row.label:SetTextColor(1, 0.88, 0.65)
     else
-      row.bg:SetColorTexture(0.10, 0.13, 0.20, 0.45)
-      row.label:SetTextColor(0.92, 0.94, 0.98)
+      row.label:SetTextColor(0.95, 0.91, 0.88)
     end
 
     row.label:SetText(tour.title or tour.id)
@@ -524,8 +484,8 @@ function UI:RefreshToursList()
     row:SetScript("OnClick", function()
       UI.selectedTourId = tour.id
       UI.selectedStopIndex = 1
+      panel.contentScroll:SetVerticalScroll(0)
       UI:RefreshToursList()
-      UI:RefreshTourDetail()
     end)
     row:Show()
   end
@@ -538,12 +498,13 @@ function UI:RefreshTourDetail()
   local panel = self.toursPanel
   if not panel then return end
   local tour = self.selectedTourId and WoWCosmos.Data.TourById[self.selectedTourId]
+  Skin.Paint(panel.cover, tour and Skin.ForTour(tour.id), 646, 154)
   if not tour then
     panel.tourTitle:SetText("Select a WoWCosmos Audio Tour")
     panel.tourMeta:SetText("")
     panel.narrationHeader:SetText("")
     panel.narrationBody:SetText("")
-    panel.subtitleText:SetText("Choose any of the 106 narrated Warcraft tours from the list on the left.")
+    panel.subtitleText:SetText("Choose a tour from the library to read or listen.")
     return
   end
 
@@ -596,12 +557,7 @@ function UI:RefreshTourDetail()
     local s = stops[i]
     local cb = panel.chapterButtons[i]
     if not cb then
-      cb = CreateFrame("Button", nil, panel.contentChild)
-      cb:SetSize(408, 24)
-      cb:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-      local bg = cb:CreateTexture(nil, "BACKGROUND")
-      bg:SetAllPoints()
-      cb.bg = bg
+      cb = Skin.Row(panel.contentChild, 598, 24)
       local txt = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
       txt:SetPoint("LEFT", cb, "LEFT", 8, 0)
       txt:SetPoint("RIGHT", cb, "RIGHT", -8, 0)
@@ -619,11 +575,7 @@ function UI:RefreshTourDetail()
     local prefix = done and "|cFF86EFAC[Done]|r " or string.format("|cFFD4AF37%d.|r ", i)
     cb.txt:SetText(prefix .. (s.title or s.id) .. (s.placeName and ("  |cFF94A3B8(" .. s.placeName .. ")|r") or ""))
 
-    if i == idx then
-      cb.bg:SetColorTexture(0.24, 0.20, 0.08, 0.85)
-    else
-      cb.bg:SetColorTexture(0.11, 0.14, 0.22, 0.5)
-    end
+    Skin.SelectRow(cb, i == idx)
 
     cb:SetScript("OnClick", function()
       UI.selectedStopIndex = i
@@ -644,7 +596,7 @@ function UI:CreateLoreTab(parent)
   local panel = CreateFrame("Frame", nil, parent)
   panel:SetAllPoints()
 
-  local search = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+  local search = Skin.EditBox(panel, "Search destinations")
   search:SetSize(276, 22)
   search:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -4)
   search:SetAutoFocus(false)
@@ -659,47 +611,49 @@ function UI:CreateLoreTab(parent)
   countText:SetPoint("LEFT", search, "RIGHT", 12, 0)
   panel.countText = countText
 
-  local listBox = CreateFrame("Frame", nil, panel, BACKDROP_TEMPLATE)
+  local listBox = CreateFrame("Frame", nil, panel)
   listBox:SetPoint("TOPLEFT", panel, "TOPLEFT", 2, -32)
   listBox:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 2, 4)
-  listBox:SetWidth(270)
-  ApplyPanelBackdrop(listBox)
+  listBox:SetWidth(290)
+  Skin.Panel(listBox)
 
-  local listScroll = CreateFrame("ScrollFrame", "WoWCosmosLoreListScroll", listBox, "UIPanelScrollFrameTemplate")
+  local listScroll = Skin.Scroll(listBox, "WoWCosmosLoreListScroll")
   listScroll:SetPoint("TOPLEFT", listBox, "TOPLEFT", 6, -6)
   listScroll:SetPoint("BOTTOMRIGHT", listBox, "BOTTOMRIGHT", -28, 6)
 
   local listChild = CreateFrame("Frame", nil, listScroll)
-  listChild:SetWidth(232)
+  listChild:SetWidth(254)
   listChild:SetHeight(400)
   listScroll:SetScrollChild(listChild)
   panel.listChild = listChild
   panel.listRows = {}
 
-  local detailBox = CreateFrame("Frame", nil, panel, BACKDROP_TEMPLATE)
+  local detailBox = CreateFrame("Frame", nil, panel)
   detailBox:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 8, 0)
   detailBox:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -2, 4)
-  ApplyPanelBackdrop(detailBox)
+  Skin.Panel(detailBox)
+
+  panel.cover = Skin.Banner(detailBox, 646, 184, 2, -2)
 
   local placeTitle = detailBox:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  placeTitle:SetPoint("TOPLEFT", detailBox, "TOPLEFT", 14, -12)
+  placeTitle:SetPoint("BOTTOMLEFT", detailBox, "TOPLEFT", 14, -172)
   placeTitle:SetPoint("RIGHT", detailBox, "RIGHT", -130, 0)
   placeTitle:SetJustifyH("LEFT")
-  placeTitle:SetTextColor(0.95, 0.84, 0.45)
+  Skin.Heading(placeTitle, 28)
   panel.placeTitle = placeTitle
 
-  local webBtn = CreateFrame("Button", nil, detailBox, "UIPanelButtonTemplate")
+  local webBtn = Skin.Button(detailBox)
   webBtn:SetSize(112, 22)
-  webBtn:SetPoint("TOPRIGHT", detailBox, "TOPRIGHT", -12, -12)
-  webBtn:SetText("3D Atlas URL")
+  webBtn:SetPoint("BOTTOMRIGHT", detailBox, "TOPRIGHT", -14, -171)
+  webBtn:SetText("Copy 3D Atlas URL")
   webBtn:SetScript("OnClick", function()
     local slug = UI.selectedPlaceId and ("#retail/" .. UI.selectedPlaceId) or ""
     UI:ShowCopyLink("https://wowcosmos.com/atlas/" .. slug, "Explore this destination on the interactive 3D WoWCosmos globe:")
   end)
 
-  local tourBtn = CreateFrame("Button", nil, detailBox, "UIPanelButtonTemplate")
-  tourBtn:SetHeight(24)
-  tourBtn:SetPoint("TOPLEFT", placeTitle, "BOTTOMLEFT", 0, -8)
+  local tourBtn = Skin.Button(detailBox, nil, "primary")
+  tourBtn:SetHeight(26)
+  tourBtn:SetPoint("TOPLEFT", detailBox, "TOPLEFT", 14, -194)
   tourBtn:SetPoint("RIGHT", detailBox, "RIGHT", -14, 0)
   tourBtn:SetText("Play Matching Audio Tour")
   tourBtn:SetScript("OnClick", function(selfBtn)
@@ -709,12 +663,12 @@ function UI:CreateLoreTab(parent)
   end)
   panel.tourBtn = tourBtn
 
-  local scroll = CreateFrame("ScrollFrame", "WoWCosmosLoreBodyScroll", detailBox, "UIPanelScrollFrameTemplate")
+  local scroll = Skin.Scroll(detailBox, "WoWCosmosLoreBodyScroll")
   scroll:SetPoint("TOPLEFT", tourBtn, "BOTTOMLEFT", 0, -10)
   scroll:SetPoint("BOTTOMRIGHT", detailBox, "BOTTOMRIGHT", -32, 10)
 
   local child = CreateFrame("Frame", nil, scroll)
-  child:SetWidth(432)
+  child:SetWidth(604)
   child:SetHeight(400)
   scroll:SetScrollChild(child)
   panel.bodyScroll = scroll
@@ -722,7 +676,7 @@ function UI:CreateLoreTab(parent)
 
   local bodyText = child:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   bodyText:SetPoint("TOPLEFT", child, "TOPLEFT", 2, -2)
-  bodyText:SetWidth(424)
+  bodyText:SetWidth(598)
   bodyText:SetJustifyH("LEFT")
   bodyText:SetSpacing(3)
   bodyText:SetWordWrap(true)
@@ -757,7 +711,8 @@ function UI:RefreshLoreList()
   panel.countText:SetText(string.format("Showing %d of %d places", #matches, #self.sortedLoreIds))
 
   if not self.selectedPlaceId and matches[1] then
-    self.selectedPlaceId = matches[1]
+    local current = WoWCosmos.MapLookup:GetCurrentPlaceId()
+    self.selectedPlaceId = current and WoWCosmos.Data.Lore[current] and current or matches[1]
   end
 
   for i = 1, #panel.listRows do
@@ -770,14 +725,12 @@ function UI:RefreshLoreList()
     local entry = WoWCosmos.Data.Lore[id]
     local row = panel.listRows[i]
     if not row then
-      row = CreateFrame("Button", nil, panel.listChild)
-      row:SetSize(228, 24)
-      row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-      local bg = row:CreateTexture(nil, "BACKGROUND")
-      bg:SetAllPoints()
-      row.bg = bg
+      row = Skin.Row(panel.listChild, 254, 30)
+      row.cover = Skin.Art(row)
+      row.cover:SetPoint("LEFT", row, "LEFT", 4, 0)
+      row.cover:SetSize(36, 24)
       local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      label:SetPoint("LEFT", row, "LEFT", 8, 0)
+      label:SetPoint("LEFT", row, "LEFT", 48, 0)
       label:SetPoint("RIGHT", row, "RIGHT", -8, 0)
       label:SetJustifyH("LEFT")
       label:SetWordWrap(false)
@@ -787,22 +740,18 @@ function UI:RefreshLoreList()
 
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", panel.listChild, "TOPLEFT", 0, y)
-    y = y - 26
+    y = y - 33
 
     local visited = WoWCosmos.db and WoWCosmos.db.visitedPlaces[id]
     local marker = visited and "|cFF86EFAC* |r" or ""
     row.label:SetText(marker .. (entry.name or id))
 
-    if id == self.selectedPlaceId then
-      row.bg:SetColorTexture(0.24, 0.20, 0.08, 0.82)
-    else
-      row.bg:SetColorTexture(0.10, 0.13, 0.20, 0.42)
-    end
+    Skin.SelectRow(row, id == self.selectedPlaceId)
+    Skin.Paint(row.cover, Skin.ForPlace(id), 36, 24)
 
     row:SetScript("OnClick", function()
       UI.selectedPlaceId = id
       UI:RefreshLoreList()
-      UI:RefreshLoreDetail()
     end)
     row:Show()
   end
@@ -816,10 +765,11 @@ function UI:RefreshLoreDetail()
   if not panel then return end
   local id = self.selectedPlaceId
   local entry = id and WoWCosmos.Data.Lore[id]
+  Skin.Paint(panel.cover, Skin.ForPlace(id), 646, 184)
   if not entry then
     panel.placeTitle:SetText("Select a Destination")
     panel.bodyText:SetText("Search any Azeroth zone, capital, dungeon, raid, or distant cosmic world.")
-    panel.tourBtn:Hide()
+    panel.tourBtn:Disable()
     return
   end
 
@@ -827,7 +777,7 @@ function UI:RefreshLoreDetail()
 
   local tours = WoWCosmos.MapLookup:GetToursForPlace(id)
   if #tours > 0 then
-    panel.tourBtn:Show()
+    panel.tourBtn:Enable()
     panel.tourBtn:SetText("Play Audio Tour: " .. (tours[1].title or tours[1].id))
     panel.tourBtn.tourId = tours[1].id
     panel.tourBtn.stopIndex = 1
@@ -840,7 +790,8 @@ function UI:RefreshLoreDetail()
       end
     end
   else
-    panel.tourBtn:Hide()
+    panel.tourBtn:SetText("No matching audio tour")
+    panel.tourBtn:Disable()
     panel.tourBtn.tourId = nil
   end
 
@@ -890,57 +841,106 @@ end
 -- =========================================================================
 -- Here & Now Tab
 -- =========================================================================
+local function CreateJournalMeter(parent, x, y)
+  local label = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  label:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+  label:SetTextColor(0.91, 0.79, 0.64)
+
+  local bar = CreateFrame("StatusBar", nil, parent)
+  bar:SetSize(440, 7)
+  bar:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -6)
+  bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+  bar:SetStatusBarColor(0.78, 0.48, 0.24, 1)
+  local bed = bar:CreateTexture(nil, "BACKGROUND")
+  bed:SetAllPoints()
+  bed:SetColorTexture(0.19, 0.12, 0.22, 1)
+  bar.label = label
+  return bar
+end
+
+local function CreateJournalCard(parent, x, title, cell, action)
+  local card = Skin.Row(parent, 450, 104)
+  card.mark:Hide()
+  card:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 16)
+  local cover = Skin.Banner(card, 446, 100, 2, -2)
+  Skin.Paint(cover, cell, 446, 100)
+  local label = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  label:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 16, 14)
+  Skin.Heading(label, 21)
+  label:SetText(title)
+  card:SetScript("OnClick", action)
+end
+
 function UI:CreateHereTab(parent)
-  local panel = CreateFrame("Frame", nil, parent, BACKDROP_TEMPLATE)
+  local panel = CreateFrame("Frame", nil, parent)
   panel:SetAllPoints()
-  ApplyPanelBackdrop(panel)
+  Skin.Panel(panel)
+  panel.cover = Skin.Banner(panel, 948, 286, 2, -2)
+
+  local where = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  where:SetPoint("BOTTOMLEFT", panel, "TOPLEFT", 26, -174)
+  where:SetText("CURRENT LOCATION")
+  where:SetTextColor(1, 0.78, 0.46)
 
   local zoneHeading = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-  zoneHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -18)
-  zoneHeading:SetTextColor(0.95, 0.84, 0.45)
+  zoneHeading:SetPoint("TOPLEFT", where, "BOTTOMLEFT", 0, -4)
+  zoneHeading:SetPoint("RIGHT", panel, "RIGHT", -24, 0)
+  zoneHeading:SetJustifyH("LEFT")
+  zoneHeading:SetMaxLines(1)
+  Skin.Heading(zoneHeading, 37)
   panel.zoneHeading = zoneHeading
 
-  local progressLine = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  progressLine:SetPoint("TOPLEFT", zoneHeading, "BOTTOMLEFT", 0, -8)
-  progressLine:SetTextColor(0.66, 0.82, 0.96)
-  panel.progressLine = progressLine
+  local placeTour = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  placeTour:SetPoint("TOPLEFT", zoneHeading, "BOTTOMLEFT", 0, -4)
+  placeTour:SetPoint("RIGHT", panel, "RIGHT", -24, 0)
+  placeTour:SetJustifyH("LEFT")
+  placeTour:SetWordWrap(false)
+  panel.placeTour = placeTour
 
-  local summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  summary:SetPoint("TOPLEFT", progressLine, "BOTTOMLEFT", 0, -14)
-  summary:SetPoint("RIGHT", panel, "RIGHT", -18, 0)
-  summary:SetJustifyH("LEFT")
-  summary:SetSpacing(4)
-  summary:SetWordWrap(true)
-  panel.summary = summary
-
-  local playHereBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  playHereBtn:SetSize(220, 28)
-  playHereBtn:SetPoint("TOPLEFT", summary, "BOTTOMLEFT", 0, -18)
-  playHereBtn:SetText("Play Audio Tour for This Zone")
+  local playHereBtn = Skin.Button(panel, nil, "primary")
+  playHereBtn:SetSize(178, 28)
+  playHereBtn:SetPoint("TOPLEFT", panel, "TOPLEFT", 26, -247)
+  playHereBtn:SetText("Play Local Tour")
   playHereBtn:SetScript("OnClick", function()
     WoWCosmos:PlayTourForCurrentLocation()
   end)
   panel.playHereBtn = playHereBtn
 
-  local openLoreBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  openLoreBtn:SetSize(180, 28)
-  openLoreBtn:SetPoint("LEFT", playHereBtn, "RIGHT", 10, 0)
-  openLoreBtn:SetText("Open Full Lore Dossier")
+  local openLoreBtn = Skin.Button(panel)
+  openLoreBtn:SetSize(146, 28)
+  openLoreBtn:SetPoint("LEFT", playHereBtn, "RIGHT", 8, 0)
+  openLoreBtn:SetText("Read Local Lore")
   openLoreBtn:SetScript("OnClick", function()
     local pid = WoWCosmos.MapLookup:GetCurrentPlaceId()
-    if pid then
+    if pid and WoWCosmos.Data.Lore[pid] then
       UI:OpenLore(pid)
     else
       UI:SelectTab("lore")
     end
   end)
+  panel.openLoreBtn = openLoreBtn
 
-  local refreshBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  refreshBtn:SetSize(110, 28)
-  refreshBtn:SetPoint("LEFT", openLoreBtn, "RIGHT", 10, 0)
+  local refreshBtn = Skin.Button(panel)
+  refreshBtn:SetSize(92, 28)
+  refreshBtn:SetPoint("LEFT", openLoreBtn, "RIGHT", 8, 0)
   refreshBtn:SetText("Refresh")
-  refreshBtn:SetScript("OnClick", function()
-    UI:RefreshHereTab()
+  refreshBtn:SetScript("OnClick", function() UI:RefreshHereTab() end)
+
+  local summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  summary:SetPoint("TOPLEFT", panel, "TOPLEFT", 26, -306)
+  summary:SetPoint("RIGHT", panel, "RIGHT", -26, 0)
+  summary:SetJustifyH("LEFT")
+  summary:SetSpacing(4)
+  summary:SetMaxLines(3)
+  panel.summary = summary
+
+  panel.places = CreateJournalMeter(panel, 20, -381)
+  panel.chapters = CreateJournalMeter(panel, 482, -381)
+  CreateJournalCard(panel, 20, "Browse Audio Tours", Skin.ForTour("arthas-menethil"), function()
+    UI:SelectTab("tours")
+  end)
+  CreateJournalCard(panel, 482, "Explore the Lore Codex", Skin.ForPlace("eversong-woods"), function()
+    UI:SelectTab("lore")
   end)
 
   self.herePanel = panel
@@ -953,37 +953,35 @@ function UI:RefreshHereTab()
   local placeId, displayName = WoWCosmos.MapLookup:GetCurrentPlaceId()
   local entry = placeId and WoWCosmos.Data.Lore[placeId]
   local tours = placeId and WoWCosmos.MapLookup:GetToursForPlace(placeId) or {}
+  local tour = tours[1]
 
-  local visitedCount = WoWCosmos:CountTable(WoWCosmos.db and WoWCosmos.db.visitedPlaces)
-  local totalLore = (WoWCosmos.Data.Stats and WoWCosmos.Data.Stats.loreCount) or #self.sortedLoreIds
-  local completedChapters = WoWCosmos:CountTable(WoWCosmos.db and WoWCosmos.db.completedChapters)
-  local totalStops = (WoWCosmos.Data.Stats and WoWCosmos.Data.Stats.stopCount) or 608
-
+  Skin.Paint(panel.cover, Skin.ForPlace(placeId), 948, 286)
   panel.zoneHeading:SetText((entry and entry.name) or displayName or "Exploring Azeroth")
-  panel.progressLine:SetText(string.format(
-    "Atlas Discoveries: %d / %d places   ·   Tour Chapters Completed: %d / %d",
-    visitedCount, totalLore, completedChapters, totalStops
-  ))
+  panel.placeTour:SetText(tour and tour.title or "")
+  panel.playHereBtn:SetText(tour and "Play Local Tour" or "Browse Audio Tours")
+  panel.openLoreBtn:SetText(entry and "Read Local Lore" or "Browse Lore Codex")
+  panel.summary:SetText(entry and (entry.lead or entry.note) or
+    "Open the World Map to explore faraway realms, or browse the Lore Codex to find a destination.")
 
-  if entry then
-    local extra = (#tours > 0)
-      and ("\n\n|cFFD4AF37Matching Audio Tours (" .. #tours .. "):|r " .. tours[1].title)
-      or "\n\nNo direct audio tour chapter starts here — explore the Audio Tours tab for 106 narrated journeys."
-    panel.summary:SetText((entry.lead or "") .. (entry.note and ("\n\n" .. entry.note) or "") .. extra)
-  else
-    panel.summary:SetText("Step into any Azeroth zone, capital city, dungeon, or raid to automatically sync your WoWCosmos lore dossier and narrated audio tours.")
-  end
+  local visited = WoWCosmos:CountTable(WoWCosmos.db and WoWCosmos.db.visitedPlaces)
+  local completed = WoWCosmos:CountTable(WoWCosmos.db and WoWCosmos.db.completedChapters)
+  local stats = WoWCosmos.Data.Stats
+  local totalPlaces = stats.loreCount or 0
+  local totalChapters = stats.stopCount or 0
+  panel.places.label:SetText(string.format("Places explored  %d / %d", visited, totalPlaces))
+  panel.places:SetMinMaxValues(0, math.max(1, totalPlaces))
+  panel.places:SetValue(visited)
+  panel.chapters.label:SetText(string.format("Chapters completed  %d / %d", completed, totalChapters))
+  panel.chapters:SetMinMaxValues(0, math.max(1, totalChapters))
+  panel.chapters:SetValue(completed)
 end
 
 -- =========================================================================
 -- Settings & Audio Packs Tab
 -- =========================================================================
 local function CreateCheckbox(parent, label, yOffset, getter, setter)
-  local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+  local cb = Skin.Checkbox(parent, label)
   cb:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, yOffset)
-  cb.text = cb.text or cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  cb.text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
-  cb.text:SetText(label)
   cb:SetScript("OnShow", function(selfCb)
     selfCb:SetChecked(getter())
   end)
@@ -993,46 +991,69 @@ local function CreateCheckbox(parent, label, yOffset, getter, setter)
   return cb
 end
 
-function UI:CreateSettingsTab(parent)
-  local panel = CreateFrame("Frame", nil, parent, BACKDROP_TEMPLATE)
-  panel:SetAllPoints()
-  ApplyPanelBackdrop(panel)
+local function CreatePackCard(parent, path, title, y)
+  local card = CreateFrame("Frame", nil, parent)
+  card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -22, y)
+  card:SetSize(400, 80)
+  Skin.Panel(card)
 
+  local icon = Skin.Art(card)
+  icon:SetPoint("LEFT", card, "LEFT", 12, 0)
+  icon:SetSize(56, 56)
+  icon:SetTexture("Interface\\AddOns\\WoWCosmos\\Media\\" .. path)
+
+  local name = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  name:SetPoint("TOPLEFT", card, "TOPLEFT", 82, -16)
+  name:SetText(title)
+  Skin.Heading(name, 19)
+
+  local status = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  status:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -8)
+  return status
+end
+
+function UI:CreateSettingsTab(parent)
+  local panel = CreateFrame("Frame", nil, parent)
+  panel:SetAllPoints()
+  Skin.Panel(panel)
+
+  Skin.Banner(panel, 440, 540, 510, -3)
   local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -16)
-  title:SetText("|cFFD4AF37Settings & Optional Audio Packs|r")
+  Skin.Heading(title, 24)
+  title:SetText("Settings")
 
-  local packStatus = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  packStatus:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-  packStatus:SetPoint("RIGHT", panel, "RIGHT", -18, 0)
-  packStatus:SetJustifyH("LEFT")
-  packStatus:SetSpacing(4)
-  panel.packStatus = packStatus
+  local audioTitle = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  audioTitle:SetPoint("TOPLEFT", panel, "TOPLEFT", 530, -271)
+  Skin.Heading(audioTitle, 24)
+  audioTitle:SetText("Optional Audio Packs")
+  panel.chroniclesStatus = CreatePackCard(panel, "ChroniclesIcon", "Chronicles & Sagas", -307)
+  panel.raidsStatus = CreatePackCard(panel, "RaidsIcon", "Raid Lore Tours", -397)
 
-  CreateCheckbox(panel, "Auto-prompt audio tour toast when entering a new zone or raid", -108,
+  CreateCheckbox(panel, "Show tour prompts on zone and raid entry", -62,
     function() return WoWCosmos.db.autoPromptOnZone end,
     function(v) WoWCosmos.db.autoPromptOnZone = v end)
 
-  CreateCheckbox(panel, "Auto-advance to the next chapter when narration finishes", -138,
+  CreateCheckbox(panel, "Auto-advance to the next chapter", -92,
     function() return WoWCosmos.db.autoAdvanceChapters end,
     function(v) WoWCosmos.db.autoAdvanceChapters = v end)
 
-  CreateCheckbox(panel, "Hide tour notification toast while in combat", -168,
+  CreateCheckbox(panel, "Hide tour prompts in combat", -122,
     function() return WoWCosmos.db.hideToastInCombat end,
     function(v) WoWCosmos.db.hideToastInCombat = v end)
 
-  CreateCheckbox(panel, "Play optional atmospheric tour theme music bed on Music channel", -198,
+  CreateCheckbox(panel, "Play optional tour music on the Music channel", -152,
     function() return WoWCosmos.db.playThemeBed end,
     function(v) WoWCosmos.db.playThemeBed = v end)
 
-  CreateCheckbox(panel, "Show WoWCosmos minimap icon", -228,
+  CreateCheckbox(panel, "Show the WoWCosmos minimap icon", -182,
     function() return WoWCosmos.db.showMinimapButton end,
     function(v)
       WoWCosmos.db.showMinimapButton = v
       UI:UpdateMinimapVisibility()
     end)
 
-  CreateCheckbox(panel, "Show WoWCosmos Lore side drawer on the World Map", -258,
+  CreateCheckbox(panel, "Show the lore drawer on the World Map", -212,
     function() return WoWCosmos.db.showWorldMapPanel end,
     function(v)
       WoWCosmos.db.showWorldMapPanel = v
@@ -1041,40 +1062,56 @@ function UI:CreateSettingsTab(parent)
       end
     end)
 
-  -- Sound channel selector
   local chLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  chLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -300)
-  chLabel:SetText("Narration Audio Channel:")
+  chLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -268)
+  chLabel:SetText("Narration audio channel")
+
+  local channelButton = Skin.Button(panel)
+  channelButton:SetSize(128, 28)
+  channelButton:SetPoint("LEFT", chLabel, "RIGHT", 12, 0)
+  panel.channelButton = channelButton
+
+  local menu = CreateFrame("Frame", nil, panel)
+  menu:SetSize(128, 94)
+  menu:SetPoint("TOPLEFT", channelButton, "BOTTOMLEFT", 0, -4)
+  menu:SetFrameLevel(channelButton:GetFrameLevel() + 6)
+  menu:EnableMouse(true)
+  Skin.Panel(menu)
+  menu:Hide()
+  panel:HookScript("OnHide", function() menu:Hide() end)
+  menu:SetScript("OnUpdate", function()
+    if IsMouseButtonDown("LeftButton") and not MouseIsOver(menu) and not MouseIsOver(channelButton) then
+      menu:Hide()
+    end
+  end)
+  channelButton:SetScript("OnClick", function() menu:SetShown(not menu:IsShown()) end)
 
   local channels = { "Dialog", "Master", "SFX" }
-  local chButtons = {}
-  for i = 1, #channels do
-    local ch = channels[i]
-    local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    b:SetSize(84, 24)
-    b:SetPoint("LEFT", chLabel, "RIGHT", 12 + ((i - 1) * 90), 0)
-    b:SetText(ch)
-    b.channelName = ch
-    b:SetScript("OnClick", function()
-      WoWCosmos.db.soundChannel = ch
+  panel.channelOptions = {}
+  for i, channel in ipairs(channels) do
+    local option = Skin.Button(menu, nil, "tab")
+    option:SetSize(120, 26)
+    option:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -4 - (i - 1) * 30)
+    option:SetText(channel)
+    option:SetScript("OnClick", function()
+      WoWCosmos.db.soundChannel = channel
+      menu:Hide()
       UI:RefreshSettingsTab()
-      WoWCosmos:Print("Narration sound channel set to " .. ch .. ".")
     end)
-    chButtons[i] = b
+    panel.channelOptions[channel] = option
   end
-  panel.chButtons = chButtons
 
-  local getPacksBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  getPacksBtn:SetSize(230, 28)
-  getPacksBtn:SetPoint("TOPLEFT", chLabel, "BOTTOMLEFT", 0, -24)
-  getPacksBtn:SetText("Get Audio Packs (wowcosmos.com)")
+  local getPacksBtn = Skin.Button(panel)
+  getPacksBtn:SetSize(178, 28)
+  getPacksBtn:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -22, 22)
+  getPacksBtn:SetText("Copy Audio Pack Link")
   getPacksBtn:SetScript("OnClick", function()
     UI:ShowCopyLink("https://wowcosmos.com/addon/", "Download WoWCosmos_Audio_Chronicles & WoWCosmos_Audio_Raids:")
   end)
 
-  local resetPromptsBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  local resetPromptsBtn = Skin.Button(panel)
   resetPromptsBtn:SetSize(180, 28)
-  resetPromptsBtn:SetPoint("LEFT", getPacksBtn, "RIGHT", 10, 0)
+  resetPromptsBtn:SetPoint("TOPLEFT", chLabel, "BOTTOMLEFT", 0, -44)
   resetPromptsBtn:SetText("Reset Dismissed Prompts")
   resetPromptsBtn:SetScript("OnClick", function()
     WoWCosmos.db.dismissedPrompts = {}
@@ -1088,23 +1125,17 @@ end
 function UI:RefreshSettingsTab()
   local panel = self.settingsPanel
   if not panel then return end
-  local chronLoaded = WoWCosmos.audioPacks["chronicles"] ~= nil
-  local raidsLoaded = WoWCosmos.audioPacks["raids"] ~= nil
+  local function PackStatus(key)
+    if WoWCosmos.audioPacks[key] then return "|cFFACE2B6Installed|r" end
+    return "Transcript only"
+  end
+  panel.chroniclesStatus:SetText(PackStatus("chronicles"))
+  panel.raidsStatus:SetText(PackStatus("raids"))
 
-  panel.packStatus:SetText(string.format(
-    "• |cFFFFFFFFWoWCosmos_Audio_Chronicles|r (42 Expansion, Character & World Tours): %s\n"
-    .. "• |cFFFFFFFFWoWCosmos_Audio_Raids|r (64 Raid Lore Tours — Classic to Midnight): %s",
-    chronLoaded and "|cFF86EFACInstalled & Active|r" or "|cFFFCA5A5Not Installed (Transcript-only mode)|r",
-    raidsLoaded and "|cFF86EFACInstalled & Active|r" or "|cFFFCA5A5Not Installed (Transcript-only mode)|r"
-  ))
-
-  for i = 1, #panel.chButtons do
-    local b = panel.chButtons[i]
-    if b.channelName == (WoWCosmos.db and WoWCosmos.db.soundChannel or "Dialog") then
-      b:Disable()
-    else
-      b:Enable()
-    end
+  local selected = WoWCosmos.db and WoWCosmos.db.soundChannel or "Dialog"
+  panel.channelButton:SetText(selected .. "   ▾")
+  for channel, option in pairs(panel.channelOptions) do
+    option:SetEnabled(channel ~= selected)
   end
 end
 
@@ -1112,8 +1143,19 @@ end
 -- Main Window Shell
 -- =========================================================================
 function UI:CreateMainWindow()
-  local f = CreateFrame("Frame", "WoWCosmosMainFrame", UIParent, BACKDROP_TEMPLATE)
-  f:SetSize(780, 540)
+  local f = CreateFrame("Frame", "WoWCosmosMainFrame", UIParent)
+  local width, height = 1000, 730
+  f:SetSize(width, height)
+  local function FitWindow()
+    local availableWidth, availableHeight = UIParent:GetWidth(), UIParent:GetHeight()
+    if availableWidth > 0 and availableHeight > 0 then
+      f:SetScale(math.min(1, availableWidth / (width + 28), availableHeight / (height + 28)))
+    end
+  end
+  f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+  f:RegisterEvent("UI_SCALE_CHANGED")
+  f:SetScript("OnEvent", FitWindow)
+  f:SetScript("OnShow", FitWindow)
   f:SetPoint("CENTER")
   f:SetFrameStrata("HIGH")
   f:SetMovable(true)
@@ -1123,40 +1165,48 @@ function UI:CreateMainWindow()
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   f:Hide()
-  ApplyDarkBackdrop(f, 0.96)
+  Skin.Frame(f)
+  Skin.Banner(f, 924, 112, 38, -19)
 
   -- Allow Escape key to close the window
   table.insert(UISpecialFrames, "WoWCosmosMainFrame")
 
   local logo = f:CreateTexture(nil, "ARTWORK")
-  logo:SetSize(30, 30)
-  logo:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -10)
+  logo:SetSize(48, 48)
+  logo:SetPoint("TOPLEFT", f, "TOPLEFT", 68, -43)
   logo:SetTexture("Interface\\AddOns\\WoWCosmos\\Media\\WoWCosmosIcon")
 
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("LEFT", logo, "RIGHT", 10, 1)
-  title:SetText("|cFFD4AF37WoWCosmos|r  |cFF94A3B8Interactive Atlas, Lore Codex & Audio Tours|r")
+  title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 12, 1)
+  Skin.Heading(title, 30)
+  title:SetText("WoWCosmos")
+  local subtitle = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 1, -5)
+  subtitle:SetText("Atlas, Lore & Audio Tours")
 
-  local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-  closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+  local closeBtn = Skin.Button(f)
+  closeBtn:SetSize(24, 24)
+  closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -20)
+  closeBtn:SetText("×")
+  closeBtn:SetScript("OnClick", function() f:Hide() end)
 
   -- Navigation Tabs
   local tabDefs = {
+    { key = "here", label = "Here & Now" },
     { key = "tours", label = "Audio Tours" },
     { key = "lore", label = "Lore Codex" },
-    { key = "here", label = "Here & Now" },
     { key = "settings", label = "Settings & Packs" },
   }
   f.tabButtons = {}
   local prevTab = nil
   for i = 1, #tabDefs do
     local td = tabDefs[i]
-    local tb = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    tb:SetSize(128, 24)
+    local tb = Skin.Button(f, nil, "tab")
+    tb:SetSize(136, 30)
     if prevTab then
       tb:SetPoint("LEFT", prevTab, "RIGHT", 6, 0)
     else
-      tb:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -48)
+      tb:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -117)
     end
     tb:SetText(td.label)
     tb.tabKey = td.key
@@ -1167,17 +1217,17 @@ function UI:CreateMainWindow()
     prevTab = tb
   end
 
-  local webHeaderBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-  webHeaderBtn:SetSize(134, 24)
-  webHeaderBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -14, -48)
+  local webHeaderBtn = Skin.Button(f)
+  webHeaderBtn:SetSize(134, 30)
+  webHeaderBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -117)
   webHeaderBtn:SetText("wowcosmos.com")
   webHeaderBtn:SetScript("OnClick", function()
     UI:ShowCopyLink("https://wowcosmos.com/", "Open the full interactive 3D Warcraft Atlas & Model Viewer:")
   end)
 
   local body = CreateFrame("Frame", nil, f)
-  body:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -80)
-  body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 12)
+  body:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -154)
+  body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -24, 29)
   f.body = body
 
   f.panels = {
@@ -1191,7 +1241,7 @@ function UI:CreateMainWindow()
 end
 
 function UI:SelectTab(tabKey)
-  self.activeTab = tabKey or "tours"
+  self.activeTab = tabKey or "here"
   if not self.frame then return end
 
   for k, p in pairs(self.frame.panels) do

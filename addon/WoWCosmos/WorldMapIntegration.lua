@@ -3,6 +3,7 @@
 
 local _, NS = ...
 local WoWCosmos = NS.Addon
+local Skin = WoWCosmos.Skin
 
 local WorldMap = {
   toggleBtn = nil,
@@ -11,8 +12,6 @@ local WorldMap = {
 }
 
 WoWCosmos.WorldMap = WorldMap
-
-local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 
 local function BuildLoreText(placeId, entry)
   local lines = {}
@@ -64,13 +63,14 @@ function WorldMap:RefreshForMap(mapID)
   local entry = placeId and WoWCosmos.Data.Lore[placeId]
   local tours = placeId and WoWCosmos.MapLookup:GetToursForPlace(placeId) or {}
 
+  Skin.Paint(self.drawer.cover, Skin.ForPlace(placeId), 294, 120)
   self.drawer.zoneTitle:SetText(entry and entry.name or mapName)
   if entry then
-    self.drawer.metaText:SetText(string.format("%d Audio Tour(s) · %d Book Ref(s)", #tours, entry.books and #entry.books or 0))
+    self.drawer.metaText:SetText(string.format("%d tours · %d references", #tours, entry.books and #entry.books or 0))
     self.drawer.bodyText:SetText(BuildLoreText(placeId, entry))
     self.drawer.openCodexBtn:Enable()
   else
-    self.drawer.metaText:SetText("WoWCosmos Companion")
+    self.drawer.metaText:SetText("Browse the World Map")
     self.drawer.bodyText:SetText(
       "Select a continent, zone, or city on the World Map to inspect its WoWCosmos lore dossier and matching narrated audio tours.\n\n"
       .. "You can also open the full WoWCosmos Atlas window (/wc) to browse all "
@@ -108,7 +108,7 @@ end
 function WorldMap:CreateDrawer()
   if not WorldMapFrame then return end
 
-  local btn = CreateFrame("Button", "WoWCosmosWorldMapButton", WorldMapFrame, "UIPanelButtonTemplate")
+  local btn = Skin.Button(WorldMapFrame, "WoWCosmosWorldMapButton")
   btn:SetSize(118, 22)
   btn:SetPoint("TOPRIGHT", WorldMapFrame, "TOPRIGHT", -38, -2)
   btn:SetFrameLevel(WorldMapFrame:GetFrameLevel() + 20)
@@ -127,25 +127,29 @@ function WorldMap:CreateDrawer()
   end)
   self.toggleBtn = btn
 
-  local drawer = CreateFrame("Frame", "WoWCosmosWorldMapDrawer", WorldMapFrame, BACKDROP_TEMPLATE)
+  local drawer = CreateFrame("Frame", "WoWCosmosWorldMapDrawer", WorldMapFrame)
   drawer:SetWidth(318)
-  drawer:SetPoint("TOPLEFT", WorldMapFrame, "TOPRIGHT", 4, 0)
-  drawer:SetPoint("BOTTOMLEFT", WorldMapFrame, "BOTTOMRIGHT", 4, 0)
+  local function PositionDrawer()
+    drawer:ClearAllPoints()
+    local mapRight = WorldMapFrame:GetRight()
+    local mapScale = WorldMapFrame:GetEffectiveScale()
+    local screenRight = UIParent:GetWidth() * UIParent:GetEffectiveScale()
+    if mapRight and screenRight - mapRight * mapScale >= 322 * mapScale then
+      drawer:SetPoint("TOPLEFT", WorldMapFrame, "TOPRIGHT", 4, 0)
+      drawer:SetPoint("BOTTOMLEFT", WorldMapFrame, "BOTTOMRIGHT", 4, 0)
+    else
+      drawer:SetPoint("TOPRIGHT", WorldMapFrame, "TOPRIGHT", -8, -30)
+      drawer:SetPoint("BOTTOMRIGHT", WorldMapFrame, "BOTTOMRIGHT", -8, 8)
+    end
+  end
+  PositionDrawer()
+  WorldMapFrame:HookScript("OnSizeChanged", PositionDrawer)
+  drawer:HookScript("OnShow", PositionDrawer)
   drawer:SetFrameLevel(WorldMapFrame:GetFrameLevel() + 18)
   drawer:EnableMouse(true)
 
-  if drawer.SetBackdrop then
-    drawer:SetBackdrop({
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true,
-      tileSize = 16,
-      edgeSize = 14,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    drawer:SetBackdropColor(0.05, 0.07, 0.12, 0.96)
-    drawer:SetBackdropBorderColor(0.83, 0.69, 0.22, 0.9)
-  end
+  Skin.Frame(drawer)
+  drawer.cover = Skin.Banner(drawer, 294, 120, 12, -42)
 
   local headerIcon = drawer:CreateTexture(nil, "ARTWORK")
   headerIcon:SetSize(24, 24)
@@ -165,22 +169,23 @@ function WorldMap:CreateDrawer()
   end)
 
   local zoneTitle = drawer:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-  zoneTitle:SetPoint("TOPLEFT", drawer, "TOPLEFT", 14, -42)
-  zoneTitle:SetPoint("RIGHT", drawer, "RIGHT", -14, 0)
+  zoneTitle:SetPoint("BOTTOMLEFT", drawer, "TOPLEFT", 22, -136)
+  zoneTitle:SetPoint("RIGHT", drawer, "RIGHT", -22, 0)
   zoneTitle:SetJustifyH("LEFT")
-  zoneTitle:SetWordWrap(true)
+  zoneTitle:SetMaxLines(2)
+  Skin.Heading(zoneTitle, 21)
   drawer.zoneTitle = zoneTitle
 
   local metaText = drawer:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  metaText:SetPoint("TOPLEFT", zoneTitle, "BOTTOMLEFT", 0, -4)
+  metaText:SetPoint("TOPLEFT", zoneTitle, "BOTTOMLEFT", 0, -6)
   metaText:SetPoint("RIGHT", drawer, "RIGHT", -14, 0)
   metaText:SetJustifyH("LEFT")
-  metaText:SetTextColor(0.65, 0.74, 0.86)
+  metaText:SetTextColor(0.89, 0.77, 0.67)
   drawer.metaText = metaText
 
-  local tourBtn = CreateFrame("Button", nil, drawer, "UIPanelButtonTemplate")
+  local tourBtn = Skin.Button(drawer, nil, "primary")
   tourBtn:SetHeight(24)
-  tourBtn:SetPoint("TOPLEFT", metaText, "BOTTOMLEFT", 0, -10)
+  tourBtn:SetPoint("TOPLEFT", drawer, "TOPLEFT", 14, -172)
   tourBtn:SetPoint("RIGHT", drawer, "RIGHT", -14, 0)
   tourBtn:SetText("Browse All Audio Tours")
   tourBtn:SetScript("OnClick", function(selfBtn)
@@ -192,7 +197,7 @@ function WorldMap:CreateDrawer()
   end)
   drawer.tourBtn = tourBtn
 
-  local scrollFrame = CreateFrame("ScrollFrame", "WoWCosmosWorldMapScroll", drawer, "UIPanelScrollFrameTemplate")
+  local scrollFrame = Skin.Scroll(drawer, "WoWCosmosWorldMapScroll")
   scrollFrame:SetPoint("TOPLEFT", tourBtn, "BOTTOMLEFT", 0, -10)
   scrollFrame:SetPoint("BOTTOMRIGHT", drawer, "BOTTOMRIGHT", -30, 44)
   drawer.scrollFrame = scrollFrame
@@ -211,7 +216,7 @@ function WorldMap:CreateDrawer()
   bodyText:SetWordWrap(true)
   drawer.bodyText = bodyText
 
-  local openCodexBtn = CreateFrame("Button", nil, drawer, "UIPanelButtonTemplate")
+  local openCodexBtn = Skin.Button(drawer)
   openCodexBtn:SetSize(142, 24)
   openCodexBtn:SetPoint("BOTTOMLEFT", drawer, "BOTTOMLEFT", 14, 12)
   openCodexBtn:SetText("Open Full Atlas")
@@ -224,7 +229,7 @@ function WorldMap:CreateDrawer()
   end)
   drawer.openCodexBtn = openCodexBtn
 
-  local webBtn = CreateFrame("Button", nil, drawer, "UIPanelButtonTemplate")
+  local webBtn = Skin.Button(drawer)
   webBtn:SetSize(134, 24)
   webBtn:SetPoint("BOTTOMRIGHT", drawer, "BOTTOMRIGHT", -14, 12)
   webBtn:SetText("3D Globe URL")

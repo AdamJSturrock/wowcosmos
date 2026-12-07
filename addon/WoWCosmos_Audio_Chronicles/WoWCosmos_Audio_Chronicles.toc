@@ -2,7 +2,7 @@
 ## Title: |cFFD4AF37WoWCosmos|r — Audio Pack: Chronicles & Sagas
 ## Notes: Narrated MP3 audio files for WoWCosmos Expansion Stories, Character Sagas, and World Chronicles (42 tours). Requires WoWCosmos.
 ## Author: WoWCosmos (wowcosmos.com)
-## Version: 1.0.0
+## Version: 1.1.0
 ## Dependencies: WoWCosmos
 ## IconTexture: Interface\AddOns\WoWCosmos\Media\WoWCosmosIcon
 ## X-Website: https://wowcosmos.com/addon/

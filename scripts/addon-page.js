@@ -3,14 +3,14 @@ import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr 
 import { addonPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 
-export const ADDON_RELEASE_VERSION = '1.0.0';
+export const ADDON_RELEASE_VERSION = '1.1.0';
 export const ADDON_RELEASE_TAG = `addon-v${ADDON_RELEASE_VERSION}`;
 export const ADDON_GITHUB_RELEASE_BASE = `https://github.com/AdamJSturrock/wowcosmos/releases/download/${ADDON_RELEASE_TAG}`;
 export const ADDON_GITHUB_RELEASE_PAGE = `https://github.com/AdamJSturrock/wowcosmos/releases/tag/${ADDON_RELEASE_TAG}`;
 
 // These counts belong to the published ZIPs linked above. Update them when the downloads change.
 const TOTAL_TOURS = 106;
-const TOTAL_STOPS = 608;
+const TOTAL_STOPS = 619;
 const RAID_TOURS = 64;
 const CHRONICLE_TOURS = TOTAL_TOURS - RAID_TOURS;
 const TOTAL_LORE_ENTRIES = 540;
@@ -19,7 +19,7 @@ const PACKS = [
   {
     id: 'core',
     title: 'WoWCosmos (Core Addon)',
-    badge: 'Required · ~0.7 MB',
+    badge: 'Required for all players',
     icon: '/src/addon/icon-400x400.webp',
     iconAlt: 'WoWCosmos World of Warcraft core addon emblem',
     zipFile: `WoWCosmos-${ADDON_RELEASE_VERSION}.zip`,
@@ -33,7 +33,7 @@ const PACKS = [
   {
     id: 'chronicles',
     title: 'Audio Pack: Chronicles & Sagas',
-    badge: `Optional · 93 MB · ${CHRONICLE_TOURS} Tours`,
+    badge: `Optional · ${CHRONICLE_TOURS} Tours`,
     icon: '/src/addon/icon-chronicles-400x400.webp',
     iconAlt: 'WoWCosmos Chronicles and Sagas optional audio pack icon',
     zipFile: `WoWCosmos_Audio_Chronicles-${ADDON_RELEASE_VERSION}.zip`,
@@ -41,13 +41,13 @@ const PACKS = [
     bullets: [
       'Native local PlaySoundFile() playback — zero streaming or external apps',
       'Routes through WoW’s Dialog, Master, or SFX audio channel',
-      'Split from core so future UI updates never re-download audio files',
+      'Install separately from the core add-on',
     ],
   },
   {
     id: 'raids',
     title: 'Audio Pack: Raid Lore Tours',
-    badge: `Optional · 156 MB · ${RAID_TOURS} Raids`,
+    badge: `Optional · ${RAID_TOURS} Raids`,
     icon: '/src/addon/icon-raids-400x400.webp',
     iconAlt: 'WoWCosmos Raid Lore Tours optional audio pack icon',
     zipFile: `WoWCosmos_Audio_Raids-${ADDON_RELEASE_VERSION}.zip`,
@@ -63,27 +63,27 @@ const PACKS = [
 const SHOWCASE_SHOTS = [
   {
     src: '/src/addon/screenshot-01-audio-tours.webp',
-    alt: 'WoWCosmos in-game Audio Tours player showing Arthas Menethil chapter list, progress bar, and live synced subtitles',
-    title: 'In-Game Audio Tour Player & Live Subtitles',
+    alt: 'Illustrated WoWCosmos tour library with character covers and the Arthas Menethil chapter player',
+    title: 'Illustrated Audio Tour Library',
     caption: `Browse all ${TOTAL_TOURS} narrated Warcraft tours by category or search, follow live timing-synced subtitles, and auto-advance across chapters.`,
   },
   {
     src: '/src/addon/screenshot-02-world-map-lore.webp',
-    alt: 'WoWCosmos World Map Lore Side Drawer attached to Blizzard World Map displaying Eversong Woods history and book references',
+    alt: 'WoWCosmos World Map lore drawer with an illustration and lore for Eversong Woods',
     title: 'Native World Map Lore Side Drawer',
     caption: 'Select any continent or zone on Blizzard’s World Map to read origins, era changes, Warcraft Lore Library citations, and start matching tours.',
   },
   {
     src: '/src/addon/screenshot-03-raid-chronicles.webp',
-    alt: 'WoWCosmos combat-safe raid entry toast notification for Icecrown Citadel audio tour',
+    alt: 'WoWCosmos raid entry prompt with Icecrown Citadel artwork and a button to play its audio tour',
     title: 'Location-Aware Zone & Raid Entry Prompts',
     caption: `Enter a covered zone or one of the ${RAID_TOURS} featured raids to see a prompt for its tour.`,
   },
   {
     src: '/src/addon/screenshot-04-cosmos-companion.webp',
-    alt: 'Overview of modular WoWCosmos core addon and optional Chronicles and Raid Lore audio packs',
-    title: 'Modular Architecture + 3D Web Companion',
-    caption: 'Tiny 0.7 MB core addon with optional sound packs, multi-flavor Retail/Classic support, and one-click URL sharing to the 3D globe.',
+    alt: 'WoWCosmos Here & Now window with an illustrated location, local lore and tour actions, and discovery progress',
+    title: 'Here & Now',
+    caption: 'Open the atlas to see your current location, launch its tour, and track the places and chapters you’ve explored.',
   },
 ];
 
@@ -178,11 +178,11 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
       <div>
         <p class="addon-hero-kicker">Free World of Warcraft Addon · v${escape(ADDON_RELEASE_VERSION)}</p>
         <h1>WoWCosmos In-Game Atlas &amp; Audio Tours</h1>
-        <p class="addon-hero-lead">Listen to all ${TOTAL_TOURS} narrated Warcraft lore &amp; raid audio tours, read deep zone dossiers directly beside Blizzard’s World Map, and track your discoveries across Retail (Midnight 12.x / The War Within), Classic Era / Forever, TBC, and Mists Classic.</p>
+        <p class="addon-hero-lead">Explore an illustrated atlas inside World of Warcraft. Discover the lore of your current zone, read beside the World Map, and listen to ${TOTAL_TOURS} narrated tours across Retail and Classic.</p>
       </div>
 
       <div class="addon-hero-actions">
-        <a class="addon-btn addon-btn--primary" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/WoWCosmos-${ADDON_RELEASE_VERSION}.zip`)}" download>Download Core Addon (0.7 MB)</a>
+        <a class="addon-btn addon-btn--primary" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/WoWCosmos-${ADDON_RELEASE_VERSION}.zip`)}" download>Download Core Add-on</a>
         <a class="addon-btn addon-btn--secondary" href="#addon-downloads-heading">Get the Audio Packs</a>
       </div>
 
@@ -211,7 +211,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
     </section>
 
     <section class="addon-section" aria-labelledby="addon-screenshots-heading">
-      <h2 id="addon-screenshots-heading">In-Game Feature Previews</h2>
+      <h2 id="addon-screenshots-heading">Illustrated Interface Previews</h2>
       <div class="addon-gallery">
         ${shotsHtml}
       </div>

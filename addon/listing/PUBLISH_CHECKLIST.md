@@ -1,13 +1,13 @@
 # WoWCosmos add-on publishing checklist
 
-Download the v1.0.0 ZIPs from [GitHub Releases](https://github.com/AdamJSturrock/wowcosmos/releases/tag/addon-v1.0.0) or use the local copies in `addon-dist/`. Sign in to each creator portal with `adam@sturrock.co` and use `wowcosmos` as the creator name where available. Complete any account verification in the browser.
+Download the v1.1.0 ZIPs from [GitHub Releases](https://github.com/AdamJSturrock/wowcosmos/releases/tag/addon-v1.1.0) or use the local copies in `addon-dist/`. Sign in to each creator portal with `adam@sturrock.co` and use `wowcosmos` as the creator name where available. Complete any account verification in the browser.
 
 ## Ready-to-Upload Files
 
-Built locally in `addon-dist/` AND live on GitHub Releases (`https://github.com/AdamJSturrock/wowcosmos/releases/tag/addon-v1.0.0`):
-- `WoWCosmos-1.0.0.zip` (~0.67 MB — Core Addon)
-- `WoWCosmos_Audio_Chronicles-1.0.0.zip` (93 MB, optional Chronicles audio pack)
-- `WoWCosmos_Audio_Raids-1.0.0.zip` (156 MB, optional Raid Lore audio pack)
+Built locally in `addon-dist/` AND live on GitHub Releases (`https://github.com/AdamJSturrock/wowcosmos/releases/tag/addon-v1.1.0`):
+- `WoWCosmos-1.1.0.zip` (Core Add-on)
+- `WoWCosmos_Audio_Chronicles-1.1.0.zip` (Optional Chronicles audio pack)
+- `WoWCosmos_Audio_Raids-1.1.0.zip` (Optional Raid Lore audio pack)
 
 Artwork in `addon/listing/`:
 - Core Icon: `addon/listing/icon-400x400.png`
@@ -27,15 +27,15 @@ Artwork in `addon/listing/`:
      - Upload icon: `addon/listing/icon-400x400.png`
      - Paste description from: `addon/listing/CURSEFORGE_DESCRIPTION.md`
      - Add the banner and feature previews if the portal accepts illustrations.
-     - Upload `addon-dist/WoWCosmos-1.0.0.zip` as a release. Select the game versions declared in the TOCs and available in the portal.
+     - Upload `addon-dist/WoWCosmos-1.1.0.zip` as a release. Select the game versions declared in the TOCs and available in the portal.
    - **Project 2:** `WoWCosmos Audio Pack: Chronicles & Sagas` (slug: `wowcosmos-audio-chronicles`)
      - Upload icon: `addon/listing/icon-chronicles-400x400.png`
      - Required Dependency: link to `WoWCosmos`
-     - Upload file: `addon-dist/WoWCosmos_Audio_Chronicles-1.0.0.zip`
+     - Upload file: `addon-dist/WoWCosmos_Audio_Chronicles-1.1.0.zip`
    - **Project 3:** `WoWCosmos Audio Pack: Raid Lore Tours` (slug: `wowcosmos-audio-raids`)
      - Upload icon: `addon/listing/icon-raids-400x400.png`
      - Required Dependency: link to `WoWCosmos`
-     - Upload file: `addon-dist/WoWCosmos_Audio_Raids-1.0.0.zip`
+     - Upload file: `addon-dist/WoWCosmos_Audio_Raids-1.1.0.zip`
 4. Record the project ID of each approved listing for release automation.
 
 ## 2. Wago Addons
@@ -48,7 +48,7 @@ Artwork in `addon/listing/`:
 ## 3. WoWInterface
 
 1. Register or sign in at [WoWInterface](https://www.wowinterface.com/).
-2. Submit `WoWCosmos-1.0.0.zip` with `WOWINTERFACE_DESCRIPTION.bbcode`. The description can point users to the optional packs at [wowcosmos.com/addon](https://wowcosmos.com/addon/).
+2. Submit `WoWCosmos-1.1.0.zip` with `WOWINTERFACE_DESCRIPTION.bbcode`. The description can point users to the optional packs at [wowcosmos.com/addon](https://wowcosmos.com/addon/).
 3. Record the numeric listing ID from the published add-on URL.
 
 ## Future releases

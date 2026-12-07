@@ -3,6 +3,7 @@
 
 local _, NS = ...
 local WoWCosmos = NS.Addon
+local Skin = WoWCosmos.Skin
 
 local Tracker = {
   lastPlaceId = nil,
@@ -15,11 +16,9 @@ local Tracker = {
 
 WoWCosmos.LocationTracker = Tracker
 
-local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
-
 local function CreateToastFrame()
-  local f = CreateFrame("Frame", "WoWCosmosTourToast", UIParent, BACKDROP_TEMPLATE)
-  f:SetSize(372, 108)
+  local f = CreateFrame("Frame", "WoWCosmosTourToast", UIParent)
+  f:SetSize(466, 126)
   f:SetPoint("TOP", UIParent, "TOP", 0, -110)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
@@ -30,27 +29,14 @@ local function CreateToastFrame()
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   f:Hide()
 
-  if f.SetBackdrop then
-    f:SetBackdrop({
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true,
-      tileSize = 16,
-      edgeSize = 14,
-      insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    f:SetBackdropColor(0.05, 0.07, 0.12, 0.94)
-    f:SetBackdropBorderColor(0.83, 0.69, 0.22, 0.95)
-  end
-
-  local icon = f:CreateTexture(nil, "ARTWORK")
-  icon:SetSize(44, 44)
-  icon:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -14)
-  icon:SetTexture("Interface\\AddOns\\WoWCosmos\\Media\\WoWCosmosIcon")
-  f.icon = icon
+  Skin.Panel(f)
+  local cover = Skin.Art(f)
+  cover:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
+  cover:SetSize(146, 118)
+  f.cover = cover
 
   local kicker = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  kicker:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, 0)
+  kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 164, -14)
   kicker:SetPoint("RIGHT", f, "RIGHT", -30, 0)
   kicker:SetJustifyH("LEFT")
   kicker:SetTextColor(0.85, 0.72, 0.30)
@@ -58,15 +44,17 @@ local function CreateToastFrame()
 
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   title:SetPoint("TOPLEFT", kicker, "BOTTOMLEFT", 0, -3)
-  title:SetPoint("RIGHT", f, "RIGHT", -16, 0)
+  title:SetPoint("RIGHT", f, "RIGHT", -18, 0)
   title:SetJustifyH("LEFT")
-  title:SetWordWrap(true)
+  title:SetMaxLines(2)
+  Skin.Heading(title, 17)
   f.title = title
 
   local subtitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
-  subtitle:SetPoint("RIGHT", f, "RIGHT", -16, 0)
+  subtitle:SetPoint("RIGHT", f, "RIGHT", -18, 0)
   subtitle:SetJustifyH("LEFT")
+  subtitle:SetWordWrap(false)
   subtitle:SetTextColor(0.70, 0.76, 0.86)
   f.subtitle = subtitle
 
@@ -77,9 +65,9 @@ local function CreateToastFrame()
     f:Hide()
   end)
 
-  local playBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  local playBtn = Skin.Button(f, nil, "primary")
   playBtn:SetSize(118, 22)
-  playBtn:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 66, 10)
+  playBtn:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 164, 10)
   playBtn:SetText("Play Audio Tour")
   playBtn:SetScript("OnClick", function()
     f:Hide()
@@ -89,7 +77,7 @@ local function CreateToastFrame()
   end)
   f.playBtn = playBtn
 
-  local loreBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  local loreBtn = Skin.Button(f)
   loreBtn:SetSize(92, 22)
   loreBtn:SetPoint("LEFT", playBtn, "RIGHT", 6, 0)
   loreBtn:SetText("Read Lore")
@@ -101,7 +89,7 @@ local function CreateToastFrame()
   end)
   f.loreBtn = loreBtn
 
-  local muteBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  local muteBtn = Skin.Button(f)
   muteBtn:SetSize(74, 22)
   muteBtn:SetPoint("LEFT", loreBtn, "RIGHT", 6, 0)
   muteBtn:SetText("Dismiss")
@@ -132,6 +120,7 @@ function Tracker:ShowPrompt(placeId, tour, stopIndex)
   self.activePromptPlaceId = placeId
 
   local label = (tour.category == "raid-chronicle") and "RAID AUDIO TOUR AVAILABLE" or "ZONE AUDIO TOUR AVAILABLE"
+  Skin.Paint(self.toastFrame.cover, Skin.ForTour(tour.id), 146, 118)
   self.toastFrame.kicker:SetText(label)
   self.toastFrame.title:SetText(tour.title or "WoWCosmos Tour")
   self.toastFrame.subtitle:SetText(stop and ((stop.eraLabel or "Chapter") .. " — " .. (stop.title or "")) or (tour.durationLabel or ""))

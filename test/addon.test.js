@@ -101,6 +101,32 @@ test('CurseForge, Wago & WoWInterface listing assets and descriptions exist', as
   }
 });
 
+test('Illustrated addon ships a valid texture tile for every audio tour', async () => {
+  const manifest = await readFile(join(CORE_DIR, 'Data', 'ArtData.lua'), 'utf8');
+  const tours = manifest.split(' Places = {')[0];
+  const tiles = new Map([...tours.matchAll(/\["([^"]+)"\]=\{"(Illustrations\d+)",(\d+),(\d+)\}/g)]
+    .map(([, id, sheet, x, y]) => [id, { sheet, x: Number(x), y: Number(y) }]));
+  assert.equal(tiles.size, audioTours.length);
+  for (const { id } of audioTours) {
+    const tile = tiles.get(id);
+    assert.ok(tile, `Artwork for ${id}`);
+    assert.equal(tile.x % 256, 0);
+    assert.equal(tile.y % 128, 0);
+    assert.ok(tile.x >= 0 && tile.x + 256 <= 1024);
+    assert.ok(tile.y >= 0 && tile.y + 128 <= 1024);
+  }
+  const textures = [...new Set([...tiles.values()].map(tile => tile.sheet))];
+  for (const texture of [...textures, 'AtlasFrame', 'Observatory', 'ChroniclesIcon', 'RaidsIcon']) {
+    const data = await readFile(join(CORE_DIR, 'Media', texture + '.tga'));
+    const width = data.readUInt16LE(12);
+    const height = data.readUInt16LE(14);
+    assert.equal(data[2], 2);
+    assert.equal(data[16], 32);
+    assert.equal(data.length, 18 + width * height * 4);
+    if (textures.includes(texture)) assert.deepEqual([width, height], [1024, 1024]);
+  }
+});
+
 test('/addon/ web page renders download packs, slash command table, and appears in sitemap & llms.txt', () => {
   const origin = 'https://wowcosmos.com';
   const html = renderAddonPage(origin, 'en');
@@ -109,7 +135,8 @@ test('/addon/ web page renders download packs, slash command table, and appears 
   assert.match(html, new RegExp(`WoWCosmos-${ADDON_RELEASE_VERSION}\\.zip`));
   assert.match(html, new RegExp(`WoWCosmos_Audio_Chronicles-${ADDON_RELEASE_VERSION}\\.zip`));
   assert.match(html, new RegExp(`WoWCosmos_Audio_Raids-${ADDON_RELEASE_VERSION}\\.zip`));
-  assert.match(html, /<dt>Voice Chapters<\/dt><dd>608<\/dd>/);
+  const stopCount = audioTours.reduce((sum, tour) => sum + tour.stops.length, 0);
+  assert.ok(html.includes(`<dt>Voice Chapters</dt><dd>${stopCount}</dd>`));
   assert.doesNotMatch(html, />,\s*<(?:link rel="alternate"|meta property="og:locale)/);
   assert.match(html, /href="\/addon\/" aria-current="page">WoW Addon<\/a>/);
   assert.match(html, /role="region" aria-labelledby="addon-commands-caption"/);
