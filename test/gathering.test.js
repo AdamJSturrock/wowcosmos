@@ -4,7 +4,7 @@ import test from 'node:test';
 import { editions } from '../src/editions.js';
 import { CASC_REGION_ART_SUBRECTS } from '../src/terrain-3d.js';
 import { CASC_WORLD_REGIONS } from '../src/streetview-world-coords.js';
-import { regionChart } from '../src/map-projection.js';
+import { localZoneChart, regionChart } from '../src/map-projection.js';
 import {
   PRE_CATA_TO_MINIMAP,
   ROUTE_DENSITY_STOPS,
@@ -23,7 +23,9 @@ import {
   resolveZoneCascBounds,
   shardForState,
   summarizeResources,
+  wowheadUrl,
 } from '../src/gathering.js';
+import { wowheadUrl as wowheadUrlUi } from '../src/gathering-ui.js';
 import {
   GROUND_ONLY_ZONES,
   astarZoneGrid,
@@ -177,12 +179,18 @@ test('filtering by profession, search query, rare-only, skill cap, and isolated 
   assert.equal(matchesNodeFilter(401, catalog.nodes[401], isolated), false);
 });
 
-test('index.html wires left-sidebar Resources tab, gathering panel, canvas, and inspector card', () => {
+test('index.html wires 2-tab left sidebar (Places | Resources) with Map Layers, gathering panel, Travel Routes, canvas, and inspector card', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('href="/src/gathering.css"'));
+  assert.ok(html.includes('data-tab="places"'));
   assert.ok(html.includes('data-tab="resources"'));
+  assert.equal(html.includes('data-tab="travel"'), false, 'Travel tab should be consolidated into Resources tab');
+  assert.equal(html.includes('id="gathering-toggle"'), false, 'Redundant top-bar #gathering-toggle should be removed');
+  assert.ok(html.includes('id="resources-tab-pane"'));
+  assert.ok(html.includes('id="sidebar-layers-box"'));
+  assert.ok(html.includes('id="levels-toggle"'));
   assert.ok(html.includes('id="gathering-panel"') && html.includes('gathering-sidebar-panel'));
-  assert.ok(html.includes('id="gathering-toggle"'));
+  assert.ok(html.includes('id="travel-section"') && html.includes('id="travel-panel"'));
   assert.ok(html.includes('class="globe-gathering"'));
   assert.ok(html.includes('id="gathering-node-card"'));
 });
@@ -208,9 +216,12 @@ test('all 4 quest dossier shards have valid coordinates, real objectives, 3D mod
         withObj++;
         for (const obj of q.o) {
           if (obj.m3d) with3d++;
-          assert.equal(obj.p.length % 2, 0, `${label} objective p must be coordinate pairs`);
-          for (const v of obj.p) {
-            assert.ok(v >= 0 && v <= 1000, `${label} objective coord out of range: ${v}`);
+          assert.ok(typeof obj.n === 'string' && obj.n.length > 0, `${label} objective must have a label`);
+          if (Array.isArray(obj.p)) {
+            assert.equal(obj.p.length % 2, 0, `${label} objective p must be coordinate pairs`);
+            for (const v of obj.p) {
+              assert.ok(v >= 0 && v <= 1000, `${label} objective coord out of range: ${v}`);
+            }
           }
         }
       }
@@ -235,6 +246,22 @@ test('all 4 quest dossier shards have valid coordinates, real objectives, 3D mod
   assert.ok(hogger.o?.some(o => o.m3d === 'hogger'));
   const ways = formatQuestWaypoints(hogger);
   assert.ok(ways.includes('[!] Start:') && ways.includes('[Obj]') && ways.includes('[?] Turn-in:'));
+
+  // Verify full-expansion Retail city & zone coverage (Classic -> Midnight) + rich quest text & item objectives
+  const retailPois = loadJson('pois-retail.json');
+  const retailQuests = loadJson('quests-retail.json');
+  for (const placeId of [
+    'stormwind-city', 'orgrimmar', 'ironforge', 'undercity', 'darnassus', 'thunder-bluff',
+    'silvermoon-city', 'the-exodar', 'shattrath-city', 'dalaran-northrend',
+    'stormshield', 'warspear', 'ashran', 'dalaran-broken-isles', 'boralus', 'dazaralor',
+    'oribos', 'valdrakken', 'dornogal', 'undermine', 'karesh', 'harandar', 'zulaman', 'predacea',
+  ]) {
+    assert.ok(retailPois.zones[placeId]?.pois?.length >= 10, `Retail POI shard missing populated city/zone: ${placeId}`);
+  }
+  const stealing = getQuestById(retailQuests, 29763);
+  assert.ok(stealing?.qt && stealing.qt.length > 40, 'Stealing Their Thunder should include full quest story text');
+  assert.ok(stealing?.o?.some(o => o.n === "Ingvar's Head"), 'Stealing Their Thunder should resolve real Blizzard item objective name');
+  assert.equal(stealing?.s?.[5], 24111, 'Stealing Their Thunder should preserve Defender Mordun NPC ID for Wowhead link');
 });
 
 test('era-aware Ground vs Flying travel mode and CASC A* terrain router detour around cliffs and water', () => {
@@ -296,4 +323,93 @@ test('retail inter-continental boats, zeppelins, and capital portal rooms are co
     assert.equal(retailMaelstromWaters(x, y), false, `Boat point (${x}, ${y}) entered Maelstrom`);
     assert.equal(isIsland(x, y), false, `Boat point (${x}, ${y}) crossed expansion island landmass`);
   }
+});
+
+test('resolvePlaceRect aligns capital cities with localZoneChart in both artwork and minimap modes', () => {
+  const checks = [
+    [editions.forever, 'stormwind', 'forever', 'forever'],
+    [editions.forever, 'orgrimmar', 'forever', 'forever'],
+    [editions.forever, 'ironforge', 'forever', 'forever'],
+    [editions.classic, 'stormwind-city', 'classic', 'classic'],
+    [editions.classic, 'undercity', 'classic', 'classic'],
+    [editions.retail, 'stormwind-city', 'retail', 'midnight'],
+    [editions.retail, 'orgrimmar', 'retail', 'midnight'],
+    [editions.retail, 'dornogal', 'retail', 'the-war-within'],
+    [editions.retail, 'valdrakken', 'retail', 'dragonflight'],
+    [editions.retail, 'silvermoon-city', 'retail', 'midnight'],
+  ];
+
+  for (const [cat, cityId, edition, expansion] of checks) {
+    const zone = cat.zoneById.get(cityId);
+    assert.ok(zone, `Expected capital ${cityId} in ${edition} catalog`);
+    assert.equal(zone.kind, 'capital', `${cityId} should have kind === 'capital'`);
+    const region = cat.regionById.get(zone.region);
+    assert.ok(region, `Expected region for ${cityId}`);
+    const expected = localZoneChart(region, zone);
+    const artRect = resolvePlaceRect(cat, cityId, { basemap: 'artwork', edition, expansion });
+    const miniRect = resolvePlaceRect(cat, cityId, { basemap: 'minimap', edition, expansion });
+    assert.deepEqual(artRect, expected, `${cityId} (${edition}) artwork rect should equal localZoneChart`);
+    assert.deepEqual(miniRect, expected, `${cityId} (${edition}) minimap rect should equal localZoneChart`);
+  }
+
+  // Also verify every capital across all three catalogs matches localZoneChart in both basemap modes
+  for (const [edKey, cat] of Object.entries(editions)) {
+    const exp = edKey === 'retail' ? 'midnight' : edKey;
+    for (const zone of cat.zoneById.values()) {
+      if (zone.kind !== 'capital') continue;
+      const region = cat.regionById.get(zone.region);
+      if (!region || region.standaloneChart) continue;
+      const expected = localZoneChart(region, zone);
+      assert.deepEqual(resolvePlaceRect(cat, zone.id, { basemap: 'artwork', edition: edKey, expansion: exp }), expected);
+      assert.deepEqual(resolvePlaceRect(cat, zone.id, { basemap: 'minimap', edition: edKey, expansion: exp }), expected);
+    }
+  }
+});
+
+test('wowheadUrl generates era-accurate links for Forever, Classic, TBC, Wrath, Cataclysm, MoP, and Retail WoD-Midnight', () => {
+  assert.equal(wowheadUrl, wowheadUrlUi, 'wowheadUrl should be exported identically from gathering.js and gathering-ui.js');
+  assert.equal(wowheadUrl('quest', 176, 'forever', 'forever'), 'https://www.wowhead.com/classic/quest=176');
+  assert.equal(wowheadUrl('npc', 448, 'classic', { id: 'classic' }), 'https://www.wowhead.com/classic/npc=448');
+  assert.equal(wowheadUrl('quest', 10000, 'retail', 'burning-crusade'), 'https://www.wowhead.com/tbc/quest=10000');
+  assert.equal(wowheadUrl('npc', 19641, 'retail', { id: 'burning-crusade' }), 'https://www.wowhead.com/tbc/npc=19641');
+  assert.equal(wowheadUrl('quest', 12000, 'retail', 'wrath'), 'https://www.wowhead.com/wotlk/quest=12000');
+  assert.equal(wowheadUrl('object', 1732, 'retail', { id: 'cataclysm' }), 'https://www.wowhead.com/cata/object=1732');
+  assert.equal(wowheadUrl('item', 72092, 'retail', 'mists'), 'https://www.wowhead.com/mop-classic/item=72092');
+
+  for (const exp of ['warlords', 'legion', 'battle-for-azeroth', 'shadowlands', 'dragonflight', 'the-war-within', 'midnight']) {
+    assert.equal(
+      wowheadUrl('quest', 78458, 'retail', { id: exp }),
+      'https://www.wowhead.com/quest=78458',
+      `Retail expansion ${exp} should link to main Wowhead`,
+    );
+  }
+  assert.equal(wowheadUrl('npc', null, 'retail', 'midnight'), '');
+  assert.equal(wowheadUrl('', 123, 'retail', 'midnight'), '');
+});
+
+test('capital cities are enabled for gathering/POI rendering, toggling, navigation, and card persistence', () => {
+  const appSrc = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const globeSrc = readFileSync(new URL('../src/globe.js', import.meta.url), 'utf8');
+  const gathSrc = readFileSync(new URL('../src/gathering.js', import.meta.url), 'utf8');
+  const uiSrc = readFileSync(new URL('../src/gathering-ui.js', import.meta.url), 'utf8');
+
+  // app.js: toggle button & node card must NOT be hidden/closed by state.city, and onNavigateZone handles capitals
+  assert.equal(appSrc.includes('gatheringToggleBtn.hidden = instancesFilterEl.hidden || Boolean(state.city)'), false);
+  assert.equal(appSrc.includes('if (instancesFilterEl.hidden || state.city)'), false);
+  assert.ok(appSrc.includes("z.kind === 'capital' ? 'city' : 'zone'"));
+
+  // globe.js: gActive must NOT exclude !state.city
+  const gActiveMatch = globeSrc.match(/const gActive\s*=\s*[^;]+;/);
+  assert.ok(gActiveMatch, 'Expected gActive declaration in globe.js');
+  assert.equal(gActiveMatch[0].includes('state.city'), false, `gActive must not disable rendering in cities: ${gActiveMatch[0]}`);
+
+  // gathering.js: render() must NOT early-exit on state.city and must prioritize state.city for focusedZoneId
+  assert.ok(gathSrc.includes('state.city ||\n      state.zone ||') || gathSrc.includes('state.city || state.zone'));
+  const renderBlock = gathSrc.slice(gathSrc.indexOf('function render({'), gathSrc.indexOf('const shardInfo = shardForState'));
+  assert.equal(renderBlock.includes('state.city'), false, 'gathering.js render() must not early-exit on state.city');
+
+  // gathering-ui.js: sync() & showQuestDossier() must use state.city || state.zone
+  assert.ok(uiSrc.includes('const currentPlace = state.city || state.zone;'));
+  assert.ok(uiSrc.includes('(state.city || state.zone) !== qZoneId'));
+  assert.ok(uiSrc.includes('if (state.city) {'));
 });

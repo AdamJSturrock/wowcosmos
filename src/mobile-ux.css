@@ -66,6 +66,7 @@
     background: var(--mux-glass);
     color: var(--chrome-text);
     box-shadow: var(--mux-float), var(--mux-lift);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
     backdrop-filter: blur(12px) saturate(1.2);
   }
   .map-navigation :is(.map-search-label, .atlas-more-label) { display: none; }
@@ -114,6 +115,7 @@
     background: rgba(18, 15, 29, 0.66);
     color: var(--chrome-muted);
     box-shadow: 0 4px 14px rgba(4, 2, 12, 0.38);
+    -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     font-size: 12px;
     font-weight: 600;
@@ -133,6 +135,7 @@
     border-radius: 12px;
     background: var(--mux-glass);
     box-shadow: var(--mux-float);
+    -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
   .map-navigation > .worlds-view-picker > button { min-height: 0; border-radius: 9px; font-size: 12.5px; }
@@ -143,6 +146,7 @@
     display: grid;
     gap: 2px;
     width: min(232px, calc(100vw - 20px));
+    height: auto;
     max-height: calc(100dvh - var(--mux-below-bar) - 12px);
     margin: 0;
     padding: 6px;
@@ -153,6 +157,7 @@
     background: var(--mux-card);
     color: var(--chrome-text);
     box-shadow: var(--mux-card-shadow);
+    -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
   }
   #atlas-overflow > :is(button, a) { border-radius: 9px; }
@@ -179,6 +184,7 @@
     border-radius: 14px;
     background: var(--mux-card);
     box-shadow: var(--mux-card-shadow);
+    -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
   }
   .map-tools > .mobile-layers-head {
@@ -294,6 +300,7 @@
     border-radius: 999px;
     background: var(--mux-glass);
     box-shadow: var(--mux-float);
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     font-size: 11.5px;
     white-space: nowrap;
@@ -315,6 +322,7 @@
     border-radius: 14px;
     background: var(--mux-card);
     box-shadow: var(--mux-card-shadow);
+    -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     pointer-events: auto;
   }
@@ -349,6 +357,7 @@
     border-radius: 999px;
     background: var(--mux-glass);
     box-shadow: var(--mux-float);
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     font-size: 10.5px;
   }
@@ -362,9 +371,11 @@
     border-radius: 14px;
     background: rgba(18, 15, 29, 0.84);
     box-shadow: var(--mux-float);
+    -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
-  .map-shell .legion-invasions summary { display: flex; align-items: center; min-height: 36px; padding: 0 14px; font-weight: 600; }
+  .map-shell .legion-invasions summary { display: flex; align-items: center; min-height: 36px; padding: 0 14px; list-style: none; font-weight: 600; }
+  .map-shell .legion-invasions summary::-webkit-details-marker { display: none; }
   .map-shell .legion-invasions button { min-height: 40px; border-radius: 8px; }
   .map-shell[data-mobile-layers="open"] :is(.globe-inset, .legion-invasions) { display: none; }
 
@@ -387,6 +398,7 @@
     border-radius: 14px;
     background: rgba(18, 15, 29, 0.84);
     box-shadow: 0 8px 24px rgba(4, 2, 12, 0.55), var(--mux-lift);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
     backdrop-filter: blur(14px) saturate(1.15);
     text-shadow: none;
     pointer-events: auto;
@@ -507,6 +519,7 @@
     border-radius: 999px;
     background: rgba(18, 15, 29, 0.58);
     box-shadow: 0 6px 18px rgba(4, 2, 12, 0.4);
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
   .map-shell > .map-controls:not(.earth-controls-host) > button {
@@ -555,6 +568,7 @@
     border: 1px solid var(--mux-edge-soft);
     border-radius: 8px;
     background: rgba(16, 13, 26, 0.78);
+    -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
   .map-shell:has(#recovered-fleet:not([hidden])) > .legend { bottom: 116px; }
@@ -658,6 +672,7 @@
     background: linear-gradient(180deg, rgba(24, 20, 36, 0.97), rgba(16, 13, 25, 0.98));
     box-shadow: 0 -12px 30px rgba(4, 2, 12, 0.6);
   }
+  .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] > .era-scroll::-webkit-scrollbar { display: none; }
   .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] .era-track { padding: 8px 8px 4px; }
   .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] .era-stop { flex: 0 0 92px; width: 92px; scroll-snap-align: center; }
   .workspace:not([data-cinematic]) .era-timeline[data-mobile-era="expanded"] .era-stop--classic { flex-basis: 184px; width: 184px; }
@@ -683,6 +698,7 @@
     background: rgba(18, 15, 29, 0.56);
     color: var(--chrome-text);
     box-shadow: 0 6px 20px rgba(4, 2, 12, 0.5);
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     font-size: 12.5px;
     font-weight: 650;
@@ -762,5 +778,31 @@
   .map-shell:has(#place-lore:not([hidden])) > .map-controls {
     opacity: 0;
     pointer-events: none;
+  }
+
+  /* Prevent accidental text selection & long-press callouts on mobile map chrome */
+  .map-shell,
+  .map-navigation,
+  .map-title,
+  .era-timeline,
+  .mobile-era-bar,
+  .index-top,
+  .tabs,
+  .directory {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .map-shell :is(input, textarea, select, code, .gath-card-way, .gath-qd-story, .gath-qd-desc, .lore-body, [contenteditable], .placement-output),
+  .directory :is(input, textarea, select, code) {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  .sidebar-layers-grid > button,
+  .sidebar-layers-box .instances-filter > button {
+    min-height: 36px;
   }
 }

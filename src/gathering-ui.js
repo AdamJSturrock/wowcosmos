@@ -31,8 +31,72 @@ import {
   resolveRoutePlan,
   shardForState,
   summarizeResources,
+  wowheadUrl,
 } from './gathering.js';
 import { availableAtExpansion } from './expansion-timeline.js';
+
+export { wowheadUrl };
+
+const POI_OBJECT_TYPES = new Set(['mailbox', 'forge', 'book']);
+
+function factionMeta(fac, bothLabel = 'Neutral') {
+  if (fac === 'A') return { code: 'A', label: 'Alliance', cls: 'is-alliance' };
+  if (fac === 'H') return { code: 'H', label: 'Horde', cls: 'is-horde' };
+  return { code: 'N', label: bothLabel, cls: 'is-neutral' };
+}
+
+function factionPillHtml(fac, bothLabel = 'Neutral') {
+  const m = factionMeta(fac, bothLabel);
+  return `<span class="gath-fac-pill ${m.cls}">${escape(m.label)}</span>`;
+}
+
+function formatQuestStoryHtml(rawText) {
+  if (!rawText || typeof rawText !== 'string') return '';
+  const cleaned = rawText
+    .replace(/\$G([^:;]+):([^;]+);/gi, '$1')
+    .replace(/\$N|<name>/gi, 'Adventurer')
+    .replace(/\$C|<class>/gi, 'champion')
+    .replace(/\$R|<race>/gi, 'hero')
+    .replace(/\r\n/g, '\n')
+    .replace(/\$[Bb]\s*\$[Bb]/g, '\n\n')
+    .replace(/\$[Bb]/g, '\n')
+    .trim();
+  if (!cleaned) return '';
+  const paragraphs = cleaned
+    .split(/\n{2,}/)
+    .map(p => p.trim())
+    .filter(Boolean);
+  return paragraphs
+    .map(p => `<p>${escape(p).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+}
+
+function formatCopperRewardHtml(copper) {
+  const val = Math.floor(Number(copper));
+  if (!Number.isFinite(val) || val <= 0) return '';
+  const g = Math.floor(val / 10000);
+  const s = Math.floor((val % 10000) / 100);
+  const c = val % 100;
+  const parts = [];
+  if (g > 0) parts.push(`<span class="gath-coin is-gold">${g.toLocaleString()}g</span>`);
+  if (s > 0 || (g > 0 && c > 0)) parts.push(`<span class="gath-coin is-silver">${s}s</span>`);
+  if (c > 0 && g === 0) parts.push(`<span class="gath-coin is-copper">${c}c</span>`);
+  if (!parts.length) return '';
+  return `<span class="gath-qd-reward" title="Quest coin reward">${parts.join(' ')}</span>`;
+}
+
+function objWowheadKind(k) {
+  if (k === 'kill') return 'npc';
+  if (k === 'item') return 'item';
+  if (k === 'obj') return 'object';
+  return '';
+}
+
+function actionGridClass(count) {
+  if (count <= 2) return 'gath-card-actions gath-card-actions--2';
+  if (count === 4) return 'gath-card-actions gath-card-actions--4';
+  return 'gath-card-actions';
+}
 
 const STORAGE_KEY = 'atlas-gathering-prefs-v2';
 
@@ -208,19 +272,28 @@ function saveGatheringPrefs(gs) {
   } catch { /* ignore */ }
 }
 
-function getScopedZoneIds(state, shard, poiShard) {
+function getScopedZoneIds(state, shard, poiShard, questShard = null) {
   const mapCatalog = state.catalog;
+  if (state.city) {
+    const place = mapCatalog.zoneById.get(state.city) || mapCatalog.regionById.get(state.city);
+    return { zoneIds: [state.city], scopeLabel: place?.name || state.city, focusedZoneId: state.city };
+  }
   const allZoneKeys = new Set([
     ...Object.keys(shard?.zones || {}),
     ...Object.keys(poiShard?.zones || {}),
   ]);
+  if (questShard?.quests) {
+    for (const quest of Object.values(questShard.quests)) {
+      const qz = quest?.z || quest?.s?.[1];
+      if (qz) allZoneKeys.add(qz);
+    }
+  }
   if (!allZoneKeys.size) {
     return { zoneIds: [], scopeLabel: shardForState(state.edition, state.expansion).label, focusedZoneId: null };
   }
 
   const focusedZoneId =
-    state.city && allZoneKeys.has(state.city) ? state.city
-    : state.zone && allZoneKeys.has(state.zone) ? state.zone
+    state.zone && allZoneKeys.has(state.zone) ? state.zone
     : state.region && allZoneKeys.has(state.region) ? state.region
     : null;
 
@@ -574,7 +647,7 @@ export function createGatheringController({
     const atlas = getCachedIconAtlas();
     const isLoading = loadingShardId === info.id && !shard && !poiShard;
 
-    const { zoneIds, scopeLabel, focusedZoneId } = getScopedZoneIds(state, shard, poiShard);
+    const { zoneIds, scopeLabel, focusedZoneId } = getScopedZoneIds(state, shard, poiShard, questShard);
     const summary = summarizeResources(shard, catalog, zoneIds, { ...gs, enabled: true });
     const allNodesSummary = summarizeResources(shard, catalog, zoneIds, null);
     const poiSummary = summarizePois(poiShard, zoneIds, gs);
@@ -804,8 +877,10 @@ export function createGatheringController({
           const on = String(gs.activeQuestId) === String(qid);
           const objCnt = Array.isArray(quest.o) ? quest.o.length : 0;
           const has3d = Boolean(quest.s?.[4] || quest.e?.[4] || quest.o?.some(o => o.m3d));
+          const fac = factionMeta(quest.f, 'Both Factions');
           return `<button type="button" class="gath-item-drop-btn gath-quest-row${on ? ' is-selected' : ''}" data-gath-open-quest="${escape(qid)}">
             ${wowIconHtml(atlas, 'poi_quest', 18)}
+            <span class="gath-fac-dot ${fac.cls}" title="${fac.label}">${fac.code}</span>
             <span class="gath-item-name">${escape(quest.n)}</span>
             ${has3d ? '<span class="gath-item-tag is-3d" title="Includes 3D character model">3D</span>' : ''}
             ${objCnt ? `<span class="gath-item-tag">${objCnt} obj</span>` : ''}
@@ -862,7 +937,8 @@ export function createGatheringController({
     const wasSearchFocused = searchEl && document.activeElement === searchEl;
     const selStart = wasSearchFocused ? searchEl.selectionStart : null;
     const selEnd = wasSearchFocused ? searchEl.selectionEnd : null;
-    const prevScrollTop = panelEl.scrollTop;
+    const scrollHost = panelEl.closest('.resources-tab-pane') || panelEl;
+    const prevScrollTop = scrollHost.scrollTop;
 
     panelEl.innerHTML = `
       <div class="gath-sidebar-sticky">
@@ -904,7 +980,7 @@ export function createGatheringController({
       </div>
     `;
 
-    panelEl.scrollTop = prevScrollTop;
+    scrollHost.scrollTop = prevScrollTop;
     if (wasSearchFocused) {
       const nextSearch = panelEl.querySelector('[data-gath-search]');
       if (nextSearch) {
@@ -918,15 +994,21 @@ export function createGatheringController({
 
   function positionCard(clientX, clientY) {
     nodeCardEl.hidden = false;
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      nodeCardEl.style.left = '';
+      nodeCardEl.style.top = '';
+      return;
+    }
     const cardRect = nodeCardEl.getBoundingClientRect();
     const pad = 14;
     let left = (clientX ?? window.innerWidth - cardRect.width - 24) + (clientX != null ? 14 : 0);
-    let top = (clientY ?? Math.min(180, window.innerHeight * 0.22)) - (clientY != null ? cardRect.height / 2 : 0);
+    let top = (clientY ?? Math.min(140, window.innerHeight * 0.16)) - (clientY != null ? cardRect.height / 2 : 0);
     if (clientX != null && left + cardRect.width > window.innerWidth - pad) {
       left = clientX - cardRect.width - 14;
     }
     left = Math.max(pad, Math.min(window.innerWidth - cardRect.width - pad, left));
-    top = Math.max(pad + 48, Math.min(window.innerHeight - cardRect.height - pad - 56, top));
+    const maxTop = Math.max(pad + 48, window.innerHeight - cardRect.height - pad - 24);
+    top = Math.max(pad + 48, Math.min(maxTop, top));
     nodeCardEl.style.left = `${Math.round(left)}px`;
     nodeCardEl.style.top = `${Math.round(top)}px`;
   }
@@ -946,8 +1028,8 @@ export function createGatheringController({
     const mapCatalog = state.catalog;
     const qZoneId = quest.z || quest.s?.[1] || '';
     const zoneName = mapCatalog.zoneById.get(qZoneId)?.name || mapCatalog.regionById.get(qZoneId)?.name || qZoneId;
-    const facLabel = quest.f === 'A' ? 'Alliance' : quest.f === 'H' ? 'Horde' : 'Both Factions';
     const wayScript = formatQuestWaypoints(quest);
+    const questWhUrl = wowheadUrl('quest', questId, state.edition, state.expansion);
 
     const fmtNpcRow = (roleSymbol, roleLabel, arr) => {
       if (!Array.isArray(arr) || arr.length < 4) return '';
@@ -955,13 +1037,18 @@ export function createGatheringController({
       const npcZone = mapCatalog.zoneById.get(arr[1])?.name || mapCatalog.regionById.get(arr[1])?.name || arr[1];
       const coords = `${(arr[2] / 10).toFixed(1)}, ${(arr[3] / 10).toFixed(1)}`;
       const slug = arr[4] || '';
+      const npcId = arr[5] ?? null;
+      const npcWh = npcId != null ? wowheadUrl('npc', npcId, state.edition, state.expansion) : '';
       return `<div class="gath-qd-step">
         <span class="gath-qd-badge is-${roleSymbol === '!' ? 'start' : 'end'}">${roleSymbol}</span>
         <div class="gath-qd-step-info">
           <strong>${escape(npcName)}</strong>
           <small>${escape(roleLabel)} · ${escape(npcZone)} (${coords})</small>
         </div>
-        ${slug ? `<button type="button" class="gath-3d-mini" data-gath-inspect-3d="${escape(slug)}" data-gath-3d-title="${escape(npcName)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D</button>` : ''}
+        ${slug || npcWh ? `<div class="gath-qd-step-acts">
+          ${slug ? `<button type="button" class="gath-3d-mini" data-gath-inspect-3d="${escape(slug)}" data-gath-3d-title="${escape(npcName)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D</button>` : ''}
+          ${npcWh ? `<a class="gath-wh-mini" href="${escape(npcWh)}" target="_blank" rel="noopener noreferrer" title="View ${escape(npcName)} on Wowhead">WH ↗</a>` : ''}
+        </div>` : ''}
       </div>`;
     };
 
@@ -975,28 +1062,83 @@ export function createGatheringController({
       area: { label: 'Explore', cls: 'is-area' },
     };
 
-    const objectivesHtml = Array.isArray(quest.o) && quest.o.length ? `
+    const storyHtml = formatQuestStoryHtml(quest.qt);
+    const normStr = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const showDescSummary = Boolean(quest.d && (!storyHtml || normStr(quest.d) !== normStr(quest.qt)));
+    const hasObjectives = Array.isArray(quest.o) && quest.o.length > 0;
+    const descLooksAction = Boolean(quest.d && /\b(kill|slay|slain|collect|collected|gather|loot|obtain|bring|defeat|destroy|retrieve|recover|find|hunt|capture|rescue|escort|defend|protect|burn|clear|steal|harvest|mine|fish|craft)\b/i.test(quest.d));
+
+    const objectivesHtml = hasObjectives ? `
       <div class="gath-qd-objs">
-        <div class="gath-card-quests-head">Objectives &amp; Map Spawns (${quest.o.length})</div>
+        <div class="gath-card-quests-head">Objectives (${quest.o.length})</div>
         ${quest.o.map(obj => {
           const km = objKindMeta[obj.k] || objKindMeta.kill;
           const ptsCount = Array.isArray(obj.p) ? Math.floor(obj.p.length / 2) : 0;
+          const noCoordsLabel = (obj.k === 'area' || obj.k === 'obj') ? 'Dungeon / interior objective' : 'Required objective';
           const subLine = obj.src && obj.src !== obj.n
-            ? `Dropped by ${obj.src}${ptsCount ? ` · ${ptsCount} spawn${ptsCount === 1 ? '' : 's'} plotted` : ''}`
+            ? `Dropped by ${obj.src} · ${ptsCount ? `${ptsCount} spawn${ptsCount === 1 ? '' : 's'} plotted` : 'Required objective'}`
             : ptsCount
               ? `${ptsCount} spawn${ptsCount === 1 ? '' : 's'} plotted on map`
-              : 'Marked on map';
+              : noCoordsLabel;
+          const qtySuffix = obj.qty && Number(obj.qty) > 1 && !String(obj.n || '').includes(String(obj.qty))
+            ? ` <span class="gath-qd-qty">×${escape(String(obj.qty))}</span>`
+            : '';
+          const objWhKind = obj.id != null ? objWowheadKind(obj.k) : '';
+          const objWhUrl = objWhKind ? wowheadUrl(objWhKind, obj.id, state.edition, state.expansion) : '';
           return `<div class="gath-qd-obj">
             <span class="gath-qd-tag ${km.cls}">${km.label}</span>
             <div class="gath-qd-step-info">
-              <strong>${escape(obj.n)}</strong>
+              <strong>${escape(obj.n)}${qtySuffix}</strong>
               <small>${escape(subLine)}</small>
             </div>
-            ${obj.m3d ? `<button type="button" class="gath-3d-mini" data-gath-inspect-3d="${escape(obj.m3d)}" data-gath-3d-title="${escape(obj.src || obj.n)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D</button>` : ''}
+            ${obj.m3d || objWhUrl ? `<div class="gath-qd-step-acts">
+              ${obj.m3d ? `<button type="button" class="gath-3d-mini" data-gath-inspect-3d="${escape(obj.m3d)}" data-gath-3d-title="${escape(obj.src || obj.n)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D</button>` : ''}
+              ${objWhUrl ? `<a class="gath-wh-mini" href="${escape(objWhUrl)}" target="_blank" rel="noopener noreferrer" title="View on Wowhead">WH ↗</a>` : ''}
+            </div>` : ''}
           </div>`;
         }).join('')}
       </div>
-    ` : '<div class="gath-qd-note">Delivery / story quest — follow the golden ! → ? path on the map.</div>';
+    ` : !descLooksAction
+      ? '<div class="gath-qd-note">Delivery / story quest — follow the golden ! → ? path on the map.</div>'
+      : '';
+
+    const rewardHtml = formatCopperRewardHtml(quest.rw);
+    const metaStripHtml = quest.sl || rewardHtml ? `
+      <div class="gath-qd-meta-strip">
+        ${quest.sl ? `<span class="gath-qd-storyline" title="Quest storyline">${escape(quest.sl)}</span>` : ''}
+        ${rewardHtml}
+      </div>
+    ` : '';
+
+    // Optional Prev / Next quest chain links
+    const toIdList = v => (Array.isArray(v) ? v : v != null ? [v] : []);
+    const chainLinks = [];
+    for (const pid of toIdList(quest.prev)) {
+      const pq = getQuestById(questShard, pid);
+      if (pq?.n) {
+        chainLinks.push(`<button type="button" class="gath-qd-chain-pill is-prev" data-gath-open-quest="${escape(String(pid))}" title="Previous quest: ${escape(pq.n)}">← Prev: ${escape(pq.n)}</button>`);
+      }
+    }
+    for (const nid of toIdList(quest.next)) {
+      const nq = getQuestById(questShard, nid);
+      if (nq?.n) {
+        chainLinks.push(`<button type="button" class="gath-qd-chain-pill is-next" data-gath-open-quest="${escape(String(nid))}" title="Next quest: ${escape(nq.n)}">Next: ${escape(nq.n)} →</button>`);
+      }
+    }
+    const chainHtml = chainLinks.length ? `<div class="gath-qd-chain">${chainLinks.join('')}</div>` : '';
+
+    const flowHtml = (Array.isArray(quest.s) && quest.s.length >= 4) || (Array.isArray(quest.e) && quest.e.length >= 4) ? `
+      <div class="gath-qd-flow">
+        ${fmtNpcRow('!', sameEnd ? 'Quest Giver & Turn-In' : 'Quest Giver', quest.s)}
+        ${!sameEnd ? fmtNpcRow('?', 'Turn-In NPC', quest.e) : ''}
+      </div>
+    ` : '';
+
+    const qdActions = [
+      `<button type="button" class="gath-card-btn is-primary" data-gath-copy-quest-ways>Copy Quest /way</button>`,
+      questWhUrl ? `<a class="gath-card-btn is-wh" href="${escape(questWhUrl)}" target="_blank" rel="noopener noreferrer">Wowhead ↗</a>` : '',
+      `<button type="button" class="gath-card-btn" data-gath-clear-quest>Clear Quest</button>`,
+    ].filter(Boolean);
 
     activeHit = { kind: 'quest-dossier', key: `quest:${questId}`, questId, zoneId: qZoneId };
     nodeCardEl.classList.add('is-quest-dossier');
@@ -1006,20 +1148,24 @@ export function createGatheringController({
       <div class="gath-card-head">
         <span class="gath-card-ico">${wowIconHtml(atlas, 'poi_quest', 24)}</span>
         <div class="gath-card-titles">
-          <h4>${escape(quest.n)}</h4>
-          <p>${escape(zoneName)}${quest.l ? ` · Level ${quest.l}` : ''}${quest.r ? ` (Req ${quest.r})` : ''} · ${facLabel}</p>
+          <div class="gath-card-title-row">
+            <h4>${escape(quest.n)}</h4>
+            ${factionPillHtml(quest.f, 'Both Factions')}
+          </div>
+          <p>${escape(zoneName)}${quest.l ? ` · Level ${quest.l}` : ''}${quest.r ? ` (Req ${quest.r})` : ''}</p>
         </div>
         <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
       </div>
-      ${quest.d ? `<p class="gath-qd-desc">${escape(quest.d)}</p>` : ''}
-      <div class="gath-qd-flow">
-        ${fmtNpcRow('!', sameEnd ? 'Quest Giver & Turn-In' : 'Quest Giver', quest.s)}
-        ${!sameEnd ? fmtNpcRow('?', 'Turn-In NPC', quest.e) : ''}
+      <div class="gath-card-body">
+        ${metaStripHtml}
+        ${storyHtml ? `<div class="gath-qd-story">${storyHtml}</div>` : ''}
+        ${showDescSummary ? `<div class="gath-qd-desc"><span class="gath-qd-desc-label">Objective</span>${escape(quest.d)}</div>` : ''}
+        ${flowHtml}
+        ${objectivesHtml}
+        ${chainHtml}
       </div>
-      ${objectivesHtml}
-      <div class="gath-card-actions gath-card-actions--2">
-        <button type="button" class="gath-card-btn is-primary" data-gath-copy-quest-ways>Copy Quest /way</button>
-        <button type="button" class="gath-card-btn" data-gath-clear-quest>Clear Quest</button>
+      <div class="${actionGridClass(qdActions.length)}">
+        ${qdActions.join('')}
       </div>
     `;
     nodeCardEl.dataset.way = wayScript;
@@ -1028,7 +1174,7 @@ export function createGatheringController({
     nodeCardEl.dataset.zoneName = zoneName;
     positionCard(clientX, clientY);
     commit({ keepNodeCard: true });
-    if (navigate && qZoneId && state.zone !== qZoneId) {
+    if (navigate && qZoneId && (state.city || state.zone) !== qZoneId) {
       onNavigateZone?.(qZoneId);
     }
   }
@@ -1041,6 +1187,7 @@ export function createGatheringController({
     const coordStr = `${(hit.ux * 100).toFixed(1)}, ${(hit.uy * 100).toFixed(1)}`;
     const info = shardForState(state.edition, state.expansion);
     const shard = getCachedShard(info.id);
+    const questShard = getCachedQuestShard(info.id);
 
     if (hit.kind === 'quest-npc') {
       showQuestDossier(hit.questId, clientX, clientY);
@@ -1052,6 +1199,14 @@ export function createGatheringController({
       const quest = hit.quest;
       const targetName = obj.src && obj.src !== obj.n ? `${obj.src} (${obj.n})` : obj.n;
       const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${targetName}`;
+      const objWhKind = obj.id != null ? objWowheadKind(obj.k) : '';
+      const objWhUrl = objWhKind ? wowheadUrl(objWhKind, obj.id, state.edition, state.expansion) : '';
+      const acts = [
+        `<button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>`,
+        obj.m3d ? `<button type="button" class="gath-card-btn is-3d" data-gath-inspect-3d="${escape(obj.m3d)}" data-gath-3d-title="${escape(obj.src || obj.n)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D Model</button>` : '',
+        objWhUrl ? `<a class="gath-card-btn is-wh" href="${escape(objWhUrl)}" target="_blank" rel="noopener noreferrer">Wowhead ↗</a>` : '',
+        `<button type="button" class="gath-card-btn" data-gath-open-quest="${escape(String(hit.questId))}">Quest Dossier</button>`,
+      ].filter(Boolean);
       nodeCardEl.style.setProperty('--cat-color', '#ff5d6c');
       nodeCardEl.style.setProperty('--cat-bg', '#320b12');
       nodeCardEl.innerHTML = `
@@ -1063,15 +1218,15 @@ export function createGatheringController({
           </div>
           <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
         </div>
-        <div class="gath-card-meta">
-          <span>Coords <strong>${coordStr}</strong></span>
-          <span>Target <strong>${escape(obj.n)}</strong></span>
+        <div class="gath-card-body">
+          <div class="gath-card-meta">
+            <span>Coords <strong>${coordStr}</strong></span>
+            <span>Target <strong>${escape(obj.n)}</strong></span>
+          </div>
+          <code class="gath-card-way">${escape(wayCmd)}</code>
         </div>
-        <code class="gath-card-way">${escape(wayCmd)}</code>
-        <div class="gath-card-actions${obj.m3d ? '' : ' gath-card-actions--2'}">
-          <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
-          ${obj.m3d ? `<button type="button" class="gath-card-btn is-3d" data-gath-inspect-3d="${escape(obj.m3d)}" data-gath-3d-title="${escape(obj.src || obj.n)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D Model</button>` : ''}
-          <button type="button" class="gath-card-btn" data-gath-open-quest="${escape(String(hit.questId))}">Quest Dossier</button>
+        <div class="${actionGridClass(acts.length)}">
+          ${acts.join('')}
         </div>
       `;
       nodeCardEl.dataset.way = wayCmd;
@@ -1102,12 +1257,14 @@ export function createGatheringController({
           </div>
           <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
         </div>
-        <div class="gath-card-meta">
-          <span>Coords <strong>${coordStr}</strong></span>
-          ${meta.skill != null ? `<span>Skill <strong>${meta.skill}+</strong></span>` : ''}
-          <span><strong>${sameCount}</strong> in zone</span>
+        <div class="gath-card-body">
+          <div class="gath-card-meta">
+            <span>Coords <strong>${coordStr}</strong></span>
+            ${meta.skill != null ? `<span>Skill <strong>${meta.skill}+</strong></span>` : ''}
+            <span><strong>${sameCount}</strong> in zone</span>
+          </div>
+          <code class="gath-card-way">${escape(wayCmd)}</code>
         </div>
-        <code class="gath-card-way">${escape(wayCmd)}</code>
         <div class="gath-card-actions">
           <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
           <button type="button" class="gath-card-btn" data-gath-card-isolate>${isIsolated ? 'Show all' : 'Only this'}</button>
@@ -1124,25 +1281,42 @@ export function createGatheringController({
       const pSub = poi.s || poi.sub || '';
       const pName = poi.n || poi.name || 'NPC';
       const pFac = poi.f || poi.fac || 'N';
-      const pLvl = poi.l || poi.level || '';
+      const pLvl = poi.l ?? poi.level ?? '';
       const pQuests = poi.q || poi.quests || null;
       const pM3d = poi.m3d || null;
+      const pId = poi.id ?? null;
       const cat = POI_CAT_BY_ID.get(pType);
+      const baseRole = cat?.label || pType;
       const roleLabel =
         pType === 'class-trainer' && pSub ? `${pSub[0].toUpperCase()}${pSub.slice(1)} Trainer`
         : pType === 'prof-trainer' && pSub ? `${pSub[0].toUpperCase()}${pSub.slice(1)} Trainer`
-        : cat?.label || pType;
-      const facLabel = pFac === 'A' ? 'Alliance' : pFac === 'H' ? 'Horde' : 'Neutral';
+        : pSub && pSub.toLowerCase() !== baseRole.toLowerCase() ? `${baseRole} · ${pSub}`
+        : baseRole;
       const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${pName}`;
+      const whKind = POI_OBJECT_TYPES.has(pType) ? 'object' : 'npc';
+      const whHref = pId != null ? wowheadUrl(whKind, pId, state.edition, state.expansion) : '';
+      const whLabel = whKind === 'npc' && !pM3d ? 'Wowhead 3D ↗' : 'Wowhead ↗';
+
       const questsHtml = pQuests?.length ? `
         <div class="gath-card-quests">
           <div class="gath-card-quests-head">Quests started (${pQuests.length}) · Click to track</div>
-          <ul>${pQuests.map(([qn, ql, qid]) => qid != null
-            ? `<li><button type="button" class="gath-quest-link" data-gath-open-quest="${escape(String(qid))}"><span>${escape(qn)}</span><small>${ql ? `L${ql} ` : ''}▸</small></button></li>`
-            : `<li><span>${escape(qn)}</span>${ql ? `<small>Lvl ${ql}</small>` : ''}</li>`
-          ).join('')}</ul>
+          <ul>${pQuests.map(([qn, ql, qid, qf]) => {
+            const qRec = qid != null && questShard ? getQuestById(questShard, qid) : null;
+            const qFac = factionMeta(qf || qRec?.f || pFac, 'Both Factions');
+            const facDot = `<span class="gath-fac-dot ${qFac.cls}" title="${qFac.label}">${qFac.code}</span>`;
+            return qid != null
+              ? `<li><button type="button" class="gath-quest-link" data-gath-open-quest="${escape(String(qid))}"><span class="gath-quest-link-main">${facDot}<span>${escape(qn)}</span></span><small>${ql ? `L${ql} ` : ''}▸</small></button></li>`
+              : `<li><span class="gath-quest-link-main">${facDot}<span>${escape(qn)}</span></span>${ql ? `<small>Lvl ${ql}</small>` : ''}</li>`;
+          }).join('')}</ul>
         </div>
       ` : '';
+
+      const poiActions = [
+        `<button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>`,
+        pM3d ? `<button type="button" class="gath-card-btn is-3d" data-gath-inspect-3d="${escape(pM3d)}" data-gath-3d-title="${escape(pName)}" data-gath-3d-sub="${escape(roleLabel)} · ${escape(hit.zoneName)}">◈ 3D Model</button>` : '',
+        whHref ? `<a class="gath-card-btn is-wh" href="${escape(whHref)}" target="_blank" rel="noopener noreferrer">${whLabel}</a>` : '',
+        `<button type="button" class="gath-card-btn" data-gath-card-close>Done</button>`,
+      ].filter(Boolean);
 
       nodeCardEl.style.setProperty('--cat-color', cat?.color || '#ffd84d');
       nodeCardEl.style.setProperty('--cat-bg', cat?.bg || '#2c2210');
@@ -1150,22 +1324,24 @@ export function createGatheringController({
         <div class="gath-card-head">
           <span class="gath-card-ico">${wowIconHtml(atlas, poiIconKey({ t: pType, s: pSub }), 24)}</span>
           <div class="gath-card-titles">
-            <h4>${escape(pName)}</h4>
+            <div class="gath-card-title-row">
+              <h4>${escape(pName)}</h4>
+              ${factionPillHtml(pFac, 'Neutral')}
+            </div>
             <p>${escape(roleLabel)} · ${escape(hit.zoneName)}</p>
           </div>
           <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
         </div>
-        <div class="gath-card-meta">
-          <span>Coords <strong>${coordStr}</strong></span>
-          <span>Faction <strong>${facLabel}</strong></span>
-          ${pLvl ? `<span>Level <strong>${escape(pLvl)}</strong></span>` : ''}
+        <div class="gath-card-body">
+          <div class="gath-card-meta">
+            <span>Coords <strong>${coordStr}</strong></span>
+            ${pLvl !== '' && pLvl != null ? `<span>Level <strong>${escape(String(pLvl))}</strong></span>` : ''}
+          </div>
+          ${questsHtml}
+          <code class="gath-card-way">${escape(wayCmd)}</code>
         </div>
-        ${questsHtml}
-        <code class="gath-card-way">${escape(wayCmd)}</code>
-        <div class="gath-card-actions${pM3d ? '' : ' gath-card-actions--2'}">
-          <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
-          ${pM3d ? `<button type="button" class="gath-card-btn is-3d" data-gath-inspect-3d="${escape(pM3d)}" data-gath-3d-title="${escape(pName)}" data-gath-3d-sub="${escape(roleLabel)} · ${escape(hit.zoneName)}">◈ 3D Model</button>` : ''}
-          <button type="button" class="gath-card-btn" data-gath-card-close>Done</button>
+        <div class="${actionGridClass(poiActions.length)}">
+          ${poiActions.join('')}
         </div>
       `;
       nodeCardEl.dataset.way = wayCmd;
@@ -1175,6 +1351,12 @@ export function createGatheringController({
     } else if (hit.kind === 'item-drop') {
       const item = hit.item;
       const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${hit.mobName} (${item.n})`;
+      const itemWhUrl = item.id != null ? wowheadUrl('item', item.id, state.edition, state.expansion) : '';
+      const itemActions = [
+        `<button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>`,
+        itemWhUrl ? `<a class="gath-card-btn is-wh" href="${escape(itemWhUrl)}" target="_blank" rel="noopener noreferrer">Wowhead ↗</a>` : '',
+        `<button type="button" class="gath-card-btn" data-gath-clear-item>Clear drops</button>`,
+      ].filter(Boolean);
       nodeCardEl.style.setProperty('--cat-color', '#c084fc');
       nodeCardEl.style.setProperty('--cat-bg', '#2a153a');
       nodeCardEl.innerHTML = `
@@ -1186,14 +1368,15 @@ export function createGatheringController({
           </div>
           <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
         </div>
-        <div class="gath-card-meta">
-          <span>Coords <strong>${coordStr}</strong></span>
-          <span>Category <strong>${escape(item.c || 'Loot')}</strong></span>
+        <div class="gath-card-body">
+          <div class="gath-card-meta">
+            <span>Coords <strong>${coordStr}</strong></span>
+            <span>Category <strong>${escape(item.c || 'Loot')}</strong></span>
+          </div>
+          <code class="gath-card-way">${escape(wayCmd)}</code>
         </div>
-        <code class="gath-card-way">${escape(wayCmd)}</code>
-        <div class="gath-card-actions gath-card-actions--2">
-          <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
-          <button type="button" class="gath-card-btn" data-gath-clear-item>Clear drops</button>
+        <div class="${actionGridClass(itemActions.length)}">
+          ${itemActions.join('')}
         </div>
       `;
       nodeCardEl.dataset.way = wayCmd;
@@ -1211,10 +1394,12 @@ export function createGatheringController({
           </div>
           <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
         </div>
-        <div class="gath-card-meta">
-          <span>Coords <strong>${coordStr}</strong></span>
+        <div class="gath-card-body">
+          <div class="gath-card-meta">
+            <span>Coords <strong>${coordStr}</strong></span>
+          </div>
+          <code class="gath-card-way">${escape(wayCmd)}</code>
         </div>
-        <code class="gath-card-way">${escape(wayCmd)}</code>
         <div class="gath-card-actions gath-card-actions--2">
           <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
           <button type="button" class="gath-card-btn" data-gath-clear-pin>Unpin</button>
@@ -1470,7 +1655,7 @@ export function createGatheringController({
       const info = shardForState(state.edition, state.expansion);
       const shard = getCachedShard(info.id);
       const catalog = getCachedCatalog();
-      const { focusedZoneId, scopeLabel } = getScopedZoneIds(state, shard, getCachedPoiShard(info.id));
+      const { focusedZoneId, scopeLabel } = getScopedZoneIds(state, shard, getCachedPoiShard(info.id), getCachedQuestShard(info.id));
       if (!focusedZoneId || !shard || !catalog) return;
       const plan = resolveRoutePlan(shard, catalog, focusedZoneId, state.gathering);
       const text = formatTomTomRoute(plan.nodes, `${scopeLabel} · ${plan.label}`, plan.stopLimit);
@@ -1701,7 +1886,8 @@ export function createGatheringController({
     if (state.tab === 'resources') {
       renderPanel();
     }
-    if (activeHit && state.zone && activeHit.zoneId !== state.zone) {
+    const currentPlace = state.city || state.zone;
+    if (activeHit && currentPlace && activeHit.zoneId !== currentPlace) {
       closeNodeCard();
     }
   }

@@ -43,6 +43,7 @@ import { applyContinentTitleRepair, continentTitleRepair } from './map-lettering
 import { shorelineOutline } from './shoreline-outline.js';
 import { paintedOcean } from './ocean-texture.js';
 import { composeZoneMosaics, nearbyZones, paintCityOverlay, zoneMosaic, zoneMosaicAsync } from './zone-mosaic.js';
+import { zoneLevelRange } from './zone-levels.js';
 import { coversNativeViewport, loadNativeDetail, nativeCoverage, nativeDetailDensity, nativeDetailReveal, nativePatchDensity, nativeViewport } from './retail-native-detail.js';
 import { nativeCoastRings } from './retail-native-coasts.js';
 import { softenOffworldChart } from './offworld-chart.js';
@@ -221,7 +222,13 @@ const majorMapLabels = new Set(['kalimdor', 'eastern-kingdoms', 'northrend', 'pa
 const maelstromIslands = new Set(['kezan', 'the-lost-isles']);
 const maelstromLabelOffset = 27;
 
-function marker(kind, id, rawLabel, x, y, path, active = false, coast, showLabel = false, inscription = false, labelOffset = 0) {
+function resolveZoneLevel(state, zoneId, zone = null) {
+  if (!state?.zoneLevels || state.labels === false) return null;
+  if (zone?.kind === 'capital') return null;
+  return zoneLevelRange(zoneId, state.edition, state.expansion);
+}
+
+function marker(kind, id, rawLabel, x, y, path, active = false, coast, showLabel = false, inscription = false, labelOffset = 0, levelText = null) {
   const locale = getLocale();
   const translated = label(rawLabel, locale);
   const text = escape(translated);
@@ -235,11 +242,15 @@ function marker(kind, id, rawLabel, x, y, path, active = false, coast, showLabel
       <rect x="${-width / 2}" y="-11" width="${width}" height="22" rx="6"/>
       <text y="3.6">${text}</text>
     </g>`;
+  const levelMarkup = levelText
+    ? `<text class="zone-level-label${inscription ? ' zone-level-label--inscription' : ''}" x="${labelX}" y="${(y + (inscription ? 18 + labelOffset : (showLabel ? 36 : 16))).toFixed(1)}">Lvl ${escape(levelText)}</text>`
+    : '';
   return `<g class="map-target globe-${kind}${active ? ' active-zone' : ''}${showLabel ? ' labeled-zone' : ''}" data-action="${kind}" data-id="${escape(id)}" role="button" tabindex="0" aria-label="${text}">
     ${path ? `<path class="zone-hit" d="${path}" ${coast ? `clip-path="url(#${coast})"` : ''}/>` : ''}
     ${kind === 'zone' || showLabel ? `${inscription ? '' : `<circle class="zone-dot" r="3.7" cx="${x}" cy="${y}"/>`}<circle class="zone-target-dot" r="11" cx="${x}" cy="${y}"/>` : ''}
     ${kind === 'region' && !showLabel ? `<circle class="region-label-pin${inscription ? ' atlas-continent-pin' : ''}" cx="${x}" cy="${y}" r="5"/><circle class="region-pin-hit" cx="${x}" cy="${y}" r="17"/>` : ''}
     ${mapText}
+    ${levelMarkup}
   </g>`;
 }
 
@@ -265,7 +276,7 @@ function islandProjection(island, anchor, project, width, height, layout, headin
   return { visible, art: `matrix(${matrix})`, pin: `translate(${x.toFixed(1)} ${y.toFixed(1)})` };
 }
 
-function seaIslandMarker(island, project, width, height, scale, layout, edit, keepHidden = false, satelliteMode = false) {
+function seaIslandMarker(island, project, width, height, scale, layout, edit, keepHidden = false, satelliteMode = false, levelText = null) {
   if (satelliteMode && !edit && island.id === wanderingIsle.id) return '';
   const anchor = edit?.anchor || (layout === 'cartographic' ? island.cartographicAnchor || island.anchor : island.anchor);
   if (!anchor) return '';
@@ -307,6 +318,7 @@ function seaIslandMarker(island, project, width, height, scale, layout, edit, ke
     <g data-island-pin transform="${position.pin}">
       <circle class="sea-island-hit" r="12"/><path class="sea-island-point" d="M0 -4 4 0 0 4 -4 0Z"/>
       <text class="sea-island-name" y="19">${name}</text>
+      ${!edit && levelText ? `<text class="zone-level-label zone-level-label--sea" y="31">Lvl ${escape(levelText)}</text>` : ''}
     </g></g>`;
 }
 
@@ -334,7 +346,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
       bossOverlay(state, selected, project, width, height);
   }
   const regionMarker = region => {
-    if (region.seaIsland) return seaIslandMarker(region, project, width, height, scale, catalog.layout, undefined, false, satelliteMode);
+    if (region.seaIsland) return seaIslandMarker(region, project, width, height, scale, catalog.layout, undefined, false, satelliteMode, scale > 1.16 ? resolveZoneLevel(state, region.id) : null);
     if (region.reveal && region.id !== 'vashjir') return '';
     const annotation = continentLabelAnchors[region.id];
     const anchor = annotation ? chartPoint(regionChart(region), ...annotation) : regionAnchor(state.edition, region);
@@ -354,7 +366,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
       const place = catalog.zoneById.get(id);
       const [x, y, depth] = project(...chartPoint(localZoneChart(maelstrom, place), .5, .5));
       return depth > .21 && x > 45 && x < width - 45 && y > 42 && y < height - 45
-        ? marker('zone', id, place.name, x, y + 15, '', false, undefined, false, 'place') : '';
+        ? marker('zone', id, place.name, x, y + 15, '', false, undefined, false, 'place', 0, resolveZoneLevel(state, id, place)) : '';
     }).join('') : '';
   const southSeasLandmark = state.edition === 'retail' && onWorldMap
     ? seaIslandMarker(catalog.telAbim || telAbim, project, width, height, scale, catalog.layout, undefined, false, satelliteMode) : '';
@@ -367,13 +379,15 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
     ? project(...chartPoint(worldChart, ...khaz.surface.anchor)) : [];
   const island = dorn[2] > .21 && dorn[0] > 35 && dorn[0] < width - 35 && dorn[1] > 42 && dorn[1] < height - 45
     ? marker('zone', 'isle-of-dorn', selected === khaz ? khaz.surface.name : khaz.name, dorn[0], dorn[1] + 13, '',
-      state.zone === 'isle-of-dorn', undefined, false, 'place') : '';
+      state.zone === 'isle-of-dorn', undefined, false, 'place', 0,
+      selected === khaz && state.zone !== 'isle-of-dorn' ? resolveZoneLevel(state, 'isle-of-dorn') : null) : '';
   const sirenZone = khaz && catalog.zoneById.get('siren-isle');
   const sirenPos = sirenZone && (!selected || selected.id === khaz.id) && availableAtExpansion(state.expansion, khaz.id)
     ? project(...chartPoint(localZoneChart(khaz, sirenZone), .5, .5)) : [];
   const sirenMarker = sirenPos[2] > .21 && sirenPos[0] > 35 && sirenPos[0] < width - 35 && sirenPos[1] > 42 && sirenPos[1] < height - 45
     ? marker('zone', 'siren-isle', sirenZone.name, sirenPos[0], sirenPos[1] + 13, '',
-      state.zone === 'siren-isle', undefined, false, 'place') : '';
+      state.zone === 'siren-isle', undefined, false, 'place', 0,
+      state.zone !== 'siren-isle' ? resolveZoneLevel(state, 'siren-isle', sirenZone) : null) : '';
   return routeInk + island + sirenMarker + visibleRegions.map(region => {
     if (region.id === 'vashjir' && region !== selected && scale < 2.2) return regionMarker(region);
     if (region !== selected && region.reveal && scale < 2.2) return '';
@@ -553,7 +567,8 @@ function regionOverlay(state, region, project, width, height, coastClips, detail
         if (zDepth >= .12 && zx >= 0 && zx <= width && zy >= 0 && zy <= height) {
           const zRings = nativeCoastRings(zone.id, zFrame);
           const zPath = zRings ? targetPath(zRings, project) : '';
-          markup += marker('zone', zone.id, zone.name, zx, zy, zPath, zone.id === current, undefined, false, 'place');
+          markup += marker('zone', zone.id, zone.name, zx, zy, zPath, zone.id === current, undefined, false, 'place', 0,
+            zone.id === current ? null : resolveZoneLevel(state, zone.id, zone));
         }
       }
       return markup;
@@ -568,15 +583,16 @@ function regionOverlay(state, region, project, width, height, coastClips, detail
       ['shadowlands', 'firelands', 'karesh', 'argus'].includes(region.id);
     const name = rift ? region.name : region.id === 'draenor' ? label(zone.name).replace(/\s*\(Draenor\)$/i, '') : zone.name;
     const coast = !exact && path ? coastClips?.get(region.id)?.id : undefined;
+    const levelText = !rift && id !== current ? resolveZoneLevel(state, id, zone) : null;
     return marker('zone', id, name, x, y, path, id === current, coast,
       ['the-maelstrom', 'shadowlands', 'firelands', 'karesh', 'argus'].includes(region.id), inscription ? 'place' : false,
-      rift ? maelstromLabelOffset : 0);
+      rift ? maelstromLabelOffset : 0, levelText);
   }).join('');
   const chartInsets = current ? catalog.zones.filter(zone => zone.chartInset && zone.chartParent === current)
     .map(zone => {
       const [x, y, depth] = project(...chartPoint(frame, ...zone.anchor));
       return depth > .13 && x > 0 && x < width && y > 0 && y < height
-        ? marker('zone', zone.id, zone.name, x, y, '', false, undefined, false, 'place') : '';
+        ? marker('zone', zone.id, zone.name, x, y, '', false, undefined, false, 'place', 0, resolveZoneLevel(state, zone.id, zone)) : '';
     }).join('') : '';
   return targets + chartInsets + plazas.map(zone => {
     const layout = zone.layout;
@@ -915,6 +931,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const argusChart = document.createElement('img');
   argusChart.className = 'argus-standalone-chart';
   argusChart.alt = '';
+  argusChart.draggable = false;
   argusChart.hidden = true;
   argusChart.addEventListener('load', () => {
     if (!argusChart.hidden) {
@@ -1431,7 +1448,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const launchEvKey = state.launchEvent?.event
       ? `${state.launchEvent.event.id}:${Math.round((state.launchEvent.progress ?? 0) * 400)}`
       : '';
-    const key = [width, height, ...center, ...camera, view.scale, basemap, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.worldBosses, launchEvKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const key = [width, height, ...center, ...camera, view.scale, basemap, state.factions, state.flights, state.routes, state.hubs, state.zoneLevels, state.labels, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.worldBosses, launchEvKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     const nextBossKey = `${key}|${bossTick}|${hoveredBossKey}`;
     if (state.flightSim) {
       if (overlayKey !== 'flight-sim') {
@@ -1908,7 +1925,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
     if (gatheringRenderer) {
       const gs = state.gathering;
-      const gActive = isGatheringActive(gs) && !state.worlds && !state.cinematic && !state.flightSim && !state.audioTour?.tour && !state.city && !state.layoutEditing;
+      const gActive = isGatheringActive(gs) && !state.worlds && !state.cinematic && !state.flightSim && !state.audioTour?.tour && !state.layoutEditing;
       const selectedGatheringKey = gatheringHooks?.getSelectedKey?.() || null;
       const activePoiCats = gActive
         ? Object.entries(gs.poiCategories || {}).filter(([, v]) => v).map(([k]) => k).sort().join(',')
@@ -3594,7 +3611,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         moved: false,
         rightButton: event.button === 2,
       };
-      element.setPointerCapture(event.pointerId);
+      try { element.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
       element.classList.add('dragging');
       return;
     }
@@ -3611,7 +3628,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         onPlacementSelect(id);
         cameraMotion = null;
         layoutDrag = { id, origin, pointer: event.pointerId, delta: [0, 0] };
-        element.setPointerCapture(event.pointerId);
+        try { element.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
         element.classList.add('layout-grabbing');
         schedule();
         return;
@@ -3752,7 +3769,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
     if (!dragged && Math.hypot(x - dragOrigin[0], y - dragOrigin[1]) < 5) return;
     dragged = true;
-    if (!element.hasPointerCapture(event.pointerId)) element.setPointerCapture(event.pointerId);
+    try {
+      if (!element.hasPointerCapture?.(event.pointerId)) element.setPointerCapture?.(event.pointerId);
+    } catch { /* ignore */ }
     element.classList.add('dragging');
     rotate(x - before[0], y - before[1]);
   });
@@ -3796,6 +3815,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1);
     zoom(Math.exp(Math.max(-145, Math.min(145, -delta)) * .00175), event.clientX, event.clientY);
   }, { passive: false });
+
+  const preventGesture = event => event.preventDefault();
+  element.addEventListener('gesturestart', preventGesture, { passive: false });
+  element.addEventListener('gesturechange', preventGesture, { passive: false });
 
   element.addEventListener('keydown', event => {
     if (state.audioTour?.tour || state.flightSim) return;

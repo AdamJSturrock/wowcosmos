@@ -113,6 +113,28 @@ export function shardForState(edition, expansion) {
   };
 }
 
+/**
+ * Builds an era-accurate Wowhead URL for quests, NPCs, objects, or items.
+ * @param {'quest'|'npc'|'object'|'item'} kind
+ * @param {string|number} id
+ * @param {string} [edition]
+ * @param {string|{id?: string}|null} [expansion]
+ */
+export function wowheadUrl(kind, id, edition = 'retail', expansion = null) {
+  if (!kind || id == null || id === '') return '';
+  const cleanKind = encodeURIComponent(String(kind));
+  const cleanId = encodeURIComponent(String(id));
+  const expId = typeof expansion === 'string' ? expansion : expansion?.id;
+  if (edition === 'classic' || edition === 'forever' || expId === 'classic' || expId === 'forever') {
+    return `https://www.wowhead.com/classic/${cleanKind}=${cleanId}`;
+  }
+  if (expId === 'burning-crusade') return `https://www.wowhead.com/tbc/${cleanKind}=${cleanId}`;
+  if (expId === 'wrath') return `https://www.wowhead.com/wotlk/${cleanKind}=${cleanId}`;
+  if (expId === 'cataclysm') return `https://www.wowhead.com/cata/${cleanKind}=${cleanId}`;
+  if (expId === 'mists') return `https://www.wowhead.com/mop-classic/${cleanKind}=${cleanId}`;
+  return `https://www.wowhead.com/${cleanKind}=${cleanId}`;
+}
+
 export function defaultGatheringState() {
   return {
     enabled: false,
@@ -902,6 +924,9 @@ function normalizePoiEntry(raw, scale) {
       fac: normalizeFaction(raw[4]),
       sub: raw[5] ? String(raw[5]) : '',
       id: raw[6] ?? null,
+      m3d: raw[7] || null,
+      q: raw[8] || null,
+      l: raw[9] ?? null,
     };
   }
   const rawCat = String(raw.cat || raw.t || raw.c || raw.type || '');
@@ -917,6 +942,10 @@ function normalizePoiEntry(raw, scale) {
     name: raw.name || raw.n || catInfo?.label || 'POI',
     sub: raw.sub || raw.s || raw.subtype || raw.subname || '',
     fac: normalizeFaction(raw.fac ?? raw.faction ?? raw.f),
+    id: raw.id ?? null,
+    m3d: raw.m3d || null,
+    q: raw.q || raw.quests || null,
+    l: raw.l ?? raw.level ?? null,
     ux,
     uy,
   };
@@ -1497,6 +1526,9 @@ export function resolvePlaceRect(catalog, placeId, { basemap = 'artwork', editio
     if (region.standaloneChart || region.id === placeId) {
       return region.standaloneChart ? flatMapExtent(region) : regionChart(region);
     }
+    if (zone.kind === 'capital') {
+      return localZoneChart(region, zone);
+    }
     if (basemap === 'minimap') {
       // Keep special handlers for Isle of Dorn, Siren Isle, and Zaralek Cavern
       if (
@@ -1942,6 +1974,7 @@ export function createGatheringCanvasRenderer(canvas) {
         quest,
         npcName: rawNpc[0],
         m3d: rawNpc[4] || null,
+        npcId: rawNpc[5] ?? null,
         zoneId: pt.zoneId,
         zoneName: pt.zoneName,
         mapId: quest.m || null,
@@ -1985,7 +2018,6 @@ export function createGatheringCanvasRenderer(canvas) {
       state.cinematic ||
       state.flightSim ||
       state.audioTour?.tour ||
-      state.city ||
       state.layoutEditing
     ) {
       clear();
@@ -2025,6 +2057,7 @@ export function createGatheringCanvasRenderer(canvas) {
     const rectOpts = { basemap, edition: state.edition, expansion: state.expansion };
     const isStandalone = Boolean(region && (region.world === 'skywall' || region.standaloneChart || region.projection === 'plane'));
     const focusedZoneId =
+      state.city ||
       state.zone ||
       (region && (shard?.zones?.[region.id] || normPoiShard?.zones?.[region.id]) ? region.id : null);
 

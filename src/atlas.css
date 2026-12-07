@@ -1177,3 +1177,228 @@ html[data-audio-tour-launching="true"] .workspace .monument-lore-card {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Optional Recommended Zone Level Labels ───────────────────────────────── */
+.globe-overlay .zone-level-label {
+  font: 700 9.5px/1 var(--sans, sans-serif);
+  letter-spacing: .04em;
+  text-anchor: middle;
+  fill: #e7c986;
+  stroke: #140f1de8;
+  stroke-width: 2.6px;
+  paint-order: stroke;
+  pointer-events: none;
+  opacity: .92;
+}
+.globe-overlay .zone-level-label--inscription {
+  font-size: 10px;
+  fill: #dfc07a;
+}
+.globe-overlay .zone-level-label--sea {
+  font-size: 9px;
+  fill: #e7c986;
+  opacity: 0;
+}
+.sea-island-marker:is(:hover, :focus-visible) .zone-level-label--sea {
+  opacity: .94;
+}
+
+/* ── Unified Left Sidebar Resources Tab (Map Layers + Resources + Travel) ─── */
+.resources-tab-pane {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.resources-tab-pane[hidden] {
+  display: none !important;
+}
+
+.sidebar-layers-box,
+.sidebar-travel-box {
+  flex: none;
+  border-bottom: 1px solid rgba(206, 178, 240, 0.16);
+  background: rgba(18, 13, 27, 0.72);
+}
+.sidebar-travel-box {
+  border-top: 1px solid rgba(206, 178, 240, 0.14);
+  border-bottom: 0;
+  margin-top: auto;
+}
+.sidebar-layers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--chrome-accent, #ddd0ff);
+  font: 700 10.5px/1.2 var(--sans, sans-serif);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  background: rgba(28, 20, 42, 0.65);
+  transition: background-color .14s ease, color .14s ease;
+}
+.sidebar-layers-head::-webkit-details-marker {
+  display: none;
+}
+.sidebar-layers-head:hover {
+  background: rgba(46, 33, 68, 0.72);
+  color: #f6eeff;
+}
+.sidebar-layers-chev {
+  font-size: 11px;
+  color: var(--chrome-muted, #bdb2c8);
+  transition: transform .16s ease;
+}
+.sidebar-layers-box:not([open]) .sidebar-layers-chev,
+.sidebar-travel-box:not([open]) .sidebar-layers-chev {
+  transform: rotate(-90deg);
+}
+.sidebar-layers-body {
+  padding: 9px 10px 10px;
+}
+.sidebar-layers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.sidebar-layers-grid > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid var(--chrome-subtle-edge, #51435e);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chrome-muted, #bdb2c8);
+  font: 600 11px/1.15 var(--sans, sans-serif);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color .14s ease, background-color .14s ease, color .14s ease;
+}
+.sidebar-layers-grid > button:hover {
+  border-color: var(--chrome-focus, #c9a6ff);
+  background: rgba(56, 39, 78, 0.72);
+  color: var(--chrome-accent, #ddd0ff);
+}
+.sidebar-layers-grid > button[aria-pressed="true"] {
+  border-color: var(--chrome-focus, #c9a6ff);
+  background: linear-gradient(145deg, rgba(112, 66, 160, 0.44), rgba(56, 39, 78, 0.72));
+  color: #f6eeff;
+  box-shadow: inset 0 1px rgba(246, 233, 255, 0.09);
+}
+.sidebar-layers-grid > button[hidden] {
+  display: none !important;
+}
+.sidebar-layers-box .instances-filter {
+  position: static;
+  top: auto;
+  right: auto;
+  z-index: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  margin-top: 7px;
+  padding: 3px;
+  border: 1px solid var(--chrome-subtle-edge, #51435e);
+  border-radius: 7px;
+  background: rgba(12, 9, 20, 0.62);
+  box-shadow: none;
+}
+.sidebar-layers-box .instances-filter[hidden] {
+  display: none !important;
+}
+.sidebar-layers-box .instances-filter > .instances-filter-icon {
+  width: 22px;
+  height: 22px;
+}
+.sidebar-layers-box .instances-filter > button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 5px;
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+.sidebar-travel-body {
+  padding: 4px 10px 14px;
+}
+.sidebar-travel-body h2 {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  margin: 12px 7px 6px;
+  color: var(--chrome-accent, var(--dim));
+}
+.sidebar-travel-body h2:first-child {
+  margin-top: 6px;
+}
+
+/* ── Prevent Accidental Blue Text-Selection Highlight Across Map & HUD ────── */
+.map-shell,
+.globe,
+.globe-view,
+.globe-stage,
+.globe-surface,
+.globe-overlay,
+.globe-overlay *,
+.globe-gathering,
+.map-navigation,
+.map-tools,
+.hero,
+.timeline,
+.era-timeline,
+.index-top,
+.tabs,
+.directory,
+.earth-controls,
+.earth-controls-host,
+.streetview-pegman,
+.audio-tour-beacon,
+.map-controls,
+.map-title,
+.legend,
+.globe-inset,
+.legion-invasions,
+.instance-floor-bar,
+.atlas-header-button,
+.place-lore-dock > button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.map-shell :is(canvas, img, svg) {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+input,
+textarea,
+select,
+code,
+.gath-card-way,
+.gath-qd-story,
+.gath-qd-desc,
+.lore-dialog,
+.lore-dialog *,
+.location-lore-dialog,
+.location-lore-dialog *,
+.lore-body,
+.place-lore-content,
+.place-lore-content *,
+[contenteditable],
+.placement-output {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}

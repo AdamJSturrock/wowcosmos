@@ -12,6 +12,7 @@ export function createMobileUx({
   timelineEl,
   atlasOverflow,
   closeAtlasOverflow,
+  onOpenResourcesTab,
 }) {
   // Progressive enhancement fallback for native Popover API in older browsers.
   if (typeof HTMLElement !== 'undefined' && !Object.hasOwn(HTMLElement.prototype, 'popover')) {
@@ -128,14 +129,16 @@ export function createMobileUx({
       return;
     }
     const labelsOff = document.querySelector('#labels-toggle')?.getAttribute('aria-pressed') === 'false';
+    const levelsOn = document.querySelector('#levels-toggle')?.getAttribute('aria-pressed') === 'true';
+    const hubsOff = document.querySelector('#hubs-toggle')?.getAttribute('aria-pressed') === 'false';
     const factionsOn = document.querySelector('#faction-toggle')?.getAttribute('aria-pressed') === 'true';
     const routesOn = document.querySelector('#routes-toggle')?.getAttribute('aria-pressed') === 'true';
     const flightsOn = document.querySelector('#flights-toggle')?.getAttribute('aria-pressed') === 'true';
     const capitalsOn = document.querySelector('#capitals-toggle')?.getAttribute('aria-pressed') === 'true';
-    const gatheringOn = document.querySelector('#gathering-toggle')?.getAttribute('aria-pressed') === 'true';
+    const gatheringOn = Boolean(document.querySelector('#gathering-panel .gath-clear-all'));
     const activeInst = document.querySelector('#instances-filter [aria-pressed="true"]')?.dataset?.instancesFilter;
     const customInst = activeInst && activeInst !== 'all';
-    layersDot.hidden = !(labelsOff || factionsOn || routesOn || flightsOn || capitalsOn || gatheringOn || customInst);
+    layersDot.hidden = !(labelsOff || levelsOn || hubsOff || factionsOn || routesOn || flightsOn || capitalsOn || gatheringOn || customInst);
   }
 
   function syncEraSummary() {
@@ -188,7 +191,14 @@ export function createMobileUx({
     syncEraSummary();
   }
 
-  layersToggle?.addEventListener('click', () => setLayers(!layersOpen));
+  layersToggle?.addEventListener('click', () => {
+    if (mapShell.dataset.worlds === 'true' || !onOpenResourcesTab) {
+      setLayers(!layersOpen);
+      return;
+    }
+    collapseAll();
+    onOpenResourcesTab();
+  });
   layersClose?.addEventListener('click', () => setLayers(false));
 
   sheetToggle?.addEventListener('click', event => {
@@ -219,6 +229,7 @@ export function createMobileUx({
   hudRestore?.addEventListener('click', () => setCleanMode(false));
 
   mapTools?.addEventListener('click', () => requestAnimationFrame(syncLayersIndicator));
+  document.querySelector('#sidebar-layers-box')?.addEventListener('click', () => requestAnimationFrame(syncLayersIndicator));
   worldsElement?.addEventListener('click', event => {
     if (event.target.closest('.worlds-camera-reset') && layersOpen) {
       setLayers(false);
@@ -279,8 +290,16 @@ export function createMobileUx({
     sync();
   });
 
+  const isPopoverOpen = el => {
+    if (!el) return false;
+    try {
+      if (el.matches?.(':popover-open')) return true;
+    } catch { /* Safari < 17 / Firefox < 125 throws SyntaxError for :popover-open */ }
+    return Boolean(el.classList?.contains(':popover-open'));
+  };
+
   atlasOverflow?.addEventListener('toggle', () => {
-    if (isMobile() && atlasOverflow.matches(':popover-open')) collapseAll();
+    if (isMobile() && isPopoverOpen(atlasOverflow)) collapseAll();
   });
 
   sync();

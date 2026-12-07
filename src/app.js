@@ -596,7 +596,9 @@ function translateStaticShell(locale) {
   setText('.finder-launch span', 'Finder');
   setAttr('.tabs', 'aria-label', 'Directory');
   setText('[data-tab="places"]', 'Places');
-  setText('[data-tab="travel"]', 'Travel');
+  setText('[data-tab="resources"]', 'Resources');
+  setText('#sidebar-layers-box .sidebar-layers-title', 'Map Layers');
+  setText('#travel-section .sidebar-layers-title', 'Travel Routes');
   setLeadingText('.index-github', 'Fan-made atlas');
   setText('.index-footer a[href$="/tours/"]', 'Tours');
   setText('.index-footer a[href$="/store/"]', 'Store');
@@ -640,6 +642,7 @@ function translateStaticShell(locale) {
 
   setAttr('.map-tools', 'aria-label', 'Map overlays');
   setText('#labels-toggle', 'Labels');
+  setText('#levels-toggle', 'Zone Levels');
   setLeadingText('#faction-toggle', 'Factions');
   setLeadingText('#hubs-toggle', 'Places');
   setAttr('#instances-filter', 'aria-label', 'Dungeons and raids');
@@ -860,8 +863,14 @@ const loreFooter = lorePanel.querySelector('.place-lore-footer');
 const loreGallery = createLoreGallery(lorePanel.querySelector('.place-lore-media'));
 const loreReferences = lorePanel.querySelector('.place-lore-references');
 const capitalsPreference = 'atlas-surface-capitals';
+const zoneLevelsPreference = 'atlas-zone-levels';
 const hubsToggle = document.querySelector('#hubs-toggle');
+const levelsToggle = document.querySelector('#levels-toggle');
 const capitalToggle = document.querySelector('#capitals-toggle');
+const resourcesTabPane = document.querySelector('#resources-tab-pane');
+const sidebarLayersBox = document.querySelector('#sidebar-layers-box');
+const travelSection = document.querySelector('#travel-section');
+const travelPanel = document.querySelector('#travel-panel');
 const placementTools = document.querySelector('.placement-tools');
 const placementToggle = document.querySelector('#placement-toggle');
 const placementCopy = document.querySelector('#placement-copy');
@@ -902,7 +911,8 @@ const instanceHubTitle = instanceHubPopover?.querySelector('#instance-hub-title'
 const instanceHubList = instanceHubPopover?.querySelector('.instance-hub-list');
 const savedInstancesFilter = readStorage(instancesFilterPreference);
 const state = { edition: 'forever', expansion: foreverExpansion, catalog: editions.forever, worlds: false, region: null, zone: null, city: null, route: null,
-  factions: false, hubs: true, capitals: readStorage(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places',
+  factions: false, hubs: true, labels: (readStorage('atlas-map-labels') ?? 'on') === 'on', zoneLevels: readStorage(zoneLevelsPreference) === 'on',
+  capitals: readStorage(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places',
   instancesFilter: ['all', 'raids', 'dungeons', 'off'].includes(savedInstancesFilter) ? savedInstancesFilter : 'all',
   instanceFloor: 1,
   worldBosses: true,
@@ -924,6 +934,7 @@ const mobileUx = createMobileUx({
   timelineEl: document.querySelector('.era-timeline'),
   atlasOverflow,
   closeAtlasOverflow,
+  onOpenResourcesTab: () => openResourcesTab(),
 });
 let achievementsStorage;
 try { achievementsStorage = window.localStorage; } catch { /* Use session memory. */ }
@@ -1302,12 +1313,16 @@ if (mapTourMenuList && !supportsFocusGroup) {
   mapTourMenuList.setAttribute('role', 'menu');
 }
 
-function isMapTourMenuOpen() {
-  if (!mapTourMenu) return false;
+function isPopoverOpen(el) {
+  if (!el) return false;
   try {
-    if (mapTourMenu.matches(':popover-open')) return true;
+    if (el.matches?.(':popover-open')) return true;
   } catch { /* unsupported pseudo-class before polyfill */ }
-  return mapTourMenu.classList.contains(':popover-open');
+  return Boolean(el.classList?.contains(':popover-open'));
+}
+
+function isMapTourMenuOpen() {
+  return isPopoverOpen(mapTourMenu);
 }
 
 function positionMapTourMenu() {
@@ -1620,10 +1635,26 @@ window.addEventListener('storage', event => {
   }
 });
 let gatheringDataStamp = 0;
-const gatheringToggleBtn = document.querySelector('#gathering-toggle');
 const gatheringPanelEl = document.querySelector('#gathering-panel');
 const gatheringNodeCardEl = document.querySelector('#gathering-node-card');
 let gatheringUI = null;
+function openResourcesTab({ focusTravel = false } = {}) {
+  const switchingAway = !focusTravel && state.tab === 'resources' && !index.hidden && indexOverlay.matches;
+  if (switchingAway) {
+    setIndex(false);
+    return;
+  }
+  state.tab = 'resources';
+  for (const button of document.querySelectorAll('[data-tab]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.tab === 'resources'));
+  }
+  if (index.hidden) setIndex(true);
+  renderDirectory();
+  if (focusTravel && travelSection) {
+    travelSection.open = true;
+    requestAnimationFrame(() => travelSection.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }));
+  }
+}
 const globe = createGlobe(
   globeElement,
   state,
@@ -1641,7 +1672,7 @@ const globe = createGlobe(
 );
 gatheringUI = createGatheringController({
   state,
-  toggleBtn: gatheringToggleBtn,
+  toggleBtn: null,
   panelEl: gatheringPanelEl,
   nodeCardEl: gatheringNodeCardEl,
   onStateChange: () => {
@@ -1650,23 +1681,12 @@ gatheringUI = createGatheringController({
     mobileUx.sync();
   },
   onNavigateZone: zoneId => {
-    const kind = state.catalog.zoneById.has(zoneId) ? 'zone' : 'region';
+    const z = state.catalog.zoneById.get(zoneId);
+    const kind = z ? (z.kind === 'capital' ? 'city' : 'zone') : 'region';
     go(kind, zoneId);
   },
   onInspect3D: descriptor => openInspect3DOverlay(descriptor),
-  onOpenSidebarTab: () => {
-    const switchingAway = state.tab === 'resources' && !index.hidden;
-    if (switchingAway && indexOverlay.matches) {
-      setIndex(false);
-      return;
-    }
-    state.tab = 'resources';
-    for (const button of document.querySelectorAll('[data-tab]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.tab === 'resources'));
-    }
-    if (index.hidden) setIndex(true);
-    renderDirectory();
-  },
+  onOpenSidebarTab: () => openResourcesTab(),
 });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light, time, pitchOffset) => globe.renderPreview(canvas,
@@ -1739,13 +1759,16 @@ const worldsLabels = { key: 'atlas-worlds-labels', defaultValue: 'off', toggle: 
 function renderLabels() {
   const { key, defaultValue, toggle } = state.worlds ? worldsLabels : surfaceLabels;
   const show = (readStorage(key) ?? defaultValue) === 'on';
+  if (!state.worlds) state.labels = show;
   mapShell.dataset.labels = show ? 'on' : 'off';
-  toggle.setAttribute('aria-pressed', show);
+  toggle?.setAttribute('aria-pressed', show);
 }
-for (const { key, toggle } of [surfaceLabels, worldsLabels]) toggle.addEventListener('click', () => {
+for (const { key, toggle } of [surfaceLabels, worldsLabels]) toggle?.addEventListener('click', () => {
   const show = mapShell.dataset.labels === 'off';
   writeStorage(key, show ? 'on' : 'off');
   renderLabels();
+  if (!state.worlds && state.zoneLevels) globe.refresh();
+  mobileUx.sync();
 });
 
 function currentPlace() {
@@ -1956,7 +1979,7 @@ function selectWorld(id, trigger) {
 }
 
 function closeAtlasOverflow() {
-  if (!atlasOverflow || !atlasOverflow.matches?.(':popover-open')) return;
+  if (!isPopoverOpen(atlasOverflow)) return;
   atlasOverflow.hidePopover?.();
   (indexOverlay.matches ? atlasMore : atlasMoreDesktop).focus({ preventScroll: true });
 }
@@ -2044,35 +2067,55 @@ function activeRetailTransitRoutes() {
   );
 }
 
+function renderTravelPanel() {
+  if (!travelPanel || !travelSection) return;
+  const hasTravel = !state.worlds && (state.edition === 'forever' || state.edition === 'retail');
+  travelSection.hidden = !hasTravel;
+  if (!hasTravel) {
+    travelPanel.innerHTML = '';
+    return;
+  }
+  if (state.edition === 'retail') {
+    const activeRoutes = activeRetailTransitRoutes();
+    travelPanel.innerHTML = RETAIL_ROUTE_GROUPS.map(group => {
+      const matching = activeRoutes.filter(r => r.mode === group.mode);
+      return matching.length
+        ? `<h2>${escape(uiFmt('routeHeading', l => `${l} routes`, label(group.label)))}</h2>${matching.map(route =>
+            item('route', route, `${label(route.from.name)} ↔ ${label(route.to.name)}`, group.glyph)).join('')}`
+        : '';
+    }).join('') || `<p class="empty">${escape(label('No matching routes in this era.'))}</p>`;
+    return;
+  }
+  travelPanel.innerHTML = Object.entries(routeKinds).map(([kind, info]) => {
+    const matching = routes.filter(route => route.mode === kind);
+    return matching.length ? `<h2>${escape(uiFmt('routeHeading', l => `${l} routes`, label(info.label)))}</h2>${matching.map(route =>
+      item('route', route, `${label(stops[route.from].name)} ${route.directed ? '→' : '↔'} ${label(stops[route.to].name)}`, info.glyph)).join('')}` : '';
+  }).join('');
+}
+
 function renderDirectory() {
-  if (gatheringPanelEl) {
+  if (state.tab === 'travel') {
+    state.tab = 'resources';
+    for (const button of document.querySelectorAll('[data-tab]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.tab === 'resources'));
+    }
+    if (travelSection) travelSection.open = true;
+  }
+  if (resourcesTabPane || gatheringPanelEl) {
     const showResources = state.tab === 'resources';
     directory.hidden = showResources;
-    gatheringPanelEl.hidden = !showResources;
+    if (resourcesTabPane) {
+      resourcesTabPane.hidden = !showResources;
+    } else if (gatheringPanelEl) {
+      gatheringPanelEl.hidden = !showResources;
+    }
     if (showResources) {
+      if (sidebarLayersBox) sidebarLayersBox.hidden = state.worlds;
+      renderTravelPanel();
       gatheringUI?.ensureLoaded(true);
       gatheringUI?.renderPanel();
       return;
     }
-  }
-  if (state.tab === 'travel') {
-    if (state.edition === 'retail') {
-      const activeRoutes = activeRetailTransitRoutes();
-      directory.innerHTML = RETAIL_ROUTE_GROUPS.map(group => {
-        const matching = activeRoutes.filter(r => r.mode === group.mode);
-        return matching.length
-          ? `<h2>${escape(uiFmt('routeHeading', l => `${l} routes`, label(group.label)))}</h2>${matching.map(route =>
-              item('route', route, `${label(route.from.name)} ↔ ${label(route.to.name)}`, group.glyph)).join('')}`
-          : '';
-      }).join('') || `<p class="empty">${escape(label('No matching routes in this era.'))}</p>`;
-      return;
-    }
-    directory.innerHTML = Object.entries(routeKinds).map(([kind, info]) => {
-      const matching = routes.filter(route => route.mode === kind);
-      return matching.length ? `<h2>${escape(uiFmt('routeHeading', l => `${l} routes`, label(info.label)))}</h2>${matching.map(route =>
-        item('route', route, `${label(stops[route.from].name)} ${route.directed ? '→' : '↔'} ${label(stops[route.to].name)}`, info.glyph)).join('')}` : '';
-    }).join('');
-    return;
   }
   const { regionById } = state.catalog;
   if (state.region === emeraldDreamEcho.id) {
@@ -2627,21 +2670,21 @@ function renderPage(reset = false, cinematicCut = false) {
   renderLabels();
   mapShell.dataset.hubs = state.hubs ? 'on' : 'off';
   hubsToggle?.setAttribute('aria-pressed', String(state.hubs));
+  levelsToggle?.setAttribute('aria-pressed', String(state.zoneLevels));
   renderMurlocBanner();
-  document.querySelector('.map-tools').hidden = state.worlds;
   renderInstancesFilter();
   renderInstanceFloorBar();
   renderPlacementTools();
+  document.querySelector('.map-tools').hidden = state.worlds || (projectionSelect.hidden && placementTools.hidden);
+  if (sidebarLayersBox) sidebarLayersBox.hidden = state.worlds;
   capitalToggle.hidden = !state.zone;
   capitalToggle.setAttribute('aria-pressed', state.capitals);
   for (const key of ['faction', 'routes', 'flights']) {
     document.querySelector(`#${key}-toggle`).hidden = (state.edition === 'retail' && key !== 'routes') || skywall && key !== 'routes';
   }
   mapControls.hidden = state.worlds;
-  document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever' && state.edition !== 'retail';
-  document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
-  document.querySelector('[data-tab="resources"]')?.setAttribute('aria-pressed', state.tab === 'resources');
-  document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
+  document.querySelector('[data-tab="places"]')?.setAttribute('aria-pressed', String(state.tab === 'places'));
+  document.querySelector('[data-tab="resources"]')?.setAttribute('aria-pressed', String(state.tab === 'resources'));
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
   mobileUx.collapseAll();
   mobileUx.sync();
@@ -2814,10 +2857,7 @@ function renderInstancesFilter() {
   if (!instancesFilterEl) return;
   const inInstance = Boolean(activeInstanceChart(state));
   instancesFilterEl.hidden = state.worlds || inInstance || Boolean(state.cinematic) || Boolean(state.audioTour?.tour);
-  if (gatheringToggleBtn) {
-    gatheringToggleBtn.hidden = instancesFilterEl.hidden || Boolean(state.city);
-  }
-  if (instancesFilterEl.hidden || state.city) {
+  if (instancesFilterEl.hidden) {
     gatheringUI?.closeNodeCard();
   }
   gatheringUI?.sync();
@@ -3344,8 +3384,15 @@ directory.addEventListener('click', event => {
   }
   clickAction(event);
 });
+travelPanel?.addEventListener('click', clickAction);
 document.querySelector('.chart-links').addEventListener('click', clickAction);
 detail.addEventListener('click', clickAction);
+levelsToggle?.addEventListener('click', () => {
+  state.zoneLevels = !state.zoneLevels;
+  writeStorage(zoneLevelsPreference, state.zoneLevels ? 'on' : 'off');
+  levelsToggle.setAttribute('aria-pressed', String(state.zoneLevels));
+  renderPage();
+});
 for (const key of ['faction', 'hubs', 'capitals', 'routes', 'flights']) {
   const control = document.querySelector(`#${key}-toggle`);
   const property = key === 'faction' ? 'factions' : key;
@@ -3362,8 +3409,9 @@ for (const key of ['faction', 'hubs', 'capitals', 'routes', 'flights']) {
 for (const tab of document.querySelectorAll('[data-tab]')) {
   tab.addEventListener('click', () => {
     state.tab = tab.dataset.tab;
-    for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', button === tab);
+    for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', String(button === tab));
     directory.scrollTop = 0;
+    if (resourcesTabPane) resourcesTabPane.scrollTop = 0;
     renderDirectory();
   });
 }
@@ -4261,7 +4309,7 @@ atlasOverflow.addEventListener('click', event => {
   if (event.target.closest('[aria-haspopup="dialog"]')) closeAtlasOverflow();
 }, { capture: true });
 indexOverlay.addEventListener('change', () => {
-  if (atlasOverflow.matches(':popover-open')) atlasOverflow.hidePopover();
+  if (isPopoverOpen(atlasOverflow)) atlasOverflow.hidePopover?.();
   setIndex(!indexOverlay.matches, index.contains(document.activeElement));
 });
 window.addEventListener('keydown', event => {
