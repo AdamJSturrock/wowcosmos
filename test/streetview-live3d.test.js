@@ -40,7 +40,10 @@ import {
   resolveLiveZoneInfo,
   resolveNodeCascMeta,
 } from '../src/streetview-world-coords.js';
-import { FALLBACK_STREETVIEW_CATALOG, mergeCatalogWithManifest } from '../src/streetview-data.js';
+import { FALLBACK_STREETVIEW_CATALOG, mergeCatalogWithManifest, resolveAnyStreetViewEntry } from '../src/streetview-data.js';
+import { VERIFIED_SKYBOX_FIDS, BIOME_SKYBOX_CATALOG, getWowSkyPreset } from '../src/streetview-skybox.js';
+import { STREETVIEW_INSTANCES, RAVENS_VIEW_PRESETS, getStreetViewInstance, computeRavensViewTarget } from '../src/streetview-instances.js';
+import { ICONIC_STREETVIEW_NPCS, ICONIC_STREETVIEW_CHESTS_AND_RESOURCES, queryNearbyStreetViewPois } from '../src/streetview-pois.js';
 import workerEntry from '../server/worker.js';
 import { calibrateCascRegionRect } from '../src/terrain-3d.js';
 
@@ -728,4 +731,90 @@ test('Hybrid Local CASC, S3TC pass-through, Frustum Culling, 4K panos-v3 manifes
     assert.ok(localCascSrc.includes(sym), `streetview-local-casc.js should export ${sym}`);
   }
   assert.ok(bakerV3Src.includes('renderEquirectangular360') && bakerV3Src.includes('panos-v3'), 'bake-streetview-panos-v3.mjs should bake panos-v3 via renderEquirectangular360');
+});
+
+test('WoW-identical Skyboxes, M2 UV-scroll & MOLT lights, WMO-only Dungeons/Raids, Raven View & World POIs', async () => {
+  // 1. Real Blizzard CASC Skybox catalog & 6-band presets
+  assert.ok(Object.keys(VERIFIED_SKYBOX_FIDS).length >= 40, 'Should catalog 40+ verified Blizzard LightSkybox M2 FIDs');
+  assert.ok(Object.keys(BIOME_SKYBOX_CATALOG).length >= 30, 'Should cover 30+ WoW biomes');
+  const outlandSky = getWowSkyPreset('outland', 'day');
+  assert.equal(outlandSky.isAzeroth, false);
+  assert.equal(outlandSky.skyboxM2?.fileDataId, 130525, 'Outland should use verified Hellfire skybox M2 130525');
+  const elwynnNight = getWowSkyPreset('elwynn', 'night');
+  assert.equal(elwynnNight.isAzeroth, true);
+  assert.ok(elwynnNight.moonVisibility > 0.5, 'Azeroth night sky should display Twin Moons');
+
+  // 2. Synthetic WMO-only WDT (e.g. Molten Core) parses isWmoOnly & globalWmos
+  const mver = new Uint8Array(4);
+  new DataView(mver.buffer).setUint32(0, 18, true);
+  const mphd = new Uint8Array(32);
+  new DataView(mphd.buffer).setUint32(0, 0x241, true); // bit 0x1 = global WMO
+  const modf = new Uint8Array(64);
+  const modfDv = new DataView(modf.buffer);
+  modfDv.setUint32(0, 108286, true); // Molten Core WMO FID
+  modfDv.setUint16(56, 0x8, true);   // isFileDataId
+  modfDv.setUint16(62, 1024, true);  // scale 1.0
+  const wmoOnlyWdt = parseWDT(concatBytes([
+    makeIffChunk('MVER', mver),
+    makeIffChunk('MPHD', mphd),
+    makeIffChunk('MODF', modf),
+  ]));
+  assert.equal(wmoOnlyWdt.isWmoOnly, true);
+  assert.equal(wmoOnlyWdt.globalWmos.length, 1);
+  assert.equal(wmoOnlyWdt.globalWmos[0].fileDataId, 108286);
+
+  // 3. Synthetic WMO MOLT 48-byte Omni light parsing
+  const mohd = new Uint8Array(64);
+  new DataView(mohd.buffer).setUint32(8, 1, true); // nLights = 1
+  const molt = new Uint8Array(48);
+  const moltDv = new DataView(molt.buffer);
+  molt[0] = 0; // Omni
+  molt[1] = 1; // useAtten
+  molt[4] = 38; molt[5] = 140; molt[6] = 255; molt[7] = 255; // BGRA warm forge orange
+  moltDv.setFloat32(8, 10, true);
+  moltDv.setFloat32(12, 20, true);
+  moltDv.setFloat32(16, 5, true);
+  moltDv.setFloat32(20, 1.5, true); // intensity
+  moltDv.setFloat32(40, 2.0, true); // attenStart
+  moltDv.setFloat32(44, 18.0, true); // attenEnd
+  const litWmo = parseWMORoot(concatBytes([makeIffChunk('MOHD', mohd), makeIffChunk('MOLT', molt)]));
+  assert.equal(litWmo.lights.length, 1);
+  assert.equal(litWmo.lights[0].type, 0);
+  assert.deepEqual(litWmo.lights[0].pos, [20, 5, 10]);
+  assert.equal(litWmo.lights[0].attenEnd, 18);
+
+  // 4. Dungeons/Raids/Caves, Raven's View & World POIs/NPCs/Chests
+  assert.ok(STREETVIEW_INSTANCES.length >= 26, 'Should include 26+ verified Dungeons, Raids & Caves');
+  assert.ok(RAVENS_VIEW_PRESETS.length >= 25, 'Should include 25+ Raven View aerial presets');
+  const mc = getStreetViewInstance('molten-core');
+  assert.ok(mc && mc.wdtFid === 788659 && mc.isWmoOnly === true);
+  assert.ok(resolveAnyStreetViewEntry('molten-core'), 'resolveAnyStreetViewEntry should resolve raid IDs');
+  assert.ok(resolveAnyStreetViewEntry('raven-stormwind-city'), 'resolveAnyStreetViewEntry should resolve Raven View IDs');
+  const ravenTarget = computeRavensViewTarget([-9458, 62, 60], 57);
+  assert.ok(ravenTarget.worldPos[2] >= 200 && ravenTarget.pitchDeg <= -25);
+
+  assert.ok(ICONIC_STREETVIEW_NPCS.length >= 40, 'Should include 40+ iconic Warcraft NPCs');
+  assert.ok(ICONIC_STREETVIEW_CHESTS_AND_RESOURCES.length >= 30, 'Should include 30+ treasure chests/resources');
+  const goldshirePois = queryNearbyStreetViewPois({
+    regionId: 'eastern-kingdoms',
+    worldX: -9458,
+    worldY: 62,
+    worldZ: 60,
+    maxYards: 650,
+    instances: STREETVIEW_INSTANCES,
+    catalogNodes: FALLBACK_STREETVIEW_CATALOG,
+  });
+  assert.ok(goldshirePois.some(p => p.category === 'npc'), 'Goldshire should surface nearby iconic NPCs');
+
+  // 5. Wiring assertions in 3D world engine & viewer
+  const [worldSrc, viewerSrc] = await Promise.all([
+    fs.readFile(path.join(ROOT, 'src/streetview-3d-world.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'src/streetview-viewer.js'), 'utf8'),
+  ]);
+  for (const sym of ['createWowSkyboxController', 'uUvScroll', 'uPointLightPos', 'computeLocalPointLights', 'setRavensView', 'isRavensView', 'getActiveSkyboxFids', 'globalWmoPlacements']) {
+    assert.ok(worldSrc.includes(sym), `streetview-3d-world.js should wire ${sym}`);
+  }
+  for (const sym of ['createStreetViewPoiLayer', 'data-sv-action="pins"', 'data-sv-action="ravens-view"', 'STREETVIEW_INSTANCES', 'RAVENS_VIEW_PRESETS']) {
+    assert.ok(viewerSrc.includes(sym), `streetview-viewer.js should wire ${sym}`);
+  }
 });

@@ -34,6 +34,25 @@ const LOCALE_ENUS = 0x02;
 const LOCALE_ALL = 0xffffffff;
 const CONTENT_FLAG_LOW_VIOLENCE = 0x80;
 const CONTENT_FLAG_NO_NAME_HASH = 0x10000000;
+const STREAMING_ENCODING_THRESHOLD_BYTES = 4 * 1024 * 1024;
+
+const LOCALE_TAG_FLAGS = {
+  enus: 0x02,
+  kokr: 0x04,
+  frfr: 0x10,
+  dede: 0x20,
+  zhcn: 0x40,
+  eses: 0x80,
+  zhtw: 0x100,
+  engb: 0x200,
+  encn: 0x400,
+  entw: 0x800,
+  esmx: 0x1000,
+  ruru: 0x2000,
+  ptbr: 0x4000,
+  itit: 0x8000,
+  ptpt: 0x10000,
+};
 
 const PRODUCT_LABELS = {
   wow: 'Retail',
@@ -132,13 +151,37 @@ function hasBlteMagicAt(bytes, offset) {
   );
 }
 
+function detectLocaleFromTags(tags) {
+  if (typeof tags !== 'string' || !tags) return LOCALE_ENUS;
+  const matches = tags.match(/\b(enUS|enGB|deDE|frFR|esES|esMX|ptBR|ptPT|itIT|ruRU|koKR|zhCN|zhTW|enCN|enTW)\b/gi);
+  if (!matches || matches.length === 0) return LOCALE_ENUS;
+  let mask = 0;
+  for (const m of matches) {
+    const bit = LOCALE_TAG_FLAGS[m.toLowerCase()];
+    if (bit) mask |= bit;
+  }
+  return mask || LOCALE_ENUS;
+}
+
 /**
  * Strip the 30-byte local CASC `data.XXX` block header if present, returning a
  * `Uint8Array` view beginning at the `'BLTE'` magic bytes (or `null` if invalid).
+ *
+ * Local `data.XXX` 30-byte header layout:
+ *   [0..15]  16-byte reversed EKey
+ *   [16..19] 4-byte LE encodedSize (includes this 30-byte header)
+ *   [20..21] 2-byte flags
+ *   [22..29] 8-byte checksums
+ *   [30..]   'BLTE' frame
  */
 export function stripLocalCascHeader(input) {
   const bytes = toBytes(input);
   if (bytes.length >= LOCAL_CASC_HEADER_SIZE + 8 && hasBlteMagicAt(bytes, LOCAL_CASC_HEADER_SIZE)) {
+    const view = makeView(bytes);
+    const headerEncodedSize = view.getUint32(16, true);
+    if (headerEncodedSize >= LOCAL_CASC_HEADER_SIZE + 8 && headerEncodedSize <= bytes.length) {
+      return bytes.subarray(LOCAL_CASC_HEADER_SIZE, headerEncodedSize);
+    }
     return bytes.subarray(LOCAL_CASC_HEADER_SIZE);
   }
   if (bytes.length >= 8 && hasBlteMagicAt(bytes, 0)) {
@@ -153,42 +196,55 @@ export function stripLocalCascHeader(input) {
 
 /**
  * Parse Blizzard's pipe-delimited `.build.info` BPSV file.
+ * Supports real Blizzard column headers (`Branch!STRING:0`, `Active!DEC:1`,
+ * `Build Key!HEX:16`, `CDN Key!HEX:16`, `Product!STRING:0`, `Version!STRING:0`,
+ * `Tags!STRING:0`) and multi-product installs (`wow`, `wow_classic`,
+ * `wow_classic_era`, `wowt`, `wow_beta`, `wowxptr`, etc.).
  * Returns installed active products with `{ product, label, version, buildKey, cdnKey, active }`.
  */
 export function parseBuildInfo(text) {
   if (typeof text !== 'string' || !text.trim()) return [];
-  const lines = text
+  const cleanText = text.replace(/^\uFEFF/, '');
+  const lines = cleanText
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith('#'));
   if (lines.length < 2) return [];
 
-  const headers = lines[0].split('|').map((col) => col.split('!')[0].trim());
-  const hasActiveCol = headers.some((h) => h.toLowerCase() === 'active');
+  const rawHeaders = lines[0].split('|').map((col) => col.split('!')[0].trim());
+  const normHeaders = rawHeaders.map((h) => h.toLowerCase().replace(/\s+/g, ''));
+  const hasActiveCol = normHeaders.includes('active');
 
   const allEntries = [];
   for (let i = 1; i < lines.length; i++) {
     const cols = lines[i].split('|');
     const row = {};
-    for (let j = 0; j < headers.length; j++) {
-      row[headers[j]] = (cols[j] ?? '').trim();
+    for (let j = 0; j < normHeaders.length; j++) {
+      row[normHeaders[j]] = (cols[j] ?? '').trim();
     }
 
-    const buildKey = (row['Build Key'] || row.BuildKey || '').toLowerCase();
-    if (!buildKey) continue;
-    const cdnKey = (row['CDN Key'] || row.CDNKey || '').toLowerCase();
-    const product = (row.Product || row.Branch || 'wow').trim();
-    const version = (row.Version || '').trim();
-    const active = hasActiveCol ? row.Active === '1' : true;
+    const buildKey = (row.buildkey || '').toLowerCase();
+    if (!/^[0-9a-f]{32}$/.test(buildKey)) continue;
+    const cdnKey = (row.cdnkey || '').toLowerCase();
+    // Note: `Branch` is region ('us'/'eu'/...), never product; default to 'wow' when Product is omitted.
+    const product = (row.product || 'wow').trim();
+    const version = (row.version || '').trim();
+    const active = hasActiveCol ? row.active === '1' : true;
+    const tags = (row.tags || '').trim();
 
-    allEntries.push({
+    const entry = {
       product,
       label: formatProductLabel(product),
       version,
       buildKey,
       cdnKey,
       active,
-    });
+    };
+    if (tags) {
+      entry.tags = tags;
+    }
+
+    allEntries.push(entry);
   }
 
   const activeEntries = allEntries.filter((entry) => entry.active);
@@ -208,7 +264,8 @@ export function parseBuildInfo(text) {
 export function parseKeyValueConfig(text) {
   const out = {};
   if (typeof text !== 'string') return out;
-  for (const rawLine of text.split(/\r?\n/)) {
+  const cleanText = text.replace(/^\uFEFF/, '');
+  for (const rawLine of cleanText.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const eq = line.indexOf('=');
@@ -222,7 +279,8 @@ export function parseKeyValueConfig(text) {
 
 /**
  * Internal helper that parses a `.idx` header and invokes `onEntry` for every
- * valid entry. Supports local CASC `.idx` v7, v8, and legacy v5 formats.
+ * valid entry. Supports local CASC `.idx` v7 & v8 guarded headers (including
+ * uncompacted 0x1000 journal pages) and legacy v5 (`FILE_INDEX_HEADER_V1`) headers.
  */
 function iterateIdxEntries(input, onEntry) {
   const bytes = toBytes(input);
@@ -236,6 +294,7 @@ function iterateIdxEntries(input, onEntry) {
   let fileOffsetBits = 30;
   let entriesStart = 0;
   let entriesSize = 0;
+  let isPagedJournal = false;
 
   const firstU32 = view.getUint32(0, true);
   const guardedVersion = bytes.length >= 16 ? view.getUint16(8, true) : 0;
@@ -248,6 +307,15 @@ function iterateIdxEntries(input, onEntry) {
     storageOffsetLength = bytes[13] || 5;
     ekeyLength = bytes[14] || 9;
     fileOffsetBits = bytes[15] || 30;
+
+    if (
+      encodedSizeLength < 1 || encodedSizeLength > 8 ||
+      storageOffsetLength < 1 || storageOffsetLength > 8 ||
+      ekeyLength < 1 || ekeyLength > 16 ||
+      fileOffsetBits < 1 || fileOffsetBits > 40
+    ) {
+      return 0;
+    }
 
     const entrySize = ekeyLength + storageOffsetLength + encodedSizeLength;
     const rawAfterHeader = 8 + headerHashSize;
@@ -276,61 +344,119 @@ function iterateIdxEntries(input, onEntry) {
         blockHeaderOff = rawAfterHeader;
       }
     }
-    if (blockHeaderOff < 0) return 0;
 
-    entriesSize = view.getUint32(blockHeaderOff, true);
-    entriesStart = blockHeaderOff + 8;
-  } else {
-    // Legacy unguarded v5 header
-    version = view.getUint16(0, true);
-    if (version < 4 || version > 7) return 0;
-    encodedSizeLength = bytes[4] || 4;
-    storageOffsetLength = bytes[5] || 5;
-    ekeyLength = bytes[6] || 9;
-    fileOffsetBits = bytes[7] || 30;
-
-    const entrySize = ekeyLength + storageOffsetLength + encodedSizeLength;
-    if (bytes.length < 24) return 0;
-    const candidateSize = view.getUint32(16, true);
-    if (candidateSize > 0 && candidateSize % entrySize === 0 && 24 + candidateSize <= bytes.length) {
-      entriesSize = candidateSize;
-      entriesStart = 24;
+    if (blockHeaderOff >= 0) {
+      entriesSize = view.getUint32(blockHeaderOff, true);
+      entriesStart = blockHeaderOff + 8;
+    } else if (bytes.length >= 0x1200) {
+      // Uncompacted v7/v8 `.idx` with empty main block and 512-byte journal pages at 0x1000
+      isPagedJournal = true;
     } else {
-      entriesStart = 16;
-      entriesSize = Math.floor((bytes.length - entriesStart) / entrySize) * entrySize;
+      return 0;
+    }
+  } else {
+    // Legacy unguarded v5 header (`FILE_INDEX_HEADER_V1`, 48 bytes)
+    version = view.getUint16(0, true);
+    if (version < 4 || version > 7 || bytes.length < 48) return 0;
+
+    const v5SizeLen = bytes[24];
+    const v5OffLen = bytes[25];
+    const v5KeyLen = bytes[26];
+    const v5OffBits = bytes[27];
+
+    if (
+      v5SizeLen >= 1 && v5SizeLen <= 8 &&
+      v5OffLen >= 1 && v5OffLen <= 8 &&
+      v5KeyLen >= 1 && v5KeyLen <= 16 &&
+      v5OffBits >= 1 && v5OffBits <= 40
+    ) {
+      encodedSizeLength = v5SizeLen;
+      storageOffsetLength = v5OffLen;
+      ekeyLength = v5KeyLen;
+      fileOffsetBits = v5OffBits;
+      const entrySize = ekeyLength + storageOffsetLength + encodedSizeLength;
+      const eKeyCount1 = view.getUint32(28, true);
+      const eKeyCount2 = view.getUint32(32, true);
+      const totalCount = eKeyCount1 + eKeyCount2;
+      entriesStart = 48;
+      if (totalCount > 0 && entriesStart + totalCount * entrySize <= bytes.length) {
+        entriesSize = totalCount * entrySize;
+      } else {
+        entriesSize = Math.floor((bytes.length - entriesStart) / entrySize) * entrySize;
+      }
+    } else {
+      return 0;
     }
   }
 
   const entrySize = ekeyLength + storageOffsetLength + encodedSizeLength;
-  if (entrySize <= 0 || entriesStart + entrySize > bytes.length) return 0;
+  if (entrySize <= 0) return 0;
 
-  const maxEnd = Math.min(bytes.length, entriesStart + entriesSize);
-  const shift = BigInt(fileOffsetBits);
-  const offsetMask = (1n << shift) - 1n;
+  const useFast30Bit =
+    storageOffsetLength === 5 && fileOffsetBits === 30 && encodedSizeLength === 4;
+  const shift = useFast30Bit ? 0n : BigInt(fileOffsetBits);
+  const offsetMask = useFast30Bit ? 0n : (1n << shift) - 1n;
+
+  function emitEntryAt(pos) {
+    if (isAllZero(bytes, pos, ekeyLength)) return false;
+
+    const offStart = pos + ekeyLength;
+    const sizeStart = offStart + storageOffsetLength;
+    let archiveIndex;
+    let offset;
+    let size;
+
+    if (useFast30Bit) {
+      const idxHigh = bytes[offStart];
+      const idxLow =
+        ((bytes[offStart + 1] << 24) |
+          (bytes[offStart + 2] << 16) |
+          (bytes[offStart + 3] << 8) |
+          bytes[offStart + 4]) >>>
+        0;
+      archiveIndex = (idxHigh << 2) | (idxLow >>> 30);
+      offset = idxLow & 0x3fffffff;
+      size = view.getUint32(sizeStart, true);
+    } else {
+      let rawOff = 0n;
+      for (let b = 0; b < storageOffsetLength; b++) {
+        rawOff = (rawOff << 8n) | BigInt(bytes[offStart + b]);
+      }
+      archiveIndex = Number(rawOff >> shift);
+      offset = Number(rawOff & offsetMask);
+
+      size = 0;
+      for (let b = 0; b < encodedSizeLength; b++) {
+        size += bytes[sizeStart + b] * 2 ** (b * 8);
+      }
+    }
+
+    if (size === 0) return false;
+    onEntry(bytes, pos, ekeyLength, archiveIndex, offset, size);
+    return true;
+  }
 
   let count = 0;
+  if (isPagedJournal) {
+    const PAGE_SIZE = 0x200;
+    const alignedEntrySize = (entrySize + 3) & ~3;
+    for (let pageStart = 0x1000; pageStart < bytes.length; pageStart += PAGE_SIZE) {
+      const pageEnd = Math.min(bytes.length, pageStart + PAGE_SIZE);
+      let pos = pageStart;
+      while (pos + 4 + entrySize <= pageEnd) {
+        const guardHash = view.getUint32(pos, true);
+        if (guardHash === 0 || (guardHash & 0x80000000) === 0) break;
+        if (emitEntryAt(pos + 4)) count++;
+        pos += 4 + alignedEntrySize;
+      }
+    }
+    return count;
+  }
+
+  if (entriesStart + entrySize > bytes.length) return 0;
+  const maxEnd = Math.min(bytes.length, entriesStart + entriesSize);
   for (let pos = entriesStart; pos + entrySize <= maxEnd; pos += entrySize) {
-    if (isAllZero(bytes, pos, ekeyLength)) continue;
-
-    // StorageOffset: big-endian integer of `storageOffsetLength` bytes
-    let rawOff = 0n;
-    const offStart = pos + ekeyLength;
-    for (let b = 0; b < storageOffsetLength; b++) {
-      rawOff = (rawOff << 8n) | BigInt(bytes[offStart + b]);
-    }
-    const archiveIndex = Number(rawOff >> shift);
-    const offset = Number(rawOff & offsetMask);
-
-    // EncodedSize: little-endian integer of `encodedSizeLength` bytes
-    let size = 0;
-    const sizeStart = offStart + storageOffsetLength;
-    for (let b = 0; b < encodedSizeLength; b++) {
-      size += bytes[sizeStart + b] * (2 ** (b * 8));
-    }
-    if (size === 0) continue;
-
-    onEntry(bytes, pos, ekeyLength, archiveIndex, offset, size);
-    count++;
+    if (emitEntryAt(pos)) count++;
   }
 
   return count;
@@ -638,7 +764,7 @@ function createEncodingLookup({ version, cKeyLen, eKeyLen, pageSizeKb, pageCount
   const indexEntrySize = cKeyLen + 16; // firstCKey + 16-byte page MD5
   const pagesOffset = pageCount * indexEntrySize;
 
-  function findEKeyBytes(cKeyBytes) {
+  function findEntrySpan(cKeyBytes) {
     if (!cKeyBytes || cKeyBytes.length < cKeyLen || pageCount === 0) return null;
 
     // Binary search page index for last page with firstCKey <= target
@@ -672,7 +798,8 @@ function createEncodingLookup({ version, cKeyLen, eKeyLen, pageSizeKb, pageCount
       if (cmp === 0) {
         const eOff = cOff + cKeyLen;
         if (eOff + eKeyLen <= pageEnd) {
-          return cKeySection.subarray(eOff, eOff + eKeyLen);
+          const maxKeys = Math.min(keyCount, Math.floor((pageEnd - eOff) / eKeyLen));
+          return { eOff, keyCount: maxKeys };
         }
         return null;
       }
@@ -683,11 +810,34 @@ function createEncodingLookup({ version, cKeyLen, eKeyLen, pageSizeKb, pageCount
     return null;
   }
 
+  function findEKeyBytes(cKeyBytes) {
+    const span = findEntrySpan(cKeyBytes);
+    if (!span) return null;
+    return cKeySection.subarray(span.eOff, span.eOff + eKeyLen);
+  }
+
+  function findAllEKeyBytes(cKeyBytes) {
+    const span = findEntrySpan(cKeyBytes);
+    if (!span) return [];
+    const out = new Array(span.keyCount);
+    for (let i = 0; i < span.keyCount; i++) {
+      const off = span.eOff + i * eKeyLen;
+      out[i] = cKeySection.subarray(off, off + eKeyLen);
+    }
+    return out;
+  }
+
   function findEKey(cKey) {
     const keyBytes = typeof cKey === 'string' ? hexToBytes(cKey) : toBytes(cKey);
     if (!keyBytes) return null;
     const found = findEKeyBytes(keyBytes);
     return found ? bytesToHex(found, 0, eKeyLen) : null;
+  }
+
+  function findAllEKeys(cKey) {
+    const keyBytes = typeof cKey === 'string' ? hexToBytes(cKey) : toBytes(cKey);
+    if (!keyBytes) return [];
+    return findAllEKeyBytes(keyBytes).map((ek) => bytesToHex(ek, 0, eKeyLen));
   }
 
   return {
@@ -699,16 +849,12 @@ function createEncodingLookup({ version, cKeyLen, eKeyLen, pageSizeKb, pageCount
     cKeySection,
     findEKey,
     findEKeyBytes,
+    findAllEKeys,
+    findAllEKeyBytes,
   };
 }
 
-/**
- * Parse a decoded Blizzard `'EN'` encoding table.
- * Retains only the compact CKey page index + CKey pages and performs binary
- * search lookups via `findEKey(cKeyHex)` / `findEKeyBytes(cKeyUint8)`.
- */
-export function parseEncodingTable(input) {
-  const bytes = toBytes(input);
+function parseEncodingHeader(bytes) {
   if (bytes.length < 22) {
     throw new Error(`Encoding buffer too small (${bytes.length} bytes)`);
   }
@@ -734,26 +880,49 @@ export function parseEncodingTable(input) {
   const cKeyIndexOffset = 22 + eSpecSize;
   const indexBytes = pageCount * (cKeyLen + 16);
   const pagesBytes = pageCount * pageSizeKb * 1024;
-  const cKeySectionEnd = Math.min(bytes.length, cKeyIndexOffset + indexBytes + pagesBytes);
-
-  if (cKeyIndexOffset + indexBytes > bytes.length) {
-    throw new Error('Encoding table truncated before CKey page index');
-  }
-
-  // Copy only the CKey section when the unused ESpec/EKeySpec tail is substantial
-  // so the full ~200 MB decoded encoding buffer can be garbage-collected.
-  const sectionLen = cKeySectionEnd - cKeyIndexOffset;
-  const cKeySection =
-    bytes.length - sectionLen > 1024 * 1024
-      ? bytes.slice(cKeyIndexOffset, cKeySectionEnd)
-      : bytes.subarray(cKeyIndexOffset, cKeySectionEnd);
-
-  return createEncodingLookup({
+  return {
     version,
     cKeyLen,
     eKeyLen,
     pageSizeKb,
     pageCount,
+    eSpecSize,
+    cKeyIndexOffset,
+    indexBytes,
+    pagesBytes,
+    cKeySectionSize: indexBytes + pagesBytes,
+  };
+}
+
+/**
+ * Parse a decoded Blizzard `'EN'` encoding table.
+ * Retains only the compact CKey page index + CKey pages and performs binary
+ * search lookups via `findEKey(cKeyHex)` / `findEKeyBytes(cKeyUint8)` (plus
+ * `findAllEKeys` / `findAllEKeyBytes` for multi-EKey `keyCount > 1` entries).
+ */
+export function parseEncodingTable(input) {
+  const bytes = toBytes(input);
+  const hdr = parseEncodingHeader(bytes);
+  const cKeySectionEnd = Math.min(bytes.length, hdr.cKeyIndexOffset + hdr.cKeySectionSize);
+
+  if (hdr.cKeyIndexOffset + hdr.indexBytes > bytes.length) {
+    throw new Error('Encoding table truncated before CKey page index');
+  }
+
+  // Copy only the CKey section when the unused ESpec/EKeySpec tail is substantial
+  // so the full ~200 MB decoded encoding buffer can be garbage-collected.
+  const sectionLen = cKeySectionEnd - hdr.cKeyIndexOffset;
+  const cKeySection =
+    bytes.length - sectionLen > 1024 * 1024
+      ? bytes.slice(hdr.cKeyIndexOffset, cKeySectionEnd)
+      : bytes.subarray(hdr.cKeyIndexOffset, cKeySectionEnd);
+
+  return createEncodingLookup({
+    version: hdr.version,
+    cKeyLen: hdr.cKeyLen,
+    eKeyLen: hdr.eKeyLen,
+    pageSizeKb: hdr.pageSizeKb,
+    pageCount: hdr.pageCount,
     cKeySection,
   });
 }
@@ -809,21 +978,40 @@ function createRootLookup(fids, ckeys, meta = {}) {
   };
 }
 
-function scoreRootBlock(localeFlags, contentFlags) {
-  const isEnUs =
-    (localeFlags & LOCALE_ENUS) !== 0 ||
+function scoreRootBlock(localeFlags, contentFlags, preferredLocale = LOCALE_ENUS) {
+  const targetLocale = preferredLocale || LOCALE_ENUS;
+  const matchesPreferred =
+    (localeFlags & targetLocale) !== 0 ||
     localeFlags === LOCALE_ALL ||
     localeFlags === 0;
+  const isEnUsFallback = (localeFlags & LOCALE_ENUS) !== 0;
   const isLowViolence = (contentFlags & CONTENT_FLAG_LOW_VIOLENCE) !== 0;
-  return (isEnUs ? 10 : 1) + (isLowViolence ? 0 : 5) + (localeFlags === LOCALE_ALL ? 2 : 0);
+  return (
+    (matchesPreferred ? 10 : isEnUsFallback ? 5 : 1) +
+    (isLowViolence ? 0 : 5) +
+    (localeFlags === LOCALE_ALL ? 2 : 0)
+  );
 }
 
 /**
  * Parse a decoded WoW `root` file (`TSFM` / MFST v0/v1/v2+ or pre-8.2 headerless
  * legacy format) into a compact sorted `(fids: Uint32Array, ckeys: Uint8Array)`
  * lookup structure.
+ *
+ * Supported headers:
+ *   - WoW 10.1.7+ / 11.x / 12.x MFST v1 & v2:
+ *       magic('TSFM', 4B), headerSize(4B, typically 24), version(4B: 1 or 2),
+ *       totalFileCount(4B), namedFileCount(4B), [padding(4B)]
+ *     - version 1 block header (12B): numRecords(4B), contentFlags(4B), localeFlags(4B)
+ *     - version 2 block header (17B): numRecords(4B), localeFlags(4B),
+ *         contentFlags1(4B), contentFlags2(4B), contentFlags3(1B)
+ *         -> contentFlags = (cf1 | cf2 | (cf3 << 17)) >>> 0
+ *   - WoW 8.2 - 10.1.5 MFST v0:
+ *       magic('TSFM', 4B), totalFileCount(4B), namedFileCount(4B) (12B header)
+ *   - Pre-8.2 headerless legacy:
+ *       interleaved [16B CKey, 8B NameHash] records
  */
-export function parseRootFile(input) {
+export function parseRootFile(input, { localeFlags: preferredLocale = LOCALE_ENUS } = {}) {
   const bytes = toBytes(input);
   if (bytes.length < 12) {
     throw new Error(`Root buffer too small (${bytes.length} bytes)`);
@@ -833,19 +1021,34 @@ export function parseRootFile(input) {
 
   let off = 0;
   let version = 0;
+  let totalFileCount = 0;
+  let namedFileCount = 0;
   let isLegacyInterleaved = false;
 
   if (magicLE === TSFM_MAGIC_LE) {
     const firstU32 = view.getUint32(4, true);
     const secondU32 = view.getUint32(8, true);
 
-    // WoW 10.1.7+ MFST header: headerSize (16..64, typically 24) + version (1..4)
-    if (firstU32 >= 16 && firstU32 <= 64 && secondU32 >= 1 && secondU32 <= 4 && firstU32 <= bytes.length) {
+    // WoW 10.1.7+ / 11.x / 12.x MFST header:
+    // headerSize (20..64, typically 24), version (1 or 2), totalFileCount, namedFileCount
+    const looksLikeModernHeader =
+      firstU32 >= 20 &&
+      firstU32 <= 64 &&
+      (firstU32 & 3) === 0 &&
+      (secondU32 === 1 || secondU32 === 2) &&
+      bytes.length >= firstU32 &&
+      view.getUint32(16, true) <= view.getUint32(12, true);
+
+    if (looksLikeModernHeader) {
       version = secondU32;
+      totalFileCount = view.getUint32(12, true);
+      namedFileCount = view.getUint32(16, true);
       off = firstU32;
     } else {
-      // WoW 8.2 - 10.1.6 TSFM header: totalFileCount, namedFileCount
+      // WoW 8.2 - 10.1.6 TSFM v0 header: totalFileCount, namedFileCount (12 bytes)
       version = 0;
+      totalFileCount = firstU32;
+      namedFileCount = secondU32;
       off = 12;
     }
   } else {
@@ -854,6 +1057,8 @@ export function parseRootFile(input) {
     version = -1;
     off = 0;
   }
+
+  const allowNamelessFiles = totalFileCount === 0 || totalFileCount !== namedFileCount;
 
   const fidToOffset = new Map();
   const fidToScore = new Map();
@@ -890,7 +1095,7 @@ export function parseRootFile(input) {
       if (off + deltasBytes + recordsBytes > bytes.length) break;
 
       const recordsOff = off + deltasBytes;
-      const score = scoreRootBlock(localeFlags, contentFlags);
+      const score = scoreRootBlock(localeFlags, contentFlags, preferredLocale);
       let fid = 0;
       for (let i = 0; i < numRecords; i++) {
         const delta = view.getInt32(deltasOff + i * 4, true);
@@ -904,13 +1109,13 @@ export function parseRootFile(input) {
       }
       off += deltasBytes + recordsBytes;
     } else {
-      const hasNameHashes = (contentFlags & CONTENT_FLAG_NO_NAME_HASH) === 0;
+      const hasNameHashes = !(allowNamelessFiles && (contentFlags & CONTENT_FLAG_NO_NAME_HASH) !== 0);
       const ckeysBytes = numRecords * 16;
       const hashesBytes = hasNameHashes ? numRecords * 8 : 0;
       if (off + deltasBytes + ckeysBytes + hashesBytes > bytes.length) break;
 
       const ckeysOff = off + deltasBytes;
-      const score = scoreRootBlock(localeFlags, contentFlags);
+      const score = scoreRootBlock(localeFlags, contentFlags, preferredLocale);
       let fid = 0;
       for (let i = 0; i < numRecords; i++) {
         const delta = view.getInt32(deltasOff + i * 4, true);
@@ -1121,12 +1326,20 @@ async function resolveWowLayout(rootHandle) {
   return { dataDir, configDir, buildInfoText };
 }
 
+function extractBuildNumber(buildName) {
+  if (typeof buildName !== 'string') return 0;
+  const m = /WOW-(\d+)/i.exec(buildName) || /(\d{4,6})/.exec(buildName);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
 /**
  * Fallback discovery when a user picks `Data/` directly (so `.build.info` in
  * the parent folder isn't accessible): scans `Data/config/XX/YY/<hash>` for
- * valid build config files containing `root` and `encoding`.
+ * valid build config files containing `root` and `encoding`. When `idxTable`
+ * is provided, prefers configs whose `encoding` EKey exists in local `.idx`
+ * archives and chooses the highest build number per product.
  */
-async function discoverProductsFromConfigDir(configDir) {
+async function discoverProductsFromConfigDir(configDir, idxTable = null) {
   const found = [];
   if (typeof configDir.entries !== 'function') return found;
 
@@ -1142,6 +1355,9 @@ async function discoverProductsFromConfigDir(configDir) {
           if (cfg.root && cfg.encoding) {
             const product = (cfg['build-uid'] || 'wow').trim();
             const version = (cfg['build-name'] || '').trim();
+            const encParts = cfg.encoding.trim().split(/\s+/).filter(Boolean);
+            const encEKey = (encParts[1] || encParts[0] || '').toLowerCase();
+            const hasLocalEncoding = idxTable ? Boolean(idxTable.lookupHex(encEKey)) : true;
             found.push({
               product,
               label: formatProductLabel(product),
@@ -1149,6 +1365,8 @@ async function discoverProductsFromConfigDir(configDir) {
               buildKey: hashName.toLowerCase(),
               cdnKey: '',
               active: true,
+              _hasLocalEncoding: hasLocalEncoding,
+              _buildNum: extractBuildNumber(version),
             });
           }
         } catch {
@@ -1160,9 +1378,16 @@ async function discoverProductsFromConfigDir(configDir) {
 
   const byProduct = new Map();
   for (const item of found) {
-    byProduct.set(item.product, item);
+    const prev = byProduct.get(item.product);
+    if (
+      !prev ||
+      (item._hasLocalEncoding && !prev._hasLocalEncoding) ||
+      (item._hasLocalEncoding === prev._hasLocalEncoding && item._buildNum >= prev._buildNum)
+    ) {
+      byProduct.set(item.product, item);
+    }
   }
-  return Array.from(byProduct.values());
+  return Array.from(byProduct.values()).map(({ _hasLocalEncoding, _buildNum, ...entry }) => entry);
 }
 
 async function readConfigFileByHash(configDir, hashHex) {
@@ -1189,6 +1414,9 @@ const state = {
   buildKey: null,
   buildVersion: '',
   fileCount: 0,
+  idxCount: 0,
+  idxEntryCount: 0,
+  archiveCount: 0,
   folderName: '',
   dirHandle: null,
   dataDir: null,
@@ -1209,6 +1437,9 @@ function resetRuntimeState() {
   state.buildKey = null;
   state.buildVersion = '';
   state.fileCount = 0;
+  state.idxCount = 0;
+  state.idxEntryCount = 0;
+  state.archiveCount = 0;
   state.folderName = '';
   state.dirHandle = null;
   state.dataDir = null;
@@ -1245,13 +1476,24 @@ async function getArchiveFile(archiveIndex) {
 async function readAndDecodeByEKeyBytes(ekeyBytes) {
   if (!state.idxTable || !ekeyBytes) return null;
   const loc = state.idxTable.lookupBytes(ekeyBytes);
-  if (!loc) return null;
+  if (!loc || loc.size <= 0) return null;
   const file = await getArchiveFile(loc.archiveIndex);
   if (!file) return null;
 
   const ab = await file.slice(loc.offset, loc.offset + loc.size).arrayBuffer();
-  const blteSlice = stripLocalCascHeader(new Uint8Array(ab));
-  if (!blteSlice) return null;
+  const raw = new Uint8Array(ab);
+  const blteSlice = stripLocalCascHeader(raw);
+  if (!blteSlice) {
+    const allZero = isAllZero(raw, 0, Math.min(raw.length, 64));
+    const magicAt30 =
+      raw.length >= LOCAL_CASC_HEADER_SIZE + 4
+        ? bytesToHex(raw, LOCAL_CASC_HEADER_SIZE, 4)
+        : 'n/a';
+    console.warn(
+      `[LocalCASC] Invalid BLTE block in data.${String(loc.archiveIndex).padStart(3, '0')} @ ${loc.offset} (${loc.size}B, read=${raw.length}B, ${allZero ? 'zero-filled/not downloaded locally' : `magic@30=0x${magicAt30}`})`,
+    );
+    return null;
+  }
   return decodeBLTE(blteSlice);
 }
 
@@ -1261,9 +1503,135 @@ async function readAndDecodeByEKeyHex(ekeyHex) {
   return readAndDecodeByEKeyBytes(bytes);
 }
 
+/**
+ * Read and parse the local CASC `encoding` table efficiently.
+ * For large multi-chunk Retail/Classic encoding tables (> 4 MB, up to ~200 MB in
+ * WoW 11.x/12.x), reads ONLY the BLTE header, the 22-byte 'EN' header chunk,
+ * and the chunks overlapping the CKey index + CKey pages — skipping the huge
+ * zlib ESpec string block and the ~73 MB EKey pages entirely.
+ */
+async function readAndParseEncodingFromLocalCasc(encodingEKeyHex) {
+  const keyBytes = hexToBytes(encodingEKeyHex);
+  if (!state.idxTable || !keyBytes) return null;
+  const loc = state.idxTable.lookupBytes(keyBytes);
+  if (!loc || loc.size <= 0) return null;
+  const file = await getArchiveFile(loc.archiveIndex);
+  if (!file) return null;
+
+  // Small encoding files (<= 4 MB, including unit tests): single slice read
+  if (loc.size <= STREAMING_ENCODING_THRESHOLD_BYTES) {
+    const ab = await file.slice(loc.offset, loc.offset + loc.size).arrayBuffer();
+    const blteSlice = stripLocalCascHeader(new Uint8Array(ab));
+    if (!blteSlice) return null;
+    const decoded = await decodeBLTE(blteSlice);
+    return parseEncodingTable(decoded);
+  }
+
+  // Large multi-chunk encoding file: inspect 30-byte local header + BLTE header first
+  const probeLen = Math.min(loc.size, 4096);
+  const probeRaw = new Uint8Array(await file.slice(loc.offset, loc.offset + probeLen).arrayBuffer());
+  let blteRelOff = -1;
+  if (probeRaw.length >= LOCAL_CASC_HEADER_SIZE + 8 && hasBlteMagicAt(probeRaw, LOCAL_CASC_HEADER_SIZE)) {
+    blteRelOff = LOCAL_CASC_HEADER_SIZE;
+  } else if (probeRaw.length >= 8 && hasBlteMagicAt(probeRaw, 0)) {
+    blteRelOff = 0;
+  }
+  if (blteRelOff < 0) return null;
+
+  const probeView = makeView(probeRaw);
+  const blteHeaderSize = probeView.getUint32(blteRelOff + 4, false);
+  if (blteHeaderSize === 0) {
+    // Single-chunk BLTE: fall back to full read + decode
+    const ab = await file.slice(loc.offset, loc.offset + loc.size).arrayBuffer();
+    const blteSlice = stripLocalCascHeader(new Uint8Array(ab));
+    if (!blteSlice) return null;
+    return parseEncodingTable(await decodeBLTE(blteSlice));
+  }
+  if (blteHeaderSize < 12 || blteRelOff + blteHeaderSize > loc.size) {
+    throw new Error(`Invalid encoding BLTE headerSize: ${blteHeaderSize}`);
+  }
+
+  let headerBuf = probeRaw;
+  if (blteRelOff + blteHeaderSize > headerBuf.length) {
+    headerBuf = new Uint8Array(
+      await file.slice(loc.offset, loc.offset + blteRelOff + blteHeaderSize).arrayBuffer(),
+    );
+  }
+  const hView = makeView(headerBuf);
+  const chunkCount =
+    (headerBuf[blteRelOff + 9] << 16) |
+    (headerBuf[blteRelOff + 10] << 8) |
+    headerBuf[blteRelOff + 11];
+  if (chunkCount === 0) {
+    throw new Error('Encoding BLTE frame has 0 chunks');
+  }
+
+  const chunks = new Array(chunkCount);
+  let filePos = loc.offset + blteRelOff + blteHeaderSize;
+  let decompPos = 0;
+  for (let i = 0; i < chunkCount; i++) {
+    const entryOff = blteRelOff + 12 + i * 24;
+    if (entryOff + 24 > blteRelOff + blteHeaderSize) {
+      throw new Error(`Encoding BLTE chunk table truncated at chunk ${i}/${chunkCount}`);
+    }
+    const compSize = hView.getUint32(entryOff, false);
+    const decompSize = hView.getUint32(entryOff + 4, false);
+    chunks[i] = {
+      filePos,
+      compSize,
+      decompSize,
+      decompStart: decompPos,
+      decompEnd: decompPos + decompSize,
+    };
+    filePos += compSize;
+    decompPos += decompSize;
+  }
+
+  // Decode only the chunks overlapping [0, 22) to read the 22-byte 'EN' header
+  const enHeaderBuf = new Uint8Array(22);
+  for (const ch of chunks) {
+    if (ch.decompStart >= 22) break;
+    const rawChunk = new Uint8Array(await file.slice(ch.filePos, ch.filePos + ch.compSize).arrayBuffer());
+    const dec = await decodeBLTEChunk(rawChunk, ch.decompSize);
+    const copyLen = Math.min(dec.length, 22 - ch.decompStart);
+    enHeaderBuf.set(dec.subarray(0, copyLen), ch.decompStart);
+  }
+
+  const hdr = parseEncodingHeader(enHeaderBuf);
+  const cKeyStart = hdr.cKeyIndexOffset;
+  const cKeyEnd = Math.min(decompPos, hdr.cKeyIndexOffset + hdr.cKeySectionSize);
+  if (cKeyStart + hdr.indexBytes > decompPos) {
+    throw new Error('Encoding table truncated before CKey page index');
+  }
+
+  // Allocate a single tight buffer for ONLY the CKey index + CKey pages
+  const cKeySection = new Uint8Array(cKeyEnd - cKeyStart);
+  for (const ch of chunks) {
+    if (ch.decompEnd <= cKeyStart) continue;
+    if (ch.decompStart >= cKeyEnd) break;
+    const rawChunk = new Uint8Array(await file.slice(ch.filePos, ch.filePos + ch.compSize).arrayBuffer());
+    const dec = await decodeBLTEChunk(rawChunk, ch.decompSize);
+    const sliceStart = Math.max(0, cKeyStart - ch.decompStart);
+    const sliceEnd = Math.min(dec.length, cKeyEnd - ch.decompStart);
+    if (sliceEnd > sliceStart) {
+      const destOff = Math.max(0, ch.decompStart - cKeyStart);
+      cKeySection.set(dec.subarray(sliceStart, sliceEnd), destOff);
+    }
+  }
+
+  return createEncodingLookup({
+    version: hdr.version,
+    cKeyLen: hdr.cKeyLen,
+    eKeyLen: hdr.eKeyLen,
+    pageSizeKb: hdr.pageSizeKb,
+    pageCount: hdr.pageCount,
+    cKeySection,
+  });
+}
+
 async function indexDataDirectory(dataDir, onProgress) {
   const dataFileHandles = new Map();
-  const bucketedIdx = new Map(); // bucketHex -> { gen, handle }
+  const bucketedIdx = new Map(); // bucketHex -> { gen, name, handle }
   const extraIdx = [];
 
   for await (const [name, handle] of dataDir.entries()) {
@@ -1281,39 +1649,58 @@ async function indexDataDirectory(dataDir, onProgress) {
       const gen = parseInt(idxMatch[2], 16);
       const prev = bucketedIdx.get(bucket);
       if (!prev || gen > prev.gen) {
-        bucketedIdx.set(bucket, { gen, handle });
+        bucketedIdx.set(bucket, { gen, name, handle });
       }
     } else {
-      extraIdx.push(handle);
+      extraIdx.push({ name, handle });
     }
   }
 
-  const idxHandles = [...Array.from(bucketedIdx.values()).map((v) => v.handle), ...extraIdx];
-  if (idxHandles.length === 0 || dataFileHandles.size === 0) {
+  // Deterministic order by bucket 00..0f, loading only the highest version per bucket
+  const sortedBuckets = Array.from(bucketedIdx.entries())
+    .sort(([a], [b]) => parseInt(a, 16) - parseInt(b, 16))
+    .map(([, v]) => v);
+  const idxItems = [...sortedBuckets, ...extraIdx];
+
+  if (idxItems.length === 0 || dataFileHandles.size === 0) {
     throw new Error('WoW Data/data folder is missing CASC .idx or data.XXX archive files.');
   }
 
   const idxBuffers = [];
-  for (let i = 0; i < idxHandles.length; i++) {
+  for (let i = 0; i < idxItems.length; i++) {
     reportProgress(
       onProgress,
-      `Indexing local CASC archives (${i + 1}/${idxHandles.length})...`,
-      0.15 + (0.25 * (i + 1)) / idxHandles.length,
+      `Indexing local CASC archives (${i + 1}/${idxItems.length})...`,
+      0.15 + (0.25 * (i + 1)) / idxItems.length,
     );
-    idxBuffers.push(await readBytesFromHandle(idxHandles[i]));
+    idxBuffers.push(await readBytesFromHandle(idxItems[i].handle));
   }
 
   const idxTable = CompactIdxTable.fromIdxBuffers(idxBuffers);
-  return { dataFileHandles, idxTable };
+  if (idxTable.count === 0) {
+    throw new Error(
+      `Loaded ${idxItems.length} .idx file(s) from Data/data, but found 0 valid CASC index entries.`,
+    );
+  }
+
+  return {
+    dataFileHandles,
+    idxTable,
+    idxCount: idxItems.length,
+    archiveCount: dataFileHandles.size,
+  };
 }
 
 async function loadProductTables(selectedProduct, configDir, { onProgress, useCache = true } = {}) {
   const buildKey = selectedProduct.buildKey;
+  const preferredLocale = detectLocaleFromTags(selectedProduct.tags);
   reportProgress(onProgress, `Reading build config (${selectedProduct.label})...`, 0.42);
 
   const buildCfgText = await readConfigFileByHash(configDir, buildKey);
   if (!buildCfgText) {
-    throw new Error(`Build config ${buildKey.slice(0, 12)}... not found in Data/config.`);
+    throw new Error(
+      `Build config Data/config/${buildKey.slice(0, 2)}/${buildKey.slice(2, 4)}/${buildKey} not found for ${selectedProduct.label}.`,
+    );
   }
   const buildCfg = parseKeyValueConfig(buildCfgText);
   const encParts = (buildCfg.encoding || '').trim().split(/\s+/).filter(Boolean);
@@ -1323,7 +1710,7 @@ async function loadProductTables(selectedProduct, configDir, { onProgress, useCa
   const rootEKeyHint = (rootParts[1] || '').toLowerCase();
 
   if (!encodingEKey || !rootCKey) {
-    throw new Error('Build config is missing encoding or root keys.');
+    throw new Error(`Build config ${buildKey.slice(0, 12)}... is missing encoding or root keys.`);
   }
 
   // 1. Encoding table (try IndexedDB cache first)
@@ -1339,11 +1726,12 @@ async function loadProductTables(selectedProduct, configDir, { onProgress, useCa
 
   if (!encoding) {
     reportProgress(onProgress, 'Decoding local CASC encoding table...', 0.5);
-    const encBytes = await readAndDecodeByEKeyHex(encodingEKey);
-    if (!encBytes) {
-      throw new Error(`Could not read encoding file (${encodingEKey.slice(0, 12)}...) from local CASC.`);
+    encoding = await readAndParseEncodingFromLocalCasc(encodingEKey);
+    if (!encoding) {
+      throw new Error(
+        `Could not read encoding file (${encodingEKey.slice(0, 12)}...) from local CASC (${state.idxTable?.count ?? 0} indexed entries across ${state.idxCount} .idx files).`,
+      );
     }
-    encoding = parseEncodingTable(encBytes);
     reportProgress(onProgress, 'Parsed encoding table...', 0.68);
     if (useCache) {
       await idbPut(STORE_CACHE, {
@@ -1362,7 +1750,10 @@ async function loadProductTables(selectedProduct, configDir, { onProgress, useCa
 
   // 2. Root table (try IndexedDB cache first)
   let root = null;
-  const rootCacheKey = `root:${buildKey}`;
+  const rootCacheKey =
+    preferredLocale === LOCALE_ENUS
+      ? `root:${buildKey}`
+      : `root:${buildKey}:${preferredLocale}`;
   if (useCache) {
     const cachedRoot = await idbGet(STORE_CACHE, rootCacheKey);
     if (
@@ -1378,16 +1769,33 @@ async function loadProductTables(selectedProduct, configDir, { onProgress, useCa
 
   if (!root) {
     reportProgress(onProgress, 'Decoding local CASC root manifest...', 0.74);
-    const rootEKey = encoding.findEKey(rootCKey) || rootEKeyHint;
-    if (!rootEKey) {
+    const candidateRootEKeys = encoding.findAllEKeys(rootCKey);
+    if (rootEKeyHint && !candidateRootEKeys.includes(rootEKeyHint)) {
+      candidateRootEKeys.push(rootEKeyHint);
+    }
+    if (candidateRootEKeys.length === 0) {
       throw new Error(`Root CKey ${rootCKey.slice(0, 12)}... not found in encoding table.`);
     }
-    const rootBytes = await readAndDecodeByEKeyHex(rootEKey);
+
+    let rootBytes = null;
+    for (const candidateEKey of candidateRootEKeys) {
+      try {
+        const decoded = await readAndDecodeByEKeyHex(candidateEKey);
+        if (decoded) {
+          rootBytes = decoded;
+          break;
+        }
+      } catch (err) {
+        console.warn(`[LocalCASC] Failed decoding root EKey ${candidateEKey.slice(0, 12)}...:`, err);
+      }
+    }
     if (!rootBytes) {
-      throw new Error(`Could not read root file (${rootEKey.slice(0, 12)}...) from local CASC.`);
+      throw new Error(
+        `Could not read root file (${candidateRootEKeys[0].slice(0, 12)}...) from local CASC.`,
+      );
     }
     reportProgress(onProgress, 'Indexing WoW FileDataIDs...', 0.88);
-    root = parseRootFile(rootBytes);
+    root = parseRootFile(rootBytes, { localeFlags: preferredLocale });
     if (useCache) {
       await idbPut(STORE_CACHE, {
         key: rootCacheKey,
@@ -1437,9 +1845,14 @@ export async function connectLocalCascDirectory(
       };
     }
 
-    const products = layout.buildInfoText
-      ? parseBuildInfo(layout.buildInfoText)
-      : await discoverProductsFromConfigDir(layout.configDir);
+    let products = layout.buildInfoText ? parseBuildInfo(layout.buildInfoText) : null;
+    let indexed = null;
+
+    if (!products) {
+      // User picked `Data/` directly: index `.idx` first so we pick active local build configs
+      indexed = await indexDataDirectory(layout.dataDir, onProgress);
+      products = await discoverProductsFromConfigDir(layout.configDir, indexed.idxTable);
+    }
 
     if (products.length === 0) {
       state.indexing = false;
@@ -1458,7 +1871,10 @@ export async function connectLocalCascDirectory(
 
     reportProgress(onProgress, `Found ${selected.label} (${selected.version || selected.buildKey.slice(0, 8)})...`, 0.12);
 
-    const { dataFileHandles, idxTable } = await indexDataDirectory(layout.dataDir, onProgress);
+    if (!indexed) {
+      indexed = await indexDataDirectory(layout.dataDir, onProgress);
+    }
+    const { dataFileHandles, idxTable, idxCount, archiveCount } = indexed;
 
     // Stage handles & idx table so `loadProductTables` can read encoding/root from data.XXX
     state.dirHandle = dirHandle;
@@ -1467,6 +1883,9 @@ export async function connectLocalCascDirectory(
     state.dataFileHandles = dataFileHandles;
     state.dataFiles = new Map();
     state.idxTable = idxTable;
+    state.idxCount = idxCount;
+    state.idxEntryCount = idxTable.count;
+    state.archiveCount = archiveCount;
 
     const { encoding, root, buildVersion } = await loadProductTables(selected, layout.configDir, {
       onProgress,
@@ -1496,11 +1915,13 @@ export async function connectLocalCascDirectory(
 
     return { ok: true, status: getLocalCascStatus(), error: null };
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('[LocalCASC] Failed to connect local WoW folder:', message);
     resetRuntimeState();
     return {
       ok: false,
       status: getLocalCascStatus(),
-      error: err instanceof Error ? err.message : String(err),
+      error: message,
     };
   }
 }
@@ -1528,9 +1949,15 @@ export function getLocalCascStatus() {
   return {
     connected: state.connected,
     product: state.product,
+    productLabel: state.product ? formatProductLabel(state.product) : '',
     products: state.products.map((p) => ({ ...p })),
+    version: state.buildVersion,
     buildVersion: state.buildVersion,
     fileCount: state.fileCount,
+    idxCount: state.idxCount,
+    idxEntryCount: state.idxEntryCount,
+    archiveCount: state.archiveCount,
+    rootVersion: state.root ? state.root.version : null,
     folderName: state.folderName,
     indexing: state.indexing,
     progress: state.progress,
@@ -1685,12 +2112,14 @@ export async function switchLocalCascProduct(product, { onProgress } = {}) {
 
     return { ok: true, status: getLocalCascStatus(), error: null };
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[LocalCASC] Failed switching to product "${product}":`, message);
     state.indexing = false;
     state.progress = 0;
     return {
       ok: false,
       status: getLocalCascStatus(),
-      error: err instanceof Error ? err.message : String(err),
+      error: message,
     };
   }
 }
@@ -1727,12 +2156,21 @@ export async function fetchLocalCascFile(fileDataId) {
   const cKeyBytes = state.root.findCKeyBytes(fid);
   if (!cKeyBytes) return null;
 
-  const eKeyBytes = state.encoding.findEKeyBytes(cKeyBytes);
-  if (!eKeyBytes) return null;
+  const eKeys = state.encoding.findAllEKeyBytes
+    ? state.encoding.findAllEKeyBytes(cKeyBytes)
+    : (() => {
+        const single = state.encoding.findEKeyBytes(cKeyBytes);
+        return single ? [single] : [];
+      })();
+  if (eKeys.length === 0) return null;
 
-  try {
-    return await readAndDecodeByEKeyBytes(eKeyBytes);
-  } catch {
-    return null;
+  for (const eKeyBytes of eKeys) {
+    try {
+      const decoded = await readAndDecodeByEKeyBytes(eKeyBytes);
+      if (decoded) return decoded;
+    } catch (err) {
+      console.warn(`[LocalCASC] Failed decoding FID ${fid}:`, err);
+    }
   }
+  return null;
 }

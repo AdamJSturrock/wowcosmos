@@ -11,6 +11,8 @@
 
 import * as CascParser from './streetview-casc-parser.js';
 import * as WorldCoords from './streetview-world-coords.js';
+import { createWowSkyboxController } from './streetview-skybox.js';
+import { computeRavensViewTarget } from './streetview-instances.js';
 
 const {
   ATMOSPHERE_PRESETS,
@@ -265,6 +267,7 @@ const WMO_DOODAD_DIST = 240;
 const DOODAD_VIEW_DIST = 520;
 const MAX_ACTIVE_WMOS = 52;
 const MAX_ACTIVE_DOODADS = 3200;
+const MAX_LOCAL_LIGHTS = 8;
 const FOG_START = 220.0;
 const FOG_END = 1650.0;
 
@@ -721,179 +724,43 @@ const GLSL_ACES_FN = `
   }
 `;
 
+const GLSL_LOCAL_LIGHTS_FN = `
+  vec3 computeLocalPointLights(vec3 worldPos, vec3 n, float nightFactor, float isInterior) {
+    vec3 accum = vec3(0.0);
+    float lightScale = 1.0 + nightFactor * 0.85 + isInterior * 0.45;
+    for (int i = 0; i < 8; i++) {
+      vec4 colRange = uPointLightCol[i];
+      float range = colRange.a;
+      if (range <= 0.5) continue;
+      vec3 toLight = uPointLightPos[i] - worldPos;
+      float dist = length(toLight);
+      if (dist >= range) continue;
+      float atten = clamp(1.0 - dist / range, 0.0, 1.0);
+      atten *= atten;
+      vec3 lDir = toLight / max(dist, 0.001);
+      float wrap = clamp(dot(n, lDir) * 0.5 + 0.5, 0.12, 1.0);
+      accum += colRange.rgb * (atten * wrap * lightScale);
+    }
+    return accum;
+  }
+`;
+
 // ---------------------------------------------------------------------------
-// Shaders: Sky Dome, GPU Multi-Layer Terrain Splatting, Outer LOD Terrain, Water, WMO/M2
+// Shaders: GPU Multi-Layer Terrain Splatting, Outer LOD Terrain, Water, WMO/M2
 // ---------------------------------------------------------------------------
 
-function createSkyDomeMesh(THREE, atmo) {
-  const geo = new THREE.SphereGeometry(4200, 40, 24);
-  const sunVec = new THREE.Vector3(...(atmo.sunDir || [0.5, 0.45, -0.7])).normalize();
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      uZenith: { value: toThreeColor(THREE, atmo.skyZenith, '#1a4f9c') },
-      uMid: { value: toThreeColor(THREE, atmo.skyMid, '#4f91d8') },
-      uHorizon: { value: toThreeColor(THREE, atmo.skyHorizon, '#d8e9df') },
-      uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
-      uSunDir: { value: sunVec },
-      uSunColor: { value: toThreeColor(THREE, atmo.sunColor, '#fff2cc') },
-      uCloudTint: { value: toThreeColor(THREE, atmo.cloudTint, '#fffcf2') },
-      uCloudDensity: { value: atmo.cloudDensity ?? 0.42 },
-      uStars: { value: atmo.stars ?? 0.0 },
-      uTime: { value: 0 },
-    },
-    vertexShader: `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uZenith;
-      uniform vec3 uMid;
-      uniform vec3 uHorizon;
-      uniform vec3 uFogColor;
-      uniform vec3 uSunDir;
-      uniform vec3 uSunColor;
-      uniform vec3 uCloudTint;
-      uniform float uCloudDensity;
-      uniform float uStars;
-      uniform float uTime;
-      varying vec3 vDir;
-
-      float hash2(vec2 p) {
-        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-      }
-      float hash2b(vec2 p) {
-        return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453123);
-      }
-      float noise2(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        float a = hash2(i);
-        float b = hash2(i + vec2(1.0, 0.0));
-        float c = hash2(i + vec2(0.0, 1.0));
-        float d = hash2(i + vec2(1.0, 1.0));
-        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-      }
-      float fbm(vec2 p) {
-        float v = 0.0;
-        float a = 0.5;
-        mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
-        for (int i = 0; i < 4; i++) {
-          v += a * noise2(p);
-          p = m * p * 2.04 + vec2(3.1, 1.7);
-          a *= 0.5;
-        }
-        return v;
-      }
-      vec3 computeStarLayer(vec2 uv, float scale, float threshold, float radius, float t) {
-        vec2 grid = uv * scale;
-        vec2 id = floor(grid);
-        vec2 f = fract(grid);
-        float seed = hash2(id);
-        if (seed < threshold) return vec3(0.0);
-        vec2 jitter = vec2(
-          0.18 + 0.64 * hash2(id + vec2(17.3, 9.1)),
-          0.18 + 0.64 * hash2b(id + vec2(5.7, 23.4))
-        );
-        float dist = length(f - jitter);
-        float core = 1.0 - smoothstep(0.0, radius, dist);
-        float twinkle = 0.78 + 0.22 * sin(t * 1.8 + seed * 40.0);
-        float tintSel = hash2b(id + vec2(41.1, 13.7));
-        vec3 starCol = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 0.92, 0.78), tintSel);
-        float mag = mix(0.65, 1.35, fract(seed * 97.3));
-        return starCol * (core * core) * twinkle * mag;
-      }
-
-      void main() {
-        vec3 d = normalize(vDir);
-        float h = clamp(d.y, -0.25, 1.0);
-        float tLow = smoothstep(-0.04, 0.24, h);
-        float tHigh = smoothstep(0.18, 0.88, h);
-        vec3 sky = mix(uFogColor, uMid, tLow);
-        sky = mix(sky, uZenith, tHigh);
-        if (h < 0.0) {
-          sky = mix(uFogColor, uFogColor * 0.72, clamp(-h * 4.5, 0.0, 1.0));
-        }
-
-        // Cosmic nebula wisps for Outland / Void / Midnight skies
-        if (uStars > 0.35 && h > 0.02) {
-          float nebVis = smoothstep(0.35, 0.75, uStars) * smoothstep(0.02, 0.34, h);
-          vec2 nebUv = d.xz / (h + 0.45) * 1.35;
-          float n1 = fbm(nebUv * 1.6 + vec2(2.3, -1.7));
-          float n2 = fbm(nebUv * 2.8 - vec2(n1 * 0.6, uTime * 0.002));
-          float wisp = smoothstep(0.46, 0.82, n1 * 0.55 + n2 * 0.45);
-          vec3 nebCol = mix(uMid * 1.25, uCloudTint * 1.15, n2);
-          sky += nebCol * wisp * nebVis * 0.26;
-        }
-
-        vec3 sDir = normalize(uSunDir);
-        float sunDot = max(dot(d, sDir), 0.0);
-        float sunGlow = smoothstep(0.9991, 0.99965, sunDot) * 1.15
-                      + pow(sunDot, 16.0) * 0.22
-                      + pow(sunDot, 180.0) * 0.45;
-        if (uStars > 0.5) {
-          float moonVis = smoothstep(0.5, 0.85, uStars);
-          float moonDisc = smoothstep(0.9988, 0.99945, sunDot);
-          float moonHalo = pow(sunDot, 18.0) * 0.18 + pow(sunDot, 180.0) * 0.42;
-          sky += mix(uSunColor, vec3(0.86, 0.92, 1.0), 0.65) * moonHalo * moonVis;
-          sky += vec3(0.92, 0.96, 1.0) * moonDisc * 1.10 * moonVis;
-          sky += uSunColor * sunGlow * (1.0 - moonVis);
-        } else {
-          sky += uSunColor * sunGlow;
-        }
-
-        if (uStars > 0.01 && h > 0.03) {
-          vec2 starUv = d.xz / (h + 0.42);
-          float elevMask = smoothstep(0.03, 0.32, h) * uStars;
-          vec3 stars1 = computeStarLayer(starUv, 115.0, 0.965, 0.11, uTime);
-          vec3 stars2 = computeStarLayer(starUv + vec2(7.3, 13.1), 210.0, 0.972, 0.095, uTime * 1.15);
-          sky += (stars1 * 1.25 + stars2 * 0.85) * elevMask;
-        }
-
-        if (h > 0.02 && uCloudDensity > 0.01) {
-          vec2 baseUv = d.xz / (h + 0.18);
-          float horizonFade = smoothstep(0.02, 0.20, h) * (1.0 - smoothstep(0.78, 0.99, h) * 0.28);
-
-          // Upper wispy high-altitude cloud deck
-          vec2 uvHi = baseUv * 0.58 + vec2(uTime * 0.0028, uTime * 0.0012);
-          float cHi = fbm(uvHi * 2.4 + vec2(4.2, 1.9));
-          float maskHi = smoothstep(0.60 - uCloudDensity * 0.26, 0.88, cHi);
-
-          // Lower volumetric sunlit cloud deck with sun-offset self-shadowing
-          vec2 uvLo = baseUv * 0.84 + vec2(uTime * 0.0052, uTime * 0.0021);
-          float cLo = fbm(uvLo * 2.1);
-          float cLoLit = fbm((uvLo + sDir.xz * 0.065) * 2.1);
-          float maskLo = smoothstep(0.56 - uCloudDensity * 0.30, 0.84, cLo);
-
-          float sunRim = pow(sunDot, 3.0);
-          float densityShade = clamp((cLo - cLoLit) * 2.2 + 0.55, 0.15, 1.0);
-          vec3 shadowBase = mix(uMid * 0.72, uCloudTint * 0.68, 0.55);
-          vec3 sunlitTop = uCloudTint * 1.04 + uSunColor * (0.18 + 0.36 * sunRim);
-          vec3 loCol = mix(shadowBase, sunlitTop, clamp(densityShade * 0.75 + sunRim * 0.35, 0.0, 1.0));
-          vec3 hiCol = mix(uCloudTint * 0.90, uCloudTint + uSunColor * 0.28, sunRim);
-
-          sky = mix(sky, hiCol, maskHi * horizonFade * 0.34);
-          sky = mix(sky, loCol, maskLo * horizonFade * 0.68);
-        }
-
-        gl_FragColor = vec4(sky, 1.0);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = -100;
-  return mesh;
-}
-
-function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, layerCount, atmo }) {
+function createTerrainSplatMaterial(THREE, {
+  alphaMap,
+  tex0,
+  tex1,
+  tex2,
+  tex3,
+  layerCount,
+  atmo,
+  pointLightPositions = null,
+  pointLightColors = null,
+  nightFactor = 0,
+}) {
   const sunDir = new THREE.Vector3(...(atmo.sunDir || [0.5, 0.45, -0.7])).normalize();
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -904,13 +771,16 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
       tTex3: { value: tex3 },
       uLayerCount: { value: layerCount },
       uFade: { value: 1.0 },
+      uNightFactor: { value: Number.isFinite(nightFactor) ? nightFactor : 0.0 },
+      uPointLightPos: { value: pointLightPositions || new Float32Array(MAX_LOCAL_LIGHTS * 3) },
+      uPointLightCol: { value: pointLightColors || new Float32Array(MAX_LOCAL_LIGHTS * 4) },
       uSunDir: { value: sunDir },
-      uSunColor: { value: toThreeColor(THREE, atmo.sunColor, '#fff2cc') },
+      uSunColor: { value: toThreeColor(THREE, atmo.diffuseColor || atmo.sunColor, '#fff2cc') },
       uAmbientSky: { value: toThreeColor(THREE, atmo.ambientSky, '#7ab4f0') },
       uAmbientGround: { value: toThreeColor(THREE, atmo.ambientGround, '#4a5c35') },
       uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
-      uFogStart: { value: FOG_START },
-      uFogEnd: { value: FOG_END },
+      uFogStart: { value: Number.isFinite(atmo.fogStart) ? atmo.fogStart : FOG_START },
+      uFogEnd: { value: Number.isFinite(atmo.fogEnd) ? atmo.fogEnd : FOG_END },
     },
     vertexShader: `
       attribute vec2 aAlphaUv;
@@ -921,12 +791,14 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
       varying vec3 vColor;
       varying float vDist;
       varying vec3 vWorldDir;
+      varying vec3 vWorldPos;
       void main() {
         vUv = uv;
         vAlphaUv = aAlphaUv;
         vColor = aColor;
         vNormal = normalize(mat3(modelMatrix) * normal);
         vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
         vec3 viewDelta = wp.xyz - cameraPosition;
         vWorldDir = viewDelta / max(length(viewDelta), 0.001);
         vec4 mvPos = viewMatrix * wp;
@@ -942,6 +814,9 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
       uniform sampler2D tTex3;
       uniform float uLayerCount;
       uniform float uFade;
+      uniform float uNightFactor;
+      uniform vec3 uPointLightPos[8];
+      uniform vec4 uPointLightCol[8];
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform vec3 uAmbientSky;
@@ -955,8 +830,10 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
       varying vec3 vColor;
       varying float vDist;
       varying vec3 vWorldDir;
+      varying vec3 vWorldPos;
       ${GLSL_FOG_FN}
       ${GLSL_ACES_FN}
+      ${GLSL_LOCAL_LIGHTS_FN}
 
       void main() {
         if (uFade < 0.99 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > uFade) discard;
@@ -979,7 +856,8 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
         vec3 sDir = normalize(uSunDir);
         float ndl = max(0.0, (dot(n, sDir) + 0.18) / 1.18);
         vec3 hemi = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
-        vec3 lit = albedo * (hemi * 0.82 + uSunColor * ndl * 0.92);
+        vec3 localLight = computeLocalPointLights(vWorldPos, n, uNightFactor, 0.0);
+        vec3 lit = albedo * (hemi * 0.82 + uSunColor * ndl * 0.92 + localLight);
 
         float fogFactor = computeHorizonFog(vDist, uFogStart, uFogEnd);
         float sunScatter = pow(max(dot(normalize(vWorldDir), sDir), 0.0), 6.0);
@@ -1238,6 +1116,15 @@ function createWowMeshMaterial(THREE, texture, atmo, {
   minY = 0,
   isTwoLayer = false,
   emissive = 0,
+  uvScroll = [0, 0],
+  noFog = false,
+  depthWrite = true,
+  brightAtNight = false,
+  isWindow = false,
+  nightFactor = 0,
+  sidnColor = null,
+  pointLightPositions = null,
+  pointLightColors = null,
 } = {}) {
   const sunDir = new THREE.Vector3(...(atmo.sunDir || [0.5, 0.45, -0.7])).normalize();
   const isAdditive = blendMode === 3 || blendMode === 4 || blendMode === 7;
@@ -1245,6 +1132,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
   const isModulate = blendMode === 5 || blendMode === 6;
   const effectiveTransparent = Boolean(transparent || blendMode >= 2);
   const effectiveUnlit = Boolean(unlit || isAdditive);
+  const effectiveDepthWrite = Boolean(depthWrite !== false && !effectiveTransparent);
 
   let blending = THREE.NormalBlending;
   if (isAdditive) {
@@ -1258,10 +1146,14 @@ function createWowMeshMaterial(THREE, texture, atmo, {
   if (useVertexColors) defines.USE_VERTEX_COLOR = 1;
   if (isTwoLayer) defines.USE_TWO_LAYER = 1;
 
+  const sidnCol = Array.isArray(sidnColor) && sidnColor.length >= 3
+    ? new THREE.Color(sidnColor[0], sidnColor[1], sidnColor[2])
+    : new THREE.Color(1.0, 0.76, 0.42);
+
   return new THREE.ShaderMaterial({
     side: twoSided ? THREE.DoubleSide : THREE.FrontSide,
     transparent: effectiveTransparent,
-    depthWrite: !effectiveTransparent,
+    depthWrite: effectiveDepthWrite,
     blending,
     defines,
     uniforms: {
@@ -1273,6 +1165,14 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uAlphaTest: { value: alphaTest },
       uOpaque: { value: effectiveTransparent ? 0.0 : 1.0 },
       uUnlit: { value: effectiveUnlit ? 1.0 : 0.0 },
+      uNoFog: { value: noFog ? 1.0 : 0.0 },
+      uBrightAtNight: { value: (brightAtNight || isWindow) ? 1.0 : 0.0 },
+      uIsWindow: { value: isWindow ? 1.0 : 0.0 },
+      uNightFactor: { value: Number.isFinite(nightFactor) ? nightFactor : 0.0 },
+      uSidnColor: { value: sidnCol },
+      uUvScroll: { value: new THREE.Vector2(Number(uvScroll?.[0]) || 0, Number(uvScroll?.[1]) || 0) },
+      uPointLightPos: { value: pointLightPositions || new Float32Array(MAX_LOCAL_LIGHTS * 3) },
+      uPointLightCol: { value: pointLightColors || new Float32Array(MAX_LOCAL_LIGHTS * 4) },
       uUseVC: { value: useVertexColors ? 1.0 : 0.0 },
       uAdditive: { value: isAdditive ? 1.0 : 0.0 },
       uAdditiveAlpha: { value: isAdditiveAlpha ? 1.0 : 0.0 },
@@ -1284,17 +1184,18 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uTime: { value: 0.0 },
       uMinY: { value: Number.isFinite(minY) ? minY : 0.0 },
       uSunDir: { value: sunDir },
-      uSunColor: { value: toThreeColor(THREE, atmo.sunColor, '#fff2cc') },
+      uSunColor: { value: toThreeColor(THREE, atmo.diffuseColor || atmo.sunColor, '#fff2cc') },
       uAmbientSky: { value: toThreeColor(THREE, atmo.ambientSky, '#7ab4f0') },
       uAmbientGround: { value: toThreeColor(THREE, atmo.ambientGround, '#4a5c35') },
       uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
-      uFogStart: { value: FOG_START },
-      uFogEnd: { value: FOG_END },
+      uFogStart: { value: Number.isFinite(atmo.fogStart) ? atmo.fogStart : FOG_START },
+      uFogEnd: { value: Number.isFinite(atmo.fogEnd) ? atmo.fogEnd : FOG_END },
     },
     vertexShader: `
       uniform float uFoliage;
       uniform float uTime;
       uniform float uMinY;
+      uniform vec2 uUvScroll;
       #ifdef USE_VERTEX_COLOR
         attribute vec3 aColor;
         varying vec3 vColor;
@@ -1309,8 +1210,9 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       varying vec3 vNormal;
       varying float vDist;
       varying vec3 vWorldDir;
+      varying vec3 vWorldPos;
       void main() {
-        vUv = uv;
+        vUv = uv + uUvScroll * uTime;
         #ifdef USE_VERTEX_COLOR
           vColor = aColor;
         #endif
@@ -1334,6 +1236,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
           worldPos.z += cos(phase * 0.83 + 1.1) * 0.10 * hFactor;
         }
 
+        vWorldPos = worldPos.xyz;
         vNormal = normalize(mat3(modelMatrix) * localNrm);
         vec3 viewDelta = worldPos.xyz - cameraPosition;
         vWorldDir = viewDelta / max(length(viewDelta), 0.001);
@@ -1351,6 +1254,13 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uniform float uAlphaTest;
       uniform float uOpaque;
       uniform float uUnlit;
+      uniform float uNoFog;
+      uniform float uBrightAtNight;
+      uniform float uIsWindow;
+      uniform float uNightFactor;
+      uniform vec3 uSidnColor;
+      uniform vec3 uPointLightPos[8];
+      uniform vec4 uPointLightCol[8];
       uniform float uUseVC;
       uniform float uAdditive;
       uniform float uAdditiveAlpha;
@@ -1377,8 +1287,10 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       varying vec3 vNormal;
       varying float vDist;
       varying vec3 vWorldDir;
+      varying vec3 vWorldPos;
       ${GLSL_FOG_FN}
       ${GLSL_ACES_FN}
+      ${GLSL_LOCAL_LIGHTS_FN}
 
       void main() {
         if (uFade < 0.99 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > uFade) discard;
@@ -1427,13 +1339,22 @@ function createWowMeshMaterial(THREE, texture, atmo, {
             // Warm torch/forge bounce so indoor halls remain warm & readable even at Midnight
             lit += vec3(0.16, 0.12, 0.08) * albedo;
           }
+          vec3 localLight = computeLocalPointLights(vWorldPos, n, uNightFactor, uIsInterior);
+          lit += albedo * localLight;
         }
 
         if (uEmissive > 0.01 && uAdditive < 0.5) {
           lit += albedo * uEmissive * 0.6;
         }
+        if (uBrightAtNight > 0.5 && uAdditive < 0.5) {
+          float nightGlow = smoothstep(0.05, 0.95, uNightFactor);
+          float winBoost = uIsWindow > 0.5 ? 1.15 : 0.85;
+          float hasSidn = step(0.15, max(uSidnColor.r, max(uSidnColor.g, uSidnColor.b)));
+          vec3 warmGlow = mix(vec3(1.0, 0.76, 0.42), uSidnColor, hasSidn);
+          lit += albedo * warmGlow * nightGlow * winBoost;
+        }
 
-        float fogFactor = computeHorizonFog(vDist, uFogStart, uFogEnd);
+        float fogFactor = uNoFog > 0.5 ? 0.0 : computeHorizonFog(vDist, uFogStart, uFogEnd);
         vec3 finalCol;
         float outAlpha;
         if (uAdditive > 0.5) {
@@ -1653,7 +1574,7 @@ export function createLive3DWorldStage(container, {
   let renderer = null;
   let scene = null;
   let camera = null;
-  let skyMesh = null;
+  let skyboxController = null;
   let weatherMesh = null;
   let groundCursorMesh = null;
   let raycaster = null;
@@ -1717,9 +1638,26 @@ export function createLive3DWorldStage(container, {
   let totalWmoDoodads = 0;
   const waterMaterials = new Set();
   const foliageMaterials = new Set();
+  const uvAnimatedMaterials = new Set();
   const trackedAtmoMaterials = new Set();
   const fadingMaterials = new Map(); // mat -> startTimeMs
   const FADE_DURATION_MS = 240;
+
+  // Shared GPU local point light buffers (8 nearest WMO MOLT lights — zero-GC in-place updates)
+  const pointLightPositions = new Float32Array(MAX_LOCAL_LIGHTS * 3);
+  const pointLightColors = new Float32Array(MAX_LOCAL_LIGHTS * 4);
+  let tmpLightPos = null;
+  let lastLightsCamX = Infinity;
+  let lastLightsCamY = Infinity;
+  let lastLightsCamZ = Infinity;
+
+  // Synthetic global WMO placements for WMO-only dungeon/raid WDTs
+  let globalWmoPlacements = [];
+
+  // Smooth aerial "Raven's View" state
+  let ravensViewActive = false;
+  let ravensSavedPose = null; // { camWorldZ, pitchDeg, navMode }
+  let ravensSwoop = null;     // { startZ, endZ, startPitch, endPitch, startTime, duration, restoreNavMode }
   const minimapTileCanvases = new Map(); // tileKey -> { tx, ty, canvas, worldNorthX, worldSouthX, worldWestY, worldEastY }
   const minimapFetchingKeys = new Set();
   let placeholderGroundTex = null;
@@ -1788,27 +1726,53 @@ export function createLive3DWorldStage(container, {
     markDirty(2);
   }
 
+  function getNightFactor() {
+    if (skyboxController) {
+      return skyboxController.getDisplayState().nightFactor;
+    }
+    if (timeOfDay === 'night') return 1.0;
+    if (timeOfDay === 'sunset' || timeOfDay === 'dawn') return 0.45;
+    return 0.0;
+  }
+
+  function registerTrackedAtmoMaterial(mat) {
+    if (!mat) return;
+    trackedAtmoMaterials.add(mat);
+    if (skyboxController) {
+      skyboxController.syncMaterialUniforms(mat);
+      if (mat.uniforms?.uNightFactor) {
+        mat.uniforms.uNightFactor.value = skyboxController.getDisplayState().nightFactor;
+      }
+    } else if (mat.uniforms?.uNightFactor) {
+      mat.uniforms.uNightFactor.value = getNightFactor();
+    }
+  }
+
+  function syncTrackedAtmoFromSkybox() {
+    if (!skyboxController) return;
+    const nightFactor = skyboxController.getDisplayState().nightFactor;
+    currentAtmo = skyboxController.getAtmosphereState();
+    for (const mat of trackedAtmoMaterials) {
+      skyboxController.syncMaterialUniforms(mat);
+      if (mat?.uniforms?.uNightFactor) {
+        mat.uniforms.uNightFactor.value = nightFactor;
+      }
+    }
+  }
+
   function applyAtmosphereToScene(atmo) {
     if (!atmo) return;
+    if (skyboxController) {
+      syncTrackedAtmoFromSkybox();
+      return;
+    }
     currentAtmo = atmo;
     const sd = atmo.sunDir || [0.5, 0.45, -0.7];
     const slen = Math.hypot(sd[0], sd[1], sd[2]) || 1;
     const snx = sd[0] / slen;
     const sny = sd[1] / slen;
     const snz = sd[2] / slen;
-
-    if (skyMesh?.material?.uniforms) {
-      const su = skyMesh.material.uniforms;
-      setUniformColor(su.uZenith, atmo.skyZenith);
-      setUniformColor(su.uMid, atmo.skyMid);
-      setUniformColor(su.uHorizon, atmo.skyHorizon);
-      setUniformColor(su.uFogColor, atmo.fogColor);
-      if (su.uSunDir?.value) su.uSunDir.value.set(snx, sny, snz);
-      setUniformColor(su.uSunColor, atmo.sunColor);
-      setUniformColor(su.uCloudTint, atmo.cloudTint);
-      if (su.uCloudDensity) su.uCloudDensity.value = atmo.cloudDensity ?? 0.42;
-      if (su.uStars) su.uStars.value = atmo.stars ?? 0.0;
-    }
+    const nightFactor = getNightFactor();
 
     for (const mat of trackedAtmoMaterials) {
       const u = mat?.uniforms;
@@ -1821,11 +1785,85 @@ export function createLive3DWorldStage(container, {
       if (u.uDeep) setUniformColor(u.uDeep, atmo.waterDeep);
       if (u.uShallow) setUniformColor(u.uShallow, atmo.waterShallow);
       if (u.uSkyHorizon) setUniformColor(u.uSkyHorizon, atmo.skyHorizon);
+      if (u.uNightFactor) u.uNightFactor.value = nightFactor;
     }
+  }
+
+  function updateLocalWmoLights(force = false) {
+    if (!THREE || !tmpLightPos || disposed) return;
+    if (
+      !force
+      && Math.hypot(camWorldX - lastLightsCamX, camWorldY - lastLightsCamY, camWorldZ - lastLightsCamZ) < 2.5
+    ) {
+      return;
+    }
+    lastLightsCamX = camWorldX;
+    lastLightsCamY = camWorldY;
+    lastLightsCamZ = camWorldZ;
+
+    const [camSx, camSy, camSz] = worldToScene(camWorldX, camWorldY, camWorldZ);
+    const candidates = [];
+    const MAX_LIGHT_DIST = 140;
+
+    for (const rec of activeWmos.values()) {
+      const lights = rec.root?.lights;
+      if (!lights || lights.length === 0 || !rec.obj) continue;
+      const matWorld = rec.obj.matrixWorld;
+      const wScale = rec.placement?.scale || 1;
+      for (let i = 0; i < lights.length; i++) {
+        const lt = lights[i];
+        tmpLightPos.set(lt.pos[0], lt.pos[1], lt.pos[2]).applyMatrix4(matWorld);
+        const dist = Math.hypot(tmpLightPos.x - camSx, tmpLightPos.y - camSy, tmpLightPos.z - camSz);
+        if (dist > MAX_LIGHT_DIST) continue;
+        const range = clamp((lt.attenEnd || 24) * wScale, 8, 180);
+        const intensity = clamp(lt.intensity || 1.0, 0.25, 2.6);
+        candidates.push({
+          x: tmpLightPos.x,
+          y: tmpLightPos.y,
+          z: tmpLightPos.z,
+          r: lt.color[0] * intensity,
+          g: lt.color[1] * intensity,
+          b: lt.color[2] * intensity,
+          range,
+          dist,
+        });
+      }
+    }
+
+    candidates.sort((a, b) => a.dist - b.dist);
+    const count = Math.min(MAX_LOCAL_LIGHTS, candidates.length);
+    for (let i = 0; i < MAX_LOCAL_LIGHTS; i++) {
+      const pOff = i * 3;
+      const cOff = i * 4;
+      if (i < count) {
+        const c = candidates[i];
+        pointLightPositions[pOff] = c.x;
+        pointLightPositions[pOff + 1] = c.y;
+        pointLightPositions[pOff + 2] = c.z;
+        pointLightColors[cOff] = c.r;
+        pointLightColors[cOff + 1] = c.g;
+        pointLightColors[cOff + 2] = c.b;
+        pointLightColors[cOff + 3] = c.range;
+      } else {
+        pointLightPositions[pOff] = 0;
+        pointLightPositions[pOff + 1] = -99999;
+        pointLightPositions[pOff + 2] = 0;
+        pointLightColors[cOff] = 0;
+        pointLightColors[cOff + 1] = 0;
+        pointLightColors[cOff + 2] = 0;
+        pointLightColors[cOff + 3] = 0;
+      }
+    }
+    if (count > 0) markDirty(1);
   }
 
   function startAtmoTransition(nextRawAtmo, durationMs = 900) {
     if (!nextRawAtmo) return;
+    if (skyboxController) {
+      syncTrackedAtmoFromSkybox();
+      markDirty(2);
+      return;
+    }
     if (!THREE) {
       currentAtmo = nextRawAtmo;
       return;
@@ -1851,6 +1889,12 @@ export function createLive3DWorldStage(container, {
   function setTimeOfDay(nextMode) {
     if (!VALID_TIME_MODES.has(nextMode)) return timeOfDay;
     timeOfDay = nextMode;
+    if (skyboxController) {
+      skyboxController.setTimeOfDay(timeOfDay, { durationMs: 950 });
+      syncTrackedAtmoFromSkybox();
+      markDirty(2);
+      return timeOfDay;
+    }
     const baseAtmo = ATMOSPHERE_PRESETS[baseAtmoKey] || ATMOSPHERE_PRESETS.elwynn;
     const nextTarget = resolveTimeOfDayAtmosphere(baseAtmo, timeOfDay);
     startAtmoTransition(nextTarget, 900);
@@ -2329,6 +2373,13 @@ export function createLive3DWorldStage(container, {
         if (p?.mat?.uniforms?.uMap?.value) usedTextures.add(p.mat.uniforms.uMap.value);
       }
     }
+    if (skyboxController?.m2Container) {
+      skyboxController.m2Container.traverse(child => {
+        if (child?.geometry) usedGeos.add(child.geometry);
+        const u = child?.material?.uniforms;
+        if (u?.uMap?.value) usedTextures.add(u.uMap.value);
+      });
+    }
     return { usedTextures, usedGeos };
   }
 
@@ -2369,6 +2420,7 @@ export function createLive3DWorldStage(container, {
           m2GpuPool.delete(poolKey);
           for (const p of parts) {
             foliageMaterials.delete(p.mat);
+            uvAnimatedMaterials.delete(p.mat);
             trackedAtmoMaterials.delete(p.mat);
             fadingMaterials.delete(p.mat);
             p.geo?.dispose?.();
@@ -2540,7 +2592,9 @@ export function createLive3DWorldStage(container, {
       const [sx, , sz] = worldToScene(wx, wy, 0);
       const wmoMeshes = getWalkableWmoMeshesNear(sx, sz, 2.5);
       if (wmoMeshes.length > 0) {
-        const hitsZ = castUpwardWmoFloors(sx, sz, 2000, 3600, wmoMeshes);
+        const rayTop = Number.isFinite(spawnHintZ) ? Math.max(2000, spawnHintZ + 300) : 2000;
+        const maxDist = Math.max(3600, rayTop + 2000);
+        const hitsZ = castUpwardWmoFloors(sx, sz, rayTop, maxDist, wmoMeshes);
         for (const hy of hitsZ) wmoFloors.push(hy);
       }
     }
@@ -2719,8 +2773,11 @@ export function createLive3DWorldStage(container, {
         tex3: placeholderGroundTex,
         layerCount: batch.layerCount,
         atmo,
+        pointLightPositions,
+        pointLightColors,
+        nightFactor: getNightFactor(),
       });
-      trackedAtmoMaterials.add(mat);
+      registerTrackedAtmoMaterial(mat);
       startMaterialFade(mat);
       const mesh = new THREE.Mesh(geo, mat);
       group.add(mesh);
@@ -2834,7 +2891,7 @@ export function createLive3DWorldStage(container, {
     geo.computeBoundingSphere();
 
     const mat = createOuterTerrainMaterial(THREE, null, atmo);
-    trackedAtmoMaterials.add(mat);
+    registerTrackedAtmoMaterial(mat);
     const mesh = new THREE.Mesh(geo, mat);
     const mapTexFid = entry.mapTexture || entry.minimapTexture || 0;
     if (mapTexFid > 0) {
@@ -2909,7 +2966,7 @@ export function createLive3DWorldStage(container, {
     geo.computeBoundingSphere();
     const mat = createWaterMaterial(THREE, atmo);
     waterMaterials.add(mat);
-    trackedAtmoMaterials.add(mat);
+    registerTrackedAtmoMaterial(mat);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.renderOrder = 5;
     return { mesh, disposables: [geo, mat] };
@@ -2991,6 +3048,52 @@ export function createLive3DWorldStage(container, {
         }
       }
       rec.root = wmoRoot;
+
+      // For WMO-only WDT global dungeons/raids placed at (0,0,0), verify whether the
+      // current yaw places the player inside/near the WMO root AABB vs flipped 180°.
+      if (w.isGlobalWmo && wmoRoot?.bbMin && wmoRoot?.bbMax && !rec.orientationVerified) {
+        rec.orientationVerified = true;
+        const [camSxCheck, camSyCheck, camSzCheck] = worldToScene(camWorldX, camWorldY, camWorldZ);
+        const measureDistToRootAabb = () => {
+          rec.obj.updateMatrixWorld(true);
+          let bMinX = Infinity, bMinY = Infinity, bMinZ = Infinity;
+          let bMaxX = -Infinity, bMaxY = -Infinity, bMaxZ = -Infinity;
+          const xs = [wmoRoot.bbMin[1], wmoRoot.bbMax[1]];
+          const ys = [wmoRoot.bbMin[2], wmoRoot.bbMax[2]];
+          const zs = [wmoRoot.bbMin[0], wmoRoot.bbMax[0]];
+          const c = new THREE.Vector3();
+          for (let ix = 0; ix < 2; ix++) {
+            for (let iy = 0; iy < 2; iy++) {
+              for (let iz = 0; iz < 2; iz++) {
+                c.set(xs[ix], ys[iy], zs[iz]).applyMatrix4(rec.obj.matrixWorld);
+                if (c.x < bMinX) bMinX = c.x;
+                if (c.y < bMinY) bMinY = c.y;
+                if (c.z < bMinZ) bMinZ = c.z;
+                if (c.x > bMaxX) bMaxX = c.x;
+                if (c.y > bMaxY) bMaxY = c.y;
+                if (c.z > bMaxZ) bMaxZ = c.z;
+              }
+            }
+          }
+          const dx = camSxCheck < bMinX ? (bMinX - camSxCheck) : (camSxCheck > bMaxX ? (camSxCheck - bMaxX) : 0);
+          const dy = camSyCheck < bMinY ? (bMinY - camSyCheck) : (camSyCheck > bMaxY ? (camSyCheck - bMaxY) : 0);
+          const dz = camSzCheck < bMinZ ? (bMinZ - camSzCheck) : (camSzCheck > bMaxZ ? (camSzCheck - bMaxZ) : 0);
+          return Math.hypot(dx, dy, dz);
+        };
+        const dCur = measureDistToRootAabb();
+        if (dCur > 5) {
+          rec.obj.rotation.y += Math.PI;
+          const dFlip = measureDistToRootAabb();
+          if (dFlip >= dCur - 5) {
+            rec.obj.rotation.y -= Math.PI;
+            rec.obj.updateMatrixWorld(true);
+          }
+        }
+      }
+
+      if (wmoRoot?.lights?.length > 0) {
+        updateLocalWmoLights(true);
+      }
     }
 
     const wmoRoot = rec.root;
@@ -2999,7 +3102,8 @@ export function createLive3DWorldStage(container, {
     // Share ONE ShaderMaterial per (matId, hasVC, hasTwoLayer, isInterior) across all groups of this WMO,
     // prioritizing visible building textures in [0.95..1.55] and capping distant (> 140 yd) to 256px!
     const getWmoMaterial = (matId, mDef, hasVC, hasTwoLayer, isInterior, groupDist, groupPrioDelta = visPrioDelta) => {
-      const mKey = `${matId}:${hasVC ? 1 : 0}:${hasTwoLayer ? 1 : 0}:${isInterior ? 1 : 0}`;
+      const effectiveInterior = Boolean(isInterior && !mDef.useExteriorLight);
+      const mKey = `${matId}:${hasVC ? 1 : 0}:${hasTwoLayer ? 1 : 0}:${effectiveInterior ? 1 : 0}`;
       if (rec.wmoMatCache.has(mKey)) return rec.wmoMatCache.get(mKey);
       const blendMode = mDef.blendMode ?? 0;
       const alphaTest = blendMode === 1 ? 0.38 : 0.0;
@@ -3007,15 +3111,22 @@ export function createLive3DWorldStage(container, {
       const mat = createWowMeshMaterial(THREE, null, currentAtmo || atmo, {
         twoSided: Boolean(mDef.twoSided || blendMode === 1),
         unlit: Boolean(mDef.unlit),
+        noFog: Boolean(mDef.noFog),
+        brightAtNight: Boolean(mDef.brightAtNight),
+        isWindow: Boolean(mDef.isWindow),
+        sidnColor: mDef.sidnColor || null,
+        nightFactor: getNightFactor(),
+        pointLightPositions,
+        pointLightColors,
         alphaTest,
         transparent,
         useVertexColors: hasVC,
         blendMode,
-        isInterior: Boolean(isInterior),
+        isInterior: effectiveInterior,
         isTwoLayer: hasTwoLayer,
         emissive: mDef.emissiveStrength || 0,
       });
-      trackedAtmoMaterials.add(mat);
+      registerTrackedAtmoMaterial(mat);
       rec.wmoMatCache.set(mKey, mat);
       rec.disposables.push(mat);
 
@@ -3066,11 +3177,17 @@ export function createLive3DWorldStage(container, {
     const wmoSpan = w.boundsWorld
       ? Math.max(w.boundsWorld.maxX - w.boundsWorld.minX, w.boundsWorld.maxY - w.boundsWorld.minY)
       : 0;
-    const isMegaWmo = wmoSpan >= 250;
-    const allowInteriors = camDist < (isMegaWmo ? 380 : WMO_INTERIOR_DIST);
-    const maxGroups = isMegaWmo
-      ? (camDist < 260 ? 220 : (camDist < 550 ? 96 : 42))
-      : (camDist < 200 ? 160 : (camDist < 450 ? 64 : 28));
+    const isDungeonOrInstance = Boolean(w.isGlobalWmo || currentMeta?.isInstance);
+    const isMegaWmo = wmoSpan >= 250 || isDungeonOrInstance;
+    const wmoGroupLimit = isDungeonOrInstance ? 900 : WMO_GROUP_DIST;
+    const allowInteriors = isDungeonOrInstance
+      ? camDist < 900
+      : camDist < (isMegaWmo ? 380 : WMO_INTERIOR_DIST);
+    const maxGroups = isDungeonOrInstance
+      ? 240
+      : (isMegaWmo
+        ? (camDist < 260 ? 220 : (camDist < 550 ? 96 : 42))
+        : (camDist < 200 ? 160 : (camDist < 450 ? 64 : 28)));
     const tmpCorner = new THREE.Vector3();
 
     const groupsToLoad = [];
@@ -3112,7 +3229,7 @@ export function createLive3DWorldStage(container, {
         const dz = camSz < minZ ? (minZ - camSz) : (camSz > maxZ ? (camSz - maxZ) : 0);
         d = Math.hypot(dx, dy, dz);
       }
-      if (!containsCam2D && d >= WMO_GROUP_DIST) continue;
+      if (!containsCam2D && d >= wmoGroupLimit) continue;
 
       let gVisDelta = visPrioDelta;
       let gInFrustum = false;
@@ -3343,6 +3460,7 @@ export function createLive3DWorldStage(container, {
     objectsRoot?.remove(rec.obj);
     for (const d of rec.disposables) {
       foliageMaterials.delete(d);
+      uvAnimatedMaterials.delete(d);
       trackedAtmoMaterials.delete(d);
       fadingMaterials.delete(d);
       d?.dispose?.();
@@ -3350,6 +3468,9 @@ export function createLive3DWorldStage(container, {
     totalWmoDoodads = Math.max(0, totalWmoDoodads - (rec.doodadCount || 0));
     stats.wmos = activeWmos.size;
     recomputePropStats();
+    if (rec.root?.lights?.length > 0) {
+      updateLocalWmoLights(true);
+    }
   }
 
   async function getStaticM2(m2Fid, priority, signal) {
@@ -3460,9 +3581,20 @@ export function createLive3DWorldStage(container, {
         geo.setIndex(new THREE.BufferAttribute(sub.indices, 1));
         geo.computeBoundingSphere();
 
+        const uvScroll = Array.isArray(sub.uvScroll) ? sub.uvScroll : [0, 0];
+        const hasUvScrollU = Math.abs(uvScroll[0] || 0) > 1e-4;
+        const hasUvScrollV = Math.abs(uvScroll[1] || 0) > 1e-4;
+        const hasUvScroll = hasUvScrollU || hasUvScrollV;
+
         const mat = createWowMeshMaterial(THREE, null, currentAtmo || atmo, {
           twoSided: Boolean(sub.twoSided || blendMode === 1),
           unlit: Boolean(sub.unlit),
+          noFog: Boolean(sub.noFog),
+          depthWrite: sub.depthWrite !== false,
+          uvScroll,
+          nightFactor: getNightFactor(),
+          pointLightPositions,
+          pointLightColors,
           alphaTest: blendMode === 1 ? 0.36 : 0.0,
           transparent: blendMode >= 2,
           useVertexColors: false,
@@ -3470,17 +3602,20 @@ export function createLive3DWorldStage(container, {
           isFoliage,
           minY,
         });
-        trackedAtmoMaterials.add(mat);
+        registerTrackedAtmoMaterial(mat);
         if (isFoliage) {
           foliageMaterials.add(mat);
+        }
+        if (hasUvScroll) {
+          uvAnimatedMaterials.add(mat);
         }
 
         parts.push({
           geo,
           mat,
           texFid: sub.texFid || 0,
-          clampS: Boolean(sub.clampS),
-          clampT: Boolean(sub.clampT),
+          clampS: hasUvScrollU ? false : Boolean(sub.clampS),
+          clampT: hasUvScrollV ? false : Boolean(sub.clampT),
           maxDim: dist > 140 ? 256 : 512,
           blendMode,
           bound: false,
@@ -3592,6 +3727,17 @@ export function createLive3DWorldStage(container, {
           //    screen-space importance (size + distance + real camera frustum visibility)
           const wmoCandidates = new Map();
           const allDoodadCandidates = new Map();
+
+          // Inject global WMOs from WMO-only dungeon/raid WDTs at top priority
+          for (const gw of globalWmoPlacements) {
+            if (!gw.fileDataId) continue;
+            wmoCandidates.set(gw.uid, {
+              ...gw,
+              dist: 0,
+              importance: 1_000_000,
+              visPrioDelta: -0.45,
+            });
+          }
 
           for (const tile of loadedTiles.values()) {
             if (!tile.obj0) continue;
@@ -3710,6 +3856,7 @@ export function createLive3DWorldStage(container, {
 
           // 2. Importance-ranked eviction: unload out-of-range or displaced WMOs & evicted m2Fid batches
           for (const [uid, rec] of [...activeWmos.entries()]) {
+            if (rec.placement?.isGlobalWmo) continue;
             const d = pointToAabbDist2D(camWorldX, camWorldY, rec.placement.boundsWorld);
             if (
               d > WMO_VIEW_DIST + 100
@@ -4115,7 +4262,7 @@ export function createLive3DWorldStage(container, {
   }
 
   function updateStreamingRing() {
-    if (!currentWdt || !sessionAbort || sessionAbort.signal.aborted || disposed) return;
+    if (!currentWdt || currentWdt.tiles.size === 0 || !sessionAbort || sessionAbort.signal.aborted || disposed) return;
     const t = worldToTile(camWorldX, camWorldY);
     const nextKey = `${t.tx}_${t.ty}`;
     if (nextKey === activeTileKey) return;
@@ -4229,11 +4376,25 @@ export function createLive3DWorldStage(container, {
         cameraFrustum = new CameraFrustum();
         frustumProjScreenMatrix = new THREE.Matrix4();
         tmpBox3 = new THREE.Box3();
+        tmpLightPos = new THREE.Vector3();
         raycaster = new THREE.Raycaster();
         worldRoot = new THREE.Group();
         objectsRoot = new THREE.Group();
         scene.add(worldRoot);
         scene.add(objectsRoot);
+
+        skyboxController = createWowSkyboxController(THREE, {
+          fetcher,
+          parseM2Header,
+          buildStaticM2Submeshes,
+          bindBlpTexture,
+          scene,
+          onDirty: () => markDirty(2),
+          biome: baseAtmoKey,
+          timeOfDay,
+          enableCascM2: true,
+        });
+        currentAtmo = skyboxController.getAtmosphereState();
 
         weatherMesh = createWeatherSystem(THREE);
         weatherMesh.material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
@@ -4283,6 +4444,7 @@ export function createLive3DWorldStage(container, {
     for (const parts of m2GpuPool.values()) {
       for (const p of parts) {
         foliageMaterials.delete(p.mat);
+        uvAnimatedMaterials.delete(p.mat);
         trackedAtmoMaterials.delete(p.mat);
         fadingMaterials.delete(p.mat);
         p.geo?.dispose?.();
@@ -4320,11 +4482,21 @@ export function createLive3DWorldStage(container, {
 
     // Cache coherence: whenever blpTexCache is disposed/cleared, ALWAYS also dispose & clear
     // m2GpuPool (after instanced M2 meshes are already cleared above) so zero materials ever
-    // point to disposed WebGL textures!
+    // point to disposed WebGL textures! Protect active skybox M2 textures.
     if (blpTexCache.size > 1400) {
+      const skyUsed = new Set();
+      if (skyboxController?.m2Container) {
+        skyboxController.m2Container.traverse(child => {
+          const u = child?.material?.uniforms;
+          if (u?.uMap?.value) skyUsed.add(u.uMap.value);
+        });
+      }
       disposeM2GpuPool();
-      for (const tex of blpTexCache.values()) tex?.dispose?.();
-      blpTexCache.clear();
+      for (const [k, tex] of [...blpTexCache.entries()]) {
+        if (skyUsed.has(tex)) continue;
+        blpTexCache.delete(k);
+        tex?.dispose?.();
+      }
     } else if (m2GpuPool.size > 400) {
       disposeM2GpuPool();
     } else {
@@ -4334,6 +4506,14 @@ export function createLive3DWorldStage(container, {
       }
     }
 
+    globalWmoPlacements = [];
+    pointLightColors.fill(0);
+    lastLightsCamX = Infinity;
+    lastLightsCamY = Infinity;
+    lastLightsCamZ = Infinity;
+    ravensViewActive = false;
+    ravensSavedPose = null;
+    ravensSwoop = null;
     activeTileKey = '';
     lastProximityX = Infinity;
     lastProximityY = Infinity;
@@ -4359,8 +4539,14 @@ export function createLive3DWorldStage(container, {
   }
 
   async function loadLocation(meta) {
+    if (!meta) return false;
+    const preAtmoKey = meta.atmosphere || inferAtmosphereForPoint(meta.regionId, meta.worldX, meta.worldY, meta.zoneId);
+    baseAtmoKey = ATMOSPHERE_PRESETS[preAtmoKey] ? preAtmoKey : 'elwynn';
+    if (meta.timeOfDay && VALID_TIME_MODES.has(meta.timeOfDay)) {
+      timeOfDay = meta.timeOfDay;
+    }
     const ok = await ensureInitialized();
-    if (!ok || disposed || !meta) return false;
+    if (!ok || disposed) return false;
 
     const myGen = ++loadGen;
     clearWorldSession();
@@ -4371,6 +4557,7 @@ export function createLive3DWorldStage(container, {
     const wdtFid = meta.wdtFid || regionInfo.wdtFid;
     const atmoKey = meta.atmosphere || inferAtmosphereForPoint(meta.regionId, meta.worldX, meta.worldY, meta.zoneId);
     baseAtmoKey = ATMOSPHERE_PRESETS[atmoKey] ? atmoKey : 'elwynn';
+    const skyBiomeKey = atmoKey || baseAtmoKey;
     if (meta.timeOfDay && VALID_TIME_MODES.has(meta.timeOfDay)) {
       timeOfDay = meta.timeOfDay;
     }
@@ -4379,19 +4566,22 @@ export function createLive3DWorldStage(container, {
     displayAtmo = toLerpAtmo(THREE, resolvedAtmo);
     targetAtmo = cloneLerpAtmo(displayAtmo);
     atmoTransition = null;
-    currentAtmo = displayAtmo;
-    currentMeta = { ...meta, wdtFid, atmosphere: baseAtmoKey };
+    currentMeta = {
+      ...meta,
+      wdtFid,
+      atmosphere: baseAtmoKey,
+      isInstance: Boolean(meta.isInstance || meta.isWmoOnly || meta.category === 'raid' || meta.category === 'dungeon' || meta.category === 'cave'),
+    };
 
-    if (skyMesh) {
-      scene.remove(skyMesh);
-      skyMesh.geometry?.dispose?.();
-      skyMesh.material?.dispose?.();
+    if (skyboxController) {
+      skyboxController.setBiome(skyBiomeKey, { timeOfDay, durationMs: 0 });
+      currentAtmo = skyboxController.getAtmosphereState();
+    } else {
+      currentAtmo = displayAtmo;
     }
-    skyMesh = createSkyDomeMesh(THREE, displayAtmo);
-    scene.add(skyMesh);
     placeholderGroundTex?.dispose?.();
-    placeholderGroundTex = makePlaceholderGroundTexture(displayAtmo);
-    applyAtmosphereToScene(displayAtmo);
+    placeholderGroundTex = makePlaceholderGroundTexture(currentAtmo || displayAtmo);
+    applyAtmosphereToScene(currentAtmo || displayAtmo);
     if (meta.weather && VALID_WEATHER_MODES.has(meta.weather)) {
       weatherMode = meta.weather;
     }
@@ -4438,8 +4628,67 @@ export function createLive3DWorldStage(container, {
     if (signal.aborted || myGen !== loadGen || disposed) return false;
     currentWdt = wdt;
 
+    // Build synthetic global WMO placements for WMO-only dungeon/raid WDTs (e.g. Molten Core, Onyxia's Lair, BRD, Wailing Caverns)
+    globalWmoPlacements = [];
+    if (wdt.isWmoOnly || (Array.isArray(wdt.globalWmos) && wdt.globalWmos.length > 0)) {
+      const rawGlobals = Array.isArray(wdt.globalWmos) ? wdt.globalWmos : [];
+      for (let idx = 0; idx < rawGlobals.length; idx++) {
+        const gw = rawGlobals[idx];
+        const fid = (gw.fileDataId && gw.fileDataId > 0)
+          ? gw.fileDataId
+          : (currentMeta.wmoFid > 0 ? currentMeta.wmoFid : 0);
+        if (!fid) continue;
+        const bb = gw.boundsWorld;
+        const hasValidBb = bb && (bb.maxX - bb.minX > 1 || bb.maxY - bb.minY > 1);
+        const isZeroOrigin = Math.abs(gw.worldX || 0) < 1e-3 && Math.abs(gw.worldY || 0) < 1e-3;
+        const rot = Array.isArray(gw.rot) ? [gw.rot[0] || 0, gw.rot[1] || 0, gw.rot[2] || 0] : [0, 0, 0];
+        if (isZeroOrigin && Math.abs(rot[0]) < 0.01 && Math.abs(rot[1]) < 0.01 && Math.abs(rot[2]) < 0.01) {
+          rot[1] = 180;
+        }
+        globalWmoPlacements.push({
+          ...gw,
+          fileDataId: fid,
+          rot,
+          boundsWorld: hasValidBb ? bb : {
+            minX: camWorldX - 2500,
+            maxX: camWorldX + 2500,
+            minY: camWorldY - 2500,
+            maxY: camWorldY + 2500,
+            minZ: -2000,
+            maxZ: 2000,
+          },
+          isGlobalWmo: true,
+          uid: `global:${gw.uniqueId || idx}:${fid}`,
+        });
+      }
+      if (globalWmoPlacements.length === 0 && currentMeta.wmoFid > 0) {
+        globalWmoPlacements.push({
+          fileDataId: currentMeta.wmoFid,
+          nameId: currentMeta.wmoFid,
+          uniqueId: 1,
+          worldX: 0,
+          worldY: 0,
+          worldZ: 0,
+          rot: [0, 180, 0],
+          boundsWorld: {
+            minX: camWorldX - 2500,
+            maxX: camWorldX + 2500,
+            minY: camWorldY - 2500,
+            maxY: camWorldY + 2500,
+            minZ: -2000,
+            maxZ: 2000,
+          },
+          scale: 1,
+          flags: 0x8,
+          doodadSet: 0,
+          isGlobalWmo: true,
+          uid: `global:0:${currentMeta.wmoFid}`,
+        });
+      }
+    }
+
     const initTile = worldToTile(camWorldX, camWorldY);
-    if (!wdt.tiles.has(`${initTile.tx}_${initTile.ty}`) && wdt.tileList.length > 0) {
+    if (!wdt.isWmoOnly && !wdt.tiles.has(`${initTile.tx}_${initTile.ty}`) && wdt.tileList.length > 0) {
       let bestTile = null;
       let bestDist = Infinity;
       for (const candidate of wdt.tileList) {
@@ -4462,7 +4711,12 @@ export function createLive3DWorldStage(container, {
     }
 
     updateCameraFrustum();
-    updateStreamingRing();
+    if (wdt.tiles.size > 0) {
+      updateStreamingRing();
+    }
+    if (globalWmoPlacements.length > 0) {
+      scheduleProximityUpdate(true);
+    }
     return true;
   }
 
@@ -4679,7 +4933,7 @@ export function createLive3DWorldStage(container, {
     return true;
   }
 
-  function syncCameraAndSceneForRender(nowMs = performance.now(), includeWalkBob = true) {
+  function syncCameraAndSceneForRender(nowMs = performance.now(), includeWalkBob = true, dtSec = 0.016) {
     if (!camera) return;
     const yawRad = yawDeg * DEG2RAD;
     const pitchRad = pitchDeg * DEG2RAD;
@@ -4697,9 +4951,12 @@ export function createLive3DWorldStage(container, {
     }
 
     const timeSec = nowMs * 0.001;
-    if (skyMesh) {
-      skyMesh.position.set(cx, cy, cz);
-      skyMesh.material.uniforms.uTime.value = timeSec;
+    if (skyboxController) {
+      const skyAnimating = skyboxController.update(camera.position, dtSec, timeSec);
+      if (skyAnimating || skyboxController.isTransitioning()) {
+        syncTrackedAtmoFromSkybox();
+        markDirty(2);
+      }
     }
     if (weatherMesh && weatherMesh.visible) {
       weatherMesh.material.uniforms.uTime.value = timeSec;
@@ -4710,6 +4967,9 @@ export function createLive3DWorldStage(container, {
     }
     for (const fm of foliageMaterials) {
       fm.uniforms.uTime.value = timeSec;
+    }
+    for (const um of uvAnimatedMaterials) {
+      um.uniforms.uTime.value = timeSec;
     }
   }
 
@@ -4763,7 +5023,17 @@ export function createLive3DWorldStage(container, {
         if (mat?.uniforms?.uFade) mat.uniforms.uFade.value = 1.0;
       }
       fadingMaterials.clear();
-      syncCameraAndSceneForRender(performance.now(), false);
+      updateLocalWmoLights(true);
+      const settleNow = performance.now();
+      syncCameraAndSceneForRender(settleNow, false, 0);
+      if (skyboxController) {
+        let step = 0;
+        while (skyboxController.isTransitioning() && step < 24) {
+          skyboxController.update(camera.position, 0.25, settleNow * 0.001 + step * 0.25);
+          step++;
+        }
+        syncTrackedAtmoFromSkybox();
+      }
       renderer.render(scene, camera);
     }
     return getStreamingMetrics();
@@ -4795,7 +5065,11 @@ export function createLive3DWorldStage(container, {
     let stitchMat = null;
 
     try {
-      syncCameraAndSceneForRender(performance.now(), false);
+      const captureNow = performance.now();
+      syncCameraAndSceneForRender(captureNow, false, 0);
+      if (skyboxController) {
+        skyboxController.update(camera.position, 0, captureNow * 0.001);
+      }
 
       // Use HalfFloatType for intermediate linear cubemap faces when supported (zero shadow banding),
       // falling back to UnsignedByteType for universal WebGL compatibility.
@@ -4986,6 +5260,9 @@ export function createLive3DWorldStage(container, {
     camWorldY = worldY;
     userHasMoved = false;
     walkGlide = null;
+    ravensViewActive = false;
+    ravensSavedPose = null;
+    ravensSwoop = null;
     walkVelZ = 0;
     isGrounded = true;
     walkBobPhase = 0;
@@ -5014,13 +5291,19 @@ export function createLive3DWorldStage(container, {
     if (nextBiome && nextBiome !== baseAtmoKey && ATMOSPHERE_PRESETS[nextBiome]) {
       baseAtmoKey = nextBiome;
       currentMeta.atmosphere = nextBiome;
-      startAtmoTransition(resolveTimeOfDayAtmosphere(ATMOSPHERE_PRESETS[baseAtmoKey], timeOfDay), 1600);
+      if (skyboxController) {
+        skyboxController.setBiome(baseAtmoKey, { timeOfDay, durationMs: 1600 });
+        syncTrackedAtmoFromSkybox();
+      } else {
+        startAtmoTransition(resolveTimeOfDayAtmosphere(ATMOSPHERE_PRESETS[baseAtmoKey], timeOfDay), 1600);
+      }
       syncWeatherSystem();
     }
 
     updateCameraFrustum();
     updateStreamingRing();
     scheduleProximityUpdate(true);
+    updateLocalWmoLights(true);
     emitPosition();
     markDirty(4);
     return true;
@@ -5053,6 +5336,11 @@ export function createLive3DWorldStage(container, {
 
   function setNavMode(nextMode) {
     const normalized = nextMode === 'fly' ? 'fly' : 'walk';
+    if (normalized === 'walk' && ravensViewActive) {
+      ravensViewActive = false;
+      ravensSwoop = null;
+      ravensSavedPose = null;
+    }
     if (normalized === navMode) return;
     navMode = normalized;
     walkGlide = null;
@@ -5068,6 +5356,74 @@ export function createLive3DWorldStage(container, {
         : `Live 3D · ${activeWmos.size} structures · ${stats.props} props`,
       false,
     );
+  }
+
+  function setRavensView(enabled, options = {}) {
+    if (disposed) return ravensViewActive;
+    const want = Boolean(enabled);
+    if (want === ravensViewActive && !ravensSwoop) return ravensViewActive;
+
+    walkGlide = null;
+    walkVelZ = 0;
+    isGrounded = true;
+    walkBobPhase = 0;
+    walkBobOffset = 0;
+
+    const duration = Number.isFinite(options.durationMs) ? Math.max(0, options.durationMs) : 750;
+
+    if (want) {
+      if (!ravensViewActive) {
+        ravensSavedPose = { camWorldZ, pitchDeg, navMode };
+      }
+      const curFeetZ = camWorldZ - DEFAULT_EYE_HEIGHT;
+      const sampledFloor = sampleWalkFloorZ(camWorldX, camWorldY, curFeetZ);
+      const groundZ = Number.isFinite(sampledFloor) ? sampledFloor : curFeetZ;
+      const target = computeRavensViewTarget([camWorldX, camWorldY, camWorldZ], groundZ, {
+        altitudeOffset: Number.isFinite(options.altitudeOffset) ? options.altitudeOffset : 165,
+        pitchDeg: Number.isFinite(options.pitchDeg) ? options.pitchDeg : -33,
+        eyeHeight: DEFAULT_EYE_HEIGHT,
+      });
+
+      ravensViewActive = true;
+      userHasMoved = true;
+      setNavMode('fly');
+      ravensSwoop = {
+        startZ: camWorldZ,
+        endZ: target.worldPos[2],
+        startPitch: pitchDeg,
+        endPitch: clamp(target.pitchDeg, -82, 82),
+        startTime: performance.now(),
+        duration,
+        restoreNavMode: null,
+      };
+      emitStatus("Raven's View · Aerial 360° Mode", false);
+      markDirty(4);
+      return true;
+    }
+
+    const saved = ravensSavedPose;
+    const sample = sampleLoadedTerrainAndWater(camWorldX, camWorldY);
+    const hintZ = saved
+      ? (saved.camWorldZ - DEFAULT_EYE_HEIGHT)
+      : (sample ? sample.surfaceZ : (camWorldZ - 165));
+    const floorZ = findSpawnFloorZ(camWorldX, camWorldY, hintZ);
+    const targetZ = (Number.isFinite(floorZ) ? floorZ : hintZ) + DEFAULT_EYE_HEIGHT;
+    const targetPitch = clamp(saved?.pitchDeg ?? 0, -82, 82);
+    const restoreNavMode = saved?.navMode === 'fly' ? 'fly' : 'walk';
+
+    ravensViewActive = false;
+    ravensSavedPose = null;
+    ravensSwoop = {
+      startZ: camWorldZ,
+      endZ: targetZ,
+      startPitch: pitchDeg,
+      endPitch: targetPitch,
+      startTime: performance.now(),
+      duration,
+      restoreNavMode,
+    };
+    markDirty(4);
+    return false;
   }
 
   // -------------------------------------------------------------------------
@@ -5134,6 +5490,21 @@ export function createLive3DWorldStage(container, {
     }
 
     let moved = false;
+    if (ravensSwoop) {
+      const t = ravensSwoop.duration > 0
+        ? clamp((now - ravensSwoop.startTime) / ravensSwoop.duration, 0, 1)
+        : 1;
+      const ease = t < 0.5 ? (4 * t * t * t) : (1 - Math.pow(-2 * t + 2, 3) / 2);
+      camWorldZ = ravensSwoop.startZ + (ravensSwoop.endZ - ravensSwoop.startZ) * ease;
+      pitchDeg = clamp(ravensSwoop.startPitch + (ravensSwoop.endPitch - ravensSwoop.startPitch) * ease, -82, 82);
+      emitOrientation();
+      moved = true;
+      if (t >= 1) {
+        const restoreNav = ravensSwoop.restoreNavMode;
+        ravensSwoop = null;
+        if (restoreNav) setNavMode(restoreNav);
+      }
+    }
     if (walkGlide) {
       const t = clamp((now - walkGlide.startTime) / walkGlide.duration, 0, 1);
       const ease = 1 - Math.pow(1 - t, 3);
@@ -5273,6 +5644,7 @@ export function createLive3DWorldStage(container, {
       updateCameraFrustum();
       updateStreamingRing();
       scheduleProximityUpdate(false);
+      updateLocalWmoLights(false);
       emitPosition();
 
       // Live biome atmosphere cross-fade while walking/flying (throttled every ~500ms)
@@ -5282,8 +5654,13 @@ export function createLive3DWorldStage(container, {
         if (nextBiome && nextBiome !== baseAtmoKey && ATMOSPHERE_PRESETS[nextBiome]) {
           baseAtmoKey = nextBiome;
           currentMeta.atmosphere = nextBiome;
-          const nextTarget = resolveTimeOfDayAtmosphere(ATMOSPHERE_PRESETS[baseAtmoKey], timeOfDay);
-          startAtmoTransition(nextTarget, 2500);
+          if (skyboxController) {
+            skyboxController.setBiome(baseAtmoKey, { timeOfDay, durationMs: 2500 });
+            syncTrackedAtmoFromSkybox();
+          } else {
+            const nextTarget = resolveTimeOfDayAtmosphere(ATMOSPHERE_PRESETS[baseAtmoKey], timeOfDay);
+            startAtmoTransition(nextTarget, 2500);
+          }
           syncWeatherSystem();
         }
       }
@@ -5300,8 +5677,11 @@ export function createLive3DWorldStage(container, {
     const activeMotion = isDragging
       || moved
       || Boolean(walkGlide)
+      || Boolean(ravensSwoop)
       || Boolean(atmoTransition)
+      || Boolean(skyboxController?.isTransitioning?.())
       || fadingMaterials.size > 0
+      || uvAnimatedMaterials.size > 0
       || !isGrounded
       || Math.abs(walkBobOffset) > 0.001
       || Math.abs(velYaw) > 0.01
@@ -5314,7 +5694,7 @@ export function createLive3DWorldStage(container, {
     if (dirtyFrames > 0) dirtyFrames--;
     lastRenderedAt = now;
 
-    syncCameraAndSceneForRender(now, true);
+    syncCameraAndSceneForRender(now, true, dt);
     renderer.render(scene, camera);
   }
 
@@ -5361,15 +5741,16 @@ export function createLive3DWorldStage(container, {
 
     disposeM2GpuPool();
     foliageMaterials.clear();
+    uvAnimatedMaterials.clear();
     trackedAtmoMaterials.clear();
     fadingMaterials.clear();
     minimapTileCanvases.clear();
     minimapFetchingKeys.clear();
+    skyboxController?.dispose?.();
+    skyboxController = null;
     for (const tex of blpTexCache.values()) tex?.dispose?.();
     blpTexCache.clear();
     placeholderGroundTex?.dispose?.();
-    skyMesh?.geometry?.dispose?.();
-    skyMesh?.material?.dispose?.();
     if (weatherMesh) {
       scene?.remove?.(weatherMesh);
       weatherMesh.geometry?.dispose?.();
@@ -5393,6 +5774,9 @@ export function createLive3DWorldStage(container, {
     },
     setNavMode,
     getNavMode: () => navMode,
+    setRavensView,
+    isRavensView: () => ravensViewActive,
+    getActiveSkyboxFids: () => (skyboxController ? skyboxController.getActiveSkyboxFids() : []),
     setTimeOfDay,
     getTimeOfDay: () => timeOfDay,
     setWeather,

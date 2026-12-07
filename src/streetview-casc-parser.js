@@ -105,12 +105,68 @@ export function parseWDT(input) {
   let mphdFlags = 0;
   let mainOff = -1;
   let maidOff = -1;
+  const globalWmos = [];
 
   for (const c of iterateIFFChunks(bytes)) {
     if (c.tag === 'MVER' && c.size >= 4) version = dv.getUint32(c.dataOffset, true);
     else if (c.tag === 'MPHD' && c.size >= 4) mphdFlags = dv.getUint32(c.dataOffset, true);
     else if (c.tag === 'MAIN' && c.size >= 64 * 64 * 8) mainOff = c.dataOffset;
     else if (c.tag === 'MAID' && c.size >= 64 * 64 * 32) maidOff = c.dataOffset;
+    else if (c.tag === 'MODF' && c.size >= 64) {
+      for (let i = 0; i + 64 <= c.size; i += 64) {
+        const p = c.dataOffset + i;
+        const nameId = dv.getUint32(p, true);
+        const uniqueId = dv.getUint32(p + 4, true);
+        const rawX = dv.getFloat32(p + 8, true);
+        const rawY = dv.getFloat32(p + 12, true);
+        const rawZ = dv.getFloat32(p + 16, true);
+        const rotX = dv.getFloat32(p + 20, true);
+        const rotY = dv.getFloat32(p + 24, true);
+        const rotZ = dv.getFloat32(p + 28, true);
+        const bMinX = dv.getFloat32(p + 32, true);
+        const bMinY = dv.getFloat32(p + 36, true);
+        const bMinZ = dv.getFloat32(p + 40, true);
+        const bMaxX = dv.getFloat32(p + 44, true);
+        const bMaxY = dv.getFloat32(p + 48, true);
+        const bMaxZ = dv.getFloat32(p + 52, true);
+        const flags = dv.getUint16(p + 56, true);
+        const doodadSet = dv.getUint16(p + 58, true);
+        const rawScale = dv.getUint16(p + 62, true);
+        const scale = rawScale > 0 ? rawScale / 1024 : 1;
+        const isFileDataId = (flags & 0x8) !== 0;
+
+        // WMO-only WDTs store placement directly in WoW world coordinates (or MAP_HALF-relative)
+        const usesMapHalf = Math.abs(rawX) > 4000 || Math.abs(rawZ) > 4000;
+        const worldX = usesMapHalf ? (MAP_HALF - rawZ) : rawZ;
+        const worldY = usesMapHalf ? (MAP_HALF - rawX) : rawX;
+        const worldZ = rawY;
+        const wMinX = usesMapHalf ? (MAP_HALF - bMaxZ) : bMinZ;
+        const wMaxX = usesMapHalf ? (MAP_HALF - bMinZ) : bMaxZ;
+        const wMinY = usesMapHalf ? (MAP_HALF - bMaxX) : bMinX;
+        const wMaxY = usesMapHalf ? (MAP_HALF - bMinX) : bMaxX;
+
+        globalWmos.push({
+          fileDataId: isFileDataId ? nameId : 0,
+          nameId,
+          uniqueId,
+          worldX,
+          worldY,
+          worldZ,
+          rot: [rotX, rotY, rotZ],
+          boundsWorld: {
+            minX: Math.min(wMinX, wMaxX),
+            maxX: Math.max(wMinX, wMaxX),
+            minY: Math.min(wMinY, wMaxY),
+            maxY: Math.max(wMinY, wMaxY),
+            minZ: Math.min(bMinY, bMaxY),
+            maxZ: Math.max(bMinY, bMaxY),
+          },
+          scale,
+          flags,
+          doodadSet,
+        });
+      }
+    }
   }
 
   const hasBigAlpha = Boolean(mphdFlags & 0x4) || Boolean(mphdFlags & 0x80);
@@ -165,11 +221,15 @@ export function parseWDT(input) {
     }
   }
 
+  const isWmoOnly = Boolean((mphdFlags & 0x1) || (tiles.size === 0 && globalWmos.length > 0));
+
   return {
     version,
     mphdFlags,
     hasBigAlpha,
     hasMaid,
+    isWmoOnly,
+    globalWmos,
     tiles,
     tileList,
     bounds: tileList.length > 0 ? { minX, maxX, minY, maxY } : { minX: 0, maxX: 0, minY: 0, maxY: 0 },
@@ -790,12 +850,14 @@ export function parseWMORoot(input) {
 
   let nMaterials = 0;
   let nGroups = 0;
+  let nLights = 0;
   let nDoodadSets = 0;
   let bbMin = [0, 0, 0];
   let bbMax = [0, 0, 0];
   const materials = [];
   const groups = [];
   const gfid = [];
+  const lights = [];
   const doodadSets = [];
   const modi = [];
   let moddStart = -1;
@@ -806,6 +868,7 @@ export function parseWMORoot(input) {
       const o = c.dataOffset;
       nMaterials = dv.getUint32(o, true);
       nGroups = dv.getUint32(o + 4, true);
+      nLights = dv.getUint32(o + 12, true);
       nDoodadSets = dv.getUint32(o + 20, true);
       bbMin = [dv.getFloat32(o + 36, true), dv.getFloat32(o + 40, true), dv.getFloat32(o + 44, true)];
       bbMax = [dv.getFloat32(o + 48, true), dv.getFloat32(o + 52, true), dv.getFloat32(o + 56, true)];
@@ -816,6 +879,8 @@ export function parseWMORoot(input) {
         const shader = dv.getUint32(o + 4, true);
         const blendMode = dv.getUint32(o + 8, true);
         const tex1 = dv.getUint32(o + 12, true);
+        // sidnColor (CImVector BGRA at +0x10): self-illuminated day/night emissive tint
+        const sidnColor = [bytes[o + 18] / 255, bytes[o + 17] / 255, bytes[o + 16] / 255];
         const tex2 = dv.getUint32(o + 24, true);
         const tex3 = dv.getUint32(o + 36, true);
         // Modern Retail WMO shaders 22 (Parallax) & 23 (MapObj2LayerEnv used across
@@ -830,6 +895,9 @@ export function parseWMORoot(input) {
         } else if (shader === 6 || shader === 7 || shader === 13 || shader === 18) {
           overlayTexFid = (tex2 && tex2 !== diffuseTexFid) ? tex2 : 0;
         }
+        const brightAtNight = (flags & 0x10) !== 0;
+        const isWindow = (flags & 0x20) !== 0;
+        const emissiveStrength = shader === 9 ? 0.65 : (brightAtNight ? 0.45 : 0);
         materials.push({
           flags,
           shader,
@@ -840,11 +908,55 @@ export function parseWMORoot(input) {
           diffuseTexFid,
           overlayTexFid,
           isTwoLayer: Boolean(overlayTexFid > 0),
-          emissiveStrength: shader === 9 ? 0.65 : 0,
+          sidnColor,
+          emissiveStrength,
           unlit: (flags & 0x01) !== 0 || shader === 9,
+          noFog: (flags & 0x02) !== 0,
           twoSided: (flags & 0x04) !== 0,
+          useExteriorLight: (flags & 0x08) !== 0,
+          brightAtNight,
+          isWindow,
           clampS: (flags & 0x40) !== 0,
           clampT: (flags & 0x80) !== 0,
+        });
+      }
+    } else if (c.tag === 'MOLT' && c.size >= 48) {
+      // SMOLight is 48 bytes (verified across Retail WMO v17):
+      //   +0x00 type (u8: 0=Omni, 1=Spot, 2=Direct, 3=Ambient), +0x01 useAtten (u8), +0x02 pad[2]
+      //   +0x04 color (BGRA u8[4]), +0x08 pos (3xf32 WoW local), +0x14 intensity (f32)
+      //   +0x18 rotation (4xf32 quat), +0x28 attenStart (f32), +0x2C attenEnd (f32)
+      const rawCount = Math.floor(c.size / 48);
+      for (let i = 0; i < rawCount; i++) {
+        const o = c.dataOffset + i * 48;
+        const type = bytes[o];
+        if (type !== 0 && type !== 1) continue; // Keep Omni (0) & Spot (1) local point/spot lights
+        const useAtten = bytes[o + 1] !== 0;
+        const b = bytes[o + 4];
+        const g = bytes[o + 5];
+        const r = bytes[o + 6];
+        if (r === 0 && g === 0 && b === 0) continue;
+        const px = dv.getFloat32(o + 8, true);
+        const py = dv.getFloat32(o + 12, true);
+        const pz = dv.getFloat32(o + 16, true);
+        const intensity = dv.getFloat32(o + 20, true);
+        const attenStart = dv.getFloat32(o + 40, true);
+        const attenEnd = dv.getFloat32(o + 44, true);
+        if (
+          !Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz) ||
+          !Number.isFinite(intensity) || !Number.isFinite(attenEnd) ||
+          intensity <= 0.05 || attenEnd <= 1 || attenEnd > 500
+        ) {
+          continue;
+        }
+        lights.push({
+          type,
+          useAtten,
+          color: [r / 255, g / 255, b / 255],
+          // Convert WoW WMO local (wx, wy, wz) -> Three.js local (wy, wz, wx) matching parseWMOGroup
+          pos: [py, pz, px],
+          intensity,
+          attenStart: Number.isFinite(attenStart) ? Math.max(0, Math.min(attenStart, attenEnd)) : 0,
+          attenEnd,
         });
       }
     } else if (c.tag === 'MOGI') {
@@ -911,7 +1023,27 @@ export function parseWMORoot(input) {
     }
   }
 
-  return { nMaterials, nGroups: Math.max(nGroups, groups.length), nDoodadSets, bbMin, bbMax, materials, groups, gfid, doodadSets, doodads };
+  const cappedLights = lights.length > 64
+    ? lights
+      .slice()
+      .sort((a, b) => (b.intensity * b.attenEnd) - (a.intensity * a.attenEnd))
+      .slice(0, 64)
+    : lights;
+
+  return {
+    nMaterials,
+    nGroups: Math.max(nGroups, groups.length),
+    nLights: Math.max(nLights, lights.length),
+    nDoodadSets,
+    bbMin,
+    bbMax,
+    materials,
+    groups,
+    gfid,
+    lights: cappedLights,
+    doodadSets,
+    doodads,
+  };
 }
 
 export function parseWMOGroup(input) {
@@ -1052,6 +1184,28 @@ export function parseWMOGroup(input) {
 // 6. Lightweight Static M2 + SKIN Parser (Trees, Statues, Lamps, Props)
 // ---------------------------------------------------------------------------
 
+const M2_ENV_MAP_SHADERS = new Set([
+  0x8000, // Diffuse_T1_Env
+  0x8001, // Diffuse_T1_Env_T2
+  0x8003, // Diffuse_T1_Env_T2 (3-tex glow)
+  0x8008, // Diffuse_T1_Env_Metal
+  0x800a, // Diffuse_T1_Env_T2
+  0x800b,
+  0x800c,
+  0x8011, // Diffuse_T1_Env_T2 (3-tex glow)
+  0x000e, // Classic Diffuse_T1_Env
+  0x001e, // Classic Diffuse_T1_Env
+]);
+
+function clampNum(v, lo, hi) {
+  return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function round4(v) {
+  if (!Number.isFinite(v) || Math.abs(v) < 1e-4) return 0;
+  return Math.round(v * 10000) / 10000;
+}
+
 export function parseM2Header(input) {
   const bytes = toBytes(input);
   if (bytes.length < 64) return null;
@@ -1090,19 +1244,68 @@ export function parseM2Header(input) {
   }
 
   if (readAscii(bytes, md20Base, md20Base + 4) !== 'MD20') return null;
-  const readArr = rel => ({
-    count: dv.getUint32(md20Base + rel, true),
-    offset: dv.getUint32(md20Base + rel + 4, true),
-  });
+  const headerAvail = md20End - md20Base;
+  const readArr = rel => (rel + 8 <= headerAvail
+    ? {
+        count: dv.getUint32(md20Base + rel, true),
+        offset: dv.getUint32(md20Base + rel + 4, true),
+      }
+    : { count: 0, offset: 0 });
 
+  // Verified Retail MD20 header layout (WotLK+ / Legion / Retail v272-274):
+  //   0x14 globalLoops, 0x2C bones, 0x3C vertices, 0x48 colors, 0x50 textures,
+  //   0x58 textureWeights, 0x60 textureTransforms, 0x70 materials,
+  //   0x80 textureCombos, 0x88 textureCoordCombos, 0x90 transparencyLookup,
+  //   0x98 textureTransformLookup, 0xA0 boundingBox (24B), 0xB8 boundingRadius (4B)
+  const globalLoopsArr = readArr(0x14);
+  const bonesArr = readArr(0x2c);
   const vertArr = readArr(0x3c);
+  const colorArr = readArr(0x48);
   const texArr = readArr(0x50);
+  const texWeightArr = readArr(0x58);
+  const texTransArr = readArr(0x60);
   const matArr = readArr(0x70);
   const texComboArr = readArr(0x80);
+  const texCoordComboArr = readArr(0x88);
+  const transpLookupArr = readArr(0x90);
+  const texTransLookupArr = readArr(0x98);
 
   if (vertArr.count < 3 || vertArr.count > 200000) return null;
   const vertBase = md20Base + vertArr.offset;
   if (vertBase + vertArr.count * 48 > md20End) return null;
+
+  const globalLoops = [];
+  if (globalLoopsArr.count > 0 && globalLoopsArr.count <= 1024 && md20Base + globalLoopsArr.offset + globalLoopsArr.count * 4 <= md20End) {
+    for (let i = 0; i < globalLoopsArr.count; i++) {
+      globalLoops.push(dv.getUint32(md20Base + globalLoopsArr.offset + i * 4, true));
+    }
+  }
+
+  // Helper: find first M2Track sequence with >= 2 keyframes (timestamps + values in bounds)
+  const findTrackKeySeq = (trackOff, elemBytes) => {
+    if (trackOff + 20 > md20End) return null;
+    const globalSeq = dv.getInt16(trackOff + 2, true);
+    const tsCount = dv.getUint32(trackOff + 4, true);
+    const tsOff = dv.getUint32(trackOff + 8, true);
+    const valCount = dv.getUint32(trackOff + 12, true);
+    const valOff = dv.getUint32(trackOff + 16, true);
+    const nSeq = Math.min(tsCount, valCount, 64);
+    if (nSeq === 0) return null;
+    if (md20Base + tsOff + nSeq * 8 > md20End || md20Base + valOff + nSeq * 8 > md20End) return null;
+    for (let s = 0; s < nSeq; s++) {
+      const innerTsN = dv.getUint32(md20Base + tsOff + s * 8, true);
+      const innerTsO = dv.getUint32(md20Base + tsOff + s * 8 + 4, true);
+      const innerValN = dv.getUint32(md20Base + valOff + s * 8, true);
+      const innerValO = dv.getUint32(md20Base + valOff + s * 8 + 4, true);
+      const kCount = Math.min(innerTsN, innerValN);
+      if (kCount < 2 || kCount > 4096) continue;
+      const kto = md20Base + innerTsO;
+      const kvo = md20Base + innerValO;
+      if (kto + kCount * 4 > md20End || kvo + kCount * elemBytes > md20End) continue;
+      return { globalSeq, kCount, kto, kvo };
+    }
+    return null;
+  };
 
   const textures = [];
   for (let i = 0; i < texArr.count; i++) {
@@ -1118,9 +1321,16 @@ export function parseM2Header(input) {
   for (let i = 0; i < matArr.count; i++) {
     const o = md20Base + matArr.offset + i * 4;
     if (o + 4 > md20End) break;
+    const flags = dv.getUint16(o, true);
+    const blendingMode = dv.getUint16(o + 2, true);
     materials.push({
-      flags: dv.getUint16(o, true),
-      blendingMode: dv.getUint16(o + 2, true),
+      flags,
+      blendingMode,
+      unlit: (flags & 0x01) !== 0,
+      noFog: (flags & 0x02) !== 0,
+      twoSided: (flags & 0x04) !== 0,
+      depthTestOff: (flags & 0x08) !== 0,
+      depthWriteOff: (flags & 0x10) !== 0,
     });
   }
 
@@ -1131,7 +1341,274 @@ export function parseM2Header(input) {
     textureCombos[i] = dv.getUint16(o, true);
   }
 
-  return { bytes, dv, md20Base, md20End, vertCount: vertArr.count, vertBase, textures, materials, textureCombos, sfid, txid };
+  const textureCoordCombos = (texCoordComboArr.count > 0 && texCoordComboArr.count <= 4096 && md20Base + texCoordComboArr.offset + texCoordComboArr.count * 2 <= md20End)
+    ? new Int16Array(texCoordComboArr.count)
+    : new Int16Array(0);
+  for (let i = 0; i < textureCoordCombos.length; i++) {
+    textureCoordCombos[i] = dv.getInt16(md20Base + texCoordComboArr.offset + i * 2, true);
+  }
+
+  const transparencyLookup = (transpLookupArr.count > 0 && transpLookupArr.count <= 4096 && md20Base + transpLookupArr.offset + transpLookupArr.count * 2 <= md20End)
+    ? new Uint16Array(transpLookupArr.count)
+    : new Uint16Array(0);
+  for (let i = 0; i < transparencyLookup.length; i++) {
+    transparencyLookup[i] = dv.getUint16(md20Base + transpLookupArr.offset + i * 2, true);
+  }
+
+  const textureTransformLookup = (texTransLookupArr.count > 0 && texTransLookupArr.count <= 4096 && md20Base + texTransLookupArr.offset + texTransLookupArr.count * 2 <= md20End)
+    ? new Int16Array(texTransLookupArr.count)
+    : new Int16Array(0);
+  for (let i = 0; i < textureTransformLookup.length; i++) {
+    textureTransformLookup[i] = dv.getInt16(md20Base + texTransLookupArr.offset + i * 2, true);
+  }
+
+  // Parse M2TextureTransform entries (60 bytes each: translation<C3Vector> + rotation<C4Quaternion> + scaling<C3Vector>)
+  const textureTransforms = [];
+  if (texTransArr.count > 0 && texTransArr.count <= 512 && md20Base + texTransArr.offset + texTransArr.count * 60 <= md20End) {
+    for (let i = 0; i < texTransArr.count; i++) {
+      const to = md20Base + texTransArr.offset + i * 60;
+      let scrollU = 0;
+      let scrollV = 0;
+      let hasUvAnim = false;
+      let hasUvRot = false;
+      let hasUvScale = false;
+
+      const tr = findTrackKeySeq(to, 12);
+      if (tr) {
+        const t0 = dv.getUint32(tr.kto, true);
+        const tLast = dv.getUint32(tr.kto + (tr.kCount - 1) * 4, true);
+        const x0 = dv.getFloat32(tr.kvo, true);
+        const y0 = dv.getFloat32(tr.kvo + 4, true);
+        const xL = dv.getFloat32(tr.kvo + (tr.kCount - 1) * 12, true);
+        const yL = dv.getFloat32(tr.kvo + (tr.kCount - 1) * 12 + 4, true);
+        let dtMs = tLast - t0;
+        if (dtMs <= 0 && tr.globalSeq >= 0 && tr.globalSeq < globalLoops.length && globalLoops[tr.globalSeq] > 0) {
+          dtMs = globalLoops[tr.globalSeq];
+        }
+        if (dtMs > 0 && Number.isFinite(x0) && Number.isFinite(y0) && Number.isFinite(xL) && Number.isFinite(yL)) {
+          const du = xL - x0;
+          const dvVal = yL - y0;
+          const dtSec = dtMs / 1000;
+          if (Math.hypot(du, dvVal) > 1e-4) {
+            scrollU = round4(clampNum(du / dtSec, -4, 4));
+            scrollV = round4(clampNum(dvVal / dtSec, -4, 4));
+            hasUvAnim = true;
+          } else if (tr.kCount >= 3) {
+            // Loopback / oscillating UV track: find peak excursion from start keyframe
+            let bestDist = 0;
+            let bestDu = 0;
+            let bestDv = 0;
+            const scanLim = Math.min(tr.kCount - 1, 32);
+            for (let k = 1; k < scanLim; k++) {
+              const xk = dv.getFloat32(tr.kvo + k * 12, true);
+              const yk = dv.getFloat32(tr.kvo + k * 12 + 4, true);
+              if (!Number.isFinite(xk) || !Number.isFinite(yk)) continue;
+              const d = Math.hypot(xk - x0, yk - y0);
+              if (d > bestDist) {
+                bestDist = d;
+                bestDu = xk - x0;
+                bestDv = yk - y0;
+              }
+            }
+            if (bestDist > 1e-4) {
+              scrollU = round4(clampNum(bestDu / dtSec, -4, 4));
+              scrollV = round4(clampNum(bestDv / dtSec, -4, 4));
+              hasUvAnim = true;
+            }
+          }
+        }
+      }
+
+      const ro = findTrackKeySeq(to + 20, 16);
+      if (ro) {
+        const q0x = dv.getFloat32(ro.kvo, true);
+        const q0y = dv.getFloat32(ro.kvo + 4, true);
+        const q0z = dv.getFloat32(ro.kvo + 8, true);
+        const q0w = dv.getFloat32(ro.kvo + 12, true);
+        const lastOff = ro.kvo + (ro.kCount - 1) * 16;
+        const dRot = Math.abs(dv.getFloat32(lastOff, true) - q0x)
+          + Math.abs(dv.getFloat32(lastOff + 4, true) - q0y)
+          + Math.abs(dv.getFloat32(lastOff + 8, true) - q0z)
+          + Math.abs(dv.getFloat32(lastOff + 12, true) - q0w);
+        if (Number.isFinite(dRot) && dRot > 1e-3) {
+          hasUvRot = true;
+          hasUvAnim = true;
+        }
+      }
+
+      const sc = findTrackKeySeq(to + 40, 12);
+      if (sc) {
+        const s0x = dv.getFloat32(sc.kvo, true);
+        const s0y = dv.getFloat32(sc.kvo + 4, true);
+        const lastOff = sc.kvo + (sc.kCount - 1) * 12;
+        const dScale = Math.abs(dv.getFloat32(lastOff, true) - s0x) + Math.abs(dv.getFloat32(lastOff + 4, true) - s0y);
+        if (Number.isFinite(dScale) && dScale > 1e-3) {
+          hasUvScale = true;
+          hasUvAnim = true;
+        }
+      }
+
+      textureTransforms.push({ scrollU, scrollV, hasUvAnim, hasUvRot, hasUvScale });
+    }
+  }
+
+  // Parse M2Color animation summaries (40 bytes each: M2Track<C3Vector> color + M2Track<int16> alpha)
+  const colors = [];
+  if (colorArr.count > 0 && colorArr.count <= 1024 && md20Base + colorArr.offset + colorArr.count * 40 <= md20End) {
+    for (let i = 0; i < colorArr.count; i++) {
+      const co = md20Base + colorArr.offset + i * 40;
+      const cTrack = findTrackKeySeq(co, 12);
+      const aTrack = findTrackKeySeq(co + 20, 2);
+      colors.push({
+        hasColorAnim: Boolean(cTrack),
+        hasAlphaAnim: Boolean(aTrack),
+      });
+    }
+  }
+
+  // Parse M2TextureWeight (transparency) summaries (20 bytes each: M2Track<int16>)
+  const textureWeights = [];
+  if (texWeightArr.count > 0 && texWeightArr.count <= 1024 && md20Base + texWeightArr.offset + texWeightArr.count * 20 <= md20End) {
+    for (let i = 0; i < texWeightArr.count; i++) {
+      const wo = md20Base + texWeightArr.offset + i * 20;
+      const wTrack = findTrackKeySeq(wo, 2);
+      let hasAlphaAnim = false;
+      if (wTrack) {
+        const a0 = dv.getInt16(wTrack.kvo, true);
+        for (let k = 1; k < Math.min(wTrack.kCount, 16); k++) {
+          if (Math.abs(dv.getInt16(wTrack.kvo + k * 2, true) - a0) > 64) {
+            hasAlphaAnim = true;
+            break;
+          }
+        }
+      }
+      textureWeights.push({ hasAlphaAnim });
+    }
+  }
+
+  // Read MD20 boundingBox (0xA0..0xB7, WoW local) & boundingRadius (0xB8..0xBB)
+  // Convert bounds to Three.js local (wy, wz, wx) matching vertex permutation
+  let boundsMin = [0, 0, 0];
+  let boundsMax = [0, 0, 0];
+  let boundingRadius = 0;
+  if (headerAvail >= 0xbc) {
+    const bMinX = dv.getFloat32(md20Base + 0xa0, true);
+    const bMinY = dv.getFloat32(md20Base + 0xa4, true);
+    const bMinZ = dv.getFloat32(md20Base + 0xa8, true);
+    const bMaxX = dv.getFloat32(md20Base + 0xac, true);
+    const bMaxY = dv.getFloat32(md20Base + 0xb0, true);
+    const bMaxZ = dv.getFloat32(md20Base + 0xb4, true);
+    const bRad = dv.getFloat32(md20Base + 0xb8, true);
+    const finiteBox = [bMinX, bMinY, bMinZ, bMaxX, bMaxY, bMaxZ].every(v => Number.isFinite(v) && Math.abs(v) < 100000);
+    const nonDegenerate = finiteBox && (bMaxX > bMinX || bMaxY > bMinY || bMaxZ > bMinZ);
+    if (nonDegenerate) {
+      boundsMin = [Math.min(bMinY, bMaxY), Math.min(bMinZ, bMaxZ), Math.min(bMinX, bMaxX)];
+      boundsMax = [Math.max(bMinY, bMaxY), Math.max(bMinZ, bMaxZ), Math.max(bMinX, bMaxX)];
+    }
+    if (Number.isFinite(bRad) && bRad > 0 && bRad < 100000) {
+      boundingRadius = bRad;
+    } else if (nonDegenerate) {
+      boundingRadius = 0.5 * Math.hypot(
+        boundsMax[0] - boundsMin[0],
+        boundsMax[1] - boundsMin[1],
+        boundsMax[2] - boundsMin[2],
+      );
+    }
+  }
+
+  // Lightweight bone track scan for ambient animation hints (banner sway, floating crystal bob)
+  let hasBoneRotationAnim = false;
+  let hasVerticalBobAnim = false;
+  if (bonesArr.count > 0 && bonesArr.count <= 256 && md20Base + bonesArr.offset + bonesArr.count * 88 <= md20End) {
+    const scanBones = Math.min(bonesArr.count, 32);
+    for (let i = 0; i < scanBones; i++) {
+      const bo = md20Base + bonesArr.offset + i * 88;
+      if (!hasBoneRotationAnim && findTrackKeySeq(bo + 0x24, 8)) {
+        hasBoneRotationAnim = true;
+      }
+      if (!hasVerticalBobAnim) {
+        const tr = findTrackKeySeq(bo + 0x10, 12);
+        if (tr) {
+          let minZ = Infinity;
+          let maxZ = -Infinity;
+          for (let k = 0; k < Math.min(tr.kCount, 16); k++) {
+            const z = dv.getFloat32(tr.kvo + k * 12 + 8, true);
+            if (!Number.isFinite(z)) continue;
+            if (z < minZ) minZ = z;
+            if (z > maxZ) maxZ = z;
+          }
+          if (Number.isFinite(minZ) && maxZ - minZ > 0.05) hasVerticalBobAnim = true;
+        }
+      }
+      if (hasBoneRotationAnim && hasVerticalBobAnim) break;
+    }
+  }
+
+  // Derive clean ambient animation hints from actual M2 tracks, material flags, and bounds
+  const hasUvAnim = textureTransforms.some(t => t.hasUvAnim);
+  const hasUvScroll = textureTransforms.some(t => Math.hypot(t.scrollU, t.scrollV) >= 0.015);
+  const hasColorAnim = colors.some(c => c.hasColorAnim);
+  const hasAlphaAnim = colors.some(c => c.hasAlphaAnim) || textureWeights.some(w => w.hasAlphaAnim);
+
+  let alphaLiquidMatCount = 0;
+  let additiveUnlitCount = 0;
+  let opaqueCoreCount = 0;
+  let twoSidedCutoutCount = 0;
+  for (const m of materials) {
+    if (m.blendingMode === 2 && m.depthWriteOff) alphaLiquidMatCount++;
+    if ((m.blendingMode === 3 || m.blendingMode === 4) && m.unlit && m.depthWriteOff) additiveUnlitCount++;
+    if (m.blendingMode === 0 || m.blendingMode === 1) opaqueCoreCount++;
+    if (m.twoSided && m.blendingMode <= 1) twoSidedCutoutCount++;
+  }
+
+  const sizeX = boundsMax[0] - boundsMin[0];
+  const sizeY = boundsMax[1] - boundsMin[1];
+  const sizeZ = boundsMax[2] - boundsMin[2];
+  const minHoriz = Math.min(sizeX, sizeZ);
+  const isTallSlender = sizeY >= 1.5 && sizeY <= 25 && minHoriz > 0 && sizeY > 1.35 * minHoriz;
+
+  const isWaterfall = hasUvScroll && alphaLiquidMatCount > 0 && additiveUnlitCount === 0;
+  const isPortal = !isWaterfall
+    && (additiveUnlitCount >= 2 || (additiveUnlitCount >= 1 && opaqueCoreCount === 0))
+    && (hasUvAnim || hasColorAnim || hasAlphaAnim)
+    && (boundingRadius === 0 || boundingRadius > 12 || opaqueCoreCount === 0);
+  const isBanner = !hasUvAnim && !isPortal && hasBoneRotationAnim && twoSidedCutoutCount > 0 && isTallSlender;
+  const isFloatingCrystal = !isWaterfall && !isPortal && !isBanner && (
+    (hasVerticalBobAnim && opaqueCoreCount > 0 && (additiveUnlitCount > 0 || hasColorAnim || hasUvAnim))
+    || (opaqueCoreCount > 0 && additiveUnlitCount >= 1 && (hasColorAnim || hasUvAnim || hasBoneRotationAnim) && (boundingRadius === 0 || boundingRadius <= 16))
+  );
+
+  return {
+    bytes,
+    dv,
+    md20Base,
+    md20End,
+    vertCount: vertArr.count,
+    vertBase,
+    globalLoops,
+    textures,
+    materials,
+    colors,
+    textureWeights,
+    textureTransforms,
+    textureCombos,
+    textureLookup: textureCombos,
+    textureCoordCombos,
+    transparencyLookup,
+    textureTransformLookup,
+    boundsMin,
+    boundsMax,
+    boundingRadius,
+    hasUvAnim,
+    hasColorAnim,
+    hasAlphaAnim,
+    isWaterfall,
+    isPortal,
+    isBanner,
+    isFloatingCrystal,
+    sfid,
+    txid,
+  };
 }
 
 export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } = {}) {
@@ -1173,10 +1650,16 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     const o = oBat + i * 24;
     if (o + 24 > sBytes.length) break;
     batches.push({
+      flags: sBytes[o],
+      shaderId: sdv.getUint16(o + 2, true),
       skinSectionIndex: sdv.getUint16(o + 4, true),
+      colorIndex: sdv.getInt16(o + 8, true),
       materialIndex: sdv.getUint16(o + 10, true),
       textureCount: sdv.getUint16(o + 14, true),
       textureComboIndex: sdv.getUint16(o + 16, true),
+      textureCoordComboIndex: sdv.getUint16(o + 18, true),
+      textureWeightComboIndex: sdv.getUint16(o + 20, true),
+      textureTransformComboIndex: sdv.getUint16(o + 22, true),
     });
   }
 
@@ -1184,8 +1667,12 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
   const allPos = new Float32Array(vCount * 3);
   const allNrm = new Float32Array(vCount * 3);
   const allUv = new Float32Array(vCount * 2);
+  let minX = Infinity;
+  let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
 
   for (let i = 0; i < vCount; i++) {
     const vo = m2.vertBase + i * 48;
@@ -1203,12 +1690,22 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     allNrm[i * 3 + 2] = nx;
     allUv[i * 2] = m2.dv.getFloat32(vo + 32, true);
     allUv[i * 2 + 1] = m2.dv.getFloat32(vo + 36, true);
+    if (wy < minX) minX = wy;
+    if (wy > maxX) maxX = wy;
     if (wz < minY) minY = wz;
     if (wz > maxY) maxY = wz;
+    if (wx < minZ) minZ = wx;
+    if (wx > maxZ) maxZ = wx;
   }
 
   const grouped = new Map();
   let totalTris = 0;
+  const texTransforms = m2.textureTransforms || [];
+  const texTransLookup = m2.textureTransformLookup || [];
+  const texCoordCombos = m2.textureCoordCombos || [];
+  const transpLookup = m2.transparencyLookup || [];
+  const m2Colors = m2.colors || [];
+  const m2Weights = m2.textureWeights || [];
 
   for (const batch of batches) {
     const sub = submeshesMeta[batch.skinSectionIndex];
@@ -1218,6 +1715,7 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     const matFlags = mat ? mat.flags : 0;
     if (blendMode > 7) continue;
 
+    let selectedTexOffset = 0;
     let texSlot = m2.textureCombos[batch.textureComboIndex];
     let texFid = (texSlot !== undefined && texSlot < m2.textures.length) ? (m2.txid[texSlot] || 0) : 0;
     if (!texFid && batch.textureCount > 1) {
@@ -1226,6 +1724,7 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
         if (altSlot !== undefined && altSlot < m2.textures.length && m2.txid[altSlot]) {
           texSlot = altSlot;
           texFid = m2.txid[altSlot];
+          selectedTexOffset = t;
           break;
         }
       }
@@ -1233,18 +1732,80 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     if (!texFid || texSlot === undefined || texSlot >= m2.textures.length) continue;
     const texDef = m2.textures[texSlot];
 
-    const twoSided = (matFlags & 0x04) !== 0 || blendMode === 1;
     const unlit = (matFlags & 0x01) !== 0;
+    const noFog = (matFlags & 0x02) !== 0;
+    const twoSided = (matFlags & 0x04) !== 0 || blendMode === 1;
+    const depthTestOff = (matFlags & 0x08) !== 0;
+    const depthWriteOff = (matFlags & 0x10) !== 0;
+    const depthWrite = !depthWriteOff && blendMode < 2;
     const clampS = (texDef.flags & 0x01) === 0;
     const clampT = (texDef.flags & 0x02) === 0;
+
+    // Resolve per-batch UV scroll transform via textureTransformLookup -> textureTransforms
+    let scrollU = 0;
+    let scrollV = 0;
+    let hasUvAnim = false;
+    const ttComboSlot = batch.textureTransformComboIndex + selectedTexOffset;
+    if (ttComboSlot < texTransLookup.length) {
+      const ttIdx = texTransLookup[ttComboSlot];
+      if (ttIdx >= 0 && ttIdx < texTransforms.length) {
+        const tr = texTransforms[ttIdx];
+        scrollU = tr.scrollU;
+        scrollV = tr.scrollV;
+        hasUvAnim = tr.hasUvAnim;
+      }
+    }
+
+    // Resolve envMap / sphereMap from textureCoordCombos (-1 = sphere map) & Retail shaderId
+    const primaryCoordIdx = batch.textureCoordComboIndex + selectedTexOffset;
+    const sphereMap = primaryCoordIdx < texCoordCombos.length && texCoordCombos[primaryCoordIdx] < 0;
+    const secondaryEnvCoord = batch.textureCount >= 2
+      && (batch.textureCoordComboIndex + 1) < texCoordCombos.length
+      && texCoordCombos[batch.textureCoordComboIndex + 1] < 0;
+    const envMap = sphereMap || secondaryEnvCoord || (batch.textureCount >= 2 && M2_ENV_MAP_SHADERS.has(batch.shaderId));
+
+    // Resolve color/transparency animation flags
+    const colorEntry = batch.colorIndex >= 0 && batch.colorIndex < m2Colors.length ? m2Colors[batch.colorIndex] : null;
+    const wtIdx = batch.textureWeightComboIndex < transpLookup.length ? transpLookup[batch.textureWeightComboIndex] : -1;
+    const weightEntry = wtIdx >= 0 && wtIdx < m2Weights.length ? m2Weights[wtIdx] : null;
+    const hasColorAnim = Boolean(colorEntry?.hasColorAnim);
+    const hasAlphaAnim = Boolean(colorEntry?.hasAlphaAnim || weightEntry?.hasAlphaAnim);
+
     const triCount = Math.floor(sub.indexCount / 3);
     if (totalTris + triCount > maxTriangles) continue;
 
-    const key = `${texFid}|${blendMode}|${twoSided ? 1 : 0}|${unlit ? 1 : 0}|${clampS ? 1 : 0}|${clampT ? 1 : 0}`;
+    const key = `${texFid}|${blendMode}|${twoSided ? 1 : 0}|${unlit ? 1 : 0}|${noFog ? 1 : 0}|${depthWrite ? 1 : 0}|${clampS ? 1 : 0}|${clampT ? 1 : 0}|${envMap ? 1 : 0}|${scrollU}|${scrollV}`;
     let acc = grouped.get(key);
     if (!acc) {
-      acc = { texFid, blendMode, twoSided, unlit, clampS, clampT, positions: [], normals: [], uvs: [], indices: [], vertMap: new Map(), vertCursor: 0 };
+      acc = {
+        texFid,
+        blendMode,
+        twoSided,
+        unlit,
+        noFog,
+        depthTestOff,
+        depthWriteOff,
+        depthWrite,
+        envMap,
+        sphereMap,
+        clampS,
+        clampT,
+        uvScroll: [scrollU, scrollV],
+        hasUvAnim,
+        hasColorAnim,
+        hasAlphaAnim,
+        positions: [],
+        normals: [],
+        uvs: [],
+        indices: [],
+        vertMap: new Map(),
+        vertCursor: 0,
+      };
       grouped.set(key, acc);
+    } else {
+      if (hasUvAnim) acc.hasUvAnim = true;
+      if (hasColorAnim) acc.hasColorAnim = true;
+      if (hasAlphaAnim) acc.hasAlphaAnim = true;
     }
 
     const endIdx = Math.min(triangleIndices.length, sub.indexStart + sub.indexCount);
@@ -1265,6 +1826,17 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
   }
 
   const modelMinY = Number.isFinite(minY) ? minY : 0;
+  const fallbackMin = Number.isFinite(minX) ? [minX, modelMinY, minZ] : [0, 0, 0];
+  const fallbackMax = Number.isFinite(maxX) ? [maxX, Number.isFinite(maxY) ? maxY : 0, maxZ] : [0, 0, 0];
+  const hasHdrBounds = m2.boundsMax && m2.boundsMin && (
+    m2.boundsMax[0] > m2.boundsMin[0] || m2.boundsMax[1] > m2.boundsMin[1] || m2.boundsMax[2] > m2.boundsMin[2]
+  );
+  const boundsMin = hasHdrBounds ? m2.boundsMin : fallbackMin;
+  const boundsMax = hasHdrBounds ? m2.boundsMax : fallbackMax;
+  const boundingRadius = m2.boundingRadius > 0
+    ? m2.boundingRadius
+    : 0.5 * Math.hypot(boundsMax[0] - boundsMin[0], boundsMax[1] - boundsMin[1], boundsMax[2] - boundsMin[2]);
+
   const submeshes = [];
   for (const acc of grouped.values()) {
     if (acc.indices.length < 3) continue;
@@ -1273,8 +1845,18 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
       blendMode: acc.blendMode,
       twoSided: acc.twoSided,
       unlit: acc.unlit,
+      noFog: acc.noFog,
+      depthTestOff: acc.depthTestOff,
+      depthWriteOff: acc.depthWriteOff,
+      depthWrite: acc.depthWrite,
+      envMap: acc.envMap,
+      sphereMap: acc.sphereMap,
       clampS: acc.clampS,
       clampT: acc.clampT,
+      uvScroll: acc.uvScroll,
+      hasUvAnim: acc.hasUvAnim,
+      hasColorAnim: acc.hasColorAnim,
+      hasAlphaAnim: acc.hasAlphaAnim,
       minY: modelMinY,
       positions: new Float32Array(acc.positions),
       normals: new Float32Array(acc.normals),
@@ -1282,7 +1864,22 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
       indices: acc.vertCursor > 65535 ? new Uint32Array(acc.indices) : new Uint16Array(acc.indices),
     });
   }
-  return submeshes.length > 0 ? { height: maxY - minY, minY: modelMinY, totalTriangles: totalTris, submeshes } : null;
+  return submeshes.length > 0
+    ? {
+        height: maxY - minY,
+        minY: modelMinY,
+        boundsMin,
+        boundsMax,
+        boundingRadius,
+        hasUvAnim: Boolean(m2.hasUvAnim),
+        isWaterfall: Boolean(m2.isWaterfall),
+        isPortal: Boolean(m2.isPortal),
+        isBanner: Boolean(m2.isBanner),
+        isFloatingCrystal: Boolean(m2.isFloatingCrystal),
+        totalTriangles: totalTris,
+        submeshes,
+      }
+    : null;
 }
 
 // ---------------------------------------------------------------------------

@@ -2,6 +2,13 @@
 // Zero external dependencies. Supports live R2 CASC-baked panoramas with seamless
 // fallback to 65 hand-curated iconic Warcraft viewpoints across all major continents.
 
+import {
+  STREETVIEW_INSTANCES,
+  RAVENS_VIEW_PRESETS,
+  getStreetViewInstance,
+  getRavensViewPreset,
+} from './streetview-instances.js';
+
 export const STREETVIEW_CDN_BASE = 'https://models.wowcosmos.com/streetview';
 
 export const STREETVIEW_ERA_ORDER = [
@@ -156,6 +163,11 @@ function createNode(spec) {
     regionId: spec.regionId,
     eraMask: spec.eraMask || ERA_ALL,
     mapId: spec.mapId,
+    ...(spec.mapDir ? { mapDir: spec.mapDir } : {}),
+    ...(Number.isFinite(spec.wdtFid) ? { wdtFid: spec.wdtFid } : {}),
+    ...(Number.isFinite(spec.spawnHintZ) ? { spawnHintZ: spec.spawnHintZ } : {}),
+    ...(spec.atmosphere ? { atmosphere: spec.atmosphere } : {}),
+    ...(spec.weather ? { weather: spec.weather } : {}),
     worldPos: spec.worldPos,
     zoneUv: spec.zoneUv,
     continentUv: spec.continentUv,
@@ -1389,9 +1401,13 @@ const RAW_NODES = [
     zoneId: 'hallowfall',
     regionId: 'khaz-algar',
     eraMask: ERA_POST_TWW,
-    mapId: 2552,
-    worldPos: [-1224, -1042, 48],
-    zoneUv: [0.43, 0.54],
+    mapId: 2601,
+    mapDir: '2601',
+    wdtFid: 4914790,
+    worldPos: [2021, 802, 157.3],
+    spawnHintZ: 157.3,
+    atmosphere: 'eversong',
+    zoneUv: [0.43, 0.53],
     continentUv: [0.355, 0.539],
     northYawDeg: 0,
     defaultYawDeg: 35,
@@ -1627,9 +1643,172 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE, existing = null) {
   };
 }
 
+function extractManifestRemoteAssets(raw, cdnBase = STREETVIEW_CDN_BASE) {
+  if (!raw) return null;
+  const rawId = String(raw.id || '');
+  const rawFull = resolveAssetUrl(raw.assets?.full || raw.full || raw.url, cdnBase);
+  const rawMid = resolveAssetUrl(raw.assets?.mid || raw.mid || raw.midUrl, cdnBase);
+  const rawThumb = resolveAssetUrl(raw.assets?.thumb || raw.thumb || raw.thumbUrl, cdnBase);
+  if (!rawMid && !rawFull) return null;
+  const primaryRemote = rawMid || rawFull;
+  const derivedThumb = primaryRemote.replace(/-(?:mid|full)(\.[a-z0-9]+)$/i, '-thumb$1');
+  return {
+    thumb: rawThumb || (derivedThumb && derivedThumb !== primaryRemote ? derivedThumb : makeAssets(rawId, cdnBase, true).thumb),
+    mid: rawMid || rawFull,
+    full: rawFull || rawMid,
+  };
+}
+
+function buildInstanceCatalogEntry(inst, manifestRaw = null, cdnBase = STREETVIEW_CDN_BASE, existing = null) {
+  if (!inst) return null;
+  const remoteAssets = extractManifestRemoteAssets(manifestRaw, cdnBase);
+  const keepExistingV3 = Boolean(existing && isV3AssetSet(existing.assets) && remoteAssets && !isV3AssetSet(remoteAssets));
+  const assets = keepExistingV3
+    ? existing.assets
+    : (remoteAssets || existing?.assets || inst.assets || null);
+  const hasLivePano = Boolean(remoteAssets || existing?.hasLivePano || inst.hasLivePano);
+  const catSub = inst.category === 'raid'
+    ? 'Raid Instance'
+    : (inst.category === 'cave' ? 'Subterranean Cave' : 'Dungeon Instance');
+  return {
+    ...(existing || {}),
+    ...inst,
+    isInstance: true,
+    hasLivePano,
+    provider: hasLivePano ? 'wowcosmos-casc' : 'wowcosmos-instance',
+    subzone: inst.subzone || catSub,
+    zoneId: inst.zoneId || inst.id,
+    eraMask: Array.isArray(inst.eraMask) && inst.eraMask.length
+      ? inst.eraMask
+      : (inst.expansion ? [inst.expansion] : ERA_ALL),
+    northYawDeg: Number.isFinite(inst.northYawDeg) ? inst.northYawDeg : 0,
+    defaultYawDeg: Number.isFinite(manifestRaw?.defaultYawDeg)
+      ? manifestRaw.defaultYawDeg
+      : (Number.isFinite(inst.defaultYawDeg) ? inst.defaultYawDeg : 0),
+    palette: inst.palette || ['#241928', '#7a4864', '#382c36', '#f2b866'],
+    worldUv: inst.worldUv || continentToWorldUv(inst.regionId, 0.5, 0.5),
+    assets,
+    links: [],
+  };
+}
+
+function buildRavensViewCatalogEntry(preset, manifestRaw = null, cdnBase = STREETVIEW_CDN_BASE, existing = null) {
+  if (!preset) return null;
+  const remoteAssets = extractManifestRemoteAssets(manifestRaw, cdnBase);
+  const keepExistingV3 = Boolean(existing && isV3AssetSet(existing.assets) && remoteAssets && !isV3AssetSet(remoteAssets));
+  const assets = keepExistingV3
+    ? existing.assets
+    : (remoteAssets || existing?.assets || preset.assets || null);
+  const hasLivePano = Boolean(remoteAssets || existing?.hasLivePano || preset.hasLivePano);
+  const fixedEyeZ = Number.isFinite(preset.fixedEyeZ)
+    ? preset.fixedEyeZ
+    : (Array.isArray(preset.worldPos) && Number.isFinite(Number(preset.worldPos[2]))
+      ? Number(preset.worldPos[2])
+      : (Number.isFinite(preset.groundZ) && Number.isFinite(preset.altitudeOffset)
+        ? preset.groundZ + preset.altitudeOffset
+        : null));
+  const defaultPitchDeg = Number.isFinite(preset.defaultPitchDeg) ? preset.defaultPitchDeg : -33;
+  return {
+    ...(existing || {}),
+    ...preset,
+    isRavensView: true,
+    hasLivePano,
+    provider: hasLivePano ? 'wowcosmos-casc' : 'wowcosmos-ravens-view',
+    fixedEyeZ,
+    pitchDeg: defaultPitchDeg,
+    defaultPitchDeg,
+    navMode: 'fly',
+    eraMask: Array.isArray(preset.eraMask) && preset.eraMask.length ? preset.eraMask : ERA_ALL,
+    northYawDeg: Number.isFinite(preset.northYawDeg) ? preset.northYawDeg : 0,
+    defaultYawDeg: Number.isFinite(manifestRaw?.defaultYawDeg)
+      ? manifestRaw.defaultYawDeg
+      : (Number.isFinite(preset.defaultYawDeg) ? preset.defaultYawDeg : 0),
+    palette: preset.palette || ['#1e497a', '#9fc7e8', '#4d6149', '#f2c97d'],
+    tags: Array.isArray(preset.tags) && preset.tags.length ? preset.tags : ['aerial', 'ravens-view', 'iconic'],
+    worldUv: preset.worldUv || continentToWorldUv(preset.regionId, 0.5, 0.5),
+    assets,
+    links: [],
+  };
+}
+
+const mergedSpecialEntriesById = new Map();
+
+/**
+ * Return all 26 Dungeons, Raids & Caves normalized for Street View, upgraded with any
+ * manifest-merged 4K panos-v3 assets.
+ */
+export function getMergedStreetViewInstances() {
+  return STREETVIEW_INSTANCES.map(inst =>
+    mergedSpecialEntriesById.get(inst.id) || buildInstanceCatalogEntry(inst),
+  );
+}
+
+/**
+ * Return all 25 Raven's View aerial presets normalized for Street View, upgraded with any
+ * manifest-merged 4K panos-v3 assets.
+ */
+export function getMergedRavensViewPresets() {
+  return RAVENS_VIEW_PRESETS.map(preset =>
+    mergedSpecialEntriesById.get(preset.id) || buildRavensViewCatalogEntry(preset),
+  );
+}
+
+/**
+ * Look up any Street View entry ID across outdoor catalog nodes, Dungeons/Raids/Caves
+ * (`STREETVIEW_INSTANCES`), and Raven's View aerial presets (`RAVENS_VIEW_PRESETS`)
+ * so `?sv=<instance-id>` and `?sv=<ravens-id>` URL deep-links open cleanly.
+ */
+export function resolveAnyStreetViewEntry(id, catalogNodes = null) {
+  const rawId = String(id || '').trim();
+  if (!rawId) return null;
+  const lowerId = rawId.toLowerCase();
+  const canonicalId = CASC_PANO_ALIASES[rawId] || CASC_PANO_ALIASES[lowerId] || rawId;
+
+  if (catalogNodes) {
+    if (catalogNodes instanceof Map) {
+      const hit = catalogNodes.get(rawId) || catalogNodes.get(canonicalId) || catalogNodes.get(lowerId);
+      if (hit) return hit;
+    } else if (Array.isArray(catalogNodes)) {
+      const hit = catalogNodes.find(n =>
+        n && (n.id === rawId || n.id === canonicalId || n.id === lowerId || n.cascPanoId === rawId || n.cascPanoId === lowerId),
+      );
+      if (hit) return hit;
+    } else if (typeof catalogNodes === 'object') {
+      const mapHit = catalogNodes.nodeById?.get?.(rawId)
+        || catalogNodes.nodeById?.get?.(canonicalId)
+        || catalogNodes.nodeById?.get?.(lowerId);
+      if (mapHit) return mapHit;
+      for (const list of [catalogNodes.nodes, catalogNodes.instances, catalogNodes.ravensPresets]) {
+        if (!Array.isArray(list)) continue;
+        const hit = list.find(n =>
+          n && (n.id === rawId || n.id === canonicalId || n.id === lowerId || n.cascPanoId === rawId),
+        );
+        if (hit) return hit;
+      }
+    }
+  }
+
+  const specialHit = mergedSpecialEntriesById.get(rawId) || mergedSpecialEntriesById.get(lowerId);
+  if (specialHit) return specialHit;
+
+  const fallbackHit = FALLBACK_STREETVIEW_CATALOG.find(n =>
+    n.id === rawId || n.id === canonicalId || n.id === lowerId || n.cascPanoId === rawId || n.cascPanoId === lowerId,
+  );
+  if (fallbackHit) return fallbackHit;
+
+  const inst = getStreetViewInstance(rawId) || getStreetViewInstance(lowerId);
+  if (inst) return buildInstanceCatalogEntry(inst);
+
+  const raven = getRavensViewPreset(rawId) || getRavensViewPreset(lowerId);
+  if (raven) return buildRavensViewCatalogEntry(raven);
+
+  return null;
+}
+
 /**
  * Merges manifest inline nodes onto a base catalog (preserving curated overrides
- * and upgrading any node with live R2 panos-v2 / 4K panos-v3 assets).
+ * and upgrading any outdoor node, Dungeon/Raid/Cave instance, or Raven's View preset
+ * with live R2 panos-v2 / 4K panos-v3 assets).
  */
 export function mergeCatalogWithManifest(baseNodes, manifest, cdnBase = STREETVIEW_CDN_BASE) {
   const cleanBase = String(cdnBase || STREETVIEW_CDN_BASE).replace(/\/$/, '');
@@ -1646,10 +1825,31 @@ export function mergeCatalogWithManifest(baseNodes, manifest, cdnBase = STREETVI
       : [];
   for (const raw of inlineNodes) {
     if (!raw || !raw.id) continue;
-    const canonicalId = CASC_PANO_ALIASES[String(raw.id)] || String(raw.id);
+    const rawId = String(raw.id);
+    const canonicalId = CASC_PANO_ALIASES[rawId] || rawId;
     const existing = mergedMap.get(canonicalId) || null;
-    const norm = normalizeNode(raw, cleanBase, existing);
-    if (norm && (mergedMap.has(norm.id) || (Array.isArray(raw.worldUv) && raw.worldUv.length >= 2))) {
+    if (existing) {
+      const norm = normalizeNode(raw, cleanBase, existing);
+      if (norm) mergedMap.set(norm.id, norm);
+      continue;
+    }
+
+    const inst = getStreetViewInstance(canonicalId);
+    if (inst) {
+      const normInst = buildInstanceCatalogEntry(inst, raw, cleanBase, mergedSpecialEntriesById.get(inst.id) || null);
+      if (normInst) mergedMap.set(normInst.id, normInst);
+      continue;
+    }
+
+    const raven = getRavensViewPreset(canonicalId);
+    if (raven) {
+      const normRaven = buildRavensViewCatalogEntry(raven, raw, cleanBase, mergedSpecialEntriesById.get(raven.id) || null);
+      if (normRaven) mergedMap.set(normRaven.id, normRaven);
+      continue;
+    }
+
+    const norm = normalizeNode(raw, cleanBase, null);
+    if (norm && Array.isArray(raw.worldUv) && raw.worldUv.length >= 2) {
       mergedMap.set(norm.id, norm);
     }
   }
@@ -1660,8 +1860,9 @@ let cachedCatalogPromise = null;
 
 /**
  * Fetches `${STREETVIEW_CDN_BASE}/manifest.json` and merges live R2 region shards
- * with FALLBACK_STREETVIEW_CATALOG so live CASC-baked panoramas take priority
- * while keeping all 65 curated viewpoints playable immediately.
+ * with FALLBACK_STREETVIEW_CATALOG, STREETVIEW_INSTANCES, and RAVENS_VIEW_PRESETS
+ * so live CASC-baked panoramas take priority while keeping all curated viewpoints
+ * playable immediately.
  */
 export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = STREETVIEW_CDN_BASE } = {}) {
   if (cachedCatalogPromise && !forceRefresh && cdnBase === STREETVIEW_CDN_BASE) {
@@ -1713,7 +1914,13 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
                 if (!raw || !raw.id) continue;
                 const canonicalId = CASC_PANO_ALIASES[String(raw.id)] || String(raw.id);
                 const existing = mergedMap.get(canonicalId) || null;
-                const norm = normalizeNode(raw, cleanBase, existing);
+                const inst = !existing ? getStreetViewInstance(canonicalId) : null;
+                const raven = !existing && !inst ? getRavensViewPreset(canonicalId) : null;
+                const norm = inst
+                  ? buildInstanceCatalogEntry(inst, raw, cleanBase)
+                  : (raven
+                    ? buildRavensViewCatalogEntry(raven, raw, cleanBase)
+                    : normalizeNode(raw, cleanBase, existing));
                 if (norm) mergedMap.set(norm.id, norm);
               }
             }
@@ -1724,11 +1931,37 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
       }
     }
 
-    const nodes = [...mergedMap.values()];
+    // Separate outdoor world nodes from manifest-upgraded instances & Raven's View presets
+    const nodes = [];
+    for (const entry of mergedMap.values()) {
+      if (entry.isInstance || entry.isRavensView) {
+        mergedSpecialEntriesById.set(entry.id, entry);
+      } else {
+        nodes.push(entry);
+      }
+    }
+
+    const instances = STREETVIEW_INSTANCES.map(inst => {
+      const upgraded = mergedMap.get(inst.id) || mergedSpecialEntriesById.get(inst.id) || buildInstanceCatalogEntry(inst);
+      mergedSpecialEntriesById.set(inst.id, upgraded);
+      return upgraded;
+    });
+
+    const ravensPresets = RAVENS_VIEW_PRESETS.map(preset => {
+      const upgraded = mergedMap.get(preset.id) || mergedSpecialEntriesById.get(preset.id) || buildRavensViewCatalogEntry(preset);
+      mergedSpecialEntriesById.set(preset.id, upgraded);
+      return upgraded;
+    });
+
     const roads = deriveStreetViewRoads(nodes);
     const nodeById = new Map(nodes.map(n => [n.id, n]));
+    for (const inst of instances) nodeById.set(inst.id, inst);
+    for (const preset of ravensPresets) nodeById.set(preset.id, preset);
+
     return {
       nodes,
+      instances,
+      ravensPresets,
       roads,
       nodeById,
       regions: STREETVIEW_REGIONS,

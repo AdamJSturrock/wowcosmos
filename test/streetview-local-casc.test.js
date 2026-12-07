@@ -984,3 +984,388 @@ test('IndexedDB handle persistence, reconnectSavedLocalCasc permissions, and com
   }
 });
 
+// ---------------------------------------------------------------------------
+// 3. Real Blizzard Live Spec Coverage (10.1.7+ / 11.x / 12.x, Multi-Bucket .idx,
+//    Legacy v5 .idx, Multi-EKey, Streaming Encoding, Locale Tags, Diagnostics)
+// ---------------------------------------------------------------------------
+
+function buildIdxV5(entries, { fileOffsetBits = 30 } = {}) {
+  // Real Blizzard FILE_INDEX_HEADER_V1 (48 bytes) + contiguous 18-byte entries
+  const entrySize = 9 + 5 + 4;
+  const buf = new Uint8Array(48 + entries.length * entrySize);
+  const view = new DataView(buf.buffer);
+  view.setUint16(0, 5, true); // Revision = 5
+  buf[2] = 0; // BucketIndex
+  view.setBigUint64(16, 0x40000000n, true); // MaxFileOffset
+  buf[24] = 4; // SpanSizeBytes
+  buf[25] = 5; // SpanOffsetBytes
+  buf[26] = 9; // KeyBytes
+  buf[27] = fileOffsetBits; // SegmentBits
+  view.setUint32(28, entries.length, true); // EKeyCount1
+  view.setUint32(32, 0, true); // EKeyCount2
+
+  let pos = 48;
+  for (const e of entries) {
+    buf.set(hexToBytes(e.ekeyHex.slice(0, 18)), pos);
+    const packed = (BigInt(e.archiveIndex) << BigInt(fileOffsetBits)) | BigInt(e.offset);
+    for (let b = 4; b >= 0; b--) {
+      buf[pos + 9 + (4 - b)] = Number((packed >> BigInt(b * 8)) & 0xffn);
+    }
+    view.setUint32(pos + 14, e.size, true);
+    pos += entrySize;
+  }
+  return buf;
+}
+
+function buildIdxV7Journaled(entries, { fileOffsetBits = 30 } = {}) {
+  // Uncompacted v7 .idx: empty main block at 0x20, 512-byte journal pages starting at 0x1000
+  const buf = new Uint8Array(0x1200);
+  const view = new DataView(buf.buffer);
+  view.setUint32(0, 16, true);
+  view.setUint16(8, 7, true);
+  buf[12] = 4;
+  buf[13] = 5;
+  buf[14] = 9;
+  buf[15] = fileOffsetBits;
+  view.setBigUint64(16, 0x40000000n, true);
+  // Offset 32: entriesSize = 0 (uncompacted)
+
+  let pos = 0x1000;
+  for (const e of entries) {
+    view.setUint32(pos, 0x80001234, true); // MSB 0x80000000 guard hash
+    buf.set(hexToBytes(e.ekeyHex.slice(0, 18)), pos + 4);
+    const packed = (BigInt(e.archiveIndex) << BigInt(fileOffsetBits)) | BigInt(e.offset);
+    for (let b = 4; b >= 0; b--) {
+      buf[pos + 4 + 9 + (4 - b)] = Number((packed >> BigInt(b * 8)) & 0xffn);
+    }
+    view.setUint32(pos + 4 + 14, e.size, true);
+    pos += 4 + 20; // 4B hash + 4-byte-aligned 18B entry (20B)
+  }
+  return buf;
+}
+
+function buildRootMFSTv0(blocks) {
+  // WoW 8.2 - 10.1.5: 12-byte TSFM header + 12-byte block headers (numRecords, contentFlags, localeFlags)
+  const totalFiles = blocks.reduce((acc, b) => acc + b.records.length, 0);
+  const namedFiles = blocks.reduce(
+    (acc, b) => acc + ((b.contentFlags & 0x10000000) === 0 ? b.records.length : 0),
+    0,
+  );
+  const header = new Uint8Array(12);
+  const hView = new DataView(header.buffer);
+  header.set([0x54, 0x53, 0x46, 0x4d], 0); // 'TSFM'
+  hView.setUint32(4, totalFiles, true);
+  hView.setUint32(8, namedFiles, true);
+
+  const parts = [header];
+  for (const block of blocks) {
+    const numRecords = block.records.length;
+    const hasHashes = (block.contentFlags & 0x10000000) === 0;
+    const bh = new Uint8Array(12);
+    const bhView = new DataView(bh.buffer);
+    bhView.setUint32(0, numRecords, true);
+    bhView.setUint32(4, block.contentFlags >>> 0, true);
+    bhView.setUint32(8, block.localeFlags >>> 0, true);
+
+    const deltas = new Uint8Array(numRecords * 4);
+    const dView = new DataView(deltas.buffer);
+    const ckeys = new Uint8Array(numRecords * 16);
+    let prevFid = -1;
+    for (let i = 0; i < numRecords; i++) {
+      const rec = block.records[i];
+      dView.setInt32(i * 4, i === 0 ? rec.fid : rec.fid - prevFid - 1, true);
+      prevFid = rec.fid;
+      ckeys.set(hexToBytes(rec.cKeyHex), i * 16);
+    }
+    parts.push(bh, deltas, ckeys);
+    if (hasHashes) parts.push(new Uint8Array(numRecords * 8));
+  }
+  return concatBytes(parts);
+}
+
+function buildRootMFSTv1(blocks) {
+  // WoW 10.1.7: 24-byte TSFM header (headerSize=24, version=1) + 12-byte block headers
+  const totalFiles = blocks.reduce((acc, b) => acc + b.records.length, 0);
+  const namedFiles = blocks.reduce(
+    (acc, b) => acc + ((b.contentFlags & 0x10000000) === 0 ? b.records.length : 0),
+    0,
+  );
+  const header = new Uint8Array(24);
+  const hView = new DataView(header.buffer);
+  header.set([0x54, 0x53, 0x46, 0x4d], 0);
+  hView.setUint32(4, 24, true); // headerSize
+  hView.setUint32(8, 1, true); // version 1
+  hView.setUint32(12, totalFiles, true);
+  hView.setUint32(16, namedFiles, true);
+  hView.setUint32(20, 0, true); // padding
+
+  const parts = [header];
+  for (const block of blocks) {
+    const numRecords = block.records.length;
+    const hasHashes = (block.contentFlags & 0x10000000) === 0;
+    const bh = new Uint8Array(12);
+    const bhView = new DataView(bh.buffer);
+    bhView.setUint32(0, numRecords, true);
+    bhView.setUint32(4, block.contentFlags >>> 0, true);
+    bhView.setUint32(8, block.localeFlags >>> 0, true);
+
+    const deltas = new Uint8Array(numRecords * 4);
+    const dView = new DataView(deltas.buffer);
+    const ckeys = new Uint8Array(numRecords * 16);
+    let prevFid = -1;
+    for (let i = 0; i < numRecords; i++) {
+      const rec = block.records[i];
+      dView.setInt32(i * 4, i === 0 ? rec.fid : rec.fid - prevFid - 1, true);
+      prevFid = rec.fid;
+      ckeys.set(hexToBytes(rec.cKeyHex), i * 16);
+    }
+    parts.push(bh, deltas, ckeys);
+    if (hasHashes) parts.push(new Uint8Array(numRecords * 8));
+  }
+  return concatBytes(parts);
+}
+
+test('parseBuildInfo handles real Blizzard 15-column .build.info with BOM, Tags, wowxptr, and missing Product column', () => {
+  const realSample =
+    '\uFEFF' +
+    [
+      'Branch!STRING:0|Active!DEC:1|Build Key!HEX:16|CDN Key!HEX:16|Install Key!HEX:16|IM Size!DEC:4|CDN Path!STRING:0|CDN Hosts!STRING:0|CDN Servers!STRING:0|Tags!STRING:0|Armadillo!STRING:0|Last Activated!STRING:0|Version!STRING:0|KeyRing!HEX:16|Product!STRING:0',
+      'us|1|b4ffa2b837987b0fd448e0fcf2c1174b|4fd519f688cc64c35a189bcf4f52eb1c|47872048bd6a4c29647a8340e40becf2||tpr/wow|level3.blizzard.com|https://level3.ssl.blizzard.com/|Windows x86_64 US? enUS speech?:Windows x86_64 US? enUS text?|||12.1.7.71319|3ca57fe7319a297346440e4d2a03a0cd|wow',
+      'eu|1|47418fd41c2effcc01b3bfca585571c4|4fd519f688cc64c35a189bcf4f52eb1c|11112222333344445555666677778888||tpr/wow|level3.blizzard.com|https://level3.ssl.blizzard.com/|OSX arm64 EU? deDE speech?:OSX arm64 EU? deDE text?|||5.5.4.71317||wow_classic',
+      'us|1|f2bf66950c0915c656746ace89f91bd6|4fd519f688cc64c35a189bcf4f52eb1c|aaaa2222333344445555666677778888||tpr/wow|level3.blizzard.com|https://level3.ssl.blizzard.com/|Windows x86_64 US? enUS text?|||12.1.7.71238||wowxptr',
+    ].join('\r\n');
+
+  const products = parseBuildInfo(realSample);
+  assert.equal(products.length, 3);
+  const retail = products.find((p) => p.product === 'wow');
+  assert.equal(retail.version, '12.1.7.71319');
+  assert.equal(retail.buildKey, 'b4ffa2b837987b0fd448e0fcf2c1174b');
+  assert.match(retail.tags, /enUS/);
+
+  const xptr = products.find((p) => p.product === 'wowxptr');
+  assert.equal(xptr.label, 'PTR 2');
+
+  // Legacy single-flavor .build.info without a Product column should default to 'wow', NOT Branch ('us')
+  const noProductCol = [
+    'Branch!STRING:0|Active!DEC:1|Build Key!HEX:16|CDN Key!HEX:16|Version!STRING:0',
+    'us|1|b4ffa2b837987b0fd448e0fcf2c1174b|4fd519f688cc64c35a189bcf4f52eb1c|8.3.7.35662',
+  ].join('\n');
+  const legacyProducts = parseBuildInfo(noProductCol);
+  assert.equal(legacyProducts.length, 1);
+  assert.equal(legacyProducts[0].product, 'wow');
+});
+
+test('parseIdxFile supports legacy v5 (48B header), journaled v7 (0x1000 pages), and high archive indices', () => {
+  const v5 = buildIdxV5([
+    { ekeyHex: '123456789abcdef01200000000000000', archiveIndex: 312, offset: 0x3fffff00, size: 4096 },
+  ]);
+  const mapV5 = parseIdxFile(v5);
+  assert.equal(mapV5.size, 1);
+  assert.deepEqual(mapV5.get('123456789abcdef012'), {
+    archiveIndex: 312,
+    offset: 0x3fffff00,
+    size: 4096,
+  });
+
+  const journaled = buildIdxV7Journaled([
+    { ekeyHex: 'fedcba9876543210fe00000000000000', archiveIndex: 999, offset: 8192, size: 1234 },
+  ]);
+  const mapJ = parseIdxFile(journaled);
+  assert.equal(mapJ.size, 1);
+  assert.deepEqual(mapJ.get('fedcba9876543210fe'), {
+    archiveIndex: 999,
+    offset: 8192,
+    size: 1234,
+  });
+});
+
+test('parseRootFile decodes MFST v0 (12B), v1 (24B + 12B blocks), v2 (24B + 17B blocks with cf1/cf2/cf3), and custom locale', () => {
+  const ck1 = '11111111111111111111111111111111';
+  const ck2 = '22222222222222222222222222222222';
+  const ck3 = '33333333333333333333333333333333';
+
+  // v0 (WoW 8.2 - 10.1.5)
+  const v0 = buildRootMFSTv0([
+    { localeFlags: 0xffffffff, contentFlags: 0x10000000, records: [{ fid: 10, cKeyHex: ck1 }, { fid: 25, cKeyHex: ck2 }] },
+  ]);
+  const parsedV0 = parseRootFile(v0);
+  assert.equal(parsedV0.version, 0);
+  assert.equal(parsedV0.fileCount, 2);
+  assert.equal(parsedV0.findCKey(10), ck1);
+  assert.equal(parsedV0.findCKey(25), ck2);
+
+  // v1 (WoW 10.1.7)
+  const v1 = buildRootMFSTv1([
+    { localeFlags: 0x02, contentFlags: 0, records: [{ fid: 500, cKeyHex: ck1 }] },
+    { localeFlags: 0xffffffff, contentFlags: 0x10000000, records: [{ fid: 501, cKeyHex: ck3 }] },
+  ]);
+  const parsedV1 = parseRootFile(v1);
+  assert.equal(parsedV1.version, 1);
+  assert.equal(parsedV1.blocksParsed, 2);
+  assert.equal(parsedV1.findCKey(500), ck1);
+  assert.equal(parsedV1.findCKey(501), ck3);
+
+  // v2 (WoW 11.x/12.x Midnight) with exact real Blizzard cf1=0x80, cf2=0x12000000, cf3=0x04 split & deDE preference
+  const v2 = buildRootMFSTv2([
+    { localeFlags: 0x02, contentFlags: 0x10000000 | (0x04 << 17), records: [{ fid: 900, cKeyHex: ck1 }] },
+    { localeFlags: 0x20, contentFlags: 0x10000000 | (0x04 << 17), records: [{ fid: 900, cKeyHex: ck2 }] },
+  ]);
+  assert.equal(parseRootFile(v2).findCKey(900), ck1); // default enUS
+  assert.equal(parseRootFile(v2, { localeFlags: 0x20 }).findCKey(900), ck2); // deDE preference
+});
+
+test('multi-bucket .idx hex version selection, multi-EKey fallback, large streaming encoding, and status diagnostics', async () => {
+  await disconnectLocalCasc();
+
+  const buildKey = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  const encEKey = 'aa110000000000000000000000000001';
+  const rootCKey = 'bb220000000000000000000000000002';
+  const rootEKey = 'bb221111000000000000000000000002';
+  const assetCKey = 'cc330000000000000000000000000003';
+  const missingFirstEKey = 'cc330000000000000000000000000000'; // NOT in local .idx
+  const presentSecondEKey = 'cc332222000000000000000000000003'; // Present in bucket 0f -> data.127!
+  const assetPayload = new TextEncoder().encode('MIDNIGHT_SILVERMOON_ADT_MULTI_EKEY_OK');
+
+  // Build a > 4 MB multi-chunk encoding table (with large ESpec chunk + trailing EKey chunk)
+  // to exercise chunk-selective streaming reader (`readAndParseEncodingFromLocalCasc`)
+  const bigESpec = new Uint8Array(2 * 1024 * 1024);
+  bigESpec.fill(0x7a); // 'z'
+  const cKeyPageSizeKb = 4;
+  const cKeyPageSize = cKeyPageSizeKb * 1024;
+  const enHeader = new Uint8Array(22);
+  const enView = new DataView(enHeader.buffer);
+  enHeader[0] = 0x45;
+  enHeader[1] = 0x4e;
+  enHeader[2] = 1;
+  enHeader[3] = 16;
+  enHeader[4] = 16;
+  enView.setUint16(5, cKeyPageSizeKb, false);
+  enView.setUint16(7, cKeyPageSizeKb, false);
+  enView.setUint32(9, 1, false); // 1 CKey page
+  enView.setUint32(13, 1, false); // 1 dummy EKey page
+  enView.setUint32(18, bigESpec.length, false);
+
+  const cKeyIndex = new Uint8Array(32);
+  cKeyIndex.set(hexToBytes(rootCKey), 0);
+
+  const cKeyPage = new Uint8Array(cKeyPageSize);
+  let p = 0;
+  // Entry 1: rootCKey -> [rootEKey]
+  cKeyPage[p] = 1;
+  cKeyPage.set(hexToBytes(rootCKey), p + 6);
+  cKeyPage.set(hexToBytes(rootEKey), p + 22);
+  p += 22 + 16;
+  // Entry 2: assetCKey -> [missingFirstEKey, presentSecondEKey] (keyCount = 2!)
+  cKeyPage[p] = 2;
+  cKeyPage.set(hexToBytes(assetCKey), p + 6);
+  cKeyPage.set(hexToBytes(missingFirstEKey), p + 22);
+  cKeyPage.set(hexToBytes(presentSecondEKey), p + 38);
+
+  const dummyUnusedEKeyTail = new Uint8Array(2.5 * 1024 * 1024);
+  const encBlte = buildBLTEChunked([
+    { mode: 'N', payload: enHeader, decompSize: enHeader.length },
+    { mode: 'N', payload: bigESpec, decompSize: bigESpec.length },
+    { mode: 'N', payload: cKeyIndex, decompSize: cKeyIndex.length },
+    { mode: 'N', payload: cKeyPage, decompSize: cKeyPage.length },
+    { mode: 'N', payload: dummyUnusedEKeyTail, decompSize: dummyUnusedEKeyTail.length },
+  ]);
+
+  const rootRaw = buildRootMFSTv2([
+    {
+      localeFlags: 0xffffffff,
+      contentFlags: 0x10000000,
+      records: [{ fid: 424242, cKeyHex: assetCKey }],
+    },
+  ]);
+
+  const encBlock = wrapLocalCascBlock(encEKey, encBlte);
+  const rootBlock = wrapLocalCascBlock(rootEKey, buildBLTESingle('Z', new Uint8Array(zlib.deflateSync(rootRaw))));
+  const assetBlock = wrapLocalCascBlock(presentSecondEKey, buildBLTESingle('N', assetPayload));
+
+  const data000 = concatBytes([new Uint8Array(32), encBlock, rootBlock]);
+  const data127 = concatBytes([new Uint8Array(256), assetBlock]);
+
+  // Bucket 00: 0000000001.idx (old bogus) vs 000000000a.idx (highest hex gen!)
+  const bucket00Old = buildIdxV7([{ ekeyHex: encEKey, archiveIndex: 99, offset: 0, size: 50 }]);
+  const bucket00New = buildIdxV7([
+    { ekeyHex: encEKey, archiveIndex: 0, offset: 32, size: encBlock.length },
+    { ekeyHex: rootEKey, archiveIndex: 0, offset: 32 + encBlock.length, size: rootBlock.length },
+  ]);
+  // Bucket 0f: 0f00000009.idx (old bogus) vs 0f00000010.idx (highest hex gen!)
+  const bucket0fOld = buildIdxV7([{ ekeyHex: presentSecondEKey, archiveIndex: 88, offset: 0, size: 50 }]);
+  const bucket0fNew = buildIdxV7([
+    { ekeyHex: presentSecondEKey, archiveIndex: 127, offset: 256, size: assetBlock.length },
+  ]);
+
+  const sliceCalls = [];
+  const rootDir = makeMockDirHandle(
+    'World of Warcraft',
+    {
+      '.build.info': [
+        'Branch!STRING:0|Active!DEC:1|Build Key!HEX:16|CDN Key!HEX:16|Tags!STRING:0|Version!STRING:0|Product!STRING:0',
+        `us|1|${buildKey}|00000000000000000000000000000000|Windows x86_64 US? enUS text?|12.1.7.71319|wow`,
+      ].join('\n'),
+      Data: {
+        config: {
+          a1: {
+            b2: {
+              [buildKey]: [
+                `root = ${rootCKey}`,
+                `encoding = 00000000000000000000000000000000 ${encEKey}`,
+                'build-uid = wow',
+                'build-name = WOW-71319patch12.1.7_Retail',
+              ].join('\n'),
+            },
+          },
+        },
+        data: {
+          '0000000001.idx': bucket00Old,
+          '000000000a.idx': bucket00New,
+          '0f00000009.idx': bucket0fOld,
+          '0f00000010.idx': bucket0fNew,
+          'data.000': data000,
+          'data.127': data127,
+        },
+      },
+    },
+    sliceCalls,
+  );
+
+  const res = await connectLocalCascDirectory(rootDir, { useCache: false });
+  assert.equal(res.ok, true, res.error || 'connect failed');
+  assert.equal(res.status.product, 'wow');
+  assert.equal(res.status.productLabel, 'Retail');
+  assert.equal(res.status.version, '12.1.7.71319');
+  assert.equal(res.status.buildVersion, '12.1.7.71319');
+  assert.equal(res.status.fileCount, 1);
+  assert.equal(res.status.idxCount, 2, 'should only load highest version per bucket (00 and 0f)');
+  assert.equal(res.status.idxEntryCount, 3);
+  assert.equal(res.status.archiveCount, 2);
+  assert.equal(res.status.rootVersion, 2);
+
+  // Verify streaming encoding skipped both the 2 MB ESpec chunk and the 2.5 MB EKey tail!
+  const encBytesSliced = sliceCalls
+    .filter((c) => c.name === 'data.000' && c.start < 32 + encBlock.length)
+    .reduce((acc, c) => acc + (c.end - c.start), 0);
+  assert.ok(
+    encBytesSliced < 64 * 1024,
+    `expected chunk-selective encoding read (<64KB), got ${encBytesSliced} bytes`,
+  );
+
+  // Verify multi-EKey fallback (keyCount=2) skips missing first EKey and reads second EKey from data.127!
+  const decodedAsset = await fetchLocalCascFile(424242);
+  assert.deepEqual(decodedAsset, assetPayload);
+
+  await disconnectLocalCasc();
+});
+
+test('stripLocalCascHeader honors 30-byte header encodedSize when trailing slack bytes exist', () => {
+  const payload = new TextEncoder().encode('EXACT_SINGLE_CHUNK');
+  const blte = buildBLTESingle('N', payload);
+  const wrapped = wrapLocalCascBlock('0102030405060708090a0b0c0d0e0f10', blte);
+  const withSlack = concatBytes([wrapped, new Uint8Array([0xde, 0xad, 0xbe, 0xef])]);
+  const stripped = stripLocalCascHeader(withSlack);
+  assert.deepEqual(stripped, blte);
+});
+
+

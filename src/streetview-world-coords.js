@@ -912,21 +912,47 @@ export function continentUvToCascWorld(regionId, cu, cv) {
   };
 }
 
+function toFiniteOrNull(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+}
+
 /**
- * Resolve any Street View catalog node (curated or arbitrary drop) into full CASC streaming metadata.
+ * Resolve any Street View catalog node (curated, instance, Raven's View preset, or arbitrary drop)
+ * into full CASC streaming metadata.
  */
 export function resolveNodeCascMeta(node) {
   if (!node) return null;
   const regionId = node.regionId || 'eastern-kingdoms';
   const reg = CASC_WORLD_REGIONS[regionId] || CASC_WORLD_REGIONS['eastern-kingdoms'];
+  const isWmoOnly = Boolean(node.isWmoOnly);
+  const wmoFid = (() => {
+    const n = toFiniteOrNull(node.wmoFid);
+    return n !== null && n > 0 ? n : null;
+  })();
+  const isInstance = Boolean(
+    node.isInstance
+    || isWmoOnly
+    || wmoFid !== null
+    || node.category === 'raid'
+    || node.category === 'dungeon'
+    || node.category === 'cave',
+  );
+  const isRavensView = Boolean(
+    node.isRavensView
+    || (typeof node.id === 'string' && node.id.startsWith('raven-'))
+    || toFiniteOrNull(node.altitudeOffset) !== null,
+  );
+
   const pos = Array.isArray(node.worldPos) && node.worldPos.length >= 2
     ? node.worldPos
     : [Number(node.worldX || 0), Number(node.worldY || 0), Number(node.eyeZ || 0)];
 
   let worldX = Number(pos[0]);
   let worldY = Number(pos[1]);
-  // If a curated fallback node lacks valid worldPos, derive it from continentUv/worldBounds
-  if (!Number.isFinite(worldX) || !Number.isFinite(worldY) || (worldX === 0 && worldY === 0)) {
+  // If a curated outdoor fallback node lacks valid worldPos, derive it from continentUv/worldBounds
+  if (!Number.isFinite(worldX) || !Number.isFinite(worldY) || (!isInstance && worldX === 0 && worldY === 0)) {
     const cu = Number(node.continentUv?.[0] ?? 0.5);
     const cv = Number(node.continentUv?.[1] ?? 0.5);
     const { northX, southX, westY, eastY } = reg.worldBounds;
@@ -934,48 +960,93 @@ export function resolveNodeCascMeta(node) {
     worldY = westY + cu * (eastY - westY);
   }
 
-  const hasExplicitWorldPosZ = Array.isArray(node.worldPos)
-    && node.worldPos.length >= 3
-    && node.worldPos[2] != null
-    && node.worldPos[2] !== ''
-    && Number.isFinite(Number(node.worldPos[2]))
-    && !(node.isLive3dDrop && Number(node.worldPos[2]) === 0 && !Number.isFinite(node.fixedEyeZ));
-  const hasExplicitSpawnHintZ = node.spawnHintZ != null && node.spawnHintZ !== '' && Number.isFinite(Number(node.spawnHintZ));
-  const spawnHintZ = hasExplicitSpawnHintZ
-    ? Number(node.spawnHintZ)
-    : (hasExplicitWorldPosZ ? Number(node.worldPos[2]) : null);
+  const explicitFixedEyeZ = toFiniteOrNull(node.fixedEyeZ);
+  const explicitWorldPosZ = Array.isArray(node.worldPos) && node.worldPos.length >= 3
+    ? toFiniteOrNull(node.worldPos[2])
+    : null;
+  const hasExplicitWorldPosZ = explicitWorldPosZ !== null
+    && !(node.isLive3dDrop && explicitWorldPosZ === 0 && explicitFixedEyeZ === null);
+  const explicitSpawnHintZ = toFiniteOrNull(node.spawnHintZ);
+  const groundZ = toFiniteOrNull(node.groundZ);
+  const altitudeOffset = toFiniteOrNull(node.altitudeOffset);
+
+  const fixedEyeZ = explicitFixedEyeZ !== null
+    ? explicitFixedEyeZ
+    : (isRavensView
+      ? (hasExplicitWorldPosZ
+        ? explicitWorldPosZ
+        : (groundZ !== null && altitudeOffset !== null ? groundZ + altitudeOffset : null))
+      : null);
+
+  const spawnHintZ = explicitSpawnHintZ !== null
+    ? explicitSpawnHintZ
+    : (isRavensView && groundZ !== null
+      ? groundZ
+      : (hasExplicitWorldPosZ ? explicitWorldPosZ : null));
 
   // Handle Quel'Thalas nodes: mapId 530 (Outland/TBC Quel'Thalas), regionId 'quelthalas',
   // or legacy expansion01 Quel'Thalas coords (>6500, <-5000) where Retail EK WDT 775971 is empty ocean.
+  // Also route Khaz Algar subterranean zones (Hallowfall, Ringing Deeps, Azj-Kahet / mapId 2601)
+  // to WDT 4914790 instead of surface Isle of Dorn WDT 4540695.
   let mapDir = node.mapDir || reg.mapDir;
-  let wdtFid = node.wdtFid || reg.wdtFid;
-  if (
-    !node.wdtFid && (
+  let wdtFid = toFiniteOrNull(node.wdtFid) || reg.wdtFid;
+  if (!node.wdtFid) {
+    const zoneKey = String(node.zoneId || '').toLowerCase();
+    if (
       regionId === 'quelthalas'
       || Number(node.mapId) === 530
       || (regionId === 'eastern-kingdoms' && !node.mapDir && worldX > 6500 && worldY < -5000)
-    )
-  ) {
-    mapDir = 'expansion01';
-    wdtFid = 828395;
+    ) {
+      mapDir = 'expansion01';
+      wdtFid = 828395;
+    } else if (
+      Number(node.mapId) === 2601
+      || (regionId === 'khaz-algar' && !node.mapDir && (zoneKey === 'hallowfall' || zoneKey === 'the-ringing-deeps' || zoneKey === 'azj-kahet'))
+    ) {
+      mapDir = '2601';
+      wdtFid = 4914790;
+    }
   }
 
+  const defaultPitchDeg = toFiniteOrNull(node.defaultPitchDeg);
+  const pitchDeg = toFiniteOrNull(node.pitchDeg)
+    ?? defaultPitchDeg
+    ?? toFiniteOrNull(node.pitch)
+    ?? (isRavensView ? -33 : 0);
+
+  const weather = typeof node.weather === 'string' && node.weather.trim()
+    ? node.weather.trim().toLowerCase()
+    : null;
+
   return {
+    id: node.id || '',
     regionId,
     name: node.name || reg.name,
     subzone: node.subzone || '',
     zoneId: node.zoneId || '',
+    category: node.category || null,
+    mapId: toFiniteOrNull(node.mapId),
     mapDir,
     wdtFid,
+    wmoFid,
+    isWmoOnly,
+    isInstance,
+    isRavensView,
     worldX,
     worldY,
     spawnHintZ,
-    fixedEyeZ: Number.isFinite(node.fixedEyeZ) ? node.fixedEyeZ : null,
-    headingDeg: Number.isFinite(node.defaultYawDeg) ? node.defaultYawDeg : (Number.isFinite(node.heading) ? node.heading : 0),
-    pitchDeg: Number.isFinite(node.pitchDeg) ? node.pitchDeg : (Number.isFinite(node.pitch) ? node.pitch : 0),
-    fov: Number.isFinite(node.fov) ? node.fov : null,
-    navMode: node.navMode === 'fly' || node.navMode === 'walk' ? node.navMode : null,
+    fixedEyeZ,
+    groundZ,
+    altitudeOffset,
+    headingDeg: toFiniteOrNull(node.defaultYawDeg) ?? toFiniteOrNull(node.heading) ?? 0,
+    pitchDeg,
+    defaultPitchDeg: defaultPitchDeg ?? pitchDeg,
+    fov: toFiniteOrNull(node.fov),
+    navMode: node.navMode === 'fly' || node.navMode === 'walk'
+      ? node.navMode
+      : (isRavensView ? 'fly' : null),
     atmosphere: node.atmosphere || inferAtmosphereForPoint(regionId, worldX, worldY, node.zoneId),
+    weather,
   };
 }
 

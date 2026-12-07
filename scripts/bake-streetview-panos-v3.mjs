@@ -13,6 +13,7 @@
  *   node scripts/bake-streetview-panos-v3.mjs
  *   node scripts/bake-streetview-panos-v3.mjs --region eastern-kingdoms --skip-existing
  *   node scripts/bake-streetview-panos-v3.mjs --node ek-stormwind-gates,ek-goldshire-crossroads --upload
+ *   node scripts/bake-streetview-panos-v3.mjs --sync-existing
  */
 
 import fs from 'node:fs';
@@ -24,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { uploadToR2 } from './extract-terrain-dem.mjs';
 import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_CDN_BASE } from '../src/streetview-data.js';
+import { STREETVIEW_INSTANCES, RAVENS_VIEW_PRESETS } from '../src/streetview-instances.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -39,6 +41,8 @@ const SETTLE_MS = 1400;
 const R2_BUCKET = 'wowcosmos-models';
 const CDN_BASE = STREETVIEW_CDN_BASE.replace(/\/$/, '');
 const DATA_URL_CHUNK_CHARS = 4 * 1024 * 1024;
+const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
+const MANIFEST_FLUSH_INTERVAL = 10;
 
 // ---------------------------------------------------------------------------
 // CLI Parsing
@@ -54,6 +58,9 @@ Options:
   --limit <N>         Cap total number of nodes to process
   --skip-existing     Resume cleanly if <out>/<id>-full.webp already exists
   --upload            Upload generated WebPs to R2 (streetview/panos-v3/) & streetview/manifest.json
+  --sync-existing     Fast sync: upload any locally baked WebPs in --out missing from R2 & flush manifest.json (no Chrome)
+  --upload-existing   Alias for --sync-existing
+  --sync-manifest     Alias for --sync-existing (verifies local WebPs on R2 and uploads merged streetview/manifest.json)
   --width <N>         Equirectangular output width (default: ${DEFAULT_WIDTH})
   --height <N>        Equirectangular output height (default: ${DEFAULT_HEIGHT})
   --cube <N>          Cubemap face resolution (default: ${DEFAULT_CUBE_SIZE})
@@ -74,6 +81,11 @@ function parseArgs(argv) {
     nodes: null,
     limit: 0,
     skipExisting: false,
+    syncExisting: false,
+    includeInstances: false,
+    includeRavens: false,
+    onlyInstances: false,
+    onlyRavens: false,
     upload: false,
     noManifestUpload: false,
     width: DEFAULT_WIDTH,
@@ -97,8 +109,22 @@ function parseArgs(argv) {
       opts.limit = Math.max(0, Number.parseInt(argv[++i], 10) || 0);
     } else if (a === '--skip-existing') {
       opts.skipExisting = true;
+    } else if (a === '--sync-existing' || a === '--upload-existing' || a === '--sync-manifest') {
+      opts.syncExisting = true;
+      opts.upload = true;
     } else if (a === '--upload') {
       opts.upload = true;
+    } else if (a === '--include-instances') {
+      opts.includeInstances = true;
+    } else if (a === '--include-ravens') {
+      opts.includeRavens = true;
+    } else if (a === '--only-instances') {
+      opts.onlyInstances = true;
+    } else if (a === '--only-ravens') {
+      opts.onlyRavens = true;
+    } else if (a === '--all') {
+      opts.includeInstances = true;
+      opts.includeRavens = true;
     } else if (a === '--no-manifest-upload') {
       opts.noManifestUpload = true;
     } else if (a === '--width' && argv[i + 1]) {
@@ -719,6 +745,80 @@ async function bakeSingleNode(cdp, baseUrl, node, opts) {
 }
 
 // ---------------------------------------------------------------------------
+// R2 Sync Helpers (Fast HEAD Verification + Missing Tier Upload)
+// ---------------------------------------------------------------------------
+
+async function checkRemoteAssetMatches(url, expectedBytes) {
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return false;
+    const cl = Number.parseInt(res.headers.get('content-length') || '', 10);
+    if (expectedBytes > 0 && Number.isFinite(cl) && cl !== expectedBytes) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function syncLocalNodeToR2(node, opts, byCanonicalId) {
+  const fullPath = path.join(opts.outDir, `${node.id}-full.webp`);
+  const midPath = path.join(opts.outDir, `${node.id}-mid.webp`);
+  const thumbPath = path.join(opts.outDir, `${node.id}-thumb.webp`);
+
+  if (!fs.existsSync(fullPath)) {
+    return { presentLocally: false, uploaded: 0 };
+  }
+
+  const fullStat = fs.statSync(fullPath);
+  const midBytes = fs.existsSync(midPath) ? fs.statSync(midPath).size : 0;
+  const thumbBytes = fs.existsSync(thumbPath) ? fs.statSync(thumbPath).size : 0;
+
+  const tiers = [
+    { suffix: 'full', localPath: fullPath, size: fullStat.size },
+    ...(midBytes > 0 ? [{ suffix: 'mid', localPath: midPath, size: midBytes }] : []),
+    ...(thumbBytes > 0 ? [{ suffix: 'thumb', localPath: thumbPath, size: thumbBytes }] : []),
+  ];
+
+  const checks = await Promise.all(
+    tiers.map(async (tier) => {
+      const objectKey = `streetview/panos-v3/${node.id}-${tier.suffix}.webp`;
+      const remoteUrl = `${CDN_BASE}/panos-v3/${node.id}-${tier.suffix}.webp`;
+      const ok = await checkRemoteAssetMatches(remoteUrl, tier.size);
+      return { ...tier, objectKey, ok };
+    }),
+  );
+
+  const missing = checks.filter((c) => !c.ok);
+  if (missing.length > 0) {
+    await Promise.all(
+      missing.map((tier) => (
+        uploadToR2(R2_BUCKET, tier.objectKey, tier.localPath, 'image/webp', IMMUTABLE_CACHE)
+      )),
+    );
+  }
+
+  const existing = byCanonicalId.get(node.id);
+  if (!existing || existing.version !== 3) {
+    byCanonicalId.set(
+      node.id,
+      buildV3ManifestEntry(node, {
+        width: opts.width,
+        height: opts.height,
+        bakedAt: fullStat.mtime.toISOString(),
+        sizeBytes: { full: fullStat.size, mid: midBytes, thumb: thumbBytes },
+      }),
+    );
+  }
+
+  return { presentLocally: true, uploaded: missing.length };
+}
+
+// ---------------------------------------------------------------------------
 // Main Batch Orchestrator
 // ---------------------------------------------------------------------------
 
@@ -731,8 +831,21 @@ async function main() {
   const thumbWidth = 512;
   const thumbHeight = 256;
 
-  // Select curated nodes from FALLBACK_STREETVIEW_CATALOG
-  let selected = [...FALLBACK_STREETVIEW_CATALOG];
+  // Select curated nodes from FALLBACK_STREETVIEW_CATALOG (+ optional Dungeons/Raids/Caves & Raven's View aerial vistas)
+  let selected = [];
+  if (opts.onlyInstances) {
+    selected = [...STREETVIEW_INSTANCES];
+  } else if (opts.onlyRavens) {
+    selected = [...RAVENS_VIEW_PRESETS];
+  } else {
+    selected = [...FALLBACK_STREETVIEW_CATALOG];
+    if (opts.includeInstances || opts.nodes || opts.syncExisting) {
+      selected.push(...STREETVIEW_INSTANCES);
+    }
+    if (opts.includeRavens || opts.nodes || opts.syncExisting) {
+      selected.push(...RAVENS_VIEW_PRESETS);
+    }
+  }
   if (opts.regions) {
     selected = selected.filter((n) => opts.regions.has(String(n.regionId || '').toLowerCase()));
   }
@@ -756,7 +869,70 @@ async function main() {
   const aliasMap = buildCanonicalAliasMap();
   const byCanonicalId = await loadBaselineManifestEntries(manifestPath, aliasMap);
 
-  const chromePath = findChrome();
+  const manifestDims = {
+    width: opts.width,
+    height: opts.height,
+    midWidth,
+    midHeight,
+    thumbWidth,
+    thumbHeight,
+  };
+
+  // Fast standalone sync mode (--sync-existing / --upload-existing / --sync-manifest):
+  // verify & upload any missing local WebPs to R2 and flush streetview/manifest.json without launching Chrome.
+  if (opts.syncExisting) {
+    console.log(`[bake-v3] Syncing existing local WebPs in ${opts.outDir} (${selected.length} catalog node(s))...`);
+    let localCount = 0;
+    let uploadedWebps = 0;
+    let syncedNodes = 0;
+    let failedNodes = 0;
+
+    const queue = [...selected];
+    const concurrency = 4;
+    const workers = Array.from({ length: concurrency }, async () => {
+      while (queue.length > 0) {
+        const node = queue.shift();
+        try {
+          const res = await syncLocalNodeToR2(node, opts, byCanonicalId);
+          if (!res.presentLocally) continue;
+          localCount += 1;
+          if (res.uploaded > 0) {
+            syncedNodes += 1;
+            uploadedWebps += res.uploaded;
+            console.log(`[sync] ${node.id}: uploaded ${res.uploaded} missing WebP(s) to R2`);
+          }
+        } catch (err) {
+          failedNodes += 1;
+          console.warn(`[sync:warn] ${node.id}: ${err?.message || err}`);
+        }
+      }
+    });
+    await Promise.all(workers);
+
+    const finalManifest = writeMergedManifest(manifestPath, byCanonicalId, manifestDims);
+    console.log(
+      `[bake-v3] Synced ${localCount} local node(s) (${syncedNodes} uploaded ${uploadedWebps} WebP(s), ${localCount - syncedNodes} already on R2, ${failedNodes} failed)`,
+    );
+
+    if (!opts.noManifestUpload && (localCount > 0 || finalManifest.count > 0)) {
+      await uploadToR2(
+        R2_BUCKET,
+        'streetview/manifest.json',
+        manifestPath,
+        'application/json',
+        'public, max-age=300',
+      );
+      const v3Count = finalManifest.nodes.filter((n) => n.version === 3).length;
+      console.log(
+        `[bake-v3] Uploaded streetview/manifest.json (${finalManifest.count} total entries, ${v3Count} v3 4K) to R2 (${R2_BUCKET})`,
+      );
+    }
+
+    const totalSec = ((Date.now() - tStart) / 1000).toFixed(1);
+    console.log(`[bake-v3] Sync complete in ${totalSec}s.`);
+    if (failedNodes > 0) process.exit(1);
+    return;
+  }
 
   let serverHandle = null;
   let chromeSession = null;
@@ -794,6 +970,7 @@ async function main() {
     const needsRender = selected.some((n) => (
       !opts.skipExisting || !fs.existsSync(path.join(opts.outDir, `${n.id}-full.webp`))
     ));
+    const chromePath = needsRender ? findChrome() : null;
 
     if (needsRender) {
       serverHandle = await startLocalServer(opts.port);
@@ -826,22 +1003,32 @@ async function main() {
 
       if (opts.skipExisting && fs.existsSync(fullPath)) {
         skippedCount += 1;
-        const existing = byCanonicalId.get(node.id);
-        if (!existing || existing.version !== 3) {
-          const fullStat = fs.statSync(fullPath);
-          const midBytes = fs.existsSync(midPath) ? fs.statSync(midPath).size : 0;
-          const thumbBytes = fs.existsSync(thumbPath) ? fs.statSync(thumbPath).size : 0;
-          byCanonicalId.set(
-            node.id,
-            buildV3ManifestEntry(node, {
-              width: opts.width,
-              height: opts.height,
-              bakedAt: fullStat.mtime.toISOString(),
-              sizeBytes: { full: fullStat.size, mid: midBytes, thumb: thumbBytes },
-            }),
+        if (opts.upload) {
+          const syncRes = await syncLocalNodeToR2(node, opts, byCanonicalId);
+          uploadedWebps += syncRes.uploaded;
+          console.log(
+            syncRes.uploaded > 0
+              ? `${label} ${node.id}: skipped bake (synced ${syncRes.uploaded} missing WebP(s) to R2)`
+              : `${label} ${node.id}: skipped (existing, verified on R2)`,
           );
+        } else {
+          const existing = byCanonicalId.get(node.id);
+          if (!existing || existing.version !== 3) {
+            const fullStat = fs.statSync(fullPath);
+            const midBytes = fs.existsSync(midPath) ? fs.statSync(midPath).size : 0;
+            const thumbBytes = fs.existsSync(thumbPath) ? fs.statSync(thumbPath).size : 0;
+            byCanonicalId.set(
+              node.id,
+              buildV3ManifestEntry(node, {
+                width: opts.width,
+                height: opts.height,
+                bakedAt: fullStat.mtime.toISOString(),
+                sizeBytes: { full: fullStat.size, mid: midBytes, thumb: thumbBytes },
+              }),
+            );
+          }
+          console.log(`${label} ${node.id}: skipped (existing)`);
         }
-        console.log(`${label} ${node.id}: skipped (existing)`);
         continue;
       }
 
@@ -878,8 +1065,8 @@ async function main() {
               .toBuffer(),
           ]);
 
-          if (stats.tiles < 1 || fullBuf.byteLength < 110_000) {
-            throw new Error(`Low-detail capture (tiles=${stats.tiles}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
+          if ((stats.tiles < 1 && stats.wmos < 1) || fullBuf.byteLength < 95_000) {
+            throw new Error(`Low-detail capture (tiles=${stats.tiles}, wmos=${stats.wmos}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
           }
 
           fs.writeFileSync(fullPath, fullBuf);
@@ -887,11 +1074,10 @@ async function main() {
           fs.writeFileSync(thumbPath, thumbBuf);
 
           if (opts.upload) {
-            const immutableCache = 'public, max-age=31536000, immutable';
             await Promise.all([
-              uploadToR2(R2_BUCKET, `streetview/panos-v3/${node.id}-full.webp`, fullPath, 'image/webp', immutableCache),
-              uploadToR2(R2_BUCKET, `streetview/panos-v3/${node.id}-mid.webp`, midPath, 'image/webp', immutableCache),
-              uploadToR2(R2_BUCKET, `streetview/panos-v3/${node.id}-thumb.webp`, thumbPath, 'image/webp', immutableCache),
+              uploadToR2(R2_BUCKET, `streetview/panos-v3/${node.id}-full.webp`, fullPath, 'image/webp', IMMUTABLE_CACHE),
+              uploadToR2(R2_BUCKET, `streetview/panos-v3/${node.id}-mid.webp`, midPath, 'image/webp', IMMUTABLE_CACHE),
+              uploadToR2(R2_BUCKET, `streetview/panos-v3/${node.id}-thumb.webp`, thumbPath, 'image/webp', IMMUTABLE_CACHE),
             ]);
             uploadedWebps += 3;
           }
@@ -913,14 +1099,7 @@ async function main() {
           );
 
           // Flush manifest incrementally so partial runs remain cleanly resumable
-          writeMergedManifest(manifestPath, byCanonicalId, {
-            width: opts.width,
-            height: opts.height,
-            midWidth,
-            midHeight,
-            thumbWidth,
-            thumbHeight,
-          });
+          writeMergedManifest(manifestPath, byCanonicalId, manifestDims);
 
           bakedCount += 1;
           bakedThisNode = true;
@@ -929,6 +1108,27 @@ async function main() {
           console.log(
             `${label} ${node.id}: tiles=${stats.tiles} wmos=${stats.wmos} props=${stats.props} full=${fullKb} KB (${elapsedSec}s)`,
           );
+
+          // Flush streetview/manifest.json to R2 every 10 newly baked nodes so production
+          // receives incremental 4K upgrades automatically without waiting for full batch end
+          if (opts.upload && !opts.noManifestUpload && bakedCount % MANIFEST_FLUSH_INTERVAL === 0) {
+            try {
+              await uploadToR2(
+                R2_BUCKET,
+                'streetview/manifest.json',
+                manifestPath,
+                'application/json',
+                'public, max-age=300',
+              );
+              console.log(
+                `[bake-v3] Periodic manifest flush (${bakedCount} newly baked) -> R2 streetview/manifest.json`,
+              );
+            } catch (flushErr) {
+              console.warn(
+                `[bake-v3] Periodic manifest flush warning (will retry later): ${flushErr?.message || flushErr}`,
+              );
+            }
+          }
         } catch (err) {
           lastErr = err;
           // Always recycle Chrome after a timeout/error so a wedged tab never poisons subsequent nodes
@@ -946,14 +1146,7 @@ async function main() {
       }
     }
 
-    const finalManifest = writeMergedManifest(manifestPath, byCanonicalId, {
-      width: opts.width,
-      height: opts.height,
-      midWidth,
-      midHeight,
-      thumbWidth,
-      thumbHeight,
-    });
+    const finalManifest = writeMergedManifest(manifestPath, byCanonicalId, manifestDims);
     console.log(`[bake-v3] Wrote ${manifestPath} (${finalManifest.count} total manifest entries)`);
 
     if (opts.upload && !opts.noManifestUpload && (bakedCount > 0 || skippedCount > 0)) {

@@ -8,7 +8,25 @@ import { playPath } from './library-paths.js';
 import {
   STREETVIEW_REGIONS,
   buildProceduralPanoramaCanvas,
+  getMergedStreetViewInstances,
+  getMergedRavensViewPresets,
+  resolveAnyStreetViewEntry,
 } from './streetview-data.js';
+import {
+  STREETVIEW_INSTANCES,
+  RAVENS_VIEW_PRESETS,
+  getStreetViewInstance,
+  getRavensViewPreset,
+  getNearbyInstancePortals,
+  computeRavensViewTarget,
+} from './streetview-instances.js';
+import {
+  createStreetViewPoiLayer,
+  STREETVIEW_POI_CATEGORIES,
+  DEFAULT_STREETVIEW_POI_CATEGORIES,
+  loadRetailWorldPois,
+  loadRetailGatheringResources,
+} from './streetview-pois.js';
 import {
   cascWorldToContinentUv,
   continentUvToCascWorld,
@@ -107,6 +125,54 @@ function escapeHtml(text) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+const EXPANSION_SHORT_LABELS = {
+  classic: 'Classic',
+  'burning-crusade': 'TBC',
+  wrath: 'Wrath',
+  cataclysm: 'Cataclysm',
+  mists: 'Pandaria',
+  warlords: 'Draenor',
+  legion: 'Legion',
+  'battle-for-azeroth': 'BFA',
+  shadowlands: 'Shadowlands',
+  dragonflight: 'Dragonflight',
+  'the-war-within': 'TWW',
+  midnight: 'Midnight',
+};
+
+function formatExpansionShort(expId) {
+  if (!expId) return '';
+  const key = String(expId).trim().toLowerCase();
+  return EXPANSION_SHORT_LABELS[key] || formatEraLabel([key]);
+}
+
+const POI_FILTER_PILLS = [
+  { id: 'npc', label: 'NPCs' },
+  { id: 'portal', label: 'Portals' },
+  { id: 'chest', label: 'Chests' },
+  { id: 'resource', label: 'Herbs/Ore' },
+  { id: 'landmark', label: 'Landmarks' },
+];
+
+const PORTAL_ID_TO_INSTANCE_ID = {
+  'the-culling-of-stratholme': 'caverns-of-time-cavern',
+  'caverns-of-time': 'caverns-of-time-cavern',
+};
+
+// Project STREETVIEW_INSTANCES portals at their outdoor `entranceWorldPos` rather than interior `worldPos`.
+const POI_PORTAL_INSTANCES = STREETVIEW_INSTANCES
+  .filter(inst => Array.isArray(inst.entranceWorldPos) && inst.entranceWorldPos.length >= 2)
+  .map(inst => ({
+    id: inst.id,
+    name: inst.name,
+    kind: inst.category === 'raid' ? 'raid' : 'dungeon',
+    regionId: inst.regionId,
+    parentRegion: inst.regionId,
+    worldPos: inst.entranceWorldPos,
+    summary: inst.loreSnippet,
+    streetViewInstance: inst,
+  }));
 
 function formatEraLabel(eraMask) {
   if (!Array.isArray(eraMask) || !eraMask.length) return 'Azeroth';
@@ -945,8 +1011,18 @@ export function createStreetViewViewer({
   let lastZoneResolveTs = 0;
   let hudHidden = false;
   let teleportOpen = false;
+  let teleportTab = 'world'; // 'world' | 'instances' | 'ravens'
   let teleportRegion = 'all';
+  let teleportInstanceCat = 'all'; // 'all' | 'raid' | 'dungeon' | 'cave'
+  let teleportRavensRegion = 'all';
   let teleportQuery = '';
+  let poiLayer = null;
+  let pinsEnabled = !isBakeMode;
+  let activePoiCategories = new Set(DEFAULT_STREETVIEW_POI_CATEGORIES);
+  let poiLazyDataLoaded = false;
+  let lastPoiUpdateKey = '';
+  let ravensViewActive = false;
+  let preRavensGroundNode = null;
   let localConnectOpen = false;
   let localConnectBusy = false;
   let localFlavorMenuOpen = false;
@@ -973,6 +1049,9 @@ export function createStreetViewViewer({
   let compassNeedleEl = null;
   let todBtnEl = null;
   let weatherBtnEl = null;
+  let ravensBtnEl = null;
+  let pinsBtnEl = null;
+  let poiFilterStripEl = null;
   let teleportBtnEl = null;
   let snapshotBtnEl = null;
   let hideHudBtnEl = null;
@@ -994,6 +1073,7 @@ export function createStreetViewViewer({
   let localStatusLabelEl = null;
   let localFlavorMenuEl = null;
   let localConnectOverlayEl = null;
+  let localConnectNoteEl = null;
   let localConnectActionsEl = null;
   let localProgressEl = null;
   let localProgressBarEl = null;
@@ -1007,6 +1087,7 @@ export function createStreetViewViewer({
   let zoneBannerTitleEl = null;
   let zoneBannerSubEl = null;
   let teleportPanelEl = null;
+  let teleportTabsEl = null;
   let teleportSearchEl = null;
   let teleportChipsEl = null;
   let teleportListEl = null;
@@ -1160,7 +1241,21 @@ export function createStreetViewViewer({
             ${WEATHER_UI.auto.icon}
             <span>${WEATHER_UI.auto.label}</span>
           </button>
-          <button type="button" class="sv-icon-btn sv-icon-btn--text" data-sv-action="teleport" title="Quick Teleport to Vistas (G)">
+          <button type="button" class="sv-icon-btn sv-ravens-btn" data-sv-action="ravens-view" title="Toggle Raven's View Aerial Mode (V)" aria-label="Toggle Raven's View Aerial Mode" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 13.5c3.2-3.4 6.6-4.2 10-1.5 3.4-2.7 6.8-1.9 10 1.5-2.6.2-5 1.1-7.2 2.8L12 18.5l-2.8-2.2C7 14.6 4.6 13.7 2 13.5Z"/>
+              <path d="M6.5 9.2c2-.8 3.9-.2 5.5 1.3 1.6-1.5 3.5-2.1 5.5-1.3"/>
+            </svg>
+            <span>Raven's View</span>
+          </button>
+          <button type="button" class="sv-icon-btn sv-pins-btn${pinsEnabled ? ' is-active' : ''}" data-sv-action="pins" title="Toggle 3D World Pins (P)" aria-label="Toggle 3D World Pins" aria-pressed="${pinsEnabled ? 'true' : 'false'}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z"/>
+              <circle cx="12" cy="10" r="2.3"/>
+            </svg>
+            <span>Pins</span>
+          </button>
+          <button type="button" class="sv-icon-btn sv-icon-btn--text" data-sv-action="teleport" title="Explore Vistas, Dungeons, Raids &amp; Raven's View (G)">
             Vistas
           </button>
           <button type="button" class="sv-icon-btn" data-sv-action="north" title="Face North (N)" aria-label="Face North">
@@ -1182,7 +1277,7 @@ export function createStreetViewViewer({
             </svg>
             <span>Copy Link</span>
           </button>
-          <button type="button" class="sv-icon-btn" data-sv-action="snapshot" title="Save Postcard Snapshot (P)" aria-label="Save Postcard Snapshot">
+          <button type="button" class="sv-icon-btn" data-sv-action="snapshot" title="Save Postcard Snapshot (K)" aria-label="Save Postcard Snapshot">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
               <circle cx="12" cy="13" r="4"/>
@@ -1214,13 +1309,22 @@ export function createStreetViewViewer({
           </button>
         </div>
 
-        <section class="sv-teleport-panel" data-sv-teleport-panel aria-label="Quick teleport to iconic vistas" hidden>
+        <div class="sv-poi-filter-strip" data-sv-poi-filter-strip role="group" aria-label="Filter 3D world pins" hidden>
+          ${POI_FILTER_PILLS.map(p => `<button type="button" class="sv-poi-filter-pill is-active" data-sv-poi-cat="${escapeHtml(p.id)}" aria-pressed="true">${escapeHtml(p.label)}</button>`).join('')}
+        </div>
+
+        <section class="sv-teleport-panel" data-sv-teleport-panel aria-label="Quick teleport to iconic vistas, dungeons, raids, caves, and Raven's View" hidden>
           <div class="sv-teleport-header">
-            <h3 class="sv-teleport-title">Iconic Vistas</h3>
+            <h3 class="sv-teleport-title">Explore Azeroth</h3>
             <button type="button" class="sv-teleport-close" data-sv-action="close-teleport" aria-label="Close vistas drawer">×</button>
           </div>
-          <input type="search" class="sv-teleport-search" data-sv-teleport-search placeholder="Search cities, zones, vistas…" aria-label="Search iconic vistas">
-          <div class="sv-teleport-filters" data-sv-teleport-chips role="group" aria-label="Filter by region"></div>
+          <div class="sv-teleport-tabs" data-sv-teleport-tabs role="tablist" aria-label="Destination category">
+            <button type="button" class="sv-teleport-tab is-active" role="tab" data-sv-tab="world" aria-selected="true">World (67)</button>
+            <button type="button" class="sv-teleport-tab" role="tab" data-sv-tab="instances" aria-selected="false">Dungeons, Raids &amp; Caves (${STREETVIEW_INSTANCES.length})</button>
+            <button type="button" class="sv-teleport-tab" role="tab" data-sv-tab="ravens" aria-selected="false">Raven's View (${RAVENS_VIEW_PRESETS.length})</button>
+          </div>
+          <input type="search" class="sv-teleport-search" data-sv-teleport-search placeholder="Search cities, zones, vistas…" aria-label="Search destinations">
+          <div class="sv-teleport-filters" data-sv-teleport-chips role="group" aria-label="Filter destinations"></div>
           <div class="sv-teleport-list" data-sv-teleport-list role="list"></div>
         </section>
 
@@ -1258,6 +1362,7 @@ export function createStreetViewViewer({
             <span class="sv-local-connect-badge">LOCAL WOW CLIENT · ZERO SERVER STREAMING</span>
             <h3 id="sv-local-connect-title" class="sv-local-connect-title">Connect Your World of Warcraft Folder</h3>
             <p class="sv-local-connect-body">Live 3D streams terrain, cities, and models straight from your local WoW install at SSD speed — read-only, stays 100% on your PC, works with Retail &amp; Classic.</p>
+            <p class="sv-local-connect-note" data-sv-local-connect-note hidden></p>
             <div class="sv-local-connect-paths" aria-label="Typical World of Warcraft folder paths">
               <code>C:\\Program Files (x86)\\World of Warcraft</code>
               <span aria-hidden="true">·</span>
@@ -1303,6 +1408,9 @@ export function createStreetViewViewer({
     compassNeedleEl = dialogEl.querySelector('[data-sv-compass-needle]');
     todBtnEl = dialogEl.querySelector('[data-sv-action="time-of-day"]');
     weatherBtnEl = dialogEl.querySelector('[data-sv-action="weather"]');
+    ravensBtnEl = dialogEl.querySelector('[data-sv-action="ravens-view"]');
+    pinsBtnEl = dialogEl.querySelector('[data-sv-action="pins"]');
+    poiFilterStripEl = dialogEl.querySelector('[data-sv-poi-filter-strip]');
     teleportBtnEl = dialogEl.querySelector('[data-sv-action="teleport"]');
     snapshotBtnEl = dialogEl.querySelector('[data-sv-action="snapshot"]');
     hideHudBtnEl = dialogEl.querySelector('[data-sv-action="hide-hud"]');
@@ -1324,6 +1432,7 @@ export function createStreetViewViewer({
     localStatusLabelEl = dialogEl.querySelector('[data-sv-local-status-label]');
     localFlavorMenuEl = dialogEl.querySelector('[data-sv-local-flavor-menu]');
     localConnectOverlayEl = dialogEl.querySelector('[data-sv-local-connect-overlay]');
+    localConnectNoteEl = dialogEl.querySelector('[data-sv-local-connect-note]');
     localConnectActionsEl = dialogEl.querySelector('[data-sv-local-connect-actions]');
     localProgressEl = dialogEl.querySelector('[data-sv-local-progress]');
     localProgressBarEl = dialogEl.querySelector('[data-sv-local-progress-bar]');
@@ -1334,6 +1443,7 @@ export function createStreetViewViewer({
     keyHintEl = dialogEl.querySelector('[data-sv-key-hint]');
     toastEl = dialogEl.querySelector('.sv-toast');
     teleportPanelEl = dialogEl.querySelector('[data-sv-teleport-panel]');
+    teleportTabsEl = dialogEl.querySelector('[data-sv-teleport-tabs]');
     teleportSearchEl = dialogEl.querySelector('[data-sv-teleport-search]');
     teleportChipsEl = dialogEl.querySelector('[data-sv-teleport-chips]');
     teleportListEl = dialogEl.querySelector('[data-sv-teleport-list]');
@@ -1342,6 +1452,18 @@ export function createStreetViewViewer({
     joystickKnobEl = dialogEl.querySelector('[data-sv-joystick-knob]');
     touchUpBtnEl = dialogEl.querySelector('[data-sv-touch-up]');
     touchDownBtnEl = dialogEl.querySelector('[data-sv-touch-down]');
+
+    // Mount 3D & 360° World POIs / Portals / Treasures / Herbs / Ore / Iconic NPCs Overlay
+    if (stageHostEl && !poiLayer) {
+      poiLayer = createStreetViewPoiLayer(stageHostEl, {
+        enabled: !isBakeMode && pinsEnabled,
+        categories: activePoiCategories,
+        enableLazyWorldData: false,
+        onSelectPortal: handleSelectPoiPortal,
+        onSelectVista: handleSelectPoiVista,
+        onInspectPoi: handleInspectPoi,
+      });
+    }
 
     // Action bar handlers
     dialogEl.querySelector('[data-sv-action="close"]')?.addEventListener('click', () => close());
@@ -1354,6 +1476,13 @@ export function createStreetViewViewer({
     });
     todBtnEl?.addEventListener('click', () => cycleTimeOfDay());
     weatherBtnEl?.addEventListener('click', () => cycleWeather());
+    ravensBtnEl?.addEventListener('click', () => { toggleRavensView(); });
+    pinsBtnEl?.addEventListener('click', () => togglePins());
+    poiFilterStripEl?.addEventListener('click', event => {
+      const pill = event.target?.closest?.('[data-sv-poi-cat]');
+      if (!pill) return;
+      togglePoiCategory(pill.dataset.svPoiCat);
+    });
     teleportBtnEl?.addEventListener('click', () => setTeleportOpen(!teleportOpen));
     dialogEl.querySelector('[data-sv-action="close-teleport"]')?.addEventListener('click', () => setTeleportOpen(false));
     snapshotBtnEl?.addEventListener('click', () => { savePostcardSnapshot(); });
@@ -1595,22 +1724,51 @@ export function createStreetViewViewer({
       }
     });
 
-    // Quick-Teleport "Iconic Vistas" drawer listeners
+    // Quick-Teleport 3-tab drawer listeners (World / Dungeons, Raids & Caves / Raven's View)
+    teleportTabsEl?.addEventListener('click', event => {
+      const tabBtn = event.target?.closest?.('[data-sv-tab]');
+      if (!tabBtn) return;
+      const nextTab = tabBtn.dataset.svTab;
+      if (nextTab === 'world' || nextTab === 'instances' || nextTab === 'ravens') {
+        teleportTab = nextTab;
+        renderTeleportTabs();
+        renderTeleportChips();
+        renderTeleportList();
+      }
+    });
     teleportSearchEl?.addEventListener('input', () => {
       teleportQuery = teleportSearchEl.value || '';
       renderTeleportList();
     });
     teleportChipsEl?.addEventListener('click', event => {
-      const chip = event.target?.closest?.('[data-region]');
+      const chip = event.target?.closest?.('[data-filter-value]');
       if (!chip) return;
-      teleportRegion = chip.dataset.region || 'all';
+      const val = chip.dataset.filterValue || 'all';
+      if (teleportTab === 'world') {
+        teleportRegion = val;
+      } else if (teleportTab === 'instances') {
+        teleportInstanceCat = val;
+      } else if (teleportTab === 'ravens') {
+        teleportRavensRegion = val;
+      }
       renderTeleportChips();
       renderTeleportList();
     });
     teleportListEl?.addEventListener('click', event => {
       const item = event.target?.closest?.('[data-node-id]');
       if (!item) return;
-      const target = nodeById.get(item.dataset.nodeId);
+      const targetId = item.dataset.nodeId;
+      const kind = item.dataset.nodeKind || 'world';
+      let target = null;
+      if (kind === 'instance') {
+        target = getMergedStreetViewInstances().find(inst => inst.id === targetId)
+          || resolveAnyStreetViewEntry(targetId, allNodes);
+      } else if (kind === 'raven') {
+        target = getMergedRavensViewPresets().find(p => p.id === targetId)
+          || resolveAnyStreetViewEntry(targetId, allNodes);
+      } else {
+        target = nodeById.get(targetId) || resolveAnyStreetViewEntry(targetId, allNodes);
+      }
       if (!target) return;
       setTeleportOpen(false);
       jumpToNode(target);
@@ -1848,6 +2006,9 @@ export function createStreetViewViewer({
       minimapCoordsEl.textContent = `X ${wx} · Y ${wy} · Elev ${wz}`;
     }
 
+    // Preserve dungeon/raid/cave instance title & subtitle instead of overwriting with outdoor continent coords
+    if (currentNode?.isInstance) return;
+
     const regId = pos.regionId || currentNode?.regionId || 'eastern-kingdoms';
     const info = typeof resolveLiveZoneInfo === 'function'
       ? resolveLiveZoneInfo(regId, pos.worldX, pos.worldY, allNodes)
@@ -1890,6 +2051,297 @@ export function createStreetViewViewer({
     }
   }
 
+  function ensurePoiLazyDataLoaded() {
+    if (poiLazyDataLoaded || isBakeMode || !pinsEnabled) return;
+    poiLazyDataLoaded = true;
+    Promise.resolve().then(() => {
+      loadRetailWorldPois();
+      loadRetailGatheringResources();
+    });
+  }
+
+  function syncPoiFilterStripUi() {
+    if (!poiFilterStripEl) return;
+    for (const pill of poiFilterStripEl.querySelectorAll('[data-sv-poi-cat]')) {
+      const active = activePoiCategories.has(pill.dataset.svPoiCat);
+      pill.classList.toggle('is-active', active);
+      pill.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  function syncPoiLayerVisibility() {
+    const shouldShow = Boolean(!isBakeMode && pinsEnabled && !hudHidden && dialogEl?.open);
+    poiLayer?.setEnabled?.(shouldShow);
+    if (pinsBtnEl) {
+      pinsBtnEl.classList.toggle('is-active', pinsEnabled);
+      pinsBtnEl.setAttribute('aria-pressed', pinsEnabled ? 'true' : 'false');
+    }
+    if (poiFilterStripEl) {
+      poiFilterStripEl.hidden = !shouldShow || teleportOpen || localConnectOpen;
+    }
+    if (shouldShow) {
+      ensurePoiLazyDataLoaded();
+      updatePoiLayer({ force: true });
+    }
+  }
+
+  function togglePins() {
+    if (isBakeMode) return;
+    pinsEnabled = !pinsEnabled;
+    lastPoiUpdateKey = '';
+    syncPoiLayerVisibility();
+    showToast(pinsEnabled ? 'World Pins enabled' : 'World Pins hidden');
+  }
+
+  function togglePoiCategory(catId) {
+    if (!catId) return;
+    if (activePoiCategories.has(catId)) {
+      activePoiCategories.delete(catId);
+    } else {
+      activePoiCategories.add(catId);
+    }
+    poiLayer?.setCategories?.(activePoiCategories);
+    syncPoiFilterStripUi();
+    lastPoiUpdateKey = '';
+    updatePoiLayer({ force: true });
+  }
+
+  function updatePoiLayer({ force = false } = {}) {
+    if (!poiLayer || isBakeMode || !pinsEnabled || hudHidden || !dialogEl?.open || !currentNode) return;
+
+    const curStage = activeStage();
+    const orient = curStage?.getOrientation?.() || {
+      yawDeg: currentNode.defaultYawDeg ?? 0,
+      pitchDeg: currentNode.pitchDeg ?? currentNode.defaultPitchDeg ?? 0,
+      fov: 70,
+    };
+
+    let regionId = currentNode.regionId || 'eastern-kingdoms';
+    let worldX = Number(currentNode.worldX ?? currentNode.worldPos?.[0]);
+    let worldY = Number(currentNode.worldY ?? currentNode.worldPos?.[1]);
+    let worldZ = currentNode.fixedEyeZ != null && Number.isFinite(Number(currentNode.fixedEyeZ))
+      ? Number(currentNode.fixedEyeZ)
+      : (currentNode.worldPos?.[2] != null && Number.isFinite(Number(currentNode.worldPos[2]))
+        ? Number(currentNode.worldPos[2])
+        : null);
+
+    if (viewMode === 'live3d') {
+      const pos = liveStage?.getWorldPosition?.() || liveWorldPos;
+      if (pos) {
+        if (pos.regionId) regionId = pos.regionId;
+        if (Number.isFinite(Number(pos.worldX))) worldX = Number(pos.worldX);
+        if (Number.isFinite(Number(pos.worldY))) worldY = Number(pos.worldY);
+        if (pos.worldZ != null && Number.isFinite(Number(pos.worldZ))) worldZ = Number(pos.worldZ);
+      }
+    }
+
+    if (!Number.isFinite(worldX) || !Number.isFinite(worldY)) return;
+
+    // Keep closed instanced Dungeon/Raid interiors free of outdoor continent POIs
+    const isClosedInstance = Boolean(currentNode.isInstance && currentNode.category !== 'cave');
+    const effectiveRegionId = isClosedInstance ? `instance:${currentNode.id}` : regionId;
+
+    const width = stageHostEl?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1280) || 1280;
+    const height = stageHostEl?.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 720) || 720;
+
+    const key = `${effectiveRegionId}|${Math.round(worldX * 2)}|${Math.round(worldY * 2)}|${worldZ != null ? Math.round(worldZ * 2) : 'n'}|${Math.round((orient.yawDeg || 0) * 10)}|${Math.round((orient.pitchDeg || 0) * 10)}|${Math.round((orient.fov || 70) * 10)}|${width}|${height}`;
+    if (!force && key === lastPoiUpdateKey) return;
+    lastPoiUpdateKey = key;
+
+    poiLayer.update({
+      regionId: effectiveRegionId,
+      worldX,
+      worldY,
+      worldZ,
+      yawDeg: orient.yawDeg || 0,
+      pitchDeg: orient.pitchDeg || 0,
+      fov: orient.fov || 70,
+      width,
+      height,
+      instances: POI_PORTAL_INSTANCES,
+      catalogNodes: allNodes,
+    });
+  }
+
+  function resolveInstanceForPortalPoi(poi) {
+    if (!poi) return null;
+    const mergedInstances = getMergedStreetViewInstances();
+    const candidates = [
+      poi.instance?.streetViewInstance?.id,
+      poi.instance?.id,
+      PORTAL_ID_TO_INSTANCE_ID[poi.portalId],
+      poi.portalId,
+    ].filter(Boolean);
+    for (const cid of candidates) {
+      const hit = mergedInstances.find(inst => inst.id === cid) || resolveAnyStreetViewEntry(cid, allNodes);
+      if (hit?.isInstance) return hit;
+    }
+    if (poi.name) {
+      const lower = String(poi.name).toLowerCase();
+      const byName = mergedInstances.find(inst => lower.includes(inst.name.toLowerCase()));
+      if (byName) return byName;
+    }
+    return null;
+  }
+
+  function handleSelectPoiPortal(poi) {
+    if (!poi) return;
+    const inst = resolveInstanceForPortalPoi(poi);
+    if (inst) {
+      showToast(`Entering ${inst.name}…`);
+      jumpToNode(inst);
+      return;
+    }
+    if (viewMode === 'live3d' && liveStage?.teleportToWorld && Number.isFinite(poi.worldX) && Number.isFinite(poi.worldY)) {
+      liveStage.teleportToWorld(poi.worldX, poi.worldY);
+      showToast(`Arrived at ${poi.name}`);
+      return;
+    }
+    showToast(`${poi.name} — Switch to Live 3D to visit entrance`);
+  }
+
+  function handleSelectPoiVista(poi) {
+    if (!poi) return;
+    if (poi.vistaNode) {
+      jumpToNode(poi.vistaNode);
+      return;
+    }
+    if (viewMode === 'live3d' && liveStage?.teleportToWorld && Number.isFinite(poi.worldX) && Number.isFinite(poi.worldY)) {
+      liveStage.teleportToWorld(poi.worldX, poi.worldY);
+      showToast(`Teleported to ${poi.name}`);
+      return;
+    }
+    showToast(`Switch to Live 3D to walk to ${poi.name}`);
+  }
+
+  function handleInspectPoi(_poi) {
+    // Tooltip inspection card is rendered inline by streetview-pois.js
+  }
+
+  function syncRavensViewUi() {
+    if (!ravensBtnEl) return;
+    ravensBtnEl.classList.toggle('is-active', ravensViewActive);
+    ravensBtnEl.setAttribute('aria-pressed', ravensViewActive ? 'true' : 'false');
+  }
+
+  function findNearestRavensViewPreset(refNode) {
+    const presets = getMergedRavensViewPresets();
+    if (!presets.length) return null;
+    if (refNode?.zoneId) {
+      const exactZone = presets.find(p => p.zoneId === refNode.zoneId);
+      if (exactZone) return exactZone;
+    }
+    const sameRegion = refNode?.regionId
+      ? presets.filter(p => p.regionId === refNode.regionId)
+      : [];
+    const pool = sameRegion.length ? sameRegion : presets;
+    const rx = Number(refNode?.worldX ?? refNode?.worldPos?.[0]);
+    const ry = Number(refNode?.worldY ?? refNode?.worldPos?.[1]);
+    if (sameRegion.length && Number.isFinite(rx) && Number.isFinite(ry)) {
+      let best = pool[0];
+      let bestDist = Infinity;
+      for (const candidate of pool) {
+        if (!Array.isArray(candidate.worldPos) || candidate.worldPos.length < 2) continue;
+        const d = Math.hypot(candidate.worldPos[0] - rx, candidate.worldPos[1] - ry);
+        if (d < bestDist) {
+          bestDist = d;
+          best = candidate;
+        }
+      }
+      return best;
+    }
+    return pool[0];
+  }
+
+  async function toggleRavensView() {
+    if (!currentNode) return;
+
+    if (viewMode === 'live3d' && liveStage) {
+      const next = !ravensViewActive;
+      if (typeof liveStage.setRavensView === 'function') {
+        const result = liveStage.setRavensView(next);
+        ravensViewActive = typeof result === 'boolean' ? result : next;
+        const stageNav = liveStage.getNavMode?.();
+        if (stageNav === 'fly' || stageNav === 'walk') {
+          liveNavMode = stageNav;
+        } else if (ravensViewActive) {
+          liveNavMode = 'fly';
+        }
+        syncModeUi();
+        syncRavensViewUi();
+        showToast(ravensViewActive ? "Raven's View — Aerial Overlook" : 'Returned to Street Level');
+        updatePoiLayer({ force: true });
+        return;
+      }
+
+      // Fallback when stage does not implement live setRavensView
+      const pos = liveStage.getWorldPosition?.() || liveWorldPos;
+      if (next && pos && Number.isFinite(pos.worldX) && Number.isFinite(pos.worldY)) {
+        const target = computeRavensViewTarget([pos.worldX, pos.worldY, pos.worldZ ?? 0], pos.worldZ ?? 0);
+        ravensViewActive = true;
+        liveNavMode = 'fly';
+        liveStage.setNavMode?.('fly');
+        syncModeUi();
+        syncRavensViewUi();
+        showToast(`Raven's View — Aerial Overlook (+${Math.round(target.altitudeOffset)} yd)`);
+      } else {
+        ravensViewActive = false;
+        liveNavMode = 'walk';
+        liveStage.setNavMode?.('walk');
+        syncModeUi();
+        syncRavensViewUi();
+        showToast('Returned to Street Level');
+      }
+      return;
+    }
+
+    // 360° Panorama mode: toggle between current ground vista and nearest Raven's View aerial preset
+    if (currentNode.isRavensView) {
+      const returnNode = preRavensGroundNode || findNearestPanoNode({ ...currentNode, hasLivePano: false }) || allNodes[0];
+      preRavensGroundNode = null;
+      ravensViewActive = false;
+      syncRavensViewUi();
+      if (returnNode) {
+        showToast(`Returned to ${returnNode.name}`);
+        await jumpToNode(returnNode);
+      }
+      return;
+    }
+
+    const preset = findNearestRavensViewPreset(currentNode);
+    if (!preset) {
+      showToast("No Raven's View aerial preset available");
+      return;
+    }
+    preRavensGroundNode = currentNode;
+    if (preset.hasLivePano) {
+      ravensViewActive = true;
+      syncRavensViewUi();
+      showToast(`Raven's View · ${preset.name}`);
+      await jumpToNode(preset);
+    } else if (canStreamLive3D()) {
+      ravensViewActive = true;
+      syncRavensViewUi();
+      currentNode = preset;
+      updateHeader(preset);
+      onNodeChange?.(preset);
+      showToast(`Raven's View · ${preset.name}`);
+      await mountModeStage('live3d', preset, {
+        initialYawDeg: preset.defaultYawDeg,
+        initialPitchDeg: preset.defaultPitchDeg,
+        navMode: 'fly',
+      });
+    } else {
+      await showLocalConnectOverlay({
+        node: preset,
+        initialYawDeg: preset.defaultYawDeg,
+        initialPitchDeg: preset.defaultPitchDeg,
+        navMode: 'fly',
+        note: `Raven's View aerial overlooks stream live from your local World of Warcraft install — connect your folder to soar high above ${preset.name} and every zone across Azeroth!`,
+      });
+    }
+  }
+
   function setHudHidden(next) {
     hudHidden = Boolean(next);
     dialogEl?.classList.toggle('is-hud-hidden', hudHidden);
@@ -1898,6 +2350,7 @@ export function createStreetViewViewer({
     if (hudHidden && teleportOpen) {
       setTeleportOpen(false);
     }
+    syncPoiLayerVisibility();
   }
 
   function toggleHudHidden() {
@@ -1990,29 +2443,190 @@ export function createStreetViewViewer({
     }
   }
 
+  function renderTeleportTabs() {
+    if (!teleportTabsEl) return;
+    const worldCount = allNodes.length;
+    const instCount = getMergedStreetViewInstances().length;
+    const ravensCount = getMergedRavensViewPresets().length;
+    const labels = {
+      world: `World (${worldCount})`,
+      instances: `Dungeons, Raids & Caves (${instCount})`,
+      ravens: `Raven's View (${ravensCount})`,
+    };
+    for (const btn of teleportTabsEl.querySelectorAll('[data-sv-tab]')) {
+      const tab = btn.dataset.svTab;
+      const active = tab === teleportTab;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (labels[tab]) btn.textContent = labels[tab];
+    }
+    if (teleportSearchEl) {
+      teleportSearchEl.placeholder = teleportTab === 'instances'
+        ? 'Search raids, dungeons, caves…'
+        : (teleportTab === 'ravens'
+          ? "Search Raven's View aerial overlooks…"
+          : 'Search cities, zones, vistas…');
+    }
+  }
+
   function renderTeleportChips() {
     if (!teleportChipsEl) return;
-    const present = new Set(allNodes.map(n => n.regionId).filter(Boolean));
+
+    if (teleportTab === 'instances') {
+      const instances = getMergedStreetViewInstances();
+      const raidCount = instances.filter(i => i.category === 'raid').length;
+      const dungeonCount = instances.filter(i => i.category === 'dungeon').length;
+      const caveCount = instances.filter(i => i.category === 'cave').length;
+      const chips = [
+        { id: 'all', label: `All (${instances.length})` },
+        { id: 'raid', label: `Raids (${raidCount})` },
+        { id: 'dungeon', label: `Dungeons (${dungeonCount})` },
+        { id: 'cave', label: `Caves (${caveCount})` },
+      ];
+      teleportChipsEl.innerHTML = chips.map(chip => {
+        const active = chip.id === teleportInstanceCat;
+        return `<button type="button" class="sv-teleport-chip${active ? ' is-active' : ''}" data-filter-value="${escapeHtml(chip.id)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(chip.label)}</button>`;
+      }).join('');
+      return;
+    }
+
+    const sourceList = teleportTab === 'ravens' ? getMergedRavensViewPresets() : allNodes;
+    const present = new Set(sourceList.map(n => n.regionId).filter(Boolean));
     const orderedIds = [
       ...Object.keys(STREETVIEW_REGIONS).filter(id => present.has(id)),
       ...[...present].filter(id => !STREETVIEW_REGIONS[id]),
     ];
-    if (teleportRegion !== 'all' && !present.has(teleportRegion)) {
-      teleportRegion = 'all';
+    let activeVal = teleportTab === 'ravens' ? teleportRavensRegion : teleportRegion;
+    if (activeVal !== 'all' && !present.has(activeVal)) {
+      activeVal = 'all';
+      if (teleportTab === 'ravens') teleportRavensRegion = 'all';
+      else teleportRegion = 'all';
     }
     const chips = [
       { id: 'all', label: 'All' },
       ...orderedIds.map(id => ({ id, label: regionName(id) })),
     ];
     teleportChipsEl.innerHTML = chips.map(chip => {
-      const active = chip.id === teleportRegion;
-      return `<button type="button" class="sv-teleport-chip${active ? ' is-active' : ''}" data-region="${escapeHtml(chip.id)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(chip.label)}</button>`;
+      const active = chip.id === activeVal;
+      return `<button type="button" class="sv-teleport-chip${active ? ' is-active' : ''}" data-filter-value="${escapeHtml(chip.id)}" data-region="${escapeHtml(chip.id)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(chip.label)}</button>`;
     }).join('');
   }
 
   function renderTeleportList() {
     if (!teleportListEl) return;
     const q = teleportQuery.trim().toLowerCase();
+
+    if (teleportTab === 'instances') {
+      const instances = getMergedStreetViewInstances();
+      const filtered = instances.filter(inst => {
+        if (teleportInstanceCat !== 'all' && inst.category !== teleportInstanceCat) return false;
+        if (!q) return true;
+        const haystack = [
+          inst.name,
+          inst.category,
+          inst.expansion,
+          formatExpansionShort(inst.expansion),
+          regionName(inst.regionId),
+          ...(Array.isArray(inst.tags) ? inst.tags : []),
+        ].filter(Boolean).join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (!filtered.length) {
+        teleportListEl.innerHTML = '<p class="sv-teleport-empty">No dungeons, raids, or caves match your search.</p>';
+        return;
+      }
+
+      const renderInstanceRow = inst => {
+        const isCurrent = inst.id === currentNode?.id;
+        const catLabel = inst.category === 'raid' ? 'Raid' : (inst.category === 'cave' ? 'Cave' : 'Dungeon');
+        const expLabel = formatExpansionShort(inst.expansion);
+        const sub = buildSubtitleText(regionName(inst.regionId), inst.hasLivePano ? '4K 360° + Live 3D' : 'Live 3D CASC', '');
+        return `
+          <button type="button" class="sv-teleport-item" data-node-id="${escapeHtml(inst.id)}" data-node-kind="instance" aria-current="${isCurrent ? 'true' : 'false'}" role="listitem">
+            <div class="sv-teleport-item-top">
+              <strong class="sv-teleport-item-name">${escapeHtml(inst.name)}</strong>
+              <span class="sv-teleport-badges">
+                <span class="sv-teleport-badge sv-teleport-badge--${escapeHtml(inst.category)}">${escapeHtml(catLabel)}</span>
+                ${expLabel ? `<span class="sv-teleport-badge sv-teleport-badge--exp">${escapeHtml(expLabel)}</span>` : ''}
+              </span>
+            </div>
+            <span class="sv-teleport-item-sub">${escapeHtml(sub)}</span>
+          </button>
+        `;
+      };
+
+      if (teleportInstanceCat === 'all' && !q) {
+        const groups = [
+          { key: 'raid', heading: 'Raids' },
+          { key: 'dungeon', heading: 'Dungeons' },
+          { key: 'cave', heading: 'Caves & Subterranean' },
+        ];
+        teleportListEl.innerHTML = groups.map(g => {
+          const items = filtered.filter(i => i.category === g.key);
+          if (!items.length) return '';
+          return `<div class="sv-teleport-group-label">${escapeHtml(g.heading)} (${items.length})</div>${items.map(renderInstanceRow).join('')}`;
+        }).join('');
+      } else {
+        teleportListEl.innerHTML = filtered.map(renderInstanceRow).join('');
+      }
+      return;
+    }
+
+    if (teleportTab === 'ravens') {
+      const presets = getMergedRavensViewPresets();
+      const filtered = presets.filter(preset => {
+        if (teleportRavensRegion !== 'all' && preset.regionId !== teleportRavensRegion) return false;
+        if (!q) return true;
+        const haystack = [
+          preset.name,
+          preset.subzone,
+          preset.zoneId,
+          regionName(preset.regionId),
+          preset.loreSnippet,
+        ].filter(Boolean).join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (!filtered.length) {
+        teleportListEl.innerHTML = "<p class=\"sv-teleport-empty\">No Raven's View aerial overlooks match your search.</p>";
+        return;
+      }
+
+      const renderRavenRow = preset => {
+        const isCurrent = preset.id === currentNode?.id;
+        const altLabel = Number.isFinite(preset.altitudeOffset) ? `+${Math.round(preset.altitudeOffset)} yd` : 'Aerial';
+        const sub = buildSubtitleText(preset.subzone, regionName(preset.regionId), preset.hasLivePano ? '4K 360°' : '');
+        return `
+          <button type="button" class="sv-teleport-item${isCurrent ? ' is-current' : ''}" data-node-id="${escapeHtml(preset.id)}" data-node-kind="raven" role="listitem">
+            <div class="sv-teleport-item-top">
+              <strong class="sv-teleport-item-name">${escapeHtml(preset.name)}</strong>
+              <span class="sv-teleport-badges">
+                <span class="sv-teleport-badge sv-teleport-badge--raven">${escapeHtml(altLabel)}</span>
+              </span>
+            </div>
+            <span class="sv-teleport-item-sub">${escapeHtml(sub)}</span>
+          </button>
+        `;
+      };
+
+      if (teleportRavensRegion === 'all' && !q) {
+        const byRegion = new Map();
+        for (const preset of filtered) {
+          const rid = preset.regionId || 'eastern-kingdoms';
+          if (!byRegion.has(rid)) byRegion.set(rid, []);
+          byRegion.get(rid).push(preset);
+        }
+        teleportListEl.innerHTML = [...byRegion.entries()].map(([rid, items]) =>
+          `<div class="sv-teleport-group-label">${escapeHtml(regionName(rid))} (${items.length})</div>${items.map(renderRavenRow).join('')}`,
+        ).join('');
+      } else {
+        teleportListEl.innerHTML = filtered.map(renderRavenRow).join('');
+      }
+      return;
+    }
+
+    // Tab 1: World outdoor curated vistas grouped by continent
     const filtered = allNodes.filter(node => {
       if (teleportRegion !== 'all' && node.regionId !== teleportRegion) return false;
       if (!q) return true;
@@ -2031,16 +2645,30 @@ export function createStreetViewViewer({
       return;
     }
 
-    teleportListEl.innerHTML = filtered.map(node => {
+    const renderWorldRow = node => {
       const isCurrent = node.id === currentNode?.id;
       const meta = buildSubtitleText(node.subzone, '', regionName(node.regionId));
       return `
-        <button type="button" class="sv-teleport-item${isCurrent ? ' is-current' : ''}" data-node-id="${escapeHtml(node.id)}" role="listitem">
+        <button type="button" class="sv-teleport-item${isCurrent ? ' is-current' : ''}" data-node-id="${escapeHtml(node.id)}" data-node-kind="world" role="listitem">
           <strong class="sv-teleport-item-name">${escapeHtml(node.name)}</strong>
           <span class="sv-teleport-item-sub">${escapeHtml(meta)}</span>
         </button>
       `;
-    }).join('');
+    };
+
+    if (teleportRegion === 'all' && !q) {
+      const byRegion = new Map();
+      for (const node of filtered) {
+        const rid = node.regionId || 'eastern-kingdoms';
+        if (!byRegion.has(rid)) byRegion.set(rid, []);
+        byRegion.get(rid).push(node);
+      }
+      teleportListEl.innerHTML = [...byRegion.entries()].map(([rid, items]) =>
+        `<div class="sv-teleport-group-label">${escapeHtml(regionName(rid))} (${items.length})</div>${items.map(renderWorldRow).join('')}`,
+      ).join('');
+    } else {
+      teleportListEl.innerHTML = filtered.map(renderWorldRow).join('');
+    }
   }
 
   function setTeleportOpen(next) {
@@ -2052,7 +2680,9 @@ export function createStreetViewViewer({
       teleportPanelEl.hidden = !teleportOpen;
     }
     teleportBtnEl?.setAttribute('aria-pressed', teleportOpen ? 'true' : 'false');
+    syncPoiLayerVisibility();
     if (teleportOpen) {
+      renderTeleportTabs();
       renderTeleportChips();
       renderTeleportList();
       requestAnimationFrame(() => {
@@ -2250,6 +2880,12 @@ export function createStreetViewViewer({
     setLocalConnectBusy(false);
     setLocalConnectProgress({});
     setLocalConnectError('');
+    if (localConnectNoteEl) {
+      const noteText = String(requestOpts?.note || '').trim();
+      localConnectNoteEl.textContent = noteText;
+      localConnectNoteEl.hidden = !noteText;
+    }
+    syncPoiLayerVisibility();
 
     const targetRef = requestOpts?.node || currentNode;
     const nearest = findNearestPanoNode(targetRef);
@@ -2278,6 +2914,11 @@ export function createStreetViewViewer({
     }
     setLocalConnectProgress({});
     setLocalConnectError('');
+    if (localConnectNoteEl) {
+      localConnectNoteEl.textContent = '';
+      localConnectNoteEl.hidden = true;
+    }
+    syncPoiLayerVisibility();
   }
 
   function dismissLocalConnectOverlay() {
@@ -2516,12 +3157,14 @@ export function createStreetViewViewer({
     if (chevronsLayerEl) chevronsLayerEl.hidden = isLive;
     if (liveStatusPillEl && !isLive) liveStatusPillEl.hidden = true;
     syncLocalCascStatusPill();
+    syncRavensViewUi();
+    syncPoiFilterStripUi();
     if (keyHintEl) {
       keyHintEl.textContent = isLive
         ? (liveNavMode === 'fly'
-            ? 'Free Fly · WASD · Space/C up/down · Shift boost · F Walk · T Time · R Weather · G Vistas · H Photo'
-            : 'Click ground to walk · WASD · Space Jump · F Fly · T Time · R Weather · G Vistas · H Photo')
-        : 'Drag to look · Scroll to zoom · WASD / Arrows · N North · G Vistas · H Photo · P Snap';
+            ? "Free Fly · WASD · Space/C up/down · Shift boost · F Walk · V Raven's View · P Pins · T Time · R Weather · G Vistas · H Photo"
+            : "Click ground to walk · WASD · Space Jump · F Fly · V Raven's View · P Pins · T Time · R Weather · G Vistas · H Photo")
+        : "Drag to look · Scroll to zoom · WASD / Arrows · N North · V Raven's View · P Pins · G Vistas · H Photo";
     }
   }
 
@@ -2582,10 +3225,12 @@ export function createStreetViewViewer({
               compassNeedleEl.setAttribute('transform', `rotate(${(-yawDeg).toFixed(1)} 12 12)`);
             }
             drawMinimap();
+            updatePoiLayer();
           },
           onPositionChange: pos => {
             liveWorldPos = pos;
             drawMinimap();
+            updatePoiLayer();
             const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
             if (now - lastZoneResolveTs >= 400) {
               lastZoneResolveTs = now;
@@ -2601,6 +3246,10 @@ export function createStreetViewViewer({
           },
           onModeChange: m => {
             liveNavMode = m;
+            if (m === 'walk' && ravensViewActive && !currentNode?.isRavensView) {
+              ravensViewActive = false;
+              syncRavensViewUi();
+            }
             resetTouchControls();
             syncModeUi();
           },
@@ -2621,7 +3270,7 @@ export function createStreetViewViewer({
         regionId: cascMeta.regionId,
         worldX: cascMeta.worldX,
         worldY: cascMeta.worldY,
-        worldZ: cascMeta.fixedEyeZ ?? 0,
+        worldZ: cascMeta.fixedEyeZ ?? cascMeta.spawnHintZ ?? 0,
         yawDeg: cascMeta.headingDeg,
         pitchDeg: cascMeta.pitchDeg,
       };
@@ -2630,13 +3279,20 @@ export function createStreetViewViewer({
         liveStage?.setTimeOfDay?.(timeOfDay);
       }
       syncTimeOfDayUi();
+      if (cascMeta.weather && weatherMode === 'auto') {
+        weatherMode = cascMeta.weather;
+      }
       liveStage?.setWeather?.(weatherMode);
       syncWeatherUi();
       syncLocalCascStatusPill();
+      ravensViewActive = Boolean(cascMeta.isRavensView || liveStage?.isRavensView?.());
+      syncRavensViewUi();
       const settledPos = liveStage?.getWorldPosition?.() || liveWorldPos;
       updateLiveZoneHud(settledPos, { allowBanner: false });
       liveStage?.resize();
       drawMinimap();
+      lastPoiUpdateKey = '';
+      syncPoiLayerVisibility();
       recordStreetViewAchievements(node, 'live3d');
     } else {
       disposeLiveStage();
@@ -2659,11 +3315,18 @@ export function createStreetViewViewer({
             }
             updateChevronsProjection();
             drawMinimap();
+            updatePoiLayer();
+          },
+          onFovChange: () => {
+            updatePoiLayer();
           },
         });
       }
       rebuildChevrons(node);
-      await stage.loadNode(node, { initialYawDeg });
+      const targetPitch = Number.isFinite(initialPitchDeg)
+        ? initialPitchDeg
+        : (Number.isFinite(node.defaultPitchDeg) ? node.defaultPitchDeg : (Number.isFinite(node.pitchDeg) ? node.pitchDeg : 0));
+      await stage.loadNode(node, { initialYawDeg, initialPitchDeg: targetPitch });
       if (Number.isFinite(initialPitchDeg) || Number.isFinite(initialYawDeg)) {
         const cur = stage.getOrientation();
         stage.setOrientation(
@@ -2676,6 +3339,10 @@ export function createStreetViewViewer({
       stage?.resize();
       updateChevronsProjection();
       drawMinimap();
+      ravensViewActive = Boolean(node.isRavensView);
+      syncRavensViewUi();
+      lastPoiUpdateKey = '';
+      syncPoiLayerVisibility();
       prewarmCurrentNeighbors();
       recordStreetViewAchievements(node, 'pano');
     }
@@ -2715,7 +3382,19 @@ export function createStreetViewViewer({
       }
       subtitleEl.textContent = buildSubtitleText(cleanSub, zoneLabel, regLabel);
     }
-    if (eraBadgeEl) eraBadgeEl.textContent = node.isLive3dDrop ? 'Live 3D CASC' : formatEraLabel(node.eraMask);
+    if (eraBadgeEl) {
+      if (node.isRavensView) {
+        eraBadgeEl.textContent = "Raven's View";
+      } else if (node.isInstance) {
+        const cat = node.category === 'raid' ? 'Raid' : (node.category === 'cave' ? 'Cave' : 'Dungeon');
+        const exp = formatExpansionShort(node.expansion);
+        eraBadgeEl.textContent = exp ? `${cat} · ${exp}` : cat;
+      } else if (node.isLive3dDrop) {
+        eraBadgeEl.textContent = 'Live 3D CASC';
+      } else {
+        eraBadgeEl.textContent = formatEraLabel(node.eraMask);
+      }
+    }
     if (loreEl) {
       const loreText = String(node.loreSnippet || '').trim();
       loreEl.textContent = loreText;
@@ -3072,29 +3751,62 @@ export function createStreetViewViewer({
   async function walkToLinkedNode(targetNode, bearingDeg) {
     if (!targetNode || !stage) return;
     currentNode = targetNode;
+    ravensViewActive = Boolean(targetNode.isRavensView);
+    syncRavensViewUi();
     updateHeader(targetNode);
     rebuildChevrons(targetNode);
     drawMinimap();
     onNodeChange?.(targetNode);
     await stage.walkToNode(targetNode, bearingDeg);
+    lastPoiUpdateKey = '';
+    updatePoiLayer({ force: true });
     prewarmCurrentNeighbors();
     recordStreetViewAchievements(targetNode, 'pano');
   }
 
   async function jumpToNode(targetNode) {
     if (!targetNode) return;
+    poiLayer?.clearSelection?.();
+    const isSpecialUnbaked = Boolean((targetNode.isInstance || targetNode.isRavensView) && !targetNode.hasLivePano);
+    if (viewMode === 'pano' && isSpecialUnbaked && !canStreamLive3D()) {
+      await showLocalConnectOverlay({
+        node: targetNode,
+        initialYawDeg: targetNode.defaultYawDeg,
+        initialPitchDeg: targetNode.defaultPitchDeg ?? targetNode.pitchDeg,
+        navMode: targetNode.isRavensView ? 'fly' : 'walk',
+        note: targetNode.isRavensView
+          ? `Raven's View aerial overlooks stream live from your local World of Warcraft folder — connect once to fly high above ${targetNode.name}!`
+          : `${targetNode.name} streams directly from your local World of Warcraft CASC install — connect your folder to explore inside!`,
+      });
+      return;
+    }
+
+    const wasRavens = Boolean(currentNode?.isRavensView);
     currentNode = targetNode;
-    weatherMode = 'auto';
-    liveStage?.setWeather?.('auto');
+    ravensViewActive = Boolean(targetNode.isRavensView);
+    weatherMode = targetNode.weather || 'auto';
+    liveStage?.setWeather?.(weatherMode);
     syncWeatherUi();
+    syncRavensViewUi();
     updateHeader(targetNode);
     onNodeChange?.(targetNode);
-    if (viewMode === 'live3d') {
-      await mountModeStage('live3d', targetNode);
+
+    const targetNavMode = targetNode.isRavensView ? 'fly' : (wasRavens ? 'walk' : null);
+    if (viewMode === 'live3d' || (isSpecialUnbaked && canStreamLive3D())) {
+      await mountModeStage('live3d', targetNode, {
+        initialYawDeg: targetNode.defaultYawDeg,
+        initialPitchDeg: targetNode.defaultPitchDeg ?? targetNode.pitchDeg,
+        navMode: targetNavMode,
+      });
     } else if (stage) {
       rebuildChevrons(targetNode);
       drawMinimap();
-      await stage.loadNode(targetNode);
+      const targetPitch = Number.isFinite(targetNode.defaultPitchDeg)
+        ? targetNode.defaultPitchDeg
+        : (Number.isFinite(targetNode.pitchDeg) ? targetNode.pitchDeg : 0);
+      await stage.loadNode(targetNode, { initialPitchDeg: targetPitch });
+      lastPoiUpdateKey = '';
+      syncPoiLayerVisibility();
       prewarmCurrentNeighbors();
       recordStreetViewAchievements(targetNode, 'pano');
     }
@@ -3151,7 +3863,7 @@ export function createStreetViewViewer({
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
 
-    // Cross-mode UX shortcuts (G Vistas, H Photo Mode, P Postcard Snapshot)
+    // Cross-mode UX shortcuts (G Vistas, H Photo Mode, P World Pins, V Raven's View, K Snapshot)
     if (event.key === 'g' || event.key === 'G') {
       event.preventDefault();
       setTeleportOpen(!teleportOpen);
@@ -3163,6 +3875,16 @@ export function createStreetViewViewer({
       return;
     }
     if (event.key === 'p' || event.key === 'P') {
+      event.preventDefault();
+      togglePins();
+      return;
+    }
+    if (event.key === 'v' || event.key === 'V') {
+      event.preventDefault();
+      toggleRavensView();
+      return;
+    }
+    if (event.key === 'k' || event.key === 'K') {
       event.preventDefault();
       savePostcardSnapshot();
       return;
@@ -3253,6 +3975,13 @@ export function createStreetViewViewer({
     // Strictly release WebGL context + resources whenever dialog closes!
     resetTouchControls();
     disposeStages();
+    poiLayer?.clearSelection?.();
+    poiLayer?.setEnabled?.(false);
+    if (poiFilterStripEl) poiFilterStripEl.hidden = true;
+    lastPoiUpdateKey = '';
+    ravensViewActive = false;
+    preRavensGroundNode = null;
+    syncRavensViewUi();
     liveWorldPos = null;
     minimapViewport = null;
     timeOfDay = 'day';
@@ -3283,9 +4012,16 @@ export function createStreetViewViewer({
     if (!dlg) return;
 
     resolveNodes(nodes);
-    currentNode = node;
-    weatherMode = 'auto';
+    const resolvedEntry = typeof node === 'string'
+      ? resolveAnyStreetViewEntry(node, allNodes)
+      : node;
+    if (!resolvedEntry) return;
+    currentNode = resolvedEntry;
+    weatherMode = resolvedEntry.weather || 'auto';
     syncWeatherUi();
+    ravensViewActive = Boolean(resolvedEntry.isRavensView);
+    preRavensGroundNode = null;
+    syncRavensViewUi();
     setHeaderCollapsed(true);
     setTeleportOpen(false);
     setLocalFlavorMenuOpen(false);
@@ -3306,9 +4042,9 @@ export function createStreetViewViewer({
       preferredMode = 'live3d';
     } else if (isLocalDevHost) {
       preferredMode = mode
-        || ((node.isLive3dDrop || !node.hasLivePano || isDesktop) ? 'live3d' : 'pano');
+        || ((resolvedEntry.isLive3dDrop || !resolvedEntry.hasLivePano || isDesktop) ? 'live3d' : 'pano');
     } else {
-      const wantsLive3d = mode === 'live3d' || Boolean(node.isLive3dDrop) || !node.hasLivePano;
+      const wantsLive3d = mode === 'live3d' || Boolean(resolvedEntry.isLive3dDrop) || !resolvedEntry.hasLivePano;
       if (wantsLive3d) {
         preferredMode = 'live3d';
       } else {
@@ -3316,22 +4052,39 @@ export function createStreetViewViewer({
       }
     }
 
-    updateHeader(node);
-    onNodeChange?.(node);
+    updateHeader(resolvedEntry);
+    onNodeChange?.(resolvedEntry);
+    const effectiveNavMode = navMode || (resolvedEntry.isRavensView ? 'fly' : null);
 
     if (preferredMode === 'live3d' && !canStreamLive3D()) {
-      if (node.hasLivePano) {
-        await mountModeStage('pano', node, { initialYawDeg, initialPitchDeg, initialFov });
+      if (resolvedEntry.hasLivePano) {
+        await mountModeStage('pano', resolvedEntry, { initialYawDeg, initialPitchDeg, initialFov });
       } else {
         disposeStages();
         viewMode = 'live3d';
         syncModeUi();
       }
-      await showLocalConnectOverlay({ node, initialYawDeg, initialPitchDeg, initialFov, navMode });
+      await showLocalConnectOverlay({
+        node: resolvedEntry,
+        initialYawDeg,
+        initialPitchDeg,
+        initialFov,
+        navMode: effectiveNavMode,
+        note: resolvedEntry.isRavensView
+          ? `Raven's View aerial overlooks stream live from your local World of Warcraft folder — connect once to fly high above ${resolvedEntry.name}!`
+          : (resolvedEntry.isInstance
+            ? `${resolvedEntry.name} streams straight from your local World of Warcraft install — connect your folder to explore inside!`
+            : ''),
+      });
       return;
     }
 
-    await mountModeStage(preferredMode, node, { initialYawDeg, initialPitchDeg, initialFov, navMode });
+    await mountModeStage(preferredMode, resolvedEntry, {
+      initialYawDeg,
+      initialPitchDeg,
+      initialFov,
+      navMode: effectiveNavMode,
+    });
   }
 
   function close() {
@@ -3361,6 +4114,8 @@ export function createStreetViewViewer({
     }
     close();
     disposeStages();
+    poiLayer?.dispose?.();
+    poiLayer = null;
     if (typeof document !== 'undefined') {
       document.removeEventListener('fullscreenchange', syncFullscreenButton);
     }

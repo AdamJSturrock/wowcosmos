@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { initCASC, fetchCASC, getCASCStats } from './blizzard-casc-cdn.mjs';
@@ -29,12 +30,16 @@ import {
 } from './casc-terrain-parser.mjs';
 
 const execFileAsync = promisify(execFile);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const DEFAULT_OUT_DIR = '/tmp/wow-elevation';
 const DEFAULT_BUCKET = 'wowcosmos-models';
 const DEFAULT_BASE_URL = 'https://models.wowcosmos.com/elevation';
 const DEFAULT_SIZE = 1024;
-const CACHED_WRANGLER_BIN = '/tmp/npm-cache-fix/_npx/32026684e21afda6/node_modules/wrangler/bin/wrangler.js';
+const R2_UPLOAD_TIMEOUT_MS = 45_000;
+const WRANGLER_AUTH_TIMEOUT_MS = 25_000;
+const WRANGLER_BOOTSTRAP_TIMEOUT_MS = 90_000;
+const CLEAN_WRANGLER_CACHE_DIR = path.join(os.tmpdir(), 'wow-wrangler-npx-cache');
 
 /**
  * Continent registry mapping Atlas regionId -> Blizzard CASC mapDir, WDT FileDataID,
@@ -266,10 +271,19 @@ export const CONTINENTS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Fast Cloudflare R2 Direct REST Uploader (with Wrangler CLI fallback)
+// Fast Cloudflare R2 Direct REST Uploader (with concurrency-safe Wrangler CLI fallback)
 // ---------------------------------------------------------------------------
 
-const r2Auth = { token: null, accountId: null, expiresAt: 0, ready: false };
+const r2Auth = {
+  token: null,
+  accountId: null,
+  expiresAt: 0,
+  refreshedAt: 0,
+  ready: false,
+};
+let authInFlightPromise = null;
+let resolvedWranglerBin = null;
+let resolvingWranglerPromise = null;
 
 function readWranglerOAuthToken() {
   const candidates = [
@@ -288,46 +302,280 @@ function readWranglerOAuthToken() {
   return null;
 }
 
-async function runWranglerCli(args) {
-  if (fs.existsSync(CACHED_WRANGLER_BIN)) {
-    return execFileAsync(process.execPath, [CACHED_WRANGLER_BIN, ...args], { maxBuffer: 8 * 1024 * 1024 });
+function isIntactWranglerJs(binJsPath) {
+  if (!binJsPath || !fs.existsSync(binJsPath)) return false;
+  const pkgDir = path.resolve(path.dirname(binJsPath), '..');
+  const pkgJson = path.join(pkgDir, 'package.json');
+  if (!fs.existsSync(pkgJson)) return false;
+  // When inside an _npx directory, also verify .bin/wrangler exists so half-extracted
+  // or ENOTEMPTY-corrupted _npx caches (with leftover dot-files) are skipped.
+  const nodeModulesDir = path.resolve(pkgDir, '..');
+  if (nodeModulesDir.includes(`${path.sep}_npx${path.sep}`)) {
+    const binLink = path.join(nodeModulesDir, '.bin', 'wrangler');
+    if (!fs.existsSync(binLink)) return false;
   }
-  return execFileAsync('npx', ['-y', 'wrangler', ...args], { maxBuffer: 8 * 1024 * 1024 });
+  return true;
+}
+
+function findCachedWranglerBin() {
+  // 1. Explicit env override
+  if (process.env.WRANGLER_BIN && fs.existsSync(process.env.WRANGLER_BIN)) {
+    const p = process.env.WRANGLER_BIN;
+    return p.endsWith('.js') || p.endsWith('.mjs')
+      ? { cmd: process.execPath, baseArgs: [p], binPath: p }
+      : { cmd: p, baseArgs: [], binPath: p };
+  }
+
+  // 2. Local project node_modules
+  const localWranglerJs = path.resolve(__dirname, '..', 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+  if (isIntactWranglerJs(localWranglerJs)) {
+    return { cmd: process.execPath, baseArgs: [localWranglerJs], binPath: localWranglerJs };
+  }
+
+  // 3. Scan _npx cache directories for intact wrangler installations (pick freshest valid one)
+  const npxRoots = Array.from(new Set([
+    path.join(CLEAN_WRANGLER_CACHE_DIR, '_npx'),
+    '/tmp/npm-cache-fix/_npx',
+    path.join(os.homedir(), '.npm', '_npx'),
+    process.env.npm_config_cache ? path.join(process.env.npm_config_cache, '_npx') : null,
+  ].filter(Boolean)));
+
+  const validBins = [];
+  for (const root of npxRoots) {
+    if (!fs.existsSync(root)) continue;
+    let entries;
+    try {
+      entries = fs.readdirSync(root, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const ent of entries) {
+      if (!ent.isDirectory()) continue;
+      const binJs = path.join(root, ent.name, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+      if (!isIntactWranglerJs(binJs)) continue;
+      try {
+        const st = fs.statSync(binJs);
+        validBins.push({ binJs, mtimeMs: st.mtimeMs });
+      } catch { /* ignore */ }
+    }
+  }
+  if (validBins.length > 0) {
+    validBins.sort((a, b) => b.mtimeMs - a.mtimeMs);
+    const best = validBins[0].binJs;
+    return { cmd: process.execPath, baseArgs: [best], binPath: best };
+  }
+
+  // 4. Common global install locations
+  for (const globalBin of ['/opt/homebrew/bin/wrangler', '/usr/local/bin/wrangler']) {
+    if (fs.existsSync(globalBin)) {
+      return { cmd: globalBin, baseArgs: [], binPath: globalBin };
+    }
+  }
+
+  return null;
+}
+
+function isCacheOrBinaryError(err) {
+  const text = `${err?.code || ''} ${err?.message || ''} ${err?.stderr || ''}`;
+  return /ENOTEMPTY|EEXIST|ENOENT|MODULE_NOT_FOUND|Cannot find module/i.test(text);
+}
+
+/**
+ * Resolve a concrete wrangler binary path ONCE across the entire process so concurrent
+ * `Promise.all([uploadToR2(...), ...])` calls NEVER race on `npx` cache locks (`ENOTEMPTY`).
+ */
+export async function resolveWranglerBin(forceRescan = false) {
+  if (!forceRescan && resolvedWranglerBin) {
+    if (!resolvedWranglerBin.binPath || fs.existsSync(resolvedWranglerBin.binPath)) {
+      return resolvedWranglerBin;
+    }
+    resolvedWranglerBin = null;
+  }
+
+  if (resolvingWranglerPromise) {
+    return resolvingWranglerPromise;
+  }
+
+  resolvingWranglerPromise = (async () => {
+    const existing = findCachedWranglerBin();
+    if (existing) {
+      resolvedWranglerBin = existing;
+      return existing;
+    }
+
+    // Bootstrap wrangler ONCE into a dedicated clean npm cache directory
+    fs.mkdirSync(CLEAN_WRANGLER_CACHE_DIR, { recursive: true });
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await execFileAsync('npx', ['--yes', 'wrangler', '--version'], {
+          env: { ...process.env, npm_config_cache: CLEAN_WRANGLER_CACHE_DIR },
+          timeout: WRANGLER_BOOTSTRAP_TIMEOUT_MS,
+          killSignal: 'SIGKILL',
+          maxBuffer: 8 * 1024 * 1024,
+        });
+        const installed = findCachedWranglerBin();
+        if (installed) {
+          resolvedWranglerBin = installed;
+          return installed;
+        }
+        break;
+      } catch (err) {
+        lastErr = err;
+        // Wipe any stale/corrupt _npx lock directory inside our dedicated cache and retry
+        try {
+          fs.rmSync(path.join(CLEAN_WRANGLER_CACHE_DIR, '_npx'), { recursive: true, force: true });
+        } catch { /* ignore */ }
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 1000 * attempt));
+        }
+      }
+    }
+
+    if (lastErr) {
+      throw new Error(`Failed to resolve wrangler binary: ${lastErr.message || lastErr}`);
+    }
+
+    resolvedWranglerBin = {
+      cmd: 'npx',
+      baseArgs: ['--yes', 'wrangler'],
+      binPath: null,
+      env: { npm_config_cache: CLEAN_WRANGLER_CACHE_DIR },
+    };
+    return resolvedWranglerBin;
+  })().finally(() => {
+    resolvingWranglerPromise = null;
+  });
+
+  return resolvingWranglerPromise;
+}
+
+async function runWranglerCli(args, { timeoutMs = R2_UPLOAD_TIMEOUT_MS, retries = 2 } = {}) {
+  const maxAttempts = Math.max(1, 1 + retries);
+  let lastErr = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const bin = await resolveWranglerBin(attempt > 1);
+    try {
+      return await execFileAsync(bin.cmd, [...bin.baseArgs, ...args], {
+        env: { ...process.env, ...(bin.env || {}) },
+        timeout: timeoutMs,
+        killSignal: 'SIGKILL',
+        maxBuffer: 8 * 1024 * 1024,
+      });
+    } catch (err) {
+      lastErr = err;
+      if (isCacheOrBinaryError(err)) {
+        resolvedWranglerBin = null;
+        try {
+          fs.rmSync(path.join(CLEAN_WRANGLER_CACHE_DIR, '_npx'), { recursive: true, force: true });
+        } catch { /* ignore */ }
+      }
+      if (attempt < maxAttempts) {
+        const delayMs = 1000 * (2 ** (attempt - 1));
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+    }
+  }
+
+  const timedOut = lastErr?.killed || lastErr?.signal === 'SIGKILL';
+  const detail = (lastErr?.stderr || lastErr?.message || String(lastErr)).trim().slice(0, 260);
+  throw new Error(
+    timedOut
+      ? `wrangler ${args.slice(0, 3).join(' ')} timed out after ${timeoutMs}ms: ${detail}`
+      : `wrangler ${args.slice(0, 3).join(' ')} failed after ${maxAttempts} attempt(s): ${detail}`,
+  );
 }
 
 async function ensureR2Auth(forceRefresh = false) {
   if (!forceRefresh && r2Auth.ready && r2Auth.token && Date.now() < r2Auth.expiresAt - 120_000) {
     return true;
   }
-  let creds = readWranglerOAuthToken();
-  if (!creds || Date.now() >= creds.expiresAt - 120_000 || forceRefresh) {
-    try {
-      await runWranglerCli(['whoami']);
-      creds = readWranglerOAuthToken();
-    } catch { /* ignore */ }
+  // Avoid redundant back-to-back refreshes when concurrent uploads all hit 401 simultaneously
+  if (forceRefresh && r2Auth.ready && r2Auth.token && Date.now() - r2Auth.refreshedAt < 10_000) {
+    return true;
   }
-  if (!creds?.token) return false;
-  r2Auth.token = creds.token;
-  r2Auth.expiresAt = creds.expiresAt;
-  if (!r2Auth.accountId) {
-    const res = await fetch('https://api.cloudflare.com/client/v4/accounts', {
-      headers: { Authorization: `Bearer ${r2Auth.token}` },
-    });
-    if (!res.ok) return false;
-    const json = await res.json();
-    r2Auth.accountId = json.result?.[0]?.id || null;
+  if (authInFlightPromise) {
+    return authInFlightPromise;
   }
-  r2Auth.ready = Boolean(r2Auth.token && r2Auth.accountId);
-  return r2Auth.ready;
+
+  authInFlightPromise = (async () => {
+    let creds = readWranglerOAuthToken();
+    let ranWhoami = false;
+    if (!creds || Date.now() >= creds.expiresAt - 120_000 || forceRefresh) {
+      try {
+        await runWranglerCli(['whoami'], { timeoutMs: WRANGLER_AUTH_TIMEOUT_MS, retries: 2 });
+        ranWhoami = true;
+        creds = readWranglerOAuthToken();
+      } catch { /* ignore */ }
+    }
+    if (!creds?.token) {
+      r2Auth.ready = false;
+      return false;
+    }
+    r2Auth.token = creds.token;
+    r2Auth.expiresAt = creds.expiresAt;
+    r2Auth.refreshedAt = Date.now();
+
+    if (!r2Auth.accountId) {
+      try {
+        let res = await fetch('https://api.cloudflare.com/client/v4/accounts', {
+          headers: { Authorization: `Bearer ${r2Auth.token}` },
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (res.status === 401 && !ranWhoami) {
+          await runWranglerCli(['whoami'], { timeoutMs: WRANGLER_AUTH_TIMEOUT_MS, retries: 2 });
+          creds = readWranglerOAuthToken();
+          if (creds?.token) {
+            r2Auth.token = creds.token;
+            r2Auth.expiresAt = creds.expiresAt;
+            r2Auth.refreshedAt = Date.now();
+            res = await fetch('https://api.cloudflare.com/client/v4/accounts', {
+              headers: { Authorization: `Bearer ${r2Auth.token}` },
+              signal: AbortSignal.timeout(15_000),
+            });
+          }
+        }
+        if (!res.ok) {
+          r2Auth.ready = false;
+          return false;
+        }
+        const json = await res.json();
+        r2Auth.accountId = json.result?.[0]?.id || null;
+      } catch {
+        r2Auth.ready = false;
+        return false;
+      }
+    }
+
+    r2Auth.ready = Boolean(r2Auth.token && r2Auth.accountId);
+    return r2Auth.ready;
+  })().finally(() => {
+    authInFlightPromise = null;
+  });
+
+  return authInFlightPromise;
 }
 
-export async function uploadToR2(bucket, objectKey, localPath, contentType, cacheControl, retries = 4) {
+export async function uploadToR2(
+  bucket,
+  objectKey,
+  localPath,
+  contentType,
+  cacheControl,
+  retries = 3,
+  timeoutMs = R2_UPLOAD_TIMEOUT_MS,
+) {
   const body = fs.readFileSync(localPath);
+  const maxRestAttempts = Math.max(1, retries);
   const canRest = await ensureR2Auth();
+
   if (canRest) {
     const encodedKey = objectKey.split('/').map(encodeURIComponent).join('/');
     const url = `https://api.cloudflare.com/client/v4/accounts/${r2Auth.accountId}/r2/buckets/${encodeURIComponent(bucket)}/objects/${encodedKey}`;
-    for (let attempt = 1; attempt <= retries; attempt++) {
+    let restErr = null;
+
+    for (let attempt = 1; attempt <= maxRestAttempts; attempt++) {
       try {
         const res = await fetch(url, {
           method: 'PUT',
@@ -337,6 +585,7 @@ export async function uploadToR2(bucket, objectKey, localPath, contentType, cach
             'Cache-Control': cacheControl,
           },
           body,
+          signal: AbortSignal.timeout(timeoutMs),
         });
         if (res.status === 401 && attempt === 1) {
           await ensureR2Auth(true);
@@ -344,23 +593,46 @@ export async function uploadToR2(bucket, objectKey, localPath, contentType, cach
         }
         if (res.ok) return;
         const txt = await res.text().catch(() => '');
-        if (attempt === retries) throw new Error(`R2 PUT ${objectKey} HTTP ${res.status}: ${txt.slice(0, 180)}`);
+        restErr = new Error(`R2 PUT ${objectKey} HTTP ${res.status}: ${txt.slice(0, 180)}`);
       } catch (err) {
-        if (attempt === retries) throw err;
+        restErr = err;
       }
-      await new Promise((r) => setTimeout(r, 400 * attempt));
+      if (attempt < maxRestAttempts) {
+        const backoffMs = Math.min(8000, 600 * (2 ** (attempt - 1)));
+        await new Promise((r) => setTimeout(r, backoffMs));
+      }
     }
-    return;
+
+    // Fall through to Wrangler CLI fallback if direct REST upload failed
+    try {
+      await runWranglerCli(
+        [
+          'r2', 'object', 'put',
+          `${bucket}/${objectKey}`,
+          '--file', localPath,
+          '--content-type', contentType,
+          '--cache-control', cacheControl,
+          '--remote',
+        ],
+        { timeoutMs, retries: 2 },
+      );
+      return;
+    } catch (cliErr) {
+      throw new Error(`${restErr?.message || restErr} | wrangler fallback failed: ${cliErr?.message || cliErr}`);
+    }
   }
 
-  await runWranglerCli([
-    'r2', 'object', 'put',
-    `${bucket}/${objectKey}`,
-    '--file', localPath,
-    '--content-type', contentType,
-    '--cache-control', cacheControl,
-    '--remote',
-  ]);
+  await runWranglerCli(
+    [
+      'r2', 'object', 'put',
+      `${bucket}/${objectKey}`,
+      '--file', localPath,
+      '--content-type', contentType,
+      '--cache-control', cacheControl,
+      '--remote',
+    ],
+    { timeoutMs, retries: 2 },
+  );
 }
 
 // ---------------------------------------------------------------------------
