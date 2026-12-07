@@ -249,6 +249,33 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               </button>
               <a href="#bq-lobby-setup" class="bq-btn bq-btn--hero-customize">${escape(tr('Customize Mode', locale))} <span aria-hidden="true">↓</span></a>
             </div>
+            <div class="bq-hero-tag-bar">
+              <label for="bq-hero-callsign-input" class="bq-hero-tag-label">${escape(tr('Playing as', locale))}</label>
+              <div class="bq-tag-input-group">
+                <input
+                  id="bq-hero-callsign-input"
+                  name="callsign"
+                  class="bq-callsign-input bq-callsign-input--hero"
+                  type="text"
+                  maxlength="24"
+                  autocomplete="nickname"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  placeholder="Frostmane42"
+                  data-callsign-input
+                >
+                <button
+                  type="button"
+                  class="bq-tag-dice-btn"
+                  data-reroll-callsign
+                  aria-label="${escape(tr('Generate random Warcraft Raider Tag', locale))}"
+                >
+                  <span aria-hidden="true">🎲</span>
+                </button>
+              </div>
+            </div>
             <div class="bq-hero-badge-strip">
               <span>439 RAID BOSSES</span>
               <span>80+ WORLD BOSSES</span>
@@ -283,7 +310,30 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             </div>
             <div class="bq-callsign-wrap">
               <label for="bq-callsign-input" class="bq-callsign-label">${escape(tr('Raider Tag', locale))}</label>
-              <input id="bq-callsign-input" class="bq-callsign-input" type="text" maxlength="24" autocomplete="nickname" placeholder="Champion" data-callsign-input>
+              <div class="bq-tag-input-group">
+                <input
+                  id="bq-callsign-input"
+                  name="callsign"
+                  class="bq-callsign-input"
+                  type="text"
+                  maxlength="24"
+                  autocomplete="nickname"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  placeholder="Frostmane42"
+                  data-callsign-input
+                >
+                <button
+                  type="button"
+                  class="bq-tag-dice-btn"
+                  data-reroll-callsign
+                  aria-label="${escape(tr('Generate random Warcraft Raider Tag', locale))}"
+                >
+                  <span aria-hidden="true">🎲</span>
+                </button>
+              </div>
             </div>
           </div>
           <div class="bq-variant-grid" role="group" aria-label="${escape(tr('Quiz variant', locale))}">
@@ -589,6 +639,44 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <button type="button" class="bq-btn bq-btn--ghost" data-back-lobby>${escape(tr('Change Variant / Difficulty', locale))}</button>
         <span class="bq-copy-status" data-copy-status role="status" aria-live="polite"></span>
       </div>
+
+      <!-- Post-Game Claim / Update Leaderboard Raider Tag -->
+      <form class="bq-panel bq-claim-tag-bar" data-claim-tag-form aria-labelledby="bq-claim-tag-heading" novalidate>
+        <div class="bq-claim-tag-copy">
+          <label id="bq-claim-tag-heading" for="bq-summary-callsign-input" class="bq-claim-tag-title">${escape(tr('Claim Your Leaderboard Tag', locale))}</label>
+          <p id="bq-claim-tag-hint" class="bq-claim-tag-note">${escape(tr('Enter your BattleTag, guild name, or reroll a Warcraft tag to update your live global rank & scorecard.', locale))}</p>
+        </div>
+        <div class="bq-claim-tag-controls">
+          <div class="bq-tag-input-group">
+            <input
+              id="bq-summary-callsign-input"
+              name="callsign"
+              class="bq-callsign-input bq-callsign-input--summary"
+              type="text"
+              maxlength="24"
+              required
+              autocomplete="nickname"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="done"
+              aria-describedby="bq-claim-tag-hint"
+              placeholder="Frostmane42"
+              data-summary-callsign-input
+            >
+            <button
+              type="button"
+              class="bq-tag-dice-btn"
+              data-reroll-callsign
+              aria-label="${escape(tr('Generate random Warcraft Raider Tag', locale))}"
+            >
+              <span aria-hidden="true">🎲</span>
+            </button>
+          </div>
+          <button type="submit" class="bq-btn bq-btn--comic-gold bq-btn--sm" data-claim-tag-submit>${escape(tr('Update Leaderboard', locale))}</button>
+        </div>
+        <span class="bq-claim-tag-status" data-claim-tag-status role="status" aria-live="polite"></span>
+      </form>
 
       <!-- Visual Scorecard + Direct Social Platform Share Hub -->
       <section class="bq-panel bq-share-panel" data-share-panel aria-labelledby="bq-share-heading">

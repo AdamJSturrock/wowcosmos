@@ -46,6 +46,10 @@ import {
   QUIZ_AUDIO_SHARED_FILES,
   QUIZ_AUDIO_VOICE,
 } from '../src/boss-quiz-audio-manifest.js';
+import {
+  generateWarcraftCallsign,
+  isGenericCallsign,
+} from '../src/leaderboard-client.js';
 import { renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { renderPlayPage } from '../scripts/play-page.js';
 import { encodeChallengeUrl as encodeWgChallengeUrl } from '../src/wowguesser-scoring.js';
@@ -550,4 +554,35 @@ test('Pokémon-style ElevenLabs announcer manifest, slug normalization, silence 
   assert.match(bqHtml, /Audio On/);
   assert.match(bqHtml, /aria-label="Quiz audio"/);
   assert.match(bqHtml, /data-replay-voice/);
+});
+
+test('Warcraft random Raider Tag generator and zero-friction Hero + Summary Claim Tag UI work end-to-end', () => {
+  // Legacy generic placeholders are detected cleanly; custom/Unicode tags are preserved
+  assert.equal(isGenericCallsign(''), true);
+  assert.equal(isGenericCallsign('Champion'), true);
+  assert.equal(isGenericCallsign('  champion '), true);
+  assert.equal(isGenericCallsign('Azeroth Explorer'), true);
+  assert.equal(isGenericCallsign('Thrall'), false);
+  assert.equal(isGenericCallsign('Mélisande'), false);
+
+  // Random generator produces varied, crisp Warcraft tags within 24-char limit
+  const generated = new Set();
+  for (let i = 0; i < 40; i++) {
+    const tag = generateWarcraftCallsign();
+    assert.ok(tag.length >= 6 && tag.length <= 24, `expected valid tag length, got "${tag}"`);
+    assert.equal(isGenericCallsign(tag), false, `generated tag "${tag}" must not be generic`);
+    assert.match(tag, /^[A-Z][a-z]+[a-z]+\d{2}$/);
+    generated.add(tag);
+  }
+  assert.ok(generated.size >= 30, `expected high uniqueness across 40 generated tags, got ${generated.size}`);
+
+  // Rendered HTML exposes Hero Raider Tag input, dice reroll buttons, and semantic post-game claim form
+  const bqHtml = renderBossQuizPage('https://wowcosmos.com', 'en');
+  assert.match(bqHtml, /id="bq-hero-callsign-input"[^>]*autocomplete="nickname"/);
+  assert.match(bqHtml, /data-reroll-callsign/);
+  assert.match(bqHtml, /<form[^>]*data-claim-tag-form/);
+  assert.match(bqHtml, /for="bq-summary-callsign-input"/);
+  assert.match(bqHtml, /id="bq-summary-callsign-input"[^>]*autocorrect="off"/);
+  assert.match(bqHtml, /type="submit"[^>]*data-claim-tag-submit/);
+  assert.match(bqHtml, /data-claim-tag-status[^>]*role="status"/);
 });

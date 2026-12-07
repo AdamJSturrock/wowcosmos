@@ -3,9 +3,57 @@
 
 const CLIENT_ID_KEY = 'wowcosmos-lb-client-id-v1';
 const CALLSIGN_KEY = 'wowcosmos-lb-callsign-v1';
+const CALLSIGN_CUSTOM_KEY = 'wowcosmos-lb-callsign-custom-v1';
 const BOSS_QUIZ_STORAGE_KEY = 'wowcosmos-boss-quiz-v1';
 const DEFAULT_ENDPOINT = '/api/leaderboard';
 const DEFAULT_TIMEOUT_MS = 4000;
+
+const GENERIC_CALLSIGNS = new Set([
+  '',
+  'champion',
+  'azeroth explorer',
+  'explorer',
+  'player',
+  'raider',
+  'guest',
+  'anonymous',
+]);
+
+const WARCRAFT_TAG_PREFIXES = Object.freeze([
+  'Frost', 'Ash', 'Fel', 'Storm', 'Sun', 'Shadow', 'Iron', 'Moon',
+  'Void', 'Ember', 'Rune', 'Blood', 'Star', 'Dread', 'Gold', 'Silver',
+  'Thunder', 'Murloc', 'Cinder', 'Nether', 'Sky', 'Blight', 'Titan', 'Grim',
+  'Dawn', 'Arcane', 'Molten', 'Frostwolf', 'Dusk', 'Felfire',
+]);
+
+const WARCRAFT_TAG_SUFFIXES = Object.freeze([
+  'mane', 'bringer', 'blade', 'weaver', 'fang', 'walker', 'caller', 'hammer',
+  'strider', 'claw', 'fury', 'slayer', 'spark', 'warden', 'paw', 'song',
+  'forge', 'crest', 'heart', 'whisper', 'shield', 'stalker', 'runner', 'flame',
+  'horn', 'reaver',
+]);
+
+/**
+ * Returns true when a callsign is empty or a legacy generic placeholder
+ * (e.g. "Champion", "Azeroth Explorer") that should be replaced with a distinct tag.
+ */
+export function isGenericCallsign(raw) {
+  const cleaned = String(raw ?? '').trim().toLowerCase();
+  return GENERIC_CALLSIGNS.has(cleaned);
+}
+
+/**
+ * Generates a unique, memorable Warcraft-themed Raider Tag (<= 24 chars),
+ * e.g. "Frostmane42", "MurlocSlayer77", "Ashbringer19".
+ */
+export function generateWarcraftCallsign(rng = Math.random) {
+  const pick = (arr) => arr[Math.min(arr.length - 1, Math.floor(Math.max(0, Math.min(0.999999, rng())) * arr.length))];
+  const prefix = pick(WARCRAFT_TAG_PREFIXES);
+  const suffix = pick(WARCRAFT_TAG_SUFFIXES);
+  const num = 10 + Math.floor(Math.max(0, Math.min(0.999999, rng())) * 90);
+  const joined = `${prefix}${suffix}${num}`;
+  return joined.slice(0, 24);
+}
 
 let memoryClientId = '';
 
@@ -70,13 +118,38 @@ export function getSavedCallsign(fallback = '') {
 }
 
 /**
+ * Reads or creates a unique persistent Warcraft callsign (upgrading legacy "Champion" defaults).
+ * Returns `{ callsign, isCustom }` so UIs can invite players to claim their real tag after a run.
+ */
+export function getOrCreateCallsign(rng = Math.random) {
+  const existing = getSavedCallsign('');
+  let isCustom = false;
+  try {
+    isCustom = globalThis.localStorage?.getItem(CALLSIGN_CUSTOM_KEY) === '1';
+  } catch {
+    isCustom = false;
+  }
+  if (existing && !isGenericCallsign(existing)) {
+    return { callsign: existing, isCustom };
+  }
+  const generated = generateWarcraftCallsign(rng);
+  saveCallsign(generated, { isCustom: false });
+  return { callsign: generated, isCustom: false };
+}
+
+/**
  * Persists the player's preferred global leaderboard callsign.
  */
-export function saveCallsign(raw) {
+export function saveCallsign(raw, { isCustom = true } = {}) {
   const cleaned = String(raw ?? '').trim().slice(0, 24);
   if (!cleaned) return '';
   try {
     globalThis.localStorage?.setItem(CALLSIGN_KEY, cleaned);
+    if (isCustom && !isGenericCallsign(cleaned)) {
+      globalThis.localStorage?.setItem(CALLSIGN_CUSTOM_KEY, '1');
+    } else if (!isCustom) {
+      globalThis.localStorage?.removeItem(CALLSIGN_CUSTOM_KEY);
+    }
   } catch {
     // Ignore storage errors
   }

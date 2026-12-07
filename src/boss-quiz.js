@@ -59,7 +59,9 @@ import {
 } from './splash-themes.js';
 import {
   fetchGlobalLeaderboard,
-  getSavedCallsign,
+  generateWarcraftCallsign,
+  getOrCreateCallsign,
+  isGenericCallsign,
   saveCallsign,
   shareScoreText,
   submitGlobalScore,
@@ -152,7 +154,7 @@ function createQuizSfx() {
 
 function defaultStore() {
   return {
-    callsign: 'Champion',
+    callsign: '',
     sfx: true,
     dailyStreak: 0,
     lastDailyDate: '',
@@ -242,7 +244,12 @@ function initBossQuiz() {
     heroLogo: qs('[data-hero-logo]'),
     heroSrTitle: qs('[data-hero-sr-title]'),
     variantStatus: qs('[data-variant-status]'),
-    callsignInput: qs('[data-callsign-input]'),
+    callsignInputs: qsa('[data-callsign-input]'),
+    rerollCallsignBtns: qsa('[data-reroll-callsign]'),
+    claimTagForm: qs('[data-claim-tag-form]'),
+    summaryCallsignInput: qs('[data-summary-callsign-input]'),
+    claimTagSubmitBtn: qs('[data-claim-tag-submit]'),
+    claimTagStatus: qs('[data-claim-tag-status]'),
     challengeBanner: qs('[data-challenge-banner]'),
     challengeHeadline: qs('[data-challenge-headline]'),
     challengeMeta: qs('[data-challenge-meta]'),
@@ -346,9 +353,10 @@ function initBossQuiz() {
     isEnabled: sfx.isEnabled,
   });
   const store = loadStore();
-  const sharedCallsign = getSavedCallsign();
-  if (sharedCallsign && (!store.callsign || store.callsign === 'Champion')) {
-    store.callsign = sharedCallsign;
+  if (!store.callsign || isGenericCallsign(store.callsign)) {
+    const initial = getOrCreateCallsign();
+    store.callsign = initial.callsign;
+    saveStore(store);
   }
   sfx.setEnabled(store.sfx !== false);
 
@@ -542,6 +550,18 @@ function initBossQuiz() {
 
   // ── Lobby Rendering & Ranked Leaderboard ────────────────────────────────
 
+  function syncCallsignInputs(excludeEl = null) {
+    const val = store.callsign || '';
+    for (const input of els.callsignInputs) {
+      if (input !== excludeEl && input.value !== val) {
+        input.value = val;
+      }
+    }
+    if (els.summaryCallsignInput && els.summaryCallsignInput !== excludeEl && els.summaryCallsignInput.value !== val) {
+      els.summaryCallsignInput.value = val;
+    }
+  }
+
   function syncLobbyUI() {
     const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
     shell.dataset.variant = vMeta.id;
@@ -552,9 +572,7 @@ function initBossQuiz() {
     }
     if (els.heroSrTitle) els.heroSrTitle.textContent = vMeta.title;
 
-    if (els.callsignInput && els.callsignInput.value !== store.callsign) {
-      els.callsignInput.value = store.callsign || 'Champion';
-    }
+    syncCallsignInputs();
 
     qsa('[data-variant-select]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.variantSelect === state.variant));
@@ -1418,7 +1436,8 @@ function initBossQuiz() {
       difficultyId: state.difficulty,
     });
 
-    const callsign = (store.callsign || 'Champion').trim() || 'Champion';
+    const callsign = (store.callsign || '').trim() || getOrCreateCallsign().callsign;
+    store.callsign = callsign;
     let isNewPb = false;
 
     const bestKey = `${state.variant}:${state.difficulty}`;
@@ -1559,20 +1578,25 @@ function initBossQuiz() {
     }
     matchRows.sort((a, b) => b.score - a.score);
 
-    if (els.summaryMatchLb) {
-      els.summaryMatchLb.innerHTML = matchRows.map((row, idx) => `
-        <li class="${row.isPlayer ? 'is-player' : ''}">
-          <span class="bq-match-lb-left">
-            <span class="bq-match-lb-pos">${idx + 1}</span>
-            <span class="bq-match-lb-info">
-              <strong>${escHtml(row.name)}${row.isPlayer ? ' (You)' : ''}</strong>
-              <small>${escHtml(row.sub)}</small>
+    const renderMatchRows = (activeCallsign) => {
+      const playerRow = matchRows.find((r) => r.isPlayer);
+      if (playerRow) playerRow.name = activeCallsign;
+      if (els.summaryMatchLb) {
+        els.summaryMatchLb.innerHTML = matchRows.map((row, idx) => `
+          <li class="${row.isPlayer ? 'is-player' : ''}">
+            <span class="bq-match-lb-left">
+              <span class="bq-match-lb-pos">${idx + 1}</span>
+              <span class="bq-match-lb-info">
+                <strong>${escHtml(row.name)}${row.isPlayer ? ' (You)' : ''}</strong>
+                <small>${escHtml(row.sub)}</small>
+              </span>
             </span>
-          </span>
-          <span class="bq-match-lb-score">${row.score.toLocaleString('en-US')}</span>
-        </li>
-      `).join('');
-    }
+            <span class="bq-match-lb-score">${row.score.toLocaleString('en-US')}</span>
+          </li>
+        `).join('');
+      }
+    };
+    renderMatchRows(callsign);
 
     const hofRows = store.leaderboard
       .filter((e) => (e.variant || 'raid-boss') === state.variant && e.difficulty === state.difficulty)
@@ -1595,6 +1619,27 @@ function initBossQuiz() {
       }).join('');
     };
     renderSummaryHofRows(hofRows, false);
+
+    lastCompletedRun = {
+      runId,
+      variant: state.variant,
+      mode: state.mode,
+      difficulty: state.difficulty,
+      score: Math.round(state.score),
+      maxScore: Math.round(maxScore),
+      accuracy,
+      bestStreak: state.bestStreak,
+      rankTitle: rank.title,
+      dateKey: state.dateKey,
+      isNewPb,
+      renderMatchRows,
+      renderSummaryHofRows,
+    };
+    if (els.summaryCallsignInput) {
+      els.summaryCallsignInput.value = callsign;
+      els.summaryCallsignInput.removeAttribute('aria-invalid');
+    }
+    if (els.claimTagStatus) els.claimTagStatus.textContent = '';
 
     // Submit score to Cloudflare KV global multi-player leaderboard asynchronously!
     submitGlobalScore({
@@ -1690,8 +1735,10 @@ function initBossQuiz() {
 
   const reportCopyStatus = createStatusReporter(els.copyStatus, 3400);
   const reportShareStatus = createStatusReporter(els.shareStatus, 3400);
+  const reportClaimTagStatus = createStatusReporter(els.claimTagStatus, 4200);
   let lastShareBundle = null;
   let scorecardRenderPromise = null;
+  let lastCompletedRun = null;
 
   function buildCurrentShareBundle() {
     const totalRounds = state.rounds.length || 5;
@@ -1709,7 +1756,7 @@ function initBossQuiz() {
     const avgSpeed = state.rounds.length
       ? state.rounds.reduce((sum, r) => sum + (r.timeTakenSec || 0), 0) / state.rounds.length
       : 0;
-    const callsign = store.callsign || 'Champion';
+    const callsign = store.callsign || getOrCreateCallsign().callsign;
     const grid = buildBossRoundGrid(state.rounds, state.difficulty);
 
     const challengeUrl = encodeBossChallengeUrl(productionOrigin, {
@@ -1827,11 +1874,101 @@ function initBossQuiz() {
 
   // ── Event Wiring ────────────────────────────────────────────────────────
 
-  els.callsignInput?.addEventListener('input', () => {
-    store.callsign = els.callsignInput.value.trim().slice(0, 24) || 'Champion';
+  const applyCallsignChange = (raw, { isCustom = true, sourceEl = null } = {}) => {
+    const cleaned = String(raw ?? '').trim().slice(0, 24);
+    if (!cleaned) return '';
+    store.callsign = cleaned;
     saveStore(store);
-    saveCallsign(store.callsign);
+    saveCallsign(cleaned, { isCustom });
+    syncCallsignInputs(sourceEl);
     renderLobbyLeaderboard();
+    return cleaned;
+  };
+
+  els.callsignInputs.forEach((input) => {
+    input.addEventListener('input', () => {
+      const cleaned = input.value.trim().slice(0, 24);
+      if (cleaned) {
+        applyCallsignChange(cleaned, { isCustom: true, sourceEl: input });
+      }
+    });
+    input.addEventListener('blur', () => {
+      if (!input.value.trim()) {
+        const next = store.callsign || getOrCreateCallsign().callsign;
+        applyCallsignChange(next, { isCustom: false });
+      }
+    });
+  });
+
+  els.rerollCallsignBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      let next = generateWarcraftCallsign();
+      if (next === store.callsign) next = generateWarcraftCallsign();
+      applyCallsignChange(next, { isCustom: false });
+      announce(`Raider Tag randomized to ${next}.`);
+    });
+  });
+
+  els.summaryCallsignInput?.addEventListener('input', () => {
+    els.summaryCallsignInput.removeAttribute('aria-invalid');
+  });
+
+  els.claimTagForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const input = els.summaryCallsignInput;
+    const raw = input ? input.value.trim().slice(0, 24) : '';
+    if (!raw) {
+      input?.setAttribute('aria-invalid', 'true');
+      input?.focus();
+      reportClaimTagStatus('Enter a Raider Tag or click 🎲 to generate one.');
+      return;
+    }
+    input?.removeAttribute('aria-invalid');
+    const updated = applyCallsignChange(raw, { isCustom: true });
+    if (!updated) return;
+
+    if (els.claimTagSubmitBtn) els.claimTagSubmitBtn.disabled = true;
+    try {
+      const run = lastCompletedRun;
+      if (run) {
+        const localRow = store.leaderboard.find((e) => e.id === run.runId);
+        if (localRow) {
+          localRow.callsign = updated;
+          saveStore(store);
+        }
+        run.renderMatchRows(updated);
+        const hofLocal = store.leaderboard
+          .filter((e) => (e.variant || 'raid-boss') === run.variant && e.difficulty === run.difficulty)
+          .slice(0, 6);
+        run.renderSummaryHofRows(hofLocal, false);
+        syncSummaryShareHub();
+
+        const res = await submitGlobalScore({
+          game: 'boss-quiz',
+          callsign: updated,
+          variant: run.variant,
+          mode: run.mode,
+          difficulty: run.difficulty,
+          score: run.score,
+          maxScore: run.maxScore,
+          accuracy: run.accuracy,
+          bestStreak: run.bestStreak,
+          rankTitle: run.rankTitle,
+          dateKey: run.dateKey,
+        });
+        if (res?.ok && Array.isArray(res.entries) && res.entries.length) {
+          globalLbByFilter.set(run.mode === 'daily' ? 'daily' : run.variant, res.entries);
+          globalLbByFilter.delete('all');
+          run.renderSummaryHofRows(res.entries, true);
+          renderLobbyLeaderboard();
+        }
+      } else {
+        syncSummaryShareHub();
+      }
+      reportClaimTagStatus(`✓ Updated to "${updated}" on the leaderboard & scorecard!`);
+    } finally {
+      if (els.claimTagSubmitBtn) els.claimTagSubmitBtn.disabled = false;
+    }
   });
 
   qsa('[data-variant-select]').forEach((btn) => {

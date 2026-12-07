@@ -560,7 +560,7 @@ html {
   font-size: 13.5px;
 }
 
-/* Raider Tag Input */
+/* Raider Tag Input + Hero Tag Bar + Post-Game Claim Bar */
 .bq-callsign-wrap {
   display: inline-flex;
   align-items: center;
@@ -575,15 +575,145 @@ html {
   color: var(--bq-muted);
 }
 
+.bq-tag-input-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .bq-callsign-input {
-  inline-size: 158px;
-  min-block-size: 38px;
-  padding: 6px 11px;
+  inline-size: 176px;
+  min-block-size: 44px;
+  padding: 6px 12px;
   border: 2.5px solid var(--bq-ink);
   border-radius: 8px;
   background: #0d0a17;
   color: var(--bq-gold);
-  font: 700 14px/1 var(--bq-font-body);
+  font: 700 max(1rem, 1em)/1.2 var(--bq-font-body);
+}
+
+.bq-callsign-input:focus-visible,
+.bq-tag-dice-btn:focus-visible {
+  outline: 3px solid var(--bq-gold);
+  outline-offset: 2px;
+}
+
+.bq-callsign-input[aria-invalid="true"] {
+  border-color: var(--bq-crimson);
+}
+
+.bq-tag-dice-btn {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 2.5px solid var(--bq-ink);
+  border-radius: 8px;
+  background: #231c3a;
+  color: var(--bq-gold);
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--bq-ink);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.bq-tag-dice-btn:hover {
+  transform: translate(-1px, -1px);
+  background: #302552;
+}
+
+.bq-tag-dice-btn:active {
+  transform: translate(1px, 1px);
+}
+
+.bq-hero-tag-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: 10px;
+  padding: 7px 12px;
+  border: 2.5px solid var(--bq-ink);
+  border-radius: 12px;
+  background: rgba(11, 8, 22, 0.84);
+  box-shadow: 4px 4px 0 var(--bq-ink);
+}
+
+.bq-hero-tag-label {
+  font-family: var(--bq-font-condensed);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f4eeff;
+}
+
+.bq-callsign-input--hero {
+  inline-size: 184px;
+  min-block-size: 40px;
+}
+
+.bq-claim-tag-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+  border-color: rgba(255, 216, 54, 0.45);
+  background: linear-gradient(135deg, rgba(28, 21, 50, 0.96), rgba(18, 14, 34, 0.96));
+}
+
+.bq-claim-tag-copy {
+  flex: 1 1 260px;
+  min-inline-size: 0;
+}
+
+.bq-claim-tag-title {
+  display: block;
+  font-family: var(--bq-font-comic);
+  font-size: 22px;
+  letter-spacing: 0.05em;
+  color: var(--bq-gold);
+}
+
+.bq-claim-tag-note {
+  margin: 2px 0 0;
+  color: var(--bq-muted);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.bq-claim-tag-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.bq-callsign-input--summary {
+  inline-size: 210px;
+  min-block-size: 48px;
+}
+
+.bq-claim-tag-status {
+  flex: 1 0 100%;
+  min-block-size: 18px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #4ade80;
+}
+
+.bq-claim-tag-status:empty {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .bq-callsign-input,
+  .bq-tag-dice-btn {
+    min-block-size: 48px;
+  }
+}
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
