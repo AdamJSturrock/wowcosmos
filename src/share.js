@@ -6,24 +6,28 @@ const shareStrings = {
   fr: {
     homeCaption: 'Explorez le cosmos de Warcraft dans WoWCosmos.',
     placeCaption: name => `Explorez ${name} dans WoWCosmos.`,
+    eventCaption: (patch, name) => `Revivez le patch ${patch} : ${name} dans WoWCosmos.`,
     'Text selected. Use your device’s copy command.': 'Texte sélectionné. Utilisez la commande de copie de votre appareil.',
     'Couldn’t open device sharing. Try Copy link.': 'Impossible d’ouvrir le partage de l’appareil. Essayez Copier le lien.',
   },
   es: {
     homeCaption: 'Explora el cosmos de Warcraft en WoWCosmos.',
     placeCaption: name => `Explora ${name} en WoWCosmos.`,
+    eventCaption: (patch, name) => `Revive el parche ${patch}: ${name} en WoWCosmos.`,
     'Text selected. Use your device’s copy command.': 'Texto seleccionado. Usa el comando de copia de tu dispositivo.',
     'Couldn’t open device sharing. Try Copy link.': 'No se pudo abrir el menú de compartir. Prueba Copiar enlace.',
   },
   de: {
     homeCaption: 'Entdecke den Warcraft-Kosmos auf WoWCosmos.',
     placeCaption: name => `Entdecke ${name} auf WoWCosmos.`,
+    eventCaption: (patch, name) => `Erlebe Patch ${patch}: ${name} erneut auf WoWCosmos.`,
     'Text selected. Use your device’s copy command.': 'Text markiert. Verwende den Kopierbefehl deines Geräts.',
     'Couldn’t open device sharing. Try Copy link.': 'Teilen konnte nicht geöffnet werden. Versuche Link kopieren.',
   },
   it: {
     homeCaption: 'Esplora il cosmo di Warcraft su WoWCosmos.',
     placeCaption: name => `Esplora ${name} su WoWCosmos.`,
+    eventCaption: (patch, name) => `Rivivi la patch ${patch}: ${name} su WoWCosmos.`,
     'Text selected. Use your device’s copy command.': 'Testo selezionato. Usa il comando di copia del tuo dispositivo.',
     'Couldn’t open device sharing. Try Copy link.': 'Impossibile aprire la condivisione. Prova Copia link.',
   },
@@ -52,16 +56,26 @@ export function sharePayload(entry, origin, locale = getLocale()) {
   const url = new URL(path, origin).href;
   const isHome = basePath === '/atlas/' || basePath === '/';
   const entryTitle = tr(entry.title, locale);
-  const title = isHome ? 'WoWCosmos' : `${entryTitle} · WoWCosmos`;
+  const title = isHome
+    ? 'WoWCosmos'
+    : entry.launchEventId
+      ? `${tr('Patch', locale)} ${entry.patch}: ${entryTitle} · WoWCosmos`
+      : `${entryTitle} · WoWCosmos`;
   let caption;
   if (!locale || locale === 'en') {
-    caption = isHome ? 'Explore the Warcraft cosmos in WoWCosmos.' : `Explore ${entry.title} in WoWCosmos.`;
+    caption = isHome
+      ? 'Explore the Warcraft cosmos in WoWCosmos.'
+      : entry.launchEventId
+        ? `Relive Patch ${entry.patch}: ${entry.title} in WoWCosmos.`
+        : `Explore ${entry.title} in WoWCosmos.`;
   } else {
     const localized = shareStrings[locale];
     caption = isHome
       ? (tr('Explore the Warcraft cosmos in WoWCosmos.', locale) !== 'Explore the Warcraft cosmos in WoWCosmos.'
         ? tr('Explore the Warcraft cosmos in WoWCosmos.', locale) : localized?.homeCaption || 'Explore the Warcraft cosmos in WoWCosmos.')
-      : (localized?.placeCaption(entryTitle) || `Explore ${entryTitle} in WoWCosmos.`);
+      : entry.launchEventId
+        ? (localized?.eventCaption(entry.patch, entryTitle) || `Relive Patch ${entry.patch}: ${entryTitle} in WoWCosmos.`)
+        : (localized?.placeCaption(entryTitle) || `Explore ${entryTitle} in WoWCosmos.`);
   }
   const tags = entry.hashtags.map(tag => `#${tag}`).join(' ');
   const post = [caption, url, tags].join('\n');

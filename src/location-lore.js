@@ -9,6 +9,7 @@ import { editions } from './editions.js';
 import { expansionById, foreverExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { getLocale, localizePath, t, tr } from './i18n.js';
 import { instanceAliasFor, instanceHubById, resolveInstanceForPlace } from './instances.js';
+import { anyLaunchEventById } from './launch-events-data.js';
 import { bookCitationPath, renderPlaceBookLinks } from './library-links.js';
 import { buildLocationKeywords, buildMetaDescription, eraLoreVariant } from './lore/era-variants.js';
 import { deepPlaceLore } from './lore/index.js';
@@ -321,6 +322,71 @@ function fallbackBossSummary(boss, instance, dossier, floorName, locale = 'en') 
 export function locationLore(entry, locale = getLocale()) {
   const T = value => (value ? tr(value, locale) : value);
   const L = (value, alt) => labelFor(value, locale, alt);
+  if (entry?.launchEventId) {
+    const ev = anyLaunchEventById(entry.launchEventId);
+    if (ev) {
+      const edition = entry.edition || 'retail';
+      const catalog = editions[edition];
+      const expansion = expansionById.get(entry.expansion) || foreverExpansion;
+      const relatedEntries = new Map();
+      const addRoute = route => {
+        const related = socialDestination(route);
+        if (route === related.hash && socialPath(entry) !== socialPath(related)) {
+          relatedEntries.set(socialPath(related), related);
+        }
+      };
+      addRoute(atlasPath('world', undefined, edition, expansion));
+      const seenTargets = new Set();
+      for (const phase of ev.phases || []) {
+        const focus = phase.cameraFocus;
+        const jump = phase.jumpTarget;
+        for (const candidate of [focus, jump]) {
+          if (!candidate) continue;
+          if (candidate.zone && !seenTargets.has(`zone:${candidate.zone}`)) {
+            seenTargets.add(`zone:${candidate.zone}`);
+            const z = catalog.zoneById.get(candidate.zone);
+            if (z) addRoute(atlasPath(z.kind === 'capital' ? 'city' : 'zone', z.id, edition, expansion));
+          }
+          if (candidate.region && !seenTargets.has(`region:${candidate.region}`)) {
+            seenTargets.add(`region:${candidate.region}`);
+            if (catalog.regionById.has(candidate.region)) addRoute(atlasPath('region', candidate.region, edition, expansion));
+          }
+        }
+      }
+      const seenHotspots = new Set();
+      const landmarks = [];
+      for (const z of ev.zones || []) {
+        if (!z.label || seenHotspots.has(z.label)) continue;
+        seenHotspots.add(z.label);
+        landmarks.push({ name: T(z.label) });
+      }
+      const patchSlugWiki = `Patch_${String(ev.patch).includes('.') ? `${ev.patch}${ev.patch.split('.').length === 2 ? '.0' : ''}` : ev.patch}`;
+      return {
+        title: T(ev.title),
+        context: `${T('Patch')} ${ev.patch} · ${T(entry.expansionName)} (${ev.year})`,
+        lead: T(`${ev.subtitle}. ${ev.phases?.[0]?.caption || ''}`.trim()),
+        sections: (ev.phases || []).map(phase => ({
+          heading: T(phase.title),
+          paragraphs: [T(phase.caption)].filter(Boolean),
+        })),
+        facts: [
+          [L('Expansion'), T(entry.expansionName)],
+          [T('Patch'), String(ev.patch)],
+          [T('Year'), String(ev.year)],
+          [L('Story era'), T(ev.isPatch ? 'Content patch event' : 'Expansion launch event')],
+        ],
+        landmarks,
+        related: [...relatedEntries.values()].slice(0, 10),
+        references: [
+          {
+            label: T(`Warcraft Wiki: Patch ${ev.patch}`),
+            rawLabel: `Warcraft Wiki: Patch ${ev.patch}`,
+            url: `https://warcraft.wiki.gg/wiki/${patchSlugWiki}`,
+          },
+        ],
+      };
+    }
+  }
   const { placeId: id, placeKind: kind, edition } = entry;
   const catalog = editions[edition];
   const expansion = expansionById.get(entry.expansion) || foreverExpansion;
@@ -521,6 +587,18 @@ export function locationLore(entry, locale = getLocale()) {
 }
 
 export function locationPageTitle(entry, locale = getLocale()) {
+  if (entry?.launchEventId) {
+    const patchLabel = entry.patch ? `Patch ${entry.patch}: ` : '';
+    if (!locale || locale === 'en') {
+      return `${patchLabel}${entry.title} · ${entry.expansionName} Event · WoWCosmos`;
+    }
+    const vars = {
+      title: `${entry.patch ? `${tr('Patch', locale)} ${entry.patch}: ` : ''}${tr(entry.title, locale)}`,
+      expansion: tr(entry.expansionName, locale),
+    };
+    const pageTitle = t('site.title.pageEra', vars, locale);
+    return pageTitle === 'site.title.pageEra' ? `${vars.title} · ${vars.expansion} · WoWCosmos` : pageTitle;
+  }
   const displayTitle = entry?.placeId === 'amirdrassil-in-the-dream' && entry?.title === 'Amirdrassil'
     ? 'Amirdrassil, the Dream’s Hope'
     : entry?.title;
@@ -555,6 +633,29 @@ function firstLocalizedSentence(text) {
 
 export function locationMetaDescription(entry, locale = getLocale()) {
   if (!entry) return '';
+  if (entry.launchEventId) {
+    const ev = anyLaunchEventById(entry.launchEventId);
+    if (!locale || locale === 'en') {
+      return buildMetaDescription(entry, {
+        lead: entry.loreSummary || entry.description,
+        note: ev?.phases?.[1]?.caption || ev?.subtitle || '',
+        context: entry.expansionName || '',
+      });
+    }
+    const direct = tr(entry.description || '', locale);
+    if (direct && direct !== entry.description) return direct;
+    const title = tr(entry.title, locale);
+    const expansion = tr(entry.expansionName || '', locale);
+    const subtitle = ev?.subtitle ? tr(ev.subtitle, locale) : '';
+    const year = ev?.year ? ` (${ev.year})` : '';
+    const templates = {
+      fr: `Revivez le patch ${entry.patch} (${title}) dans ${expansion}${year} sur l’atlas interactif WoWCosmos${subtitle ? ` : ${subtitle}` : ''}.`,
+      es: `Revive el parche ${entry.patch} (${title}) en ${expansion}${year} en el atlas interactivo de WoWCosmos${subtitle ? `: ${subtitle}` : ''}.`,
+      de: `Erlebe Patch ${entry.patch} (${title}) in ${expansion}${year} auf dem interaktiven WoWCosmos-Atlas erneut${subtitle ? `: ${subtitle}` : ''}.`,
+      it: `Rivivi la patch ${entry.patch} (${title}) in ${expansion}${year} sull’atlante interattivo di WoWCosmos${subtitle ? `: ${subtitle}` : ''}.`,
+    };
+    return trimLocalizedSummary(templates[locale] || entry.description || '', 165);
+  }
   const { placeId: id, placeKind: kind, edition } = entry;
   const catalog = edition ? editions[edition] : undefined;
   const place = catalog && id ? (kind === 'region' ? catalog.regionById.get(id) : catalog.zoneById.get(id)) : undefined;

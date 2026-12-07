@@ -2367,7 +2367,7 @@ export function buildMetaDescription(entry, { lead = '', note = '', history = ''
   if (variant?.metaDescription) {
     return trimMetaDescription(variant.metaDescription, 155);
   }
-  if (!entry?.placeId) {
+  if (!entry?.placeId && !entry?.launchEventId) {
     return trimMetaDescription(
       'Explore Azeroth, the Great Dark Beyond, and every era of World of Warcraft, from Classic to Midnight, in the interactive WoWCosmos lore atlas.',
       155,
@@ -2426,7 +2426,7 @@ export function buildMetaDescription(entry, { lead = '', note = '', history = ''
  * Generates tailored, era-aware SEO keywords for any atlas entry.
  */
 export function buildLocationKeywords(entry, { context = '', landmarks = [] } = {}) {
-  if (!entry?.placeId) {
+  if (!entry?.placeId && !entry?.launchEventId) {
     return [
       'WoWCosmos',
       'World of Warcraft atlas',
@@ -2447,11 +2447,14 @@ export function buildLocationKeywords(entry, { context = '', landmarks = [] } = 
 
   const raw = [
     entry.title,
+    entry.patch ? `Patch ${entry.patch}` : null,
+    entry.patch ? `WoW Patch ${entry.patch}` : null,
+    entry.patch ? `${eraName} Patch ${entry.patch}` : null,
     editionTag,
     context && context !== entry.title ? context : null,
     ...(variant?.keywords || []),
     ...landmarks.slice(0, 3).map(item => item?.name),
-    `${entry.title} map`,
+    entry.launchEventId ? `${entry.title} event` : `${entry.title} map`,
     `${entry.title} lore`,
     'WoW map',
     'WoW lore',

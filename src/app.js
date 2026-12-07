@@ -7,7 +7,7 @@ import { createMobileUx } from './mobile-ux.js';
 import { getLocale, isSupportedLocale, loadLocale, localeFromPath, localeMeta, localizePath, renderLanguageSwitcher, setLocale, stripLocalePrefix, t, tr } from './i18n.js';
 import { playPath } from './library-paths.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
-import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
+import { atlasPath, eventAtlasPath, socialDestination, socialPath } from './social-catalog.js';
 import { routes, stops } from './travel.js';
 import { createAtlasShare } from './share.js';
 import { factions, routeKinds } from './geometry.js';
@@ -50,7 +50,7 @@ import { telAbim } from './azeroth-islands.js';
 import { portalDestination, portalLinksFor } from './world-portals.js';
 import { landmarkChartPoint, resolveWorldLandmark } from './world-landmarks.js';
 import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-map.js';
-import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation } from './launch-events.js';
+import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation, resolveTimelineEvent } from './launch-events.js';
 import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById, resolveInstanceForPlace, splitChartForInstanceFloor } from './instances.js';
 import { defaultGatheringState, getCachedShard, shardForState } from './gathering.js';
 import { createGatheringController, loadSavedGatheringPrefs } from './gathering-ui.js';
@@ -1732,7 +1732,18 @@ function currentPlace() {
   return state.catalog.zoneById.get(state.city || state.zone) || state.catalog.regionById.get(state.region);
 }
 
+function currentMapRoute() {
+  if (state.worlds) return pathFor('worlds');
+  if (state.city) return pathFor('city', state.city);
+  if (state.zone) return pathFor('zone', state.zone);
+  if (state.region) return pathFor('region', state.region);
+  return pathFor('world');
+}
+
 function shareHash() {
+  if (state.launchEvent?.event && !state.launchEvent.tourDriven) {
+    return eventAtlasPath(state.launchEvent.event);
+  }
   const activeRoute = activeTourRoute || atlasRoute();
   if (state.worlds) {
     const worlds = pathFor('worlds');
@@ -1748,6 +1759,27 @@ function shareHash() {
   return activeRoute ? pathFor('world') : '';
 }
 
+function syncLaunchEventPageMeta() {
+  const activeHash = shareHash();
+  const entry = socialDestination(activeHash);
+  const localizedDesc = entry.loreSummary ? locationMetaDescription(entry, getLocale()) : '';
+  if (localizedDesc) {
+    const descEl = document.querySelector('#map-description');
+    if (descEl) descEl.textContent = isMurlocMode() ? murlocize(localizedDesc) : localizedDesc;
+  }
+  document.title = locationPageTitle(
+    stripLocalePrefix(location.pathname) === '/atlas/' && !state.audioTour?.tour ? socialDestination('') : entry,
+  );
+  const canonical = document.querySelector('link[rel="canonical"]');
+  const route = atlasRoute();
+  if (canonical && !state.cinematic && !state.audioTour?.tour) {
+    canonical.href = new URL(atlasUrl(route), canonical.href).href;
+  }
+  if (!state.audioTour?.tour) updateLanguageSwitchers(route);
+  locationLoreDialog.update(entry);
+  share.refresh();
+}
+
 function pathFor(kind, id, edition = state.edition, expansion = expansionAt(edition, state.expansion.id)) {
   return atlasPath(kind, id, edition, expansion);
 }
@@ -1756,12 +1788,34 @@ function replaceAtlasPath(path) {
   history.replaceState({ ...history.state, atlasRoute: path }, '', atlasUrl(path, location.search));
 }
 
-function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false, { tourNavigation = false, initialFloor = null } = {}) {
+function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false, { tourNavigation = false, eventNavigation = false, initialFloor = null } = {}) {
   closeMonumentFocus({ restore: false, instant: true });
   const parts = (hash || '#retail/worlds').slice(1).split('/');
   const edition = Object.hasOwn(editions, parts[0]) ? parts.shift() : 'forever';
   const expansion = expansionAt(edition, edition === 'retail' && parts[0] === 'era' ? parts.splice(0, 2)[1] : undefined);
   let [region, zone, capital] = parts;
+  if (!tourNavigation && !eventNavigation && region === 'event' && zone) {
+    const targetEvent = resolveTimelineEvent(zone);
+    if (targetEvent) {
+      const canonicalEventRoute = eventAtlasPath(targetEvent);
+      const canonicalUrl = atlasUrl(canonicalEventRoute, location.search);
+      if (canonicalUrl !== location.pathname + location.search + location.hash) {
+        replaceAtlasPath(canonicalEventRoute);
+      }
+      const viewHash = eventViewPath(targetEvent, targetEvent.phases?.[0]?.cameraFocus);
+      const ready = readPath(true, viewHash, cinematicCut, { eventNavigation: true });
+      if (!launchEventController.isActive() || launchEventController.getState().eventId !== targetEvent.id) {
+        launchEventController.open(targetEvent.id);
+      }
+      syncLaunchEventPageMeta();
+      return ready;
+    }
+  }
+  if (!tourNavigation && !eventNavigation && typeof launchEventController !== 'undefined' && launchEventController.isActive()) {
+    launchEventController.close({ silent: true });
+    state.launchEvent = null;
+    syncTimelineLaunchEventNodes(null);
+  }
   if (afterDeparture !== true) {
     if (worldHandoff?.hash === hash) return;
     if (worldHandoff) clearWorldHandoff();
@@ -1798,7 +1852,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
     zone = capital = undefined;
     if (!tourNavigation) replaceAtlasPath(pathFor('world', undefined, edition, expansion));
   }
-  if (!tourNavigation) {
+  if (!tourNavigation && !eventNavigation) {
     const browserRoute = atlasRoute();
     const canonicalUrl = atlasUrl(browserRoute, location.search);
     if (canonicalUrl !== location.pathname + location.search + location.hash) {
@@ -3226,8 +3280,9 @@ function patchLogoSrc(ev) {
 
 function timelineEventNode(ev) {
   const tip = `${ev.title} (Patch ${ev.patch} · ${ev.year}) — Click to relive launch event`;
+  const href = atlasUrl(eventAtlasPath(ev));
   const card = `<span class="era-event-card" aria-hidden="true"><img class="era-event-logo" src="${patchLogoSrc(ev)}" alt="" loading="lazy" decoding="async" draggable="false" onerror="if(this.dataset.f){this.remove()}else{this.dataset.f=1;this.src='/src/era-logo-${escape(ev.expansionId)}.webp'}"><strong>${escape(ev.title)}</strong><small>Patch ${escape(ev.patch)} · ${escape(ev.year)}</small><em>Click to relive</em></span>`;
-  return `<li class="era-event-stop"><button type="button" class="era-event-node" data-launch-event="${ev.id}" style="--ev-accent:${ev.accent || '#edc985'}" aria-label="${escape(tip)}" aria-pressed="false"><span class="era-event-diamond" aria-hidden="true"></span><span class="era-event-badge">${escape(ev.patch)}</span>${card}</button></li>`;
+  return `<li class="era-event-stop"><a href="${escape(href)}" class="era-event-node" data-launch-event="${ev.id}" style="--ev-accent:${ev.accent || '#edc985'}" aria-label="${escape(tip)}"><span class="era-event-diamond" aria-hidden="true"></span><span class="era-event-badge">${escape(ev.patch)}</span>${card}</a></li>`;
 }
 
 const launchEventByExpansion = new Map(LAUNCH_EVENTS.map(ev => [ev.expansionId, ev]));
@@ -3253,10 +3308,11 @@ timeline.innerHTML = expansions.map((expansion, index) => {
 }).join('');
 
 function syncTimelineLaunchEventNodes(activeEventId) {
-  for (const btn of timeline.querySelectorAll('[data-launch-event]')) {
-    const active = Boolean(activeEventId && btn.dataset.launchEvent === activeEventId);
-    btn.setAttribute('aria-pressed', String(active));
-    btn.toggleAttribute('data-active', active);
+  for (const node of timeline.querySelectorAll('[data-launch-event]')) {
+    const active = Boolean(activeEventId && node.dataset.launchEvent === activeEventId);
+    if (active) node.setAttribute('aria-current', 'page');
+    else node.removeAttribute('aria-current');
+    node.toggleAttribute('data-active', active);
   }
 }
 
@@ -3304,14 +3360,31 @@ const launchEventController = createLaunchEventController({
       lighting: 'fel',
     });
   },
+  async onShare(ev) {
+    const route = eventAtlasPath(ev);
+    if (!route) return false;
+    const url = new URL(atlasUrl(route), location.origin).href;
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      return true;
+    }
+    return false;
+  },
   onNavigate({ region, zone }) {
-    launchEventController.pause();
+    launchEventController.close({ silent: true });
+    state.launchEvent = null;
+    syncTimelineLaunchEventNodes(null);
     if (zone && state.catalog.zoneById.has(zone)) go('zone', zone);
     else if (region && state.catalog.regionById.has(region)) go('region', region);
   },
   onClose() {
     state.launchEvent = null;
     syncTimelineLaunchEventNodes(null);
+    const activeDest = socialDestination(atlasRoute());
+    if (activeDest?.launchEventId) {
+      replaceAtlasPath(currentMapRoute());
+    }
+    syncLaunchEventPageMeta();
     if (typeof globe !== 'undefined') globe.refresh();
   },
 });
@@ -3334,8 +3407,8 @@ function eventViewPath(ev, focus) {
 /** Navigate to the right map for this focus when it differs from the current one. Returns true if it moved. */
 function switchEventWorld(ev, focus) {
   const target = eventViewPath(ev, focus);
-  if (atlasRoute() === target) return false;
-  followPath(target);
+  if (currentMapRoute() === target) return false;
+  readPath(true, target, false, { eventNavigation: true });
   return true;
 }
 
@@ -3349,8 +3422,14 @@ function openLaunchEvent(eventId) {
   closeMonumentFocus({ restore: false, instant: true });
   if (audioTours.isOpen) audioTours.close?.();
   if (cinematic.active) cinematic.exit?.();
-  followPath(eventViewPath(ev, ev.phases?.[0]?.cameraFocus));
+  const eventRoute = eventAtlasPath(ev);
+  if (eventRoute && atlasRoute() !== eventRoute) {
+    history.pushState({ atlasRoute: eventRoute }, '', atlasUrl(eventRoute, location.search));
+  }
+  readPath(true, eventViewPath(ev, ev.phases?.[0]?.cameraFocus), false, { eventNavigation: true });
   launchEventController.open(eventId);
+  syncLaunchEventPageMeta();
+  if (indexOverlay.matches) setIndex(false);
 }
 function cinematicShots(expansion, first) {
   const edition = expansion.edition || 'retail';
@@ -3652,11 +3731,12 @@ timeline.addEventListener('focusin', placeEventCard);
 timeline.addEventListener('click', event => {
   const eventBtn = event.target.closest('[data-launch-event]');
   if (eventBtn) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     openLaunchEvent(eventBtn.dataset.launchEvent);
     return;
   }
-  if (launchEventController.isActive()) launchEventController.close();
+  if (launchEventController.isActive()) launchEventController.close({ silent: true });
   followAtlasLink(event);
 });
 document.querySelector('#breadcrumbs').addEventListener('click', followAtlasLink);
@@ -4158,6 +4238,18 @@ if (pendingDeepLinkTour?.tourId) {
   }
 } else {
   const initialSearchParams = new URLSearchParams(location.search);
+  const initialEventQuery = initialSearchParams.get('event') || initialSearchParams.get('patch');
+  const initialDeepLinkEvent = initialEventQuery ? resolveTimelineEvent(initialEventQuery) : null;
+  if (initialDeepLinkEvent) {
+    const cleanParams = new URLSearchParams(location.search);
+    cleanParams.delete('event');
+    cleanParams.delete('patch');
+    const cleanSearch = cleanParams.toString() ? `?${cleanParams.toString()}` : '';
+    const eventRoute = eventAtlasPath(initialDeepLinkEvent);
+    if (eventRoute) {
+      history.replaceState({ ...history.state, atlasRoute: eventRoute }, '', atlasUrl(eventRoute, cleanSearch));
+    }
+  }
   const autoLaunchFlight = initialSearchParams.get('flight') === '1';
   const initialFlightShip = initialSearchParams.get('ship') || '';
   const initialFlightEntry = initialSearchParams.get('entry') || 'orbital';

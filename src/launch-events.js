@@ -1,13 +1,31 @@
 import { escape } from './cartography.js';
 import { sampleSmoothRoute, sliceJourneyCurve } from './character-journey.js';
 import { activeInstanceChart } from './instances.js';
-import { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, launchEventForExpansion } from './launch-events-data.js';
+import {
+  ALL_TIMELINE_EVENTS,
+  LAUNCH_EVENTS,
+  LAUNCH_EVENT_BY_ID,
+  PATCH_EVENTS,
+  anyLaunchEventById,
+  eventPatchSlug,
+  launchEventForExpansion,
+  resolveTimelineEvent,
+} from './launch-events-data.js';
 import { chartPoint, localZoneChart, regionChart, retailVortex, targetPath, worldChart } from './map-projection.js';
 import { subdividePath, visiblePath } from './sphere.js';
 import { isDornSurface, isSirenIsleSurface } from './retail-dorn-surface.js';
 import { isZaralekSurface } from './dragon-isles-layout.js';
 
-export { LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, launchEventForExpansion };
+export {
+  ALL_TIMELINE_EVENTS,
+  LAUNCH_EVENTS,
+  LAUNCH_EVENT_BY_ID,
+  PATCH_EVENTS,
+  anyLaunchEventById,
+  eventPatchSlug,
+  launchEventForExpansion,
+  resolveTimelineEvent,
+};
 
 const ZONE_ALIASES = {
   'northern-barrens': ['the-barrens', 'southern-barrens'],
@@ -789,6 +807,7 @@ export function createLaunchEventController({
   onFocusCamera = null,
   onOpen3D = null,
   onNavigate = null,
+  onShare = null,
   onClose = null,
   now = defaultNow,
   requestFrame = null,
@@ -806,6 +825,8 @@ export function createLaunchEventController({
   let frameId = null;
   let lastTickMs = 0;
   let destroyed = false;
+  let shareTimer = null;
+  let lastShareMessage = '';
 
   // Build DOM only if a container element is provided
   let barEl = null;
@@ -820,8 +841,44 @@ export function createLaunchEventController({
   let scrubberEl = null;
   let pctEl = null;
   let phasesEl = null;
+  let shareBtn = null;
+  let shareStatusEl = null;
   let cameraBtn = null;
   let closeBtn = null;
+
+  function clearShareFeedback() {
+    if (shareTimer) {
+      clearTimeout(shareTimer);
+      shareTimer = null;
+    }
+    shareBtn?.removeAttribute('data-copied');
+    shareBtn?.removeAttribute('data-failed');
+    if (shareStatusEl) shareStatusEl.textContent = '';
+  }
+
+  function reportShare(ok) {
+    if (!shareBtn) return;
+    clearShareFeedback();
+    let message = ok ? 'Link copied' : 'Copy failed';
+    if (message === lastShareMessage) message += '\u00A0';
+    lastShareMessage = message;
+    shareBtn.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+    if (shareStatusEl) {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          if (shareStatusEl && !destroyed) shareStatusEl.textContent = message;
+        });
+      } else {
+        shareStatusEl.textContent = message;
+      }
+    }
+    shareTimer = setTimeout(() => {
+      shareTimer = null;
+      shareBtn?.removeAttribute('data-copied');
+      shareBtn?.removeAttribute('data-failed');
+      if (shareStatusEl) shareStatusEl.textContent = '';
+    }, 2200);
+  }
 
   function resolvePhaseForProgress(ev, t) {
     const phases = ev?.phases || [];
@@ -1093,6 +1150,7 @@ export function createLaunchEventController({
     if (!resolved) return null;
 
     stopLoop();
+    clearShareFeedback();
     event = resolved;
     progress = clamp(opts.progress ?? 0, 0, 1);
     if (typeof opts.autoCamera === 'boolean') autoCamera = opts.autoCamera;
@@ -1118,6 +1176,7 @@ export function createLaunchEventController({
   function close(opts = {}) {
     if (!event) return;
     stopLoop();
+    clearShareFeedback();
     const closedEvent = event;
     event = null;
     playing = false;
@@ -1159,6 +1218,13 @@ export function createLaunchEventController({
           </div>
         </div>
         <div class="le-head-controls">
+          <span class="le-share-wrap">
+            <button type="button" class="le-share-btn" title="Copy shareable link to this patch event">
+              <span class="le-share-icon" aria-hidden="true"></span>
+              <span>Share</span>
+            </button>
+            <span class="le-share-status" role="status"></span>
+          </span>
           <button type="button" class="le-camera-btn" aria-pressed="true" title="Automatically pan the globe to follow each event phase">
             Auto-Camera
           </button>
@@ -1193,6 +1259,8 @@ export function createLaunchEventController({
     scrubberEl = barEl.querySelector('.le-scrubber');
     pctEl = barEl.querySelector('.le-pct');
     phasesEl = barEl.querySelector('.le-phases');
+    shareBtn = barEl.querySelector('.le-share-btn');
+    shareStatusEl = barEl.querySelector('.le-share-status');
     cameraBtn = barEl.querySelector('.le-camera-btn');
     closeBtn = barEl.querySelector('.le-close-btn');
 
@@ -1227,6 +1295,26 @@ export function createLaunchEventController({
       }
     });
 
+    shareBtn?.addEventListener('click', async () => {
+      if (!event) return;
+      try {
+        if (typeof onShare === 'function') {
+          const ok = await onShare(event);
+          reportShare(ok !== false);
+          return;
+        }
+        const url = typeof location !== 'undefined' ? location.href : '';
+        if (!url || !navigator?.clipboard?.writeText) {
+          reportShare(false);
+          return;
+        }
+        await navigator.clipboard.writeText(url);
+        reportShare(true);
+      } catch {
+        reportShare(false);
+      }
+    });
+
     cameraBtn?.addEventListener('click', () => {
       autoCamera = !autoCamera;
       cameraBtn.setAttribute('aria-pressed', String(autoCamera));
@@ -1242,6 +1330,7 @@ export function createLaunchEventController({
   function destroy() {
     destroyed = true;
     stopLoop();
+    clearShareFeedback();
     if (barEl) {
       barEl.ownerDocument?.removeEventListener?.('keydown', onKeyDown);
       barEl.remove?.();

@@ -87,11 +87,13 @@ function renderChildDirectoryHtml(basePath, entry, isHome, locale) {
     if (seen.has(childPath) || childPath === basePath) return;
     seen.add(childPath);
     const segments = childPath.split('/').filter(Boolean);
-    const rawLabel = segments.length === 1
-      ? `${tr(child.expansionName, locale)} · ${tr(child.title, locale)}`
-      : segments.length === 2 && segments[1] === 'worlds'
-        ? `${tr(child.expansionName, locale)} · ${tr('Great Dark Beyond', locale)}`
-        : tr(child.title, locale);
+    const rawLabel = child.launchEventId
+      ? `${tr('Patch', locale)} ${child.patch} · ${tr(child.title, locale)}`
+      : segments.length === 1
+        ? `${tr(child.expansionName, locale)} · ${tr(child.title, locale)}`
+        : segments.length === 2 && segments[1] === 'worlds'
+          ? `${tr(child.expansionName, locale)} · ${tr('Great Dark Beyond', locale)}`
+          : tr(child.title, locale);
     const href = localizePath(childPath, locale);
     items.push(`<li><a href="${escapeHtml(href)}" data-atlas-route="${escapeHtml(child.hash)}">${escapeHtml(rawLabel)}</a></li>`);
   };
@@ -193,9 +195,14 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   const keywords = buildMetaKeywords(entry, lore, locale);
   const title = isHome
     ? formatTemplate('site.title.home', 'WoWCosmos · A World of Warcraft atlas', undefined, locale)
-    : (entry.expansionLogo || entry.mapSubject)
-      ? formatTemplate('site.title.pageEra', '{title} · {expansion} · WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
-      : formatTemplate('site.title.page', '{title} · WoWCosmos', { title: entryTitle }, locale);
+    : entry.launchEventId
+      ? formatTemplate('site.title.pageEra', '{title} · {expansion} · WoWCosmos', {
+        title: `${tr('Patch', locale)} ${entry.patch}: ${entryTitle}`,
+        expansion: expansionName,
+      }, locale)
+      : (entry.expansionLogo || entry.mapSubject)
+        ? formatTemplate('site.title.pageEra', '{title} · {expansion} · WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
+        : formatTemplate('site.title.page', '{title} · WoWCosmos', { title: entryTitle }, locale);
   let pageTitle = locale === DEFAULT_LOCALE ? locationPageTitle(entry) : locationPageTitle(entry, locale);
   if (locale !== DEFAULT_LOCALE) {
     if (isHome) pageTitle = title;
@@ -213,9 +220,14 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   const image = new URL(socialImagePath(entry), origin).href;
   const imageAlt = isHome
     ? formatTemplate('site.imageAlt.home', 'The WoWCosmos crest above the full Retail Great Dark Beyond galaxy map', undefined, locale)
-    : entry.artLayout === 'panorama'
-      ? formatTemplate('site.imageAlt.panorama', '{title} in {expansion} on WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
-      : formatTemplate('site.imageAlt.default', '{title} on the WoWCosmos atlas', { title: cardTitle }, locale);
+    : entry.launchEventId
+      ? formatTemplate('site.imageAlt.panorama', '{title} in {expansion} on WoWCosmos', {
+        title: `${tr('Patch', locale)} ${entry.patch}: ${entryTitle}`,
+        expansion: expansionName,
+      }, locale)
+      : entry.artLayout === 'panorama'
+        ? formatTemplate('site.imageAlt.panorama', '{title} in {expansion} on WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
+        : formatTemplate('site.imageAlt.default', '{title} on the WoWCosmos atlas', { title: cardTitle }, locale);
   const placeName = isHome ? lore.title : entryTitle;
 
   const ancestors = ['/atlas/'];

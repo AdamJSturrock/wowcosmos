@@ -1,5 +1,6 @@
 import { catalogForExpansion, editions } from './editions.js';
-import { availableAtExpansion, expansions, foreverExpansion, regionReleaseExpansion } from './expansion-timeline.js';
+import { availableAtExpansion, expansionById, expansions, foreverExpansion, regionReleaseExpansion } from './expansion-timeline.js';
+import { ALL_TIMELINE_EVENTS, eventPatchSlug } from './launch-events-data.js';
 import { buildMetaDescription, eraLoreVariant } from './lore/era-variants.js';
 import { deepPlaceLore } from './lore/index.js';
 import { placeLore } from './place-lore.js';
@@ -39,6 +40,15 @@ const featuredArt = {
   predacea: 'src/predacea-preview.webp',
   'zephras-isle': 'src/zephras-preview.webp',
 };
+
+export function eventAtlasPath(event) {
+  if (!event?.patch || !event?.expansionId) return '';
+  const expansion = expansionById.get(event.expansionId);
+  if (!expansion) return '';
+  const edition = expansion.edition || 'retail';
+  const prefix = expansion.regions ? `#retail/era/${expansion.id}/` : edition === 'forever' ? '#' : `#${edition}/`;
+  return `${prefix}event/${eventPatchSlug(event)}`;
+}
 
 export function atlasPath(kind, id, edition, expansion) {
   const catalog = catalogForExpansion(editions[edition], expansion);
@@ -92,17 +102,19 @@ function pathKey(hash) {
 }
 
 function makeEntry({ hash, segments, title, illustration, cardTitle, backdrop, description, kicker, context, art, artCrop, artLayout,
-  sourceArt, surface, expansion, mapSubject, mapFocus, mapKicker, mapExpansion, placeId, placeKind, loreSummary, loreNote, loreHistory }) {
+  sourceArt, surface, expansion, logo, mapSubject, mapFocus, mapKicker, mapExpansion, placeId, placeKind, loreSummary, loreNote, loreHistory,
+  launchEventId, patch, eventYear, eventSubtitle }) {
   const key = pathKey(hash);
   const edition = expansion.edition || 'retail';
   const entry = {
     key, hash, segments, title, description: summary(description), kicker,
     hashtags: hashtagsFor(title, context), art, artCrop, artLayout, sourceArt, surface, cardTitle, backdrop,
     cardKey: illustration || key, mapSubject, mapFocus, mapKicker, mapExpansion, placeId, placeKind, loreSummary,
+    launchEventId, patch, eventYear, eventSubtitle,
     expansion: expansion.id,
     edition,
     expansionName: expansion.name,
-    expansionLogo: illustration ? undefined : expansionLogo(expansion.id),
+    expansionLogo: illustration ? undefined : (logo || expansionLogo(expansion.id)),
   };
   const variant = eraLoreVariant(entry);
   if (variant?.lead) entry.loreSummary = variant.lead;
@@ -393,6 +405,55 @@ function destinationIndex() {
         instanceEraHashes.push([`#retail/era/${exp.id}/${region.id}`, entry]);
       }
     }
+  }
+  // Emit canonical shareable pages (/<era>/patch-<x-y>/) for every expansion launch and content patch event.
+  const entriesByHash = new Map(entries.map(entry => [entry.hash, entry]));
+  for (const ev of ALL_TIMELINE_EVENTS) {
+    const expansion = expansionById.get(ev.expansionId);
+    if (!expansion) continue;
+    const edition = expansion.edition || 'retail';
+    const worldHash = atlasPath('world', undefined, edition, expansion);
+    const focus = ev.phases?.[0]?.cameraFocus;
+    const zoneHash = focus?.zone ? atlasPath('zone', focus.zone, edition, expansion) : '';
+    const regionHash = focus?.region ? atlasPath('region', focus.region, edition, expansion) : '';
+    const candidates = [
+      zoneHash && zoneHash !== worldHash ? entriesByHash.get(zoneHash) : null,
+      regionHash && regionHash !== worldHash ? entriesByHash.get(regionHash) : null,
+      entriesByHash.get(worldHash),
+    ].filter(Boolean);
+    const visual = candidates.find(item =>
+      (item.art && /^src\/[a-z-]+\.webp$/.test(item.art)) || item.sourceArt || item.surface,
+    ) || entriesByHash.get(worldHash);
+    const patchSlug = eventPatchSlug(ev);
+    const patchLogo = ev.isPatch || ev.patch === '1.9'
+      ? `src/patch-logo-${String(ev.patch).replace(/\./g, '-')}.webp`
+      : expansionLogo(expansion.id);
+    const lead = `Relive Patch ${ev.patch} (${ev.title}) in ${expansion.name}: ${ev.phases?.[0]?.caption || ev.subtitle}`;
+    const note = ev.phases?.[1]?.caption || ev.subtitle;
+    entries.push(makeEntry({
+      hash: eventAtlasPath(ev),
+      segments: [patchSlug],
+      title: ev.title,
+      kicker: `Patch ${ev.patch} · ${expansion.name}`,
+      context: expansion.name,
+      description: lead,
+      loreSummary: lead,
+      loreNote: note,
+      art: visual?.art && /^src\/[a-z-]+\.webp$/.test(visual.art) ? visual.art : undefined,
+      artCrop: visual?.art && /^src\/[a-z-]+\.webp$/.test(visual.art) ? visual.artCrop : undefined,
+      sourceArt: !(visual?.art && /^src\/[a-z-]+\.webp$/.test(visual.art)) ? visual?.sourceArt : undefined,
+      surface: !(visual?.art && /^src\/[a-z-]+\.webp$/.test(visual.art)) && !visual?.sourceArt ? visual?.surface : undefined,
+      backdrop: visual?.backdrop,
+      mapFocus: visual?.mapFocus,
+      artLayout: visual?.artLayout,
+      logo: patchLogo,
+      expansion,
+      placeKind: 'event',
+      launchEventId: ev.id,
+      patch: ev.patch,
+      eventYear: ev.year,
+      eventSubtitle: ev.subtitle,
+    }));
   }
   shareUnchangedMaps(entries);
   byPath = groupCanonicalRoutes(entries);

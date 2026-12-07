@@ -1731,13 +1731,43 @@ export const LAUNCH_EVENTS = [
   },
 ];
 
+export const ALL_TIMELINE_EVENTS = [...LAUNCH_EVENTS, ...PATCH_EVENTS];
+
+export function eventPatchSlug(event) {
+  if (!event?.patch) return '';
+  return `patch-${String(event.patch).replace(/\./g, '-')}`;
+}
+
 export const LAUNCH_EVENT_BY_ID = new Map(LAUNCH_EVENTS.map(event => [event.id, event]));
 
 export const PATCH_EVENT_BY_ID = new Map(PATCH_EVENTS.map(event => [event.id, event]));
 
+export const TIMELINE_EVENT_BY_PATCH_SLUG = new Map(
+  ALL_TIMELINE_EVENTS.map(event => [eventPatchSlug(event), event]),
+);
+
 /** Resolve either an expansion launch event or a named content-patch event by id. */
 export function anyLaunchEventById(id) {
   return LAUNCH_EVENT_BY_ID.get(id) || PATCH_EVENT_BY_ID.get(id) || null;
+}
+
+/**
+ * Resolve a timeline launch/patch event by id (`launch-cataclysm`, `patch-4-2`),
+ * URL slug (`patch-4-0`, `patch-4-2`), patch number (`4.0`, `4-2`), or expansion alias (`cataclysm`).
+ */
+export function resolveTimelineEvent(value) {
+  if (!value) return null;
+  if (typeof value === 'object' && value.id) return anyLaunchEventById(value.id);
+  const raw = String(value).trim().toLowerCase();
+  if (!raw) return null;
+  const direct = anyLaunchEventById(raw) || TIMELINE_EVENT_BY_PATCH_SLUG.get(raw);
+  if (direct) return direct;
+  const normalizedPatch = raw.replace(/^patch[-_\s]?/, '').replace(/\./g, '-');
+  if (/^\d+-\d+$/.test(normalizedPatch)) {
+    const byPatch = TIMELINE_EVENT_BY_PATCH_SLUG.get(`patch-${normalizedPatch}`);
+    if (byPatch) return byPatch;
+  }
+  return launchEventForExpansion(raw);
 }
 
 const LAUNCH_EVENT_BY_EXPANSION = new Map(LAUNCH_EVENTS.map(event => [event.expansionId, event]));

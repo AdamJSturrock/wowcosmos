@@ -30,3 +30,16 @@ test('the home post points to the atlas root', () => {
   assert.equal(payload.title, 'WoWCosmos');
   assert.match(payload.post, /^Explore the Warcraft cosmos in WoWCosmos\./);
 });
+
+test('a patch event share produces its clean patch URL and relive caption', () => {
+  const destination = socialDestination('#retail/era/cataclysm/event/patch-4-2');
+  const payload = sharePayload(destination, origin);
+  assert.equal(payload.url, `${origin}/cataclysm/patch-4-2/`);
+  assert.equal(payload.title, 'Patch 4.2: Rage of the Firelands · WoWCosmos');
+  assert.match(payload.post, /^Relive Patch 4\.2: Rage of the Firelands in WoWCosmos\./);
+  assert.equal(new URL(payload.x).searchParams.get('url'), `${origin}/cataclysm/patch-4-2/`);
+
+  const frPayload = sharePayload(destination, origin, 'fr');
+  assert.equal(frPayload.url, `${origin}/fr/cataclysm/patch-4-2/`);
+  assert.match(frPayload.post, /patch 4\.2/i);
+});
