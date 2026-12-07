@@ -13,8 +13,8 @@ local function Fill(parent, layer, sublevel, r, g, b, a)
 end
 
 function Skin.Panel(frame)
-  Fill(frame, "BACKGROUND", -8, 0.39, 0.27, 0.16, 0.9)
-  local inset = Fill(frame, "BACKGROUND", -7, 0.062, 0.045, 0.079, 1)
+  Fill(frame, "BACKGROUND", -8, 0.52, 0.35, 0.20, 1)
+  local inset = Fill(frame, "BACKGROUND", -7, 0.031, 0.063, 0.103, 1)
   inset:ClearAllPoints()
   inset:SetPoint("TOPLEFT", 1, -1)
   inset:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -29,12 +29,12 @@ end
 
 function Skin.Button(parent, name, tone)
   local button = CreateFrame("Button", name, parent)
-  Fill(button, "BACKGROUND", -2, 0.58, 0.40, 0.22, 0.9)
-  local normal = Fill(button, "BACKGROUND", -1, 0.13, 0.082, 0.17, 1)
-  if tone == "primary" then normal:SetColorTexture(0.34, 0.21, 0.10, 1) end
-  local pressed = Fill(button, "BACKGROUND", -1, 0.24, 0.15, 0.21, 1)
-  local disabled = Fill(button, "BACKGROUND", -1, 0.073, 0.052, 0.079, 1)
-  if tone == "tab" then disabled:SetColorTexture(0.37, 0.23, 0.12, 1) end
+  Fill(button, "BACKGROUND", -2, 0.56, 0.40, 0.24, 1)
+  local normal = Fill(button, "BACKGROUND", -1, 0.068, 0.13, 0.20, 1)
+  if tone == "primary" then normal:SetColorTexture(0.34, 0.22, 0.10, 1) end
+  local pressed = Fill(button, "BACKGROUND", -1, 0.14, 0.24, 0.31, 1)
+  local disabled = Fill(button, "BACKGROUND", -1, 0.044, 0.072, 0.108, 1)
+  if tone == "tab" then disabled:SetColorTexture(0.15, 0.27, 0.34, 1) end
   for _, texture in ipairs({ normal, pressed, disabled }) do
     texture:ClearAllPoints()
     texture:SetPoint("TOPLEFT", 1, -1)
@@ -69,7 +69,7 @@ function Skin.EditBox(parent, hint)
   if hint then
     local ghost = box:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     ghost:SetPoint("LEFT", 8, 0)
-    ghost:SetTextColor(0.70, 0.59, 0.63)
+    ghost:SetTextColor(0.68, 0.75, 0.80)
     ghost:SetText(hint)
     box:HookScript("OnTextChanged", function(self) ghost:SetShown(self:GetText() == "") end)
   end
@@ -124,7 +124,7 @@ function Skin.Checkbox(parent, label)
   local inset = check:CreateTexture(nil, "BACKGROUND", nil, -1)
   inset:SetSize(17, 17)
   inset:SetPoint("CENTER", plate)
-  inset:SetColorTexture(0.14, 0.08, 0.17, 1)
+  inset:SetColorTexture(0.068, 0.13, 0.20, 1)
   local tick = check:CreateTexture(nil, "ARTWORK")
   tick:SetSize(22, 22)
   tick:SetPoint("CENTER", plate)
@@ -142,7 +142,7 @@ end
 function Skin.Row(parent, width, height)
   local row = CreateFrame("Button", nil, parent)
   row:SetSize(width, height)
-  row.bg = Fill(row, "BACKGROUND", -2, 0.11, 0.075, 0.14, 1)
+  row.bg = Fill(row, "BACKGROUND", -2, 0.055, 0.104, 0.16, 1)
   row:SetHighlightTexture(Fill(row, "HIGHLIGHT", 0, 0.97, 0.72, 0.42, 0.14))
   row.mark = row:CreateTexture(nil, "ARTWORK")
   row.mark:SetPoint("TOPLEFT")
@@ -154,9 +154,9 @@ end
 
 function Skin.SelectRow(row, selected)
   if selected then
-    row.bg:SetColorTexture(0.29, 0.184, 0.12, 1)
+    row.bg:SetColorTexture(0.12, 0.23, 0.29, 1)
   else
-    row.bg:SetColorTexture(0.11, 0.075, 0.14, 1)
+    row.bg:SetColorTexture(0.055, 0.104, 0.16, 1)
   end
   row.mark:SetShown(selected)
 end
@@ -165,7 +165,7 @@ function Skin.Art(parent, sublevel)
   return parent:CreateTexture(nil, "ARTWORK", nil, sublevel or -3)
 end
 
-function Skin.Banner(parent, width, height, x, y)
+function Skin.Banner(parent, width, height, x, y, header)
   local picture = Skin.Art(parent)
   picture:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
   picture:SetSize(width, height)
@@ -173,10 +173,19 @@ function Skin.Banner(parent, width, height, x, y)
 
   local shade = parent:CreateTexture(nil, "ARTWORK", nil, -2)
   shade:SetAllPoints(picture)
-  shade:SetColorTexture(0.036, 0.024, 0.053, 0.42)
+  shade:SetColorTexture(0.021, 0.046, 0.078, 0.42)
   if shade.SetGradient and CreateColor then
     shade:SetColorTexture(1, 1, 1, 1)
-    shade:SetGradient("VERTICAL", CreateColor(0.036, 0.024, 0.053, 0.99), CreateColor(0.036, 0.024, 0.053, 0.05))
+    shade:SetGradient(header and "HORIZONTAL" or "VERTICAL",
+      CreateColor(0.021, 0.046, 0.078, header and 0.68 or 0.99),
+      CreateColor(0.021, 0.046, 0.078, 0.05))
+  end
+  if header then
+    local rule = parent:CreateTexture(nil, "ARTWORK", nil, -1)
+    rule:SetPoint("BOTTOMLEFT", picture)
+    rule:SetPoint("BOTTOMRIGHT", picture)
+    rule:SetHeight(1)
+    rule:SetColorTexture(0.77, 0.55, 0.30, 0.67)
   end
   return picture
 end
@@ -189,10 +198,15 @@ function Skin.Paint(picture, cell, width, height)
   local left, top = (1 - u) / 2, (1 - v) / 2
   if cell then
     picture:SetTexture(media .. cell[1])
+    local tileWidth = cell[4] or 256
+    local tileHeight = tileWidth / sourceAspect
+    local sheetHeight = cell[5] or 1024
     -- Keep subpixel samples inside this illustration's tile.
     picture:SetTexCoord(
-      (cell[2] + 0.5 + 255 * left) / 1024, (cell[2] + 0.5 + 255 * (left + u)) / 1024,
-      (cell[3] + 0.5 + 127 * top) / 1024, (cell[3] + 0.5 + 127 * (top + v)) / 1024
+      (cell[2] + 0.5 + (tileWidth - 1) * left) / 1024,
+      (cell[2] + 0.5 + (tileWidth - 1) * (left + u)) / 1024,
+      (cell[3] + 0.5 + (tileHeight - 1) * top) / sheetHeight,
+      (cell[3] + 0.5 + (tileHeight - 1) * (top + v)) / sheetHeight
     )
   else
     picture:SetTexture(media .. "Observatory")
@@ -202,17 +216,17 @@ function Skin.Paint(picture, cell, width, height)
 end
 
 function Skin.ForTour(tourId)
-  return art.Tours[tourId]
+  return art.FeaturedTours[tourId] or art.Tours[tourId]
 end
 
 function Skin.ForPlace(placeId)
-  return art.Places[placeId]
+  return art.FeaturedPlaces[placeId] or art.Places[placeId]
 end
 
 function Skin.Heading(label, size)
   local font = label:GetFont()
   if font then label:SetFont(font, size, "") end
   label:SetTextColor(1, 0.88, 0.66)
-  label:SetShadowColor(0.03, 0.02, 0.04, 0.95)
+  label:SetShadowColor(0.01, 0.025, 0.045, 0.95)
   label:SetShadowOffset(1, -2)
 end

@@ -1,20 +1,28 @@
 # WoWCosmos add-on artwork
 
-ImageGen produced the observatory, frame, and three emblems. `npm run addon:export` converts the artwork into WoW textures. `npm run addon:assets` renders the listing previews.
+ImageGen produced the observatory, atlas frame, emblems, and location illustrations. `npm run addon:export` converts the artwork into WoW textures. `npm run addon:assets` renders the listing previews.
 
 ## Image prompts
 
-### Frame
+### Atlas frame
 
-Use case: stylized-concept. Asset type: background texture for an original desktop MMORPG add-on window. Create a single 4:3 painted ornamental frame viewed perfectly head-on and cropped flush to the image edges. The central 91 percent is almost-black plum obsidian with subtle etched astronomy lines radiating from the corners and extremely quiet texture behind readable type and controls. A narrow continuous antique-gold bevel wraps all four edges. Each corner has a small sculpted brass celestial instrument with one tiny violet stone, elaborate craftsmanship within the outermost 7 percent. Art direction: weathered brass, hammered obsidian, midnight violet, muted antique gold; original high-fantasy atlas crafted by astronomers; tactile hand-painted game asset. Strictly one flat edge-to-edge rectangle, four perfectly straight edges, no perspective, no background outside the frame, no interior rectangles, no headings, no text, no logos, no symbols resembling existing games or brands, no buttons. Keep the ornament visible but restrained.
+Create an edge-to-edge, straight-on 4:3 fantasy atlas texture. Keep the inner 93 percent extremely dark blue charcoal paper with subtle engraved cartography and quiet grain. A thin weathered solid bronze perimeter hugs all four edges, with subtle compass rose corners and blue enamel inlays within the outermost 3 percent. Keep the edges continuous and square. Use hand-painted midnight navy and bronze. Omit lettering, logos, buttons, inner frames, and watermarks.
 
-### Hero
+### Observatory
 
-Use case: illustration-story. Asset type: panoramic header artwork for an original fantasy atlas add-on in a classic MMORPG. Oil-painted game environment, ultrawide composition suitable for a 5:1 horizontal crop through its center. On the right, an immense antique-brass armillary sphere stands on an obsidian observatory terrace over a deep mountain valley. A ringed indigo eclipse with fine purple starlight hangs above it. On the left, dark near-black silhouettes of stone columns, soft violet haze, and a quiet negative-space area for live UI text. Interleave gold points of warmth and tiny stars with cool obsidian and violet. Place the sphere, horizon and eclipse across the center vertical quarter inside the eventual crop. Evocative and atmospheric, hand-painted concept art with believable material detail. No typography, no symbols from existing games, no UI, no logos, no watermark.
+Paint a wide original fantasy environment for a narrow game header and larger atlas panes. An open-air bronze observatory sits on an alpine cliff at blue hour, with a golden astrolabe on a stone dais and a blue-white planet crescent behind the jagged peaks on the right. Use midnight-blue stone, candlelight, teal haze, and clouds below. Keep the left dark and quiet for live UI text and the main features across the middle for panoramic cropping. Omit interface elements, lettering, logos, and watermarks.
 
-### Core
+### Core icon
 
-Create one premium original 1:1 game add-on app icon, clean and bold even at 24px. Subject: a sculptural antique polished gold armillary sphere, one broad diagonal orb-ring and a central luminous violet four-point star. Keep the silhouette simple, with fewer, thicker bands. Background very deep plum-black and restrained radial purple glow, broadly dark at corners. Wide circular gold rim inset only 8% into the square, square background completely filled and design centered. Realistically painted carved metal, rich warm edge light, antique patina, subtle texture, cohesive high-fantasy observatory art direction. Big central subject, no tiny peripheral decoration, no scenery, no characters, no text, no logos, no existing game interface. Independently original emblem, attractive as a desktop icon. Single icon, edge-to-edge, fully opaque.
+Paint a single opaque square launcher icon with a sapphire-blue living planet, a white-blue crescent, abstract continents, and a turquoise atmosphere. Wrap one broad diagonal band of weathered gold around the world, ending in a bright ivory compass diamond. Use bold shapes and strong contrast at 24 pixels. Keep the outer corners dark navy and omit peripheral rings, lettering, logos, and watermarks.
+
+### Eversong Woods
+
+Paint a wide original autumn forest at dawn with amber branches framing an ivory bridge over a teal river, red-roofed elven towers, a weathered waystone, and drifting leaves. Keep the bridge and towers across the middle third for panoramic crops and the lower left dark for text. Use original architecture, expressive brushwork, and warm light against aquamarine distance. Omit people, interface, lettering, and watermarks.
+
+### Icecrown Citadel
+
+Paint an original gothic stronghold on a shelf of glacial ice at night, approached across a blue ravine. Aquamarine light spills from narrow windows under an aurora. Put the spires center-right, with the ravine on the left and snow blowing across the road. Use cinematic scale, navy shadows, and cyan highlights. Use original architecture and terrain. Omit characters, interface, lettering, and watermarks.
 
 ### Chronicles
 

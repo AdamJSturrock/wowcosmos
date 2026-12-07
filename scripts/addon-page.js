@@ -3,7 +3,7 @@ import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr 
 import { addonPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 
-export const ADDON_RELEASE_VERSION = '1.1.0';
+export const ADDON_RELEASE_VERSION = '1.1.1';
 export const ADDON_RELEASE_TAG = `addon-v${ADDON_RELEASE_VERSION}`;
 export const ADDON_GITHUB_RELEASE_BASE = `https://github.com/AdamJSturrock/wowcosmos/releases/download/${ADDON_RELEASE_TAG}`;
 export const ADDON_GITHUB_RELEASE_PAGE = `https://github.com/AdamJSturrock/wowcosmos/releases/tag/${ADDON_RELEASE_TAG}`;
