@@ -4091,12 +4091,26 @@ export function createAzerothFlightSim({
     const dt = lastFrameTs ? clamp((now - lastFrameTs) / 1000, 0.001, 0.08) : 1 / 60;
     lastFrameTs = now;
 
-    // Collect combined keyboard + Space-Sim Mouse Aim + mobile touch input
-    // W/S: throttle | A/D or Left/Right or Mouse X: bank-to-turn | Space/C or Up/Down or Mouse Y: pitch climb/dive
+    if (overlayRoot && renderer && camera) {
+      const vw = overlayRoot.clientWidth || 0;
+      const vh = overlayRoot.clientHeight || 0;
+      if (vw > 0 && vh > 0 && (vw !== lastViewportW || vh !== lastViewportH)) {
+        resizeThree();
+      }
+    }
+
+    // Collect combined keyboard + opt-in Mouse Aim + mobile touch input
+    // W/S: throttle | A/D or Left/Right: bank-to-turn | Space/C or Up/Down: climb/dive | X: hover
     const inLockedTransition = transitionFx.mode === 'ascent' || transitionFx.mode === 'warp-handoff';
-    const aimActive = !inLockedTransition && mouseAim.enabled && mouseAim.active && !orbitOffset.dragging && !hangarOpen && !isTouchDevice;
-    const mSteer = aimActive ? shapeFlightMouseAxis(mouseAim.x, 0.06, 1.48) : 0;
-    const mClimb = aimActive ? -shapeFlightMouseAxis(mouseAim.y, 0.06, 1.48) : 0;
+    const aimActive = !inLockedTransition
+      && mouseAim.enabled
+      && mouseAim.active
+      && !orbitOffset.dragging
+      && !hangarOpen
+      && !isTouchDevice
+      && now >= mouseAim.keyboardLockUntil;
+    const mSteer = aimActive ? shapeFlightMouseAxis(mouseAim.x, 0.085, 1.5) : 0;
+    const mClimb = aimActive ? -shapeFlightMouseAxis(mouseAim.y, 0.085, 1.5) : 0;
 
     const input = inLockedTransition
       ? { throttleUp: 0, throttleDown: 0, steerLeft: 0, steerRight: 0, climb: 0, descend: 0, boost: true, directThrottle: null }
@@ -4235,32 +4249,42 @@ export function createAzerothFlightSim({
       }
     }
 
-    // Smooth spring-damped camera orbit around the steadily flying ship!
+    // Smooth spring-damped 360° camera orbit around the steadily flying ship (never fights user inspection!)
     const steerActive = Math.abs((input.steerRight || 0) - (input.steerLeft || 0)) > 0.14;
+    const climbActive = Math.abs((input.climb || 0) - (input.descend || 0)) > 0.14;
     if (!orbitOffset.dragging) {
       orbitOffset.idleTime += dt;
-      // Gently ease camera back behind the tail if the pilot actively banks/steers after inspecting
-      if (steerActive && orbitOffset.idleTime > 3.6) {
-        const retK = clamp(dt * 0.85, 0, 1);
+      if (orbitOffset.recentering) {
+        const recK = 1 - Math.exp(-6.5 * dt);
+        orbitOffset.targetYaw = normalizeYaw(orbitOffset.targetYaw + normalizeYaw(-orbitOffset.targetYaw) * recK);
+        orbitOffset.targetPitch = lerp(orbitOffset.targetPitch, 0, recK);
+        if (Math.abs(orbitOffset.targetYaw) < 0.003 && Math.abs(orbitOffset.targetPitch) < 0.003) {
+          orbitOffset.targetYaw = 0;
+          orbitOffset.targetPitch = 0;
+          orbitOffset.recentering = false;
+        }
+      } else if ((steerActive || climbActive) && orbitOffset.idleTime > 4.5) {
+        // Gently ease camera back behind the tail only after 4.5s idle when actively maneuvering
+        const retK = 1 - Math.exp(-1.4 * dt);
         orbitOffset.targetYaw = normalizeYaw(orbitOffset.targetYaw + normalizeYaw(-orbitOffset.targetYaw) * retK);
         orbitOffset.targetPitch = lerp(orbitOffset.targetPitch, 0, retK);
       }
     }
-    const orbitLerp = clamp(dt * (orbitOffset.dragging ? 16 : 9.5), 0, 1);
+    const orbitLerp = 1 - Math.exp(-(orbitOffset.dragging ? 18 : 10.5) * dt);
     orbitOffset.yaw = normalizeYaw(orbitOffset.yaw + normalizeYaw(orbitOffset.targetYaw - orbitOffset.yaw) * orbitLerp);
     orbitOffset.pitch = lerp(orbitOffset.pitch, orbitOffset.targetPitch, orbitLerp);
 
     // Elastic Space-Sim-style chase camera lag so the ship visibly leads turns & climbs instead of feeling glued to the camera!
-    const lagK = clamp(1 - Math.exp(-5.4 * dt), 0, 1);
+    const lagK = 1 - Math.exp(-5.4 * dt);
     chaseCam.yawLag = lerp(chaseCam.yawLag, physics.rollDeg * DEG_TO_RAD * 0.24, lagK);
-    chaseCam.pitchLag = lerp(chaseCam.pitchLag, physics.pitchDeg * DEG_TO_RAD * 0.65, lagK);
-    chaseCam.rollLag = lerp(chaseCam.rollLag, physics.rollDeg * DEG_TO_RAD * 0.18, lagK);
+    chaseCam.pitchLag = lerp(chaseCam.pitchLag, physics.pitchDeg * DEG_TO_RAD * 0.62, lagK);
+    chaseCam.rollLag = lerp(chaseCam.rollLag, physics.rollDeg * DEG_TO_RAD, lagK);
 
     const mode = FLIGHT_CAMERA_MODES[cameraModeIndex]?.id || 'chase';
-    const baseYaw = mode === 'hero' ? 2.45 : 0;
+    const baseYaw = mode === 'hero' ? 2.42 : 0;
     const camYaw = mode === 'nose' ? 0 : normalizeYaw(baseYaw + orbitOffset.yaw);
 
-    // Drive the live 3D world beneath the aircraft/mount — coupled 1:1 with chase camera orbit yaw, pitch & climb!
+    // Fallback globe pose (used on planar/Argus worlds and for HUD lookUpRatio/telemetry)
     const globeScale = altitudeToGlobeScale(physics.altitudeFt);
     const globeTilt = altitudeToGlobeTilt(physics.altitudeFt);
     const globeCameraPose = computeFlightCameraGlobePose({
@@ -4271,15 +4295,7 @@ export function createAzerothFlightSim({
       pitchDeg: physics.pitchDeg,
       mode,
     });
-    chaseCam.lookUpRatio = lerp(chaseCam.lookUpRatio, globeCameraPose.lookUpRatio || 0, clamp(dt * 7.5, 0, 1));
-
-    globe?.setFlightPose?.({
-      yaw: physics.yaw,
-      pitch: physics.pitch,
-      bearing: globeCameraPose.bearing,
-      tilt: globeCameraPose.tilt,
-      scale: globeScale,
-    });
+    chaseCam.lookUpRatio = expLerp(chaseCam.lookUpRatio, globeCameraPose.lookUpRatio || 0, 7.5, dt);
 
     // Update Three.js mount/starship procedural motion & animation
     if (mixer) {
@@ -4293,33 +4309,42 @@ export function createAzerothFlightSim({
       const isMount = selectedVehicle?.kind === 'mount';
       const isDiving = physics.pitchDeg < -10 && !physics.boosting;
       const bobScale = clamp(scaleSpec.worldSpan / 1.4, 0.28, 0.85);
-      const bobAmp = reducedMotion ? 0 : (isMount ? (isDiving ? 0.012 : 0.042) : 0.020) * bobScale;
+      const bobAmp = reducedMotion ? 0 : (isMount ? (isDiving ? 0.012 : 0.042) : 0.018) * bobScale;
       const bobY = Math.sin(physics.wingPhase) * bobAmp;
       // Dynamic aerodynamic lead inside the viewport so ship banks & pitches freely independent of camera!
       const orbitCenterFactor = clamp(1 - Math.abs(orbitOffset.yaw) * 0.85, 0, 1);
       const leadX = (physics.rollDeg / 46) * 0.14 * bobScale * orbitCenterFactor;
-      const leadY = (physics.pitchDeg / 38) * 0.11 * bobScale * orbitCenterFactor;
+      const leadY = (physics.pitchDeg / 38) * 0.10 * bobScale * orbitCenterFactor;
       vehiclePivot.position.set(leadX, -0.04 * bobScale + bobY + leadY, 0);
       // Roll into turn (-rollDeg around Z since nose faces -Z), yaw lead slightly into turn, pitch nose up/down (+pitchDeg around X)
       vehiclePivot.rotation.set(
-        physics.pitchDeg * DEG_TO_RAD * 0.94 + (physics.boosting ? 0.045 : 0),
+        physics.pitchDeg * DEG_TO_RAD * 0.94 + (physics.boostIntensity || 0) * 0.04,
         -physics.rollDeg * DEG_TO_RAD * 0.16,
         -physics.rollDeg * DEG_TO_RAD * 0.96,
       );
+    }
+
+    // Keep Three.js key sunlight world-locked to Azeroth's sun direction as the ship turns 360°
+    if (sunKeyLight) {
+      const ch = Math.cos(physics.heading);
+      const sh = Math.sin(physics.heading);
+      const sbx = -0.48 * ch - 0.62 * sh;
+      const sby = -0.48 * sh + 0.62 * ch;
+      sunKeyLight.position.set(sbx * 10, 0.76 * 10, -sby * 10);
     }
 
     // Update multi-layered world-locked 3D atmospheric sky clouds & zenith stars
     updateSkyClouds(dt);
     if (skyStars) {
       skyStars.rotation.y = physics.heading;
-      const baseStarOp = clamp((chaseCam.lookUpRatio - 0.14) * 1.15 + Math.max(0, (physics.altitudeFt - 7800) / 9000) * 0.85, 0, 0.92);
+      const baseStarOp = clamp((chaseCam.lookUpRatio - 0.18) * 0.95 + Math.max(0, (physics.altitudeFt - 7800) / 8800) * 0.9, 0, 0.94);
       const starOp = clamp(Math.max(baseStarOp, transitionStarBoost), 0, 1);
       skyStars.material.opacity = starOp;
       skyStars.visible = starOp > 0.01;
     }
 
     // Update volumetric GLSL thruster plasma cones & tight stern exhaust particles
-    const plumePower = clamp(0.3 + physics.throttle * 0.65 + (physics.boosting ? 0.45 : 0) + transitionPlumeBoost, 0.3, 2.0);
+    const plumePower = clamp(0.3 + physics.throttle * 0.65 + (physics.boostIntensity || 0) * 0.48 + transitionPlumeBoost, 0.3, 2.0);
     for (const cone of thrusterCones) {
       cone.scale.set(
         0.78 + plumePower * 0.25,
@@ -4361,7 +4386,7 @@ export function createAzerothFlightSim({
         ? clamp((physics.boosting ? 0.34 : 0) + Math.max(0, (highSpeedRatio - 0.82) / 0.18) * 0.24, 0, 0.42)
         : 0;
       const targetOpacity = showStreaks ? Math.max(normalOpacity, transitionStreakOpacity) : 0;
-      windParticles.material.opacity = lerp(windParticles.material.opacity, targetOpacity, clamp(dt * 8, 0, 1));
+      windParticles.material.opacity = expLerp(windParticles.material.opacity, targetOpacity, 8.0, dt);
       if (windParticles.material.opacity > 0.005) {
         const { radialMeta } = windParticles.userData;
         const posAttr = windParticles.geometry.getAttribute('position');
@@ -4391,61 +4416,159 @@ export function createAzerothFlightSim({
       }
     }
 
-    // Update Three.js camera framing — elastic Space-Sim-grade chase camera with full look-up freedom!
+    // Update Three.js camera FIRST so the exact same 3D viewProj matrix drives Azeroth, its sky dome,
+    // its 3D monuments, the clouds, and the aircraft in 0-frame-lag lockstep!
+    const shipAltWorld = altitudeToWorldHeight(physics.altitudeFt);
+    const localElevNorm = globe?.sampleFlightElevation?.(physics.yaw, physics.pitch) || 0;
+    const localElevWorld = localElevNorm * 0.0045 * FLIGHT_PLANET_RADIUS;
+    const minCamY = -shipAltWorld + localElevWorld + 0.38;
+
     if (camera) {
-      let baseDist = scaleSpec.chaseDist * transitionDistScale;
+      const boostFactor = physics.boostIntensity || 0;
+      const boostPullback = 1 + boostFactor * 0.14;
+      let baseDist = scaleSpec.chaseDist * transitionDistScale * boostPullback;
       let baseHeight = scaleSpec.chaseHeight;
       let targetFov = scaleSpec.fov;
+      let rollCoupling = 0.22;
       if (mode === 'low') {
-        baseDist = scaleSpec.chaseDist * 0.84 * transitionDistScale;
-        baseHeight = scaleSpec.chaseHeight * 0.42;
+        baseDist = scaleSpec.chaseDist * 0.80 * transitionDistScale * boostPullback;
+        baseHeight = scaleSpec.chaseHeight * 0.28;
         targetFov = 62;
+        rollCoupling = 0.30;
       } else if (mode === 'hero') {
-        baseDist = scaleSpec.chaseDist * 0.94 * transitionDistScale;
-        baseHeight = scaleSpec.chaseHeight * 0.85;
-        targetFov = 55;
+        baseDist = scaleSpec.chaseDist * 0.96 * transitionDistScale;
+        baseHeight = scaleSpec.chaseHeight * 0.65;
+        targetFov = 53;
+        rollCoupling = 0.0;
       } else if (mode === 'nose') {
         baseDist = 0.25;
         baseHeight = 0.10;
         targetFov = 66;
+        rollCoupling = 0.80;
       }
 
-      if (physics.boosting && transitionFx.mode === 'none') targetFov = Math.min(72, targetFov + 8);
-      else targetFov += clamp(speedRatio * 2.8, 0, 4);
-      targetFov = clamp(targetFov + transitionFovBoost, 52, 82);
+      if (transitionFx.mode === 'none') {
+        targetFov += boostFactor * 7.5 + clamp(speedRatio * 2.6, 0, 3.6);
+      }
+      targetFov = clamp(targetFov + transitionFovBoost, 50, 82);
 
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov = lerp(camera.fov, targetFov, clamp(dt * 5.2, 0, 1));
+      if (Math.abs(camera.fov - targetFov) > 0.04) {
+        camera.fov = expLerp(camera.fov, targetFov, 5.8, dt);
         camera.updateProjectionMatrix();
       }
 
-      // Subtle chase-camera roll follow (~16% into banks, strictly level when freely orbiting!)
+      // Proper camera-basis roll coupling (strictly level when freely orbiting; banks horizon in lockstep!)
       const orbitActiveFactor = clamp(1 - Math.abs(orbitOffset.yaw) * 0.9, 0, 1);
-      const camBankRad = mode === 'hero' ? 0 : -chaseCam.rollLag * orbitActiveFactor;
-      camera.up.set(Math.sin(camBankRad), Math.cos(camBankRad), 0);
+      const effectiveYaw = mode === 'nose' ? 0 : normalizeYaw(camYaw - chaseCam.yawLag * orbitActiveFactor);
+      const camBankRad = -chaseCam.rollLag * rollCoupling * (mode === 'nose' ? 1 : orbitActiveFactor);
+      const rightX = Math.cos(effectiveYaw);
+      const rightZ = -Math.sin(effectiveYaw);
+      const desiredUpX = Math.sin(camBankRad) * rightX;
+      const desiredUpY = Math.cos(camBankRad);
+      const desiredUpZ = Math.sin(camBankRad) * rightZ;
 
-      const shakeX = transitionShakeAmp > 0 ? Math.sin(physics.flightTime * 62) * transitionShakeAmp : 0;
-      const shakeY = transitionShakeAmp > 0 ? Math.cos(physics.flightTime * 79) * transitionShakeAmp * 0.8 : 0;
+      const lowAltTurb = !reducedMotion && mode === 'low' && physics.altitudeFt < 1200
+        ? clamp((1 - physics.altitudeFt / 1200) * speedRatio * 0.006, 0, 0.007)
+        : 0;
+      const totalShake = transitionShakeAmp + lowAltTurb;
+      const shakeX = totalShake > 0 ? Math.sin(physics.flightTime * 62) * totalShake : 0;
+      const shakeY = totalShake > 0 ? Math.cos(physics.flightTime * 79) * totalShake * 0.8 : 0;
+
+      let targetPosX, targetPosY, targetPosZ;
+      let targetLookX, targetLookY, targetLookZ;
 
       if (mode === 'nose') {
-        const noseZ = (currentModelBounds?.minZ ?? -0.32) - 0.12;
-        camera.position.set(shakeX, 0.08 + shakeY, noseZ);
-        camera.lookAt(0, 0.04 + Math.sin(physics.pitchDeg * DEG_TO_RAD) * 6.5, -12);
+        const noseZ = (currentModelBounds?.minZ ?? -0.32) - 0.15;
+        const gSwayX = -(physics.rollDeg / 46) * 0.014;
+        targetPosX = gSwayX + shakeX;
+        targetPosY = Math.max(minCamY, 0.09 + shakeY);
+        targetPosZ = noseZ;
+        targetLookX = (physics.rollDeg / 46) * 0.45;
+        targetLookY = 0.04 + Math.sin(physics.pitchDeg * DEG_TO_RAD) * 7.5;
+        targetLookZ = -14;
       } else {
-        // Elastic yaw & pitch chase: pitching up drops camera smoothly beneath the tail & looks skyward!
-        const effectiveYaw = normalizeYaw(camYaw - chaseCam.yawLag * orbitActiveFactor);
-        const camPitch = clamp(0.14 + orbitOffset.pitch - chaseCam.pitchLag * orbitActiveFactor, -0.86, 1.04);
-        const lookUpBlend = clamp(-camPitch * 1.15, 0, 1);
-        const cx = Math.sin(effectiveYaw) * Math.cos(camPitch) * baseDist + shakeX;
-        const cy = baseHeight * (1 - lookUpBlend * 0.85) + Math.sin(camPitch) * baseDist * 0.86 + shakeY;
-        const cz = Math.cos(effectiveYaw) * Math.cos(camPitch) * baseDist;
-        camera.position.set(cx, cy, cz);
+        // True 3D spherical orbit around the ship: pitching/orbiting below looks cleanly skyward,
+        // orbiting overhead looks straight down past the craft onto Azeroth's curved terrain!
+        const camPitch = clamp(0.16 + orbitOffset.pitch - chaseCam.pitchLag * orbitActiveFactor, -1.08, 1.38);
+        const lookUpBlend = clamp(-camPitch * 1.1, 0, 1);
+        const cosP = Math.cos(camPitch);
+        const sinP = Math.sin(camPitch);
+        targetPosX = Math.sin(effectiveYaw) * cosP * baseDist + shakeX;
+        targetPosY = Math.max(minCamY, baseHeight * (1 - lookUpBlend * 0.82) + sinP * baseDist + shakeY);
+        targetPosZ = Math.cos(effectiveYaw) * cosP * baseDist;
 
-        const lookLeadY = Math.sin(physics.pitchDeg * DEG_TO_RAD) * 0.55 * orbitActiveFactor + lookUpBlend * 0.42;
-        const lookLeadX = (physics.rollDeg / 46) * 0.16 * orbitActiveFactor;
-        camera.lookAt(lookLeadX, 0.02 + lookLeadY, -scaleSpec.worldSpan * 0.42 * orbitActiveFactor);
+        const lookLeadY = Math.sin(physics.pitchDeg * DEG_TO_RAD) * 0.52 * orbitActiveFactor + lookUpBlend * 0.28;
+        const lookLeadX = (physics.rollDeg / 46) * 0.15 * orbitActiveFactor;
+        targetLookX = lookLeadX;
+        targetLookY = 0.02 + lookLeadY;
+        targetLookZ = -scaleSpec.worldSpan * 0.42 * orbitActiveFactor;
       }
+
+      if (chaseCam.pos && chaseCam.look && chaseCam.up) {
+        if (!chaseCam.snapped || mode === 'nose') {
+          chaseCam.pos.set(targetPosX, targetPosY, targetPosZ);
+          chaseCam.look.set(targetLookX, targetLookY, targetLookZ);
+          chaseCam.up.set(desiredUpX, desiredUpY, desiredUpZ).normalize();
+          chaseCam.snapped = true;
+        } else {
+          const kPos = 1 - Math.exp(-(orbitOffset.dragging ? 20 : 11.5) * dt);
+          const kLook = 1 - Math.exp(-14.5 * dt);
+          const kUp = 1 - Math.exp(-8.5 * dt);
+          chaseCam.pos.x = lerp(chaseCam.pos.x, targetPosX, kPos);
+          chaseCam.pos.y = Math.max(minCamY, lerp(chaseCam.pos.y, targetPosY, kPos));
+          chaseCam.pos.z = lerp(chaseCam.pos.z, targetPosZ, kPos);
+          chaseCam.look.x = lerp(chaseCam.look.x, targetLookX, kLook);
+          chaseCam.look.y = lerp(chaseCam.look.y, targetLookY, kLook);
+          chaseCam.look.z = lerp(chaseCam.look.z, targetLookZ, kLook);
+          chaseCam.up.x = lerp(chaseCam.up.x, desiredUpX, kUp);
+          chaseCam.up.y = lerp(chaseCam.up.y, desiredUpY, kUp);
+          chaseCam.up.z = lerp(chaseCam.up.z, desiredUpZ, kUp);
+          chaseCam.up.normalize();
+        }
+        camera.up.copy(chaseCam.up);
+        camera.position.copy(chaseCam.pos);
+        camera.lookAt(chaseCam.look);
+      } else {
+        camera.up.set(desiredUpX, desiredUpY, desiredUpZ);
+        camera.position.set(targetPosX, targetPosY, targetPosZ);
+        camera.lookAt(targetLookX, targetLookY, targetLookZ);
+      }
+      camera.updateMatrixWorld(true);
     }
+
+    // Build shared 4x4 unified 3D camera payload for spherical worlds (Azeroth, Draenor)
+    let unifiedFlightCamera = null;
+    if (camera && flightViewProjMat && flightInvViewProjMat && (physics.worldProjection || 'sphere') === 'sphere') {
+      flightViewProjMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      flightInvViewProjMat.copy(flightViewProjMat).invert();
+      const spaceMix = clamp((physics.altitudeFt - 8200) / (16200 - 8200), 0, 1);
+      const worldKey = String(currentLocation?.world || 'azeroth').toLowerCase();
+      const isDraenor = worldKey === 'draenor';
+      unifiedFlightCamera = {
+        viewProj: flightViewProjMat.elements,
+        invViewProj: flightInvViewProjMat.elements,
+        cameraPos: [camera.position.x, camera.position.y, camera.position.z],
+        planetRadius: FLIGHT_PLANET_RADIUS,
+        altitudeWorld: shipAltWorld,
+        heading: physics.heading,
+        elevationScale: 0.0045,
+        spaceMix,
+        zenithColor: isDraenor ? [0.10, 0.08, 0.24] : [0.05, 0.14, 0.34],
+        horizonColor: isDraenor ? [0.64, 0.50, 0.72] : [0.54, 0.74, 0.92],
+      };
+    }
+    chaseCam.unified3D = Boolean(unifiedFlightCamera);
+
+    // Drive the live 3D planet, sky dome, and 3D landmarks synchronously in exact 0-frame-lag lockstep!
+    globe?.setFlightPose?.({
+      yaw: physics.yaw,
+      pitch: physics.pitch,
+      bearing: globeCameraPose.bearing,
+      tilt: globeCameraPose.tilt,
+      scale: globeScale,
+      flightCamera: unifiedFlightCamera,
+      syncRender: true,
+    });
 
     if (renderer && scene && camera) {
       renderer.render(scene, camera);
@@ -4493,13 +4616,18 @@ export function createAzerothFlightSim({
       vsiReadoutEl.textContent = vsi > 20 ? `VS +${vsi} FT/M` : vsi < -20 ? `VS ${vsi} FT/M` : 'VS 0 FT/M';
     }
     if (atmoGlowEl) {
-      // Deepen sky-dome gradient overhead when looking UP or climbing, and fade low haze near orbit
-      const lowAltAtmo = clamp(1 - (physics.altitudeFt - 3200) / (10500 - 3200), 0, 1);
-      const skyUpBoost = clamp(chaseCam.lookUpRatio * 0.92, 0, 0.92);
-      atmoGlowEl.style.opacity = clamp(Math.max(lowAltAtmo * 0.85, skyUpBoost), 0, 1).toFixed(3);
-      atmoGlowEl.style.setProperty('--sky-lift', `${Math.round(chaseCam.lookUpRatio * 100)}%`);
-      const worldKey = String(currentLocation?.world || 'azeroth').toLowerCase();
-      if (atmoGlowEl.dataset.realm !== worldKey) atmoGlowEl.dataset.realm = worldKey;
+      if (chaseCam.unified3D) {
+        // Unified true-3D ray-cast sky dome & orbital limb halo render in terrain-3d.js directly behind the planet.
+        atmoGlowEl.style.opacity = '0';
+      } else {
+        // Planar/Argus realms retain the subtle atmospheric horizon veil.
+        const lowAltAtmo = clamp(1 - (physics.altitudeFt - 3200) / (10500 - 3200), 0, 1);
+        const skyUpBoost = clamp(chaseCam.lookUpRatio * 0.92, 0, 0.92);
+        atmoGlowEl.style.opacity = clamp(Math.max(lowAltAtmo * 0.85, skyUpBoost), 0, 1).toFixed(3);
+        atmoGlowEl.style.setProperty('--sky-lift', `${Math.round(chaseCam.lookUpRatio * 100)}%`);
+        const worldKey = String(currentLocation?.world || 'azeroth').toLowerCase();
+        if (atmoGlowEl.dataset.realm !== worldKey) atmoGlowEl.dataset.realm = worldKey;
+      }
     }
     if (pitchBarEl) {
       pitchBarEl.style.transform = `translateY(${(-physics.pitchDeg * 0.52).toFixed(1)}px) rotate(${(-physics.rollDeg * 0.45).toFixed(1)}deg)`;
@@ -4575,7 +4703,7 @@ export function createAzerothFlightSim({
       yaw: startYaw,
       pitch: startPitch,
       headingDeg: preset.headingDeg ?? 0,
-      altitudeFt: isOrbitalReentry ? ORBITAL_REENTRY_START_ALT_FT : Math.min(preset.altitudeFt ?? 1800, 2400),
+      altitudeFt: isOrbitalReentry ? ORBITAL_REENTRY_START_ALT_FT : Math.min(preset.altitudeFt ?? 2600, 3400),
       throttle: isOrbitalReentry ? 0.78 : 0.52,
       speedKts: isOrbitalReentry ? Math.round((selectedVehicle.maxSpeedKts || 520) * 1.12) : undefined,
       cruiseSpeedKts: selectedVehicle.cruiseSpeedKts,
@@ -4593,13 +4721,17 @@ export function createAzerothFlightSim({
     orbitOffset.dragging = false;
     orbitOffset.pointerId = null;
     orbitOffset.idleTime = 0;
+    orbitOffset.recentering = false;
     chaseCam.yawLag = 0;
     chaseCam.pitchLag = 0;
     chaseCam.rollLag = 0;
     chaseCam.lookUpRatio = 0;
+    chaseCam.snapped = false;
     mouseAim.x = 0;
     mouseAim.y = 0;
     mouseAim.active = false;
+    mouseAim.needsFreshMove = false;
+    mouseAim.keyboardLockUntil = 0;
     updateAimReticleVisual(0, 0);
     syncTouchThrottleSlider();
 
@@ -4699,6 +4831,8 @@ export function createAzerothFlightSim({
       }
       savedGlobeView = null;
       savedBasemap = null;
+    } else if (wasActive) {
+      globe?.setFlightPose?.({ flightCamera: null });
     }
 
     if (wasActive && !keepOverlayForNavigation) {

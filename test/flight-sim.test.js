@@ -4,17 +4,21 @@ import { readFileSync } from 'node:fs';
 
 import { createEarthControls } from '../src/map-earth-controls.js';
 import { FLIGHT_MODELS_MANIFEST } from '../src/flight-models-manifest.js';
+import { monumentFrameOnFlight } from '../src/world-landmark-gl.js';
+import { textureBounds } from '../src/sphere.js';
 import {
   FLIGHT_STARSHIPS,
   FLIGHT_HERO_MOUNTS,
   FLIGHT_START_LOCATIONS,
   FLIGHT_CLOUD_LAYERS,
+  FLIGHT_PLANET_RADIUS,
   CURATED_FLYING_MOUNTS_FALLBACK,
   MIN_ALTITUDE_FT,
   MAX_ALTITUDE_FT,
   normalizeHeadingDeg,
   altitudeToGlobeScale,
   altitudeToGlobeTilt,
+  altitudeToWorldHeight,
   createFlightPhysicsState,
   stepFlightPhysics,
   selectFlightAnimationClip,
@@ -533,4 +537,91 @@ test('world-space clouds, Space-Sim mouse-aim shaping, look-up pitch pose, and H
   assert.equal(getVehicleAgilityRating(1.4).label, 'Agile');
   assert.equal(getVehicleAgilityRating(1.05).label, 'Balanced');
   assert.equal(getVehicleAgilityRating(0.82).label, 'Capital');
+});
+
+test('releasing descend holds low altitude rock-solid with honest 1:1 VSI and boundary cushions', () => {
+  const ship = FLIGHT_STARSHIPS[0];
+  const state = createFlightPhysicsState({ yaw: 0, pitch: 0, headingDeg: 0, throttle: 0.6, altitudeFt: 2400 });
+
+  // Dive for 1 second (60 ticks)
+  for (let i = 0; i < 60; i++) {
+    stepFlightPhysics(state, { descend: 1 }, 1 / 60, ship);
+  }
+  const altAfterDive = state.altitudeFt;
+  assert.ok(altAfterDive < 2360 && altAfterDive > MIN_ALTITUDE_FT, `expected controlled descent, got ${altAfterDive}`);
+
+  // Release all inputs for 3 seconds (180 ticks) — craft must level cleanly and HOLD altitude (never climb back to orbit!)
+  let altAtOneSec = 0;
+  for (let i = 0; i < 180; i++) {
+    stepFlightPhysics(state, {}, 1 / 60, ship);
+    if (i === 59) altAtOneSec = state.altitudeFt;
+  }
+  assert.ok(Math.abs(state.pitchDeg) < 0.2, `pitch levels cleanly to 0, got ${state.pitchDeg}`);
+  assert.ok(Math.abs(state.verticalSpeedFpm) < 5, `VSI settles to 0 FT/M, got ${state.verticalSpeedFpm}`);
+  assert.ok(Math.abs(state.altitudeFt - altAtOneSec) < 1.0, `altitude holds steady after settling (${altAtOneSec} -> ${state.altitudeFt})`);
+  assert.ok(state.altitudeFt <= altAfterDive + 1, 'releasing descend must never climb back toward orbit');
+
+  // Verify honest 1:1 VSI integration (no hidden time-warp multiplier)
+  const climbState = createFlightPhysicsState({ yaw: 0, pitch: 0, headingDeg: 0, throttle: 0.7, altitudeFt: 3000 });
+  let integratedDelta = 0;
+  for (let i = 0; i < 60; i++) {
+    stepFlightPhysics(climbState, { climb: 1 }, 1 / 60, ship);
+    integratedDelta += (climbState.verticalSpeedFpm / 60) * (1 / 60);
+  }
+  assert.ok(
+    Math.abs((climbState.altitudeFt - 3000) - integratedDelta) < 0.1,
+    `altitude delta (${climbState.altitudeFt - 3000}) must match 1:1 integrated VSI (${integratedDelta})`,
+  );
+
+  // Ground proximity & orbital ceiling cushions clamp safely
+  const floorState = createFlightPhysicsState({ yaw: 0, pitch: 0, headingDeg: 0, throttle: 0.6, altitudeFt: 180 });
+  for (let i = 0; i < 180; i++) stepFlightPhysics(floorState, { descend: 1 }, 1 / 60, ship);
+  assert.ok(floorState.altitudeFt >= MIN_ALTITUDE_FT, 'never dips below MIN_ALTITUDE_FT');
+
+  const ceilState = createFlightPhysicsState({ yaw: 0, pitch: 0, headingDeg: 0, throttle: 1.0, altitudeFt: 17800 });
+  for (let i = 0; i < 180; i++) stepFlightPhysics(ceilState, { climb: 1, boost: true }, 1 / 60, ship);
+  assert.ok(ceilState.altitudeFt <= MAX_ALTITUDE_FT, 'never exceeds MAX_ALTITUDE_FT');
+});
+
+test('unified 3D flight camera shares planet height curve, cloud clearance, monument frame, and opt-in mouse aim', () => {
+  assert.equal(FLIGHT_PLANET_RADIUS, 240);
+  const lowH = altitudeToWorldHeight(MIN_ALTITUDE_FT);
+  const midH = altitudeToWorldHeight(3600);
+  const orbitH = altitudeToWorldHeight(MAX_ALTITUDE_FT);
+  assert.ok(lowH >= 2.2 && lowH <= 2.6, `120 FT maps to ~2.4 world units, got ${lowH}`);
+  assert.ok(midH > lowH * 4 && orbitH > midH * 4, 'world height scales smoothly from skimming to true orbit');
+  assert.ok(orbitH >= 170 && orbitH <= 190, `18,000 FT maps to ~180 world units over R=240, got ${orbitH}`);
+
+  // Every cloud layer stays strictly above the curved planet surface at every altitude
+  for (const layer of FLIGHT_CLOUD_LAYERS) {
+    const cloudH = altitudeToWorldHeight(layer.minAltFt);
+    assert.ok(cloudH > 4.0, `${layer.id} floats >4 world units above sea level (got ${cloudH})`);
+  }
+
+  // Monument directly beneath the ship at (yaw=0, pitch=0) lands at exact [0, -H, 0] with upright +Y axis
+  const centerSite = [textureBounds[0] + textureBounds[2] * 0.5, textureBounds[1] + textureBounds[3] * 0.5];
+  const identityMat4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const monFrame = monumentFrameOnFlight(centerSite, { yaw: 0, pitch: 0, scale: 6 }, {
+    viewProj: identityMat4,
+    cameraPos: [0, 0.4, 2.2],
+    planetRadius: FLIGHT_PLANET_RADIUS,
+    altitudeWorld: 12,
+    heading: 0.7,
+    elevation: 0,
+    elevationScale: 0,
+  }, { baseHeight: 0.05 }, 0);
+  assert.ok(monFrame, 'sub-ship monument projects in unified flight space');
+  assert.ok(Math.abs(monFrame.origin[0]) < 1e-4);
+  assert.ok(Math.abs(monFrame.origin[1] + 12) < 0.25, `sub-ship monument sits at y ≈ -H (-12), got ${monFrame.origin[1]}`);
+  assert.ok(Math.abs(monFrame.origin[2]) < 1e-4);
+  assert.ok(monFrame.up[1] > 0.999, `upright monument stands along +Y in ship space, got ${monFrame.up}`);
+
+  // Source wiring invariants: opt-in Mouse Aim default, unified 3D viewProj + syncRender, and terrain 3D sky pass
+  const flightJs = read('src/flight-sim.js');
+  const terrainJs = read('src/terrain-3d.js');
+  assert.match(flightJs, /const mouseAim = \{\s*enabled:\s*false,/);
+  assert.match(flightJs, /flightCamera:\s*unifiedFlightCamera/);
+  assert.match(flightJs, /syncRender:\s*true/);
+  assert.match(terrainJs, /uniform mat4 uFlightViewProj;/);
+  assert.match(terrainJs, /FLIGHT_SKY_FS/);
 });

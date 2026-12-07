@@ -1598,9 +1598,9 @@ const FLIGHT_SKY_FS = `
   varying vec2 vNdc;
 
   void main() {
-    vec4 nearP = uInvViewProj * vec4(vNdc, -1.0, 1.0);
-    vec4 farP = uInvViewProj * vec4(vNdc, 1.0, 1.0);
-    vec3 rayDir = normalize(farP.xyz / max(abs(farP.w), 1e-5) - nearP.xyz / max(abs(nearP.w), 1e-5));
+    vec4 midP = uInvViewProj * vec4(vNdc, 0.5, 1.0);
+    vec3 worldPt = midP.xyz / (abs(midP.w) > 1e-5 ? midP.w : 1.0);
+    vec3 rayDir = normalize(worldPt - uCameraPos);
 
     float planetR = max(uFlightPlanet.x, 1.0);
     float altH = max(uFlightPlanet.y, 0.1);
@@ -2256,6 +2256,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       if (skyPass) {
         gl.disable(gl.DEPTH_TEST);
         gl.depthMask?.(false);
+        gl.disable(gl.BLEND);
         gl.useProgram(skyPass.program);
         gl.uniformMatrix4fv(skyPass.uInvViewProj, false, flightCamera.invViewProj);
         gl.uniform2f(skyPass.uFlightPlanet, flightPlanetR, flightAltH);
@@ -2269,6 +2270,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
         gl.vertexAttribPointer(skyPass.aPos, 2, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         gl.disableVertexAttribArray(skyPass.aPos);
+        gl.enable(gl.BLEND);
       }
     }
 
