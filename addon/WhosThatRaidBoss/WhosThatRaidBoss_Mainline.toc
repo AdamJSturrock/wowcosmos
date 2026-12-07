@@ -9,6 +9,7 @@
 ## AddonCompartmentFuncOnEnter: WhosThatRaidBoss_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: WhosThatRaidBoss_OnAddonCompartmentLeave
 ## X-Website: https://wowcosmos.com/boss-quiz/
+## X-Curse-Project-ID: 1858115
 ## X-Category: Minigames, Boss Encounters, Lore
 ## X-License: MIT
 

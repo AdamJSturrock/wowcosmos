@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'addon-v*'
+      - 'wtrb-v*'
   workflow_dispatch:
 
 permissions:
@@ -11,6 +12,7 @@ permissions:
 
 jobs:
   package-and-release:
+    if: "!startsWith(github.ref, 'refs/tags/wtrb-v')"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -86,3 +88,52 @@ jobs:
             ln -s "$GITHUB_WORKSPACE/.git" "$folder/.git"
             bash .github/packager/release.sh -t "$folder" -n "$package-$version:$version"
           done
+
+  release-whos-that-raid-boss:
+    if: startsWith(github.ref, 'refs/tags/wtrb-v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Who's That Raid Boss?!
+        run: node --test test/addon.test.js
+
+      - name: Verify release tag and build the ZIP
+        id: package
+        run: |
+          version=$(sed -n 's/^## Version: //p' addon/WhosThatRaidBoss/WhosThatRaidBoss.toc)
+          if [[ "$GITHUB_REF_NAME" != "wtrb-v$version" ]]; then
+            echo "::error::The release tag must be wtrb-v$version."
+            exit 1
+          fi
+          archive="addon-dist/WhosThatRaidBoss-$version.zip"
+          mkdir -p addon-dist
+          # The Lua roster and artwork are checked in. The exporter uses untracked catalog shards.
+          git archive --format=zip --output="$archive" HEAD:addon WhosThatRaidBoss
+          unzip -tq "$archive"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        id: github-release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: ${{ steps.package.outputs.archive }}
+
+      - name: Publish the same ZIP to CurseForge
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          RELEASE_ARCHIVE: ${{ steps.package.outputs.archive }}
+          RELEASE_URL: ${{ steps.github-release.outputs.url }}
+        run: node scripts/publish-wtrb-curseforge.mjs

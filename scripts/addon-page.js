@@ -12,6 +12,7 @@ export const WTRB_RELEASE_VERSION = '1.0.0';
 export const WTRB_RELEASE_TAG = `wtrb-v${WTRB_RELEASE_VERSION}`;
 export const WTRB_GITHUB_RELEASE_BASE = `https://github.com/AdamJSturrock/wowcosmos/releases/download/${WTRB_RELEASE_TAG}`;
 export const WTRB_GITHUB_RELEASE_PAGE = `https://github.com/AdamJSturrock/wowcosmos/releases/tag/${WTRB_RELEASE_TAG}`;
+const WTRB_CURSEFORGE_PROJECT = 'https://www.curseforge.com/wow/addons/whos-that-raid-boss';
 export const WTRB_ZIP_FILE = `WhosThatRaidBoss-${WTRB_RELEASE_VERSION}.zip`;
 
 // These counts belong to the published ZIPs linked above. Update them when the downloads change.
@@ -259,6 +260,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
         <a class="addon-btn addon-btn--crimson" href="${escape(`${WTRB_GITHUB_RELEASE_BASE}/${WTRB_ZIP_FILE}`)}" download>Download Who’s That Raid Boss?! (v${escape(WTRB_RELEASE_VERSION)})</a>
         <a class="addon-btn addon-btn--secondary" href="/boss-quiz/">Play in Browser Now →</a>
         <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_GITHUB_RELEASE_PAGE)}">Release on GitHub</a>
+        <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_CURSEFORGE_PROJECT)}">View on CurseForge</a>
         <a class="addon-btn addon-btn--secondary" href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon/WhosThatRaidBoss">View Addon Source</a>
       </div>
 
