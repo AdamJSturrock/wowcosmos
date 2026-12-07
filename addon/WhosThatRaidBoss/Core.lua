@@ -8,8 +8,9 @@ _G.WhosThatRaidBoss = WTRB
 NS.Addon = WTRB
 
 WTRB.name = ADDON_NAME
-WTRB.version = "1.0.0"
+WTRB.version = "1.1.0"
 WTRB.website = "https://wowcosmos.com/boss-quiz/"
+WTRB.partyWebsite = "https://wowcosmos.com/boss-quiz/party/"
 WTRB.callbacks = {}
 WTRB.Data = {
   Variants = {},
@@ -122,16 +123,30 @@ local EXPANSION_RANK = {
 
 function WTRB:GetClientMaxExpansionRank()
   local proj = WOW_PROJECT_ID
-  if proj == WOW_PROJECT_CLASSIC then return 1 end
+  if WOW_PROJECT_CLASSIC and proj == WOW_PROJECT_CLASSIC then return 1 end
   if WOW_PROJECT_BURNING_CRUSADE_CLASSIC and proj == WOW_PROJECT_BURNING_CRUSADE_CLASSIC then return 2 end
   if WOW_PROJECT_WRATH_CLASSIC and proj == WOW_PROJECT_WRATH_CLASSIC then return 3 end
   if WOW_PROJECT_CATACLYSM_CLASSIC and proj == WOW_PROJECT_CATACLYSM_CLASSIC then return 4 end
   if WOW_PROJECT_MISTS_CLASSIC and proj == WOW_PROJECT_MISTS_CLASSIC then return 5 end
+  if GetBuildInfo then
+    local ok, _, _, _, toc = pcall(GetBuildInfo)
+    if ok and type(toc) == "number" and toc > 0 then
+      if toc < 20000 then return 1 end
+      if toc < 30000 then return 2 end
+      if toc < 40000 then return 3 end
+      if toc < 50000 then return 4 end
+      if toc < 60000 then return 5 end
+    end
+  end
   return 12
 end
 
+function WTRB:GetExpansionRank(expId)
+  return EXPANSION_RANK[expId] or 1
+end
+
 function WTRB:IsExpansionSupported(expId)
-  local rank = EXPANSION_RANK[expId] or 1
+  local rank = self:GetExpansionRank(expId)
   return rank <= self:GetClientMaxExpansionRank()
 end
 
@@ -335,10 +350,16 @@ function WTRB:RegisterSlashCommands()
     elseif cmd == "sound" or cmd == "mute" then
       WTRB.db.soundEnabled = not WTRB.db.soundEnabled
       WTRB:Print("Sound effects " .. (WTRB.db.soundEnabled and "enabled." or "muted."))
+    elseif cmd == "party" then
+      if WTRB.OpenPartyTab then WTRB:OpenPartyTab() end
+    elseif cmd == "host" then
+      if WTRB.HostPartyNow then WTRB:HostPartyNow() end
+    elseif cmd == "webparty" then
+      WTRB:ShowCopyLinkDialog(WTRB.partyWebsite, "Play Live Web Party Mode on WoWCosmos")
     elseif cmd == "web" or cmd == "link" or cmd == "url" then
       WTRB:ShowCopyLinkDialog(WTRB.website, "Play Who's That Raid Boss?! on WoWCosmos")
     else
-      WTRB:Print("Commands: |cFFFFD836/wtrb|r (toggle), |cFFFFD836/wtrb daily|r, |cFFFFD836/wtrb ranked|r, |cFFFFD836/wtrb endless|r, |cFFFFD836/wtrb chill|r, |cFFFFD836/wtrb raid|world|hero|pet|r, |cFFFFD836/wtrb minimap|r, |cFFFFD836/wtrb sound|r, |cFFFFD836/wtrb web|r")
+      WTRB:Print("Commands: |cFFFFD836/wtrb|r (toggle), |cFFFFD836/wtrb party|r, |cFFFFD836/wtrb host|r, |cFFFFD836/wtrb webparty|r, |cFFFFD836/wtrb daily|ranked|endless|chill|r, |cFFFFD836/wtrb raid|world|hero|pet|r, |cFFFFD836/wtrb minimap|r, |cFFFFD836/wtrb sound|r, |cFFFFD836/wtrb web|r")
     end
   end
 end

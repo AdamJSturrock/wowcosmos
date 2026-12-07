@@ -84,12 +84,34 @@ function Comms:RecordEntry(senderName, score, streak, variant, rank, isSelf)
   WTRB:Fire("LADDER_UPDATED")
 end
 
+local function IsInInstanceGroup()
+  if IsInGroup and LE_PARTY_CATEGORY_INSTANCE then
+    local ok, res = pcall(IsInGroup, LE_PARTY_CATEGORY_INSTANCE)
+    if ok and res then return true end
+  end
+  return false
+end
+
+local function SendAddonSafe(payload, channel)
+  if WTRB.QueueCompanion and WTRB.QueueCompanion.IsAddonCommsRestricted and WTRB.QueueCompanion:IsAddonCommsRestricted() then
+    return
+  end
+  if C_ChatInfo and C_ChatInfo.SendAddonMessage then
+    pcall(C_ChatInfo.SendAddonMessage, PREFIX, payload, channel)
+  elseif SendAddonMessage then
+    pcall(SendAddonMessage, PREFIX, payload, channel)
+  end
+end
+
 function Comms:BroadcastScore(score, streak, variant, rank)
   local me = ShortName(UnitName("player"))
   self:RecordEntry(me, score, streak, variant, rank, true)
 
   if not WTRB.db or not WTRB.db.shareGuildScores then return end
-  if not C_ChatInfo or not C_ChatInfo.SendAddonMessage then return end
+  if WTRB.QueueCompanion and WTRB.QueueCompanion.IsAddonCommsRestricted and WTRB.QueueCompanion:IsAddonCommsRestricted() then
+    return
+  end
+  if not ((C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage) then return end
 
   local payload = string.format("S|%d|%d|%s|%s",
     math.floor(tonumber(score) or 0),
@@ -99,14 +121,14 @@ function Comms:BroadcastScore(score, streak, variant, rank)
   )
 
   if IsInGuild and IsInGuild() then
-    pcall(C_ChatInfo.SendAddonMessage, PREFIX, payload, "GUILD")
+    SendAddonSafe(payload, "GUILD")
   end
-  if IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
-    pcall(C_ChatInfo.SendAddonMessage, PREFIX, payload, "INSTANCE_CHAT")
+  if IsInInstanceGroup() then
+    SendAddonSafe(payload, "INSTANCE_CHAT")
   elseif IsInRaid and IsInRaid() then
-    pcall(C_ChatInfo.SendAddonMessage, PREFIX, payload, "RAID")
+    SendAddonSafe(payload, "RAID")
   elseif IsInGroup and IsInGroup() then
-    pcall(C_ChatInfo.SendAddonMessage, PREFIX, payload, "PARTY")
+    SendAddonSafe(payload, "PARTY")
   end
 end
 
@@ -147,6 +169,10 @@ end
 -- Share a clean match recap to active Warcraft chat (Instance -> Raid -> Party -> Guild -> Local)
 function Comms:ShareMatchToChat(match)
   if not match then return end
+  if WTRB.QueueCompanion and WTRB.QueueCompanion.IsAddonCommsRestricted and WTRB.QueueCompanion:IsAddonCommsRestricted() then
+    WTRB:Print("Chat sharing is paused during boss encounters / Mythic+ runs.")
+    return
+  end
   local total = math.max(1, match.correct + match.wrong)
   local acc = match.correct / total
   local rankName = WTRB.Engine.ComputeRankTier(acc, match.difficultyId)
@@ -163,7 +189,7 @@ function Comms:ShareMatchToChat(match)
   )
 
   local channel = nil
-  if IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+  if IsInInstanceGroup() then
     channel = "INSTANCE_CHAT"
   elseif IsInRaid and IsInRaid() then
     channel = "RAID"

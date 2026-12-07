@@ -102,8 +102,9 @@ function Skin.Button(parent, name, tone)
   btn.normalTex = normal
 
   local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  label:SetPoint("LEFT", 6, 0)
-  label:SetPoint("RIGHT", -6, 0)
+  local padX = (tone == "tab") and 2 or 6
+  label:SetPoint("LEFT", padX, 0)
+  label:SetPoint("RIGHT", -padX, 0)
   label:SetJustifyH("CENTER")
   label:SetWordWrap(false)
   btn:SetFontString(label)

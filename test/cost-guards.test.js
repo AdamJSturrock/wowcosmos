@@ -8,6 +8,7 @@ import {
   handleLeaderboardRequest,
 } from '../server/leaderboard-api.js';
 import { handleSpaceMpRequest } from '../server/space-mp-room.js';
+import { handleBossQuizPartyRequest, resetLocalPartyState } from '../server/boss-quiz-party.js';
 
 function parseRunWorkerFirst(toml) {
   const match = toml.match(/run_worker_first\s*=\s*\[([\s\S]*?)\]/);
@@ -272,4 +273,33 @@ test('casc-proxy sets 30-day immutable Cache-Control headers for binary blobs', 
   assert.match(cc, /max-age=2592000/);
   assert.match(cc, /s-maxage=2592000/);
   assert.match(cc, /immutable/);
+});
+
+test('boss-quiz-party uses Free-tier SQLite Durable Objects and never reads or writes LEADERBOARD KV', async () => {
+  const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  assert.match(toml, /class_name\s*=\s*"BossQuizPartyRoom"/);
+  assert.match(toml, /class_name\s*=\s*"BossQuizPartyDirectory"/);
+  assert.match(toml, /new_sqlite_classes\s*=\s*\[\s*"BossQuizPartyRoom",\s*"BossQuizPartyDirectory"\s*\]/);
+
+  resetLocalPartyState();
+  let kvCalls = 0;
+  const spyKv = {
+    async get() { kvCalls += 1; throw new Error('Party Mode must not read LEADERBOARD KV'); },
+    async put() { kvCalls += 1; throw new Error('Party Mode must not write LEADERBOARD KV'); },
+  };
+  const createRes = await handleBossQuizPartyRequest(
+    new Request('https://wowcosmos.com/api/boss-quiz-party/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hostName: 'CostGuard', visibility: 'public' }),
+    }),
+    { LEADERBOARD: spyKv },
+  );
+  assert.equal(createRes.status, 201);
+  const roomsRes = await handleBossQuizPartyRequest(
+    new Request('https://wowcosmos.com/api/boss-quiz-party/rooms'),
+    { LEADERBOARD: spyKv },
+  );
+  assert.equal(roomsRes.status, 200);
+  assert.equal(kvCalls, 0);
 });

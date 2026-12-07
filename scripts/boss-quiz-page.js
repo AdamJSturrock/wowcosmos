@@ -6,7 +6,7 @@ import {
   ogLocaleMetaHtml,
   tr,
 } from '../src/i18n.js';
-import { atlasRootPath, bossQuizPath, libraryPath, modelsPath, toursPath } from '../src/library-paths.js';
+import { atlasRootPath, bossQuizPartyPath, bossQuizPath, libraryPath, modelsPath, toursPath } from '../src/library-paths.js';
 import {
   ALL_RAID_BOSSES,
   BOSS_QUIZ_DIFFICULTY_LIST,
@@ -32,6 +32,7 @@ export function renderBossQuizPage(origin = productionOrigin, locale = DEFAULT_L
   const locLibrary = localizePath(libraryPath, locale);
   const locTours = localizePath(toursPath, locale);
   const locQuiz = localizePath(bossQuizPath, locale);
+  const locParty = localizePath(bossQuizPartyPath, locale);
 
   const defaultVariant = QUIZ_VARIANTS['raid-boss'];
   const total3DModels = QUIZ_VARIANT_LIST.reduce((acc, v) => acc + v.estimatedTotal, 0);
@@ -247,6 +248,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <span class="bq-launch-label" data-start-label>${escape(tr('QUICK PLAY · DAILY CHALLENGE', locale))}</span>
                 <span aria-hidden="true">→</span>
               </button>
+              <a href="${escape(locParty)}" class="bq-btn bq-btn--hero-party" data-party-mode-cta>
+                <span aria-hidden="true">🎉</span>
+                <span>${escape(tr('Play with Friends (Party Mode)', locale))}</span>
+              </a>
               <a href="#bq-lobby-setup" class="bq-btn bq-btn--hero-customize">${escape(tr('Customize Mode', locale))} <span aria-hidden="true">↓</span></a>
             </div>
             <div class="bq-hero-tag-bar">
@@ -300,6 +305,19 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <button type="button" class="bq-btn bq-btn--ghost" data-challenge-dismiss>${escape(tr('Dismiss', locale))}</button>
           </div>
         </div>
+
+        <!-- Live Multiplayer Party Mode Callout -->
+        <aside class="bq-party-callout" aria-labelledby="bq-party-callout-heading">
+          <div class="bq-party-callout-copy">
+            <span class="bq-party-callout-kicker">${escape(tr('NEW · LIVE JACKBOX-STYLE MULTIPLAYER · UP TO 500 RAIDERS', locale))}</span>
+            <h2 id="bq-party-callout-heading" class="bq-party-callout-title">${escape(tr('PLAY WITH FRIENDS, GUILDIES, OR STREAM CHAT!', locale))}</h2>
+            <p class="bq-party-callout-desc">${escape(tr('Host a private room code or jump into Public Lobbies for synchronized 3D silhouette rounds, live leader takeovers, Gold/Silver/Bronze podiums, and hilarious Party Awards.', locale))}</p>
+          </div>
+          <a href="${escape(locParty)}" class="bq-btn bq-btn--hero-party">
+            <span aria-hidden="true">👑</span>
+            <span>${escape(tr('Enter Party Mode', locale))} →</span>
+          </a>
+        </aside>
 
         <!-- 1. Choose Quiz Variant (4 Custom Pokémon × WoW Logos!) -->
         <div class="bq-panel">

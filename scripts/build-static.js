@@ -16,6 +16,7 @@ import { renderModelsEmbedPage } from './models-embed-page.js';
 import { renderModelsPage } from './models-page.js';
 import { buildModelDossierData } from './build-model-dossier-data.mjs';
 import { renderBossQuizPage } from './boss-quiz-page.js';
+import { renderBossQuizPartyPage } from './boss-quiz-party-page.js';
 import { renderPlayPage } from './play-page.js';
 import { renderSpacePage } from './space-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
@@ -23,7 +24,7 @@ import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js
 import { renderGalleryPage } from './gallery-page.js';
 import { renderVideosPage } from './videos-page.js';
 import {
-  addonPath, bookPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   tourPath, toursPath, videosPath,
@@ -205,6 +206,9 @@ await Promise.all([
     const bossQuizDir = new URL(localizePath(bossQuizPath, locale).slice(1), output);
     await mkdir(bossQuizDir, { recursive: true });
     await writeFile(new URL('index.html', bossQuizDir), renderBossQuizPage(origin, locale));
+    const bossQuizPartyDir = new URL(localizePath(bossQuizPartyPath, locale).slice(1), output);
+    await mkdir(bossQuizPartyDir, { recursive: true });
+    await writeFile(new URL('index.html', bossQuizPartyDir), renderBossQuizPartyPage(origin, locale));
     const spaceDir = new URL(localizePath(spacePath, locale).slice(1), output);
     await mkdir(spaceDir, { recursive: true });
     await writeFile(new URL('index.html', spaceDir), renderSpacePage(origin, locale));

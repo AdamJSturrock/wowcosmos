@@ -1,0 +1,452 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  BossQuizPartyDirectory,
+  BossQuizPartyRoom,
+  PARTY_API_PREFIX,
+  PARTY_MAX_PLAYERS_HARD_CAP,
+  PartyRoomEngine,
+  computePartyAwards,
+  handleBossQuizPartyRequest,
+  normalizePartyCode,
+  resetLocalPartyState,
+  sanitizePlayerName,
+} from '../server/boss-quiz-party.js';
+import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from '../server/game-og.js';
+
+function postJson(path, body) {
+  return new Request(`https://wowcosmos.com${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+function getReq(path) {
+  return new Request(`https://wowcosmos.com${path}`, { method: 'GET' });
+}
+
+test('Party Mode never reads or writes LEADERBOARD KV across full create -> 100-player join -> play -> podium -> rematch lifecycle', async () => {
+  resetLocalPartyState();
+  let kvCalls = 0;
+  const spyKv = {
+    async get() { kvCalls += 1; throw new Error('Party Mode must NEVER read LEADERBOARD KV'); },
+    async put() { kvCalls += 1; throw new Error('Party Mode must NEVER write LEADERBOARD KV'); },
+    async delete() { kvCalls += 1; throw new Error('Party Mode must NEVER delete LEADERBOARD KV'); },
+  };
+  const env = { LEADERBOARD: spyKv };
+  const t0 = Date.UTC(2026, 11, 7, 22, 0, 0);
+
+  // 1. Create a public 100-player room
+  const createRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms`, {
+      hostName: 'AsmonRaid',
+      roomName: 'Twitch Raid Break Quiz',
+      visibility: 'public',
+      variant: 'raid-boss',
+      difficulty: 'medium',
+      totalRounds: 5,
+      maxPlayers: 100,
+      hostPlays: true,
+      allowLateSpectators: false,
+      autoAdvanceSec: 0,
+    }),
+    env,
+    { now: t0 },
+  );
+  assert.equal(createRes.status, 201);
+  const created = await createRes.json();
+  assert.equal(created.ok, true);
+  assert.ok(normalizePartyCode(created.code).length >= 4);
+  const { code, hostToken, playerId: hostId } = created;
+
+  // 2. Public lobby browser lists the new room and supports search/filter
+  const listRes = await handleBossQuizPartyRequest(getReq(`${PARTY_API_PREFIX}/rooms?q=Twitch&variant=raid-boss`), env, { now: t0 + 100 });
+  const listData = await listRes.json();
+  assert.equal(listData.ok, true);
+  assert.equal(listData.rooms.length, 1);
+  assert.equal(listData.rooms[0].code, code);
+
+  // 3. Join 99 more players (100 total!)
+  const joiners = [];
+  for (let i = 1; i <= 99; i += 1) {
+    const jRes = await handleBossQuizPartyRequest(
+      postJson(`${PARTY_API_PREFIX}/rooms/${code}/join`, { name: `Raider${i}` }),
+      env,
+      { now: t0 + 100 + i },
+    );
+    assert.equal(jRes.status, 200);
+    const jData = await jRes.json();
+    assert.equal(jData.ok, true);
+    assert.equal(jData.role, 'player');
+    joiners.push(jData);
+  }
+
+  // Verify room preview shows 100 players and rosterPreview is capped for scalable broadcasts
+  const stateRes = await handleBossQuizPartyRequest(
+    getReq(`${PARTY_API_PREFIX}/rooms/${code}/state?playerId=${encodeURIComponent(hostId)}&token=${encodeURIComponent(hostToken)}`),
+    env,
+    { now: t0 + 500 },
+  );
+  const stateData = await stateRes.json();
+  assert.equal(stateData.room.playerCount, 100);
+  assert.equal(stateData.room.rosterPreview.length, 60);
+  assert.equal(stateData.room.rosterOverflow, 40);
+
+  // 4. 101st player blocked when room is full & late spectators disabled
+  const overflowRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/join`, { name: 'LateRaider' }),
+    env,
+    { now: t0 + 600 },
+  );
+  assert.equal(overflowRes.status, 409);
+
+  // 5. Start game (locks lobby, hides correct answer until reveal)
+  const startRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/action`, { action: 'start', hostToken }),
+    env,
+    { now: t0 + 1000 },
+  );
+  const started = await startRes.json();
+  assert.equal(started.ok, true);
+  assert.equal(started.room.status, 'question');
+  assert.equal(started.room.locked, true);
+  assert.equal(started.room.round.number, 1);
+  assert.equal(started.room.round.choices.length, 4);
+  assert.equal(started.room.round.reveal, undefined, 'correct answer must NEVER leak during question phase');
+
+  // Late joiner rejected once game starts
+  const lateRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/join`, { name: 'TooLate' }),
+    env,
+    { now: t0 + 1100 },
+  );
+  assert.equal(lateRes.status, 403);
+
+  // 6. Host & a few players submit answers, then host forces reveal -> leaderBanner present
+  const choiceA = started.room.round.choices[0].id;
+  await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/action`, {
+      action: 'answer',
+      playerId: hostId,
+      token: hostToken,
+      roundIndex: 0,
+      choiceId: choiceA,
+    }),
+    env,
+    { now: t0 + 2500 },
+  );
+
+  const revealRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/action`, { action: 'next', hostToken }),
+    env,
+    { now: t0 + 5000 },
+  );
+  const revealed = await revealRes.json();
+  assert.equal(revealed.room.status, 'reveal');
+  assert.ok(revealed.room.round.reveal.correctChoiceId);
+  assert.ok(revealed.room.round.reveal.leaderBanner.headline.length > 0);
+
+  // 7. Rematch keeps the exact same room code & resets to lobby
+  const rematchRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/action`, { action: 'rematch', hostToken }),
+    env,
+    { now: t0 + 6000 },
+  );
+  const rematched = await rematchRes.json();
+  assert.equal(rematched.room.code, code);
+  assert.equal(rematched.room.status, 'lobby');
+  assert.equal(rematched.room.locked, false);
+
+  assert.equal(kvCalls, 0, 'Party Mode must execute 0 LEADERBOARD KV calls');
+});
+
+test('Private lobbies stay unlisted, Streamer-Safe Names auto-assign Warcraft tags, and Host can kick & spectate', async () => {
+  resetLocalPartyState();
+  const t0 = Date.UTC(2026, 11, 7, 22, 10, 0);
+
+  const createRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms`, {
+      hostName: 'StreamHost',
+      visibility: 'private',
+      hostPlays: false,
+      streamerSafeNames: true,
+      allowLateSpectators: true,
+      maxPlayers: 250,
+    }),
+    {},
+    { now: t0 },
+  );
+  const created = await createRes.json();
+  assert.equal(created.role, 'spectator', 'hostPlays=false puts host in spectator role');
+  const { code, hostToken } = created;
+
+  // Private room must NOT appear in public browser
+  const listRes = await handleBossQuizPartyRequest(getReq(`${PARTY_API_PREFIX}/rooms`), {}, { now: t0 + 50 });
+  const listData = await listRes.json();
+  assert.equal(listData.rooms.some((r) => r.code === code), false);
+
+  // Joiner gets an auto-assigned Streamer-Safe Warcraft callsign instead of raw input
+  const joinRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/join`, { name: '<script>TrollName</script>' }),
+    {},
+    { now: t0 + 100 },
+  );
+  const joined = await joinRes.json();
+  assert.equal(joined.ok, true);
+  assert.match(joined.assignedName, /^[A-Z][a-z]+[A-Z][a-z]+#\d{2}$/);
+  assert.equal(joined.assignedName.includes('Troll'), false);
+
+  // Host kicks the player cleanly
+  const kickRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/action`, {
+      action: 'kick',
+      hostToken,
+      targetPlayerId: joined.playerId,
+    }),
+    {},
+    { now: t0 + 200 },
+  );
+  const kicked = await kickRes.json();
+  assert.equal(kicked.room.playerCount, 0);
+
+  // Joining after room starts with allowLateSpectators=true joins as spectator
+  const p2Res = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/join`, { name: 'Ignored' }),
+    {},
+    { now: t0 + 300 },
+  );
+  assert.equal((await p2Res.json()).role, 'player');
+  await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/action`, { action: 'start', hostToken }),
+    {},
+    { now: t0 + 400 },
+  );
+  const lateSpecRes = await handleBossQuizPartyRequest(
+    postJson(`${PARTY_API_PREFIX}/rooms/${code}/join`, { name: 'LateViewer' }),
+    {},
+    { now: t0 + 500 },
+  );
+  const lateSpec = await lateSpecRes.json();
+  assert.equal(lateSpec.ok, true);
+  assert.equal(lateSpec.role, 'spectator');
+});
+
+test('End-of-game Podium computes Gold/Silver/Bronze winners, round lead changes, and Mario Party Glory & Poo-Poo Shame awards', async () => {
+  const engine = new PartyRoomEngine('AWD99');
+  const t0 = Date.UTC(2026, 11, 7, 22, 30, 0);
+  const host = engine.createRoom({
+    hostName: 'SpeedyThrall',
+    totalRounds: 5,
+    difficulty: 'medium',
+    autoAdvanceSec: 0,
+  }, t0);
+  const snail = engine.joinRoom({ name: 'CarefulChromie' }, t0 + 10);
+  const leeroy = engine.joinRoom({ name: 'LeeroyJenkins' }, t0 + 20);
+  const afk = engine.joinRoom({ name: 'AfkMillhouse' }, t0 + 30);
+
+  await engine.handleAction({ action: 'start', hostToken: host.hostToken }, t0 + 100);
+
+  for (let r = 0; r < 5; r += 1) {
+    const round = engine.rounds[r];
+    const correctId = round.correctChoiceId;
+    const wrongId = round.choices.find((c) => c.id !== correctId).id;
+    const roundStart = engine.roundStartedAt;
+
+    // SpeedyThrall: fast & 5/5 right
+    await engine.handleAction({
+      action: 'answer', playerId: host.playerId, token: host.token, roundIndex: r, choiceId: correctId,
+    }, roundStart + 1800);
+
+    // CarefulChromie: slow & 5/5 right (Galaxy Brain Snail!)
+    await engine.handleAction({
+      action: 'answer', playerId: snail.playerId, token: snail.token, roundIndex: r, choiceId: correctId,
+    }, roundStart + 14500);
+
+    // LeeroyJenkins: super fast & 0/5 right (Leeroy Jenkins Poo-Poo!)
+    await engine.handleAction({
+      action: 'answer', playerId: leeroy.playerId, token: leeroy.token, roundIndex: r, choiceId: wrongId,
+    }, roundStart + 900);
+
+    // AfkMillhouse: times out every round (AFK at Summoning Stone / Shame Last Place!)
+    engine.checkTimers(engine.roundEndsAt + 10);
+    assert.equal(engine.status, 'reveal');
+    const revSnap = engine.buildSnapshotFor(host.playerId, engine.roundEndsAt + 20);
+    assert.equal(revSnap.round.reveal.leaderBanner.leaderName, 'SpeedyThrall');
+
+    await engine.handleAction({ action: 'next', hostToken: host.hostToken }, engine.roundEndsAt + 100);
+  }
+
+  assert.equal(engine.status, 'podium');
+  const finalSnap = engine.buildSnapshotFor(host.playerId, Date.now());
+  const { podium } = finalSnap;
+
+  assert.equal(podium.topThree[0].name, 'SpeedyThrall', 'Gold winner');
+  assert.equal(podium.topThree[1].name, 'CarefulChromie', 'Silver winner');
+  assert.equal(podium.topThree.length, 3, 'Gold, Silver, Bronze top 3');
+  assert.equal(podium.fullLeaderboard.length, 4);
+  assert.ok(podium.shameLastPlace, 'Shame last place callout populated');
+
+  const awardIds = new Set(podium.awards.map((a) => a.id));
+  assert.ok(awardIds.has('speed-demon'), 'Awards Speed Demon');
+  assert.ok(awardIds.has('galaxy-snail'), 'Awards Galaxy Brain Snail');
+  assert.ok(awardIds.has('hot-streak'), 'Awards Bloodlust Active streak');
+  assert.ok(awardIds.has('leeroy-jenkins'), 'Awards Leeroy Jenkins poo-poo');
+  assert.ok(awardIds.has('afk-summon'), 'Awards AFK at Summoning Stone');
+  assert.ok(awardIds.has('standing-in-fire'), 'Awards Standing in Fire shame last place');
+
+  const speedAward = podium.awards.find((a) => a.id === 'speed-demon');
+  const snailAward = podium.awards.find((a) => a.id === 'galaxy-snail');
+  const leeroyAward = podium.awards.find((a) => a.id === 'leeroy-jenkins');
+  assert.equal(speedAward.playerName, 'SpeedyThrall');
+  assert.equal(snailAward.playerName, 'CarefulChromie');
+  assert.equal(leeroyAward.playerName, 'LeeroyJenkins');
+});
+
+test('Sanitizers, hard cap, computePartyAwards edge cases, and Party invite OG metadata work cleanly', () => {
+  assert.equal(sanitizePlayerName('<script>alert(1)</script>  Jaina  '), 'Jaina');
+  assert.equal(PARTY_MAX_PLAYERS_HARD_CAP, 500);
+  assert.deepEqual(computePartyAwards([], 5), []);
+
+  const meta = resolveGameShareOgMeta('https://wowcosmos.com/boss-quiz/party/?code=k7m9p');
+  assert.ok(meta);
+  assert.equal(meta.game, 'boss-quiz-party');
+  assert.match(meta.title, /Join Party K7M9P/);
+  assert.match(meta.shareUrl, /\/boss-quiz\/party\/\?code=K7M9P$/);
+
+  const rewritten = rewriteGameShareOgHtml(
+    '<title>Default</title><meta name="description" content="d"><meta property="og:title" content="t"><meta property="og:description" content="d"><meta property="og:url" content="u"><meta name="twitter:title" content="t"><meta name="twitter:description" content="d">',
+    meta,
+  );
+  assert.match(rewritten, /Join Party K7M9P/);
+});
+
+test('Opaque choice IDs hide answers during question phase, rankTier computes accurately, and kicked players cannot rejoin', async () => {
+  const engine = new PartyRoomEngine('SEC88');
+  const t0 = Date.UTC(2026, 11, 7, 23, 0, 0);
+  const host = engine.createRoom({ hostName: 'Thrall', difficulty: 'hard', totalRounds: 5, autoAdvanceSec: 0 }, t0);
+  const guest = engine.joinRoom({ name: 'Garrosh' }, t0 + 10);
+
+  // Kick guest and verify rejoin with kicked playerId is blocked (403)
+  await engine.handleAction({ action: 'kick', hostToken: host.hostToken, targetPlayerId: guest.playerId }, t0 + 20);
+  const rejoinBlocked = engine.joinRoom({ name: 'Garrosh', playerId: guest.playerId }, t0 + 30);
+  assert.equal(rejoinBlocked.ok, false);
+  assert.equal(rejoinBlocked.status, 403);
+
+  await engine.handleAction({ action: 'start', hostToken: host.hostToken }, t0 + 50);
+  const qSnap = engine.buildSnapshotFor(host.playerId, t0 + 60);
+  // Choices must use opaque c0..c3 IDs decoupled from target.id, and Hard must omit expansion/groupName
+  assert.deepEqual(qSnap.round.choices.map((c) => c.id), ['c0', 'c1', 'c2', 'c3']);
+  assert.equal(qSnap.round.target.groupName, undefined);
+  assert.equal(qSnap.round.target.expansion, undefined);
+  assert.equal(qSnap.round.choices.some((c) => c.id === String(qSnap.round.target.id)), false);
+
+  // Answer all 5 rounds fast & correctly -> rankTier must NOT be LFR Floor Tank!
+  for (let r = 0; r < 5; r += 1) {
+    const correctId = engine.rounds[r].correctChoiceId;
+    await engine.handleAction({
+      action: 'answer', playerId: host.playerId, token: host.token, roundIndex: r, choiceId: correctId,
+    }, engine.roundStartedAt + 1200);
+    await engine.handleAction({ action: 'next', hostToken: host.hostToken }, engine.roundStartedAt + 2000);
+  }
+  const finalSnap = engine.buildSnapshotFor(host.playerId, Date.now());
+  assert.equal(finalSnap.status, 'podium');
+  assert.notEqual(finalSnap.podium.yourPlacement.rankTier.title, 'LFR Floor Tank');
+  assert.equal(finalSnap.podium.awards.some((a) => a.id === 'galaxy-snail'), false, 'Solo player should not win Galaxy Brain Snail');
+});
+
+test('BossQuizPartyRoom & BossQuizPartyDirectory survive Cloudflare DO hibernation & isolate eviction via SQLite', async () => {
+  // Minimal SQLite mock matching Cloudflare DO `state.storage.sql`
+  const tables = new Map();
+  const makeSql = () => ({
+    exec(query, ...params) {
+      const q = query.trim();
+      if (q.startsWith('CREATE TABLE')) return { toArray: () => [], [Symbol.iterator]: () => [][Symbol.iterator]() };
+      if (q.startsWith('INSERT OR REPLACE INTO room_kv')) {
+        if (!tables.has('room_kv')) tables.set('room_kv', new Map());
+        tables.get('room_kv').set(params[0], params[1]);
+        return { toArray: () => [] };
+      }
+      if (q.startsWith('SELECT v FROM room_kv')) {
+        const val = tables.get('room_kv')?.get(params[0]);
+        const rows = val !== undefined ? [{ v: val }] : [];
+        return { toArray: () => rows };
+      }
+      if (q.startsWith('DELETE FROM room_kv')) {
+        tables.delete('room_kv');
+        return { toArray: () => [] };
+      }
+      if (q.startsWith('INSERT OR REPLACE INTO dir_rooms')) {
+        if (!tables.has('dir_rooms')) tables.set('dir_rooms', new Map());
+        tables.get('dir_rooms').set(params[0], { code: params[0], updated_at: params[1], payload: params[2] });
+        return { toArray: () => [] };
+      }
+      if (q.startsWith('DELETE FROM dir_rooms WHERE code')) {
+        tables.get('dir_rooms')?.delete(params[0]);
+        return { toArray: () => [] };
+      }
+      if (q.startsWith('DELETE FROM dir_rooms WHERE updated_at')) {
+        const cutoff = params[0];
+        const map = tables.get('dir_rooms');
+        if (map) {
+          for (const [k, row] of map.entries()) {
+            if (row.updated_at < cutoff) map.delete(k);
+          }
+        }
+        return { toArray: () => [] };
+      }
+      if (q.startsWith('SELECT code, updated_at, payload FROM dir_rooms')) {
+        const rows = Array.from(tables.get('dir_rooms')?.values() || []);
+        return { toArray: () => rows, [Symbol.iterator]: () => rows[Symbol.iterator]() };
+      }
+      return { toArray: () => [], [Symbol.iterator]: () => [][Symbol.iterator]() };
+    },
+  });
+
+  let scheduledAlarm = null;
+  const storage = {
+    sql: makeSql(),
+    async setAlarm(at) { scheduledAlarm = at; },
+    async deleteAlarm() { scheduledAlarm = null; },
+  };
+  const doState = {
+    storage,
+    getWebSockets: () => [],
+    waitUntil: (p) => p,
+  };
+
+  // 1. Create room in DO instance #1
+  const doRoom1 = new BossQuizPartyRoom(doState, {});
+  const createRes = await doRoom1.fetch(postJson('/HIB99/create?code=HIB99', {
+    hostName: 'HibHost',
+    roomName: 'Hibernation Test',
+    visibility: 'public',
+    totalRounds: 5,
+    autoAdvanceSec: 0,
+  }));
+  assert.equal(createRes.status, 201);
+  const created = await createRes.json();
+  assert.ok(scheduledAlarm > 0, 'alarm scheduled');
+
+  // 2. Simulate Cloudflare DO Hibernation & Eviction -> brand-new JS instance with same SQLite storage!
+  const doRoom2 = new BossQuizPartyRoom(doState, {});
+  const stateRes = await doRoom2.fetch(getReq(`/HIB99/state?code=HIB99&playerId=${encodeURIComponent(created.playerId)}&token=${encodeURIComponent(created.token)}`));
+  assert.equal(stateRes.status, 200);
+  const restored = await stateRes.json();
+  assert.equal(restored.room.code, 'HIB99');
+  assert.equal(restored.room.hostName, 'HibHost');
+  assert.equal(restored.room.status, 'lobby');
+
+  // 3. Same hibernation persistence check for BossQuizPartyDirectory
+  const dir1 = new BossQuizPartyDirectory(doState);
+  await dir1.fetch(postJson('/sync', {
+    code: 'HIB99',
+    summary: { roomName: 'Hibernation Test', hostName: 'HibHost', variant: 'raid-boss', difficulty: 'medium', playerCount: 1, maxPlayers: 100, status: 'lobby', locked: false },
+  }));
+  const dir2 = new BossQuizPartyDirectory(doState);
+  const dirListRes = await dir2.fetch(getReq('/list'));
+  const dirList = await dirListRes.json();
+  assert.equal(dirList.rooms.length, 1);
+  assert.equal(dirList.rooms[0].code, 'HIB99');
+});
+

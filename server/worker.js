@@ -3,8 +3,14 @@ import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-re
 import { CASC_API_RE } from './casc-proxy.js';
 import { handleLeaderboardRequest, LEADERBOARD_API_PATH } from './leaderboard-api.js';
 import { handleSpaceMpRequest, SPACE_MP_API_PREFIX, SpaceDogfightRoom } from './space-mp-room.js';
+import {
+  BossQuizPartyDirectory,
+  BossQuizPartyRoom,
+  handleBossQuizPartyRequest,
+  PARTY_API_PREFIX,
+} from './boss-quiz-party.js';
 
-export { SpaceDogfightRoom };
+export { SpaceDogfightRoom, BossQuizPartyRoom, BossQuizPartyDirectory };
 import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from './game-og.js';
 import {
   handleModelOgImageRequest,
@@ -79,6 +85,9 @@ export default {
     }
     if (url.pathname === SPACE_MP_API_PREFIX || url.pathname.startsWith(`${SPACE_MP_API_PREFIX}/`)) {
       return handleSpaceMpRequest(request, env, { ctx });
+    }
+    if (url.pathname === PARTY_API_PREFIX || url.pathname.startsWith(`${PARTY_API_PREFIX}/`)) {
+      return handleBossQuizPartyRequest(request, env, { ctx });
     }
     if (MODEL_OG_IMAGE_RE.test(url.pathname)) {
       return handleModelOgImageRequest(request, { ctx, assets: env?.ASSETS });

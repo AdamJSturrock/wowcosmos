@@ -143,6 +143,91 @@ function WTRB:HideQueueToast()
   if UI.toast then UI.toast:Hide() end
 end
 
+-- ── Non-Intrusive Party Invite Toast Popup ──────────────────────────────────
+function UI:CreatePartyToast()
+  if self.partyToast then return self.partyToast end
+  local f = CreateFrame("Frame", "WTRBPartyToast", UIParent)
+  f:SetSize(372, 102)
+  f:SetPoint("TOP", UIParent, "TOP", 0, -110)
+  f:SetFrameStrata("DIALOG")
+  f:Hide()
+  Skin.Panel(f, true)
+
+  local icon = f:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(52, 52)
+  icon:SetPoint("LEFT", 14, 0)
+  icon:SetTexture(Skin.MEDIA .. "AddonIcon")
+
+  local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, 4)
+  title:SetPoint("TOPRIGHT", -14, -14)
+  title:SetJustifyH("LEFT")
+  title:SetWordWrap(false)
+  title:SetTextColor(0.28, 0.96, 0.62)
+  f.title = title
+
+  local sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+  sub:SetPoint("TOPRIGHT", -14, -36)
+  sub:SetJustifyH("LEFT")
+  sub:SetWordWrap(false)
+  sub:SetTextColor(0.88, 0.83, 0.94)
+  f.sub = sub
+
+  local joinBtn = Skin.Button(f, nil, "emerald")
+  joinBtn:SetSize(124, 26)
+  joinBtn:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 12, -8)
+  joinBtn:SetText("Join Party")
+  joinBtn:SetScript("OnClick", function()
+    local gid = f.gameId
+    f:Hide()
+    if gid and WTRB.Party and WTRB.Party:JoinLobby(gid) then
+      if WTRB.OpenPartyTab then WTRB:OpenPartyTab() end
+    end
+  end)
+  f.joinBtn = joinBtn
+
+  local dismissBtn = Skin.Button(f, nil, "ghost")
+  dismissBtn:SetSize(88, 26)
+  dismissBtn:SetPoint("LEFT", joinBtn, "RIGHT", 8, 0)
+  dismissBtn:SetText("Dismiss")
+  dismissBtn:SetScript("OnClick", function()
+    if f.gameId and WTRB.Party then
+      WTRB.Party.dismissedGames[f.gameId] = true
+    end
+    f:Hide()
+  end)
+
+  self.partyToast = f
+  return f
+end
+
+function WTRB:ShowPartyToast(lobby)
+  if not lobby then return end
+  local toast = UI:CreatePartyToast()
+  toast.gameId = lobby.gameId
+  toast:ClearAllPoints()
+  if UI.toast and UI.toast:IsShown() then
+    toast:SetPoint("TOP", UI.toast, "BOTTOM", 0, -10)
+  else
+    toast:SetPoint("TOP", UIParent, "TOP", 0, -110)
+  end
+  local chLabel = (WTRB.Party and WTRB.Party.CHANNEL_LABELS[lobby.channel]) or lobby.channel or "Group"
+  local vInfo = WTRB.Data.Variants[lobby.variant] or { label = "Raid Boss" }
+  toast.title:SetText(tostring(lobby.host) .. " hosted a Live Party!")
+  toast.sub:SetText(string.format("%s · %s · %d Rounds", chLabel, vInfo.label or "Quiz", lobby.rounds or 5))
+  toast:Show()
+  WTRB:PlaySFX("open")
+end
+
+function WTRB:HidePartyToast()
+  if UI.partyToast then UI.partyToast:Hide() end
+end
+
+function UI:IsPartyActive()
+  return (WTRB.Party and WTRB.Party.IsInMatch and WTRB.Party:IsInMatch()) and true or false
+end
+
 -- ── Main AAA Stage Window ───────────────────────────────────────────────────
 function UI:CreateMainFrame()
   if self.frame then return self.frame end
@@ -270,7 +355,17 @@ function UI:CreateMainFrame()
     b:SetText(variantLabels[vid])
     b:SetScript("OnClick", function()
       WTRB:PlaySFX("click")
+      if UI:IsPartyActive() then
+        WTRB:Print("Finish or leave your live Party Match to switch solo variants.")
+        return
+      end
       WTRB.db.variant = vid
+      if WTRB.Party and WTRB.Party:IsInLobby() and WTRB.Party:IsHost() then
+        WTRB.Party:UpdateHostLobbySettings(vid, nil)
+        UI:RefreshModeControls()
+        UI:RefreshSidebar()
+        return
+      end
       UI:StartNewMatch()
     end)
     self.variantBtns[vid] = b
@@ -285,6 +380,10 @@ function UI:CreateMainFrame()
     b:SetText(Engine.MODES[mid].label)
     b:SetScript("OnClick", function()
       WTRB:PlaySFX("click")
+      if UI:IsPartyActive() then
+        WTRB:Print("Finish or leave your live Party Match to switch solo modes.")
+        return
+      end
       WTRB.db.mode = mid
       UI:StartNewMatch()
     end)
@@ -299,7 +398,17 @@ function UI:CreateMainFrame()
     b:SetText(Engine.DIFFICULTIES[did].label)
     b:SetScript("OnClick", function()
       WTRB:PlaySFX("click")
+      if UI:IsPartyActive() then
+        WTRB:Print("Finish or leave your live Party Match to change difficulty.")
+        return
+      end
       WTRB.db.difficulty = did
+      if WTRB.Party and WTRB.Party:IsInLobby() and WTRB.Party:IsHost() then
+        WTRB.Party:UpdateHostLobbySettings(nil, did)
+        UI:RefreshModeControls()
+        UI:RefreshSidebar()
+        return
+      end
       UI:StartNewMatch()
     end)
     self.diffBtns[did] = b
@@ -339,7 +448,9 @@ function UI:CreateMainFrame()
     UI:SyncModelAppearance(selfModel)
   end)
   model:SetScript("OnMouseDown", function(_, button)
-    if button == "LeftButton" and UI.match and UI.match.current and UI.match.current.answered then
+    local revealedSolo = (not UI:IsPartyActive()) and UI.match and UI.match.current and UI.match.current.answered
+    local revealedParty = UI:IsPartyActive() and WTRB.Party.session and WTRB.Party.session.currentRound and WTRB.Party.session.currentRound.revealed
+    if button == "LeftButton" and (revealedSolo or revealedParty) then
       UI.draggingModel = true
       UI.revealSpin = false
       UI.lastCursorX = GetCursorPosition()
@@ -349,7 +460,9 @@ function UI:CreateMainFrame()
     UI.draggingModel = false
   end)
   model:SetScript("OnMouseWheel", function(selfModel, delta)
-    if UI.match and UI.match.current and UI.match.current.answered and selfModel.GetCamDistanceScale then
+    local revealedSolo = (not UI:IsPartyActive()) and UI.match and UI.match.current and UI.match.current.answered
+    local revealedParty = UI:IsPartyActive() and WTRB.Party.session and WTRB.Party.session.currentRound and WTRB.Party.session.currentRound.revealed
+    if (revealedSolo or revealedParty) and selfModel.GetCamDistanceScale then
       local curScale = selfModel:GetCamDistanceScale() or 1.15
       local nextScale = math.max(0.65, math.min(2.2, curScale - delta * 0.10))
       pcall(selfModel.SetCamDistanceScale, selfModel, nextScale)
@@ -451,6 +564,12 @@ function UI:CreateMainFrame()
   nextBtn:SetText("Next Boss ->")
   nextBtn:SetScript("OnClick", function()
     WTRB:PlaySFX("click")
+    if UI:IsPartyActive() then
+      if WTRB.Party and WTRB.Party:IsHost() then
+        WTRB.Party:HostNextStep()
+      end
+      return
+    end
     UI:AdvanceRound()
   end)
   self.nextBtn = nextBtn
@@ -460,13 +579,34 @@ function UI:CreateMainFrame()
   dossierBtn:SetPoint("RIGHT", nextBtn, "LEFT", -8, 0)
   dossierBtn:SetText("3D Web Link")
   dossierBtn:SetScript("OnClick", function()
-    local cur = UI.match and UI.match.current
-    if cur and cur.target then
-      local url = "https://wowcosmos.com/models/" .. tostring(cur.target.s or "") .. "/"
-      WTRB:ShowCopyLinkDialog(url, "Inspect " .. cur.target.n .. " in 3D on WoWCosmos")
+    local target = nil
+    if UI:IsPartyActive() and WTRB.Party.session and WTRB.Party.session.currentRound then
+      target = WTRB.Party.session.currentRound.target
+    elseif UI.match and UI.match.current then
+      target = UI.match.current.target
+    end
+    if target then
+      local url = "https://wowcosmos.com/models/" .. tostring(target.s or "") .. "/"
+      WTRB:ShowCopyLinkDialog(url, "Inspect " .. target.n .. " in 3D on WoWCosmos")
     end
   end)
   self.dossierBtn = dossierBtn
+
+  -- WHO'S IN THE LEAD Banner (Party Reveal Banner floating cleanly above revealBar)
+  local partyLeadBanner = CreateFrame("Frame", nil, stage)
+  partyLeadBanner:SetSize(446, 26)
+  partyLeadBanner:SetPoint("BOTTOM", stage, "BOTTOM", 0, 68)
+  partyLeadBanner:SetFrameLevel(hudLevel + 2)
+  Skin.Panel(partyLeadBanner, true)
+  partyLeadBanner:Hide()
+  local partyLeadFs = partyLeadBanner:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  partyLeadFs:SetPoint("LEFT", 10, 0)
+  partyLeadFs:SetPoint("RIGHT", -10, 0)
+  partyLeadFs:SetJustifyH("CENTER")
+  partyLeadFs:SetWordWrap(false)
+  partyLeadFs:SetTextColor(1, 0.88, 0.34)
+  self.partyLeadBanner = partyLeadBanner
+  self.partyLeadFs = partyLeadFs
 
   -- Match Summary Overlay (Covers Stage & 3D Model cleanly on Match End)
   local summary = CreateFrame("Frame", nil, stage)
@@ -528,12 +668,164 @@ function UI:CreateMainFrame()
     WTRB:ShowCopyLinkDialog(WTRB.website, "Play Who's That Raid Boss?! on WoWCosmos.com")
   end)
 
+  -- Live Party Podium Overlay (Gold/Silver/Bronze + Ranked Standings + Glory & Poo-Poo Shame Awards!)
+  local partyPodium = CreateFrame("Frame", nil, stage)
+  partyPodium:SetPoint("TOPLEFT", 6, -6)
+  partyPodium:SetPoint("BOTTOMRIGHT", -6, 6)
+  partyPodium:SetFrameLevel(model:GetFrameLevel() + 15)
+  Skin.Panel(partyPodium, true)
+  partyPodium:Hide()
+  self.partyPodium = partyPodium
+
+  local podKicker = partyPodium:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  podKicker:SetPoint("TOP", 0, -10)
+  podKicker:SetTextColor(1, 0.86, 0.34)
+  self.podKicker = podKicker
+
+  -- Top 3 Gold / Silver / Bronze Cards
+  self.podMedalCards = {}
+  local medalSpecs = {
+    { label = "#1 GOLD",   br = 1.00, bg = 0.82, bb = 0.24, fr = 0.24, fg = 0.17, fb = 0.05 },
+    { label = "#2 SILVER", br = 0.72, bg = 0.82, bb = 0.94, fr = 0.11, fg = 0.14, fb = 0.20 },
+    { label = "#3 BRONZE", br = 0.88, bg = 0.54, bb = 0.24, fr = 0.20, fg = 0.11, fb = 0.07 },
+  }
+  for i = 1, 3 do
+    local ms = medalSpecs[i]
+    local card = CreateFrame("Frame", nil, partyPodium)
+    card:SetSize(182, 52)
+    card:SetPoint("TOPLEFT", 16 + (i - 1) * 192, -28)
+    card.border = Skin.Fill(card, "BACKGROUND", -2, ms.br, ms.bg, ms.bb, 0.95)
+    card.bg = Skin.Fill(card, "BACKGROUND", -1, ms.fr, ms.fg, ms.fb, 0.96)
+    card.bg:ClearAllPoints()
+    card.bg:SetPoint("TOPLEFT", 1.5, -1.5)
+    card.bg:SetPoint("BOTTOMRIGHT", -1.5, 1.5)
+
+    local tagFs = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tagFs:SetPoint("TOP", 0, -5)
+    tagFs:SetText(ms.label)
+    tagFs:SetTextColor(ms.br, ms.bg, ms.bb)
+
+    local nameFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    nameFs:SetPoint("CENTER", 0, -2)
+    nameFs:SetWidth(168)
+    nameFs:SetJustifyH("CENTER")
+    nameFs:SetWordWrap(false)
+    card.nameFs = nameFs
+
+    local scoreFs = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    scoreFs:SetPoint("BOTTOM", 0, 5)
+    scoreFs:SetTextColor(0.32, 0.96, 0.62)
+    card.scoreFs = scoreFs
+
+    self.podMedalCards[i] = card
+  end
+
+  -- Left Column: Full Ranked Leaderboard
+  local podBoard = CreateFrame("Frame", nil, partyPodium)
+  podBoard:SetSize(242, 166)
+  podBoard:SetPoint("TOPLEFT", 16, -88)
+  Skin.Panel(podBoard, false)
+
+  local podBoardHdr = podBoard:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  podBoardHdr:SetPoint("TOPLEFT", 8, -6)
+  podBoardHdr:SetText("FINAL STANDINGS")
+  podBoardHdr:SetTextColor(1, 0.86, 0.40)
+
+  self.podRankRows = {}
+  for i = 1, 6 do
+    local row = CreateFrame("Frame", nil, podBoard)
+    row:SetSize(226, 21)
+    row:SetPoint("TOPLEFT", 8, -22 - (i - 1) * 23)
+    row.bg = Skin.Fill(row, "BACKGROUND", -1, 0.09, 0.065, 0.14, 0.85)
+
+    row.leftFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.leftFs:SetPoint("LEFT", 6, 0)
+    row.leftFs:SetWidth(134)
+    row.leftFs:SetJustifyH("LEFT")
+    row.leftFs:SetWordWrap(false)
+
+    row.rightFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.rightFs:SetPoint("RIGHT", -6, 0)
+    row.rightFs:SetWidth(82)
+    row.rightFs:SetJustifyH("RIGHT")
+    row.rightFs:SetWordWrap(false)
+
+    self.podRankRows[i] = row
+  end
+
+  -- Right Column: Mario Party Glory & Poo-Poo Shame Awards
+  local podAwards = CreateFrame("Frame", nil, partyPodium)
+  podAwards:SetSize(316, 166)
+  podAwards:SetPoint("TOPRIGHT", -16, -88)
+  Skin.Panel(podAwards, false)
+
+  local podAwardsHdr = podAwards:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  podAwardsHdr:SetPoint("TOPLEFT", 8, -6)
+  podAwardsHdr:SetText("PARTY AWARDS · GLORY & SHAME")
+  podAwardsHdr:SetTextColor(1, 0.72, 0.34)
+
+  self.podAwardRows = {}
+  for i = 1, 5 do
+    local row = CreateFrame("Frame", nil, podAwards)
+    row:SetSize(300, 26)
+    row:SetPoint("TOPLEFT", 8, -22 - (i - 1) * 28)
+    row.bg = Skin.Fill(row, "BACKGROUND", -1, 0.10, 0.07, 0.15, 0.90)
+
+    row.titleFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.titleFs:SetPoint("LEFT", 6, 0)
+    row.titleFs:SetWidth(174)
+    row.titleFs:SetJustifyH("LEFT")
+    row.titleFs:SetWordWrap(false)
+
+    row.whoFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.whoFs:SetPoint("RIGHT", -6, 0)
+    row.whoFs:SetWidth(114)
+    row.whoFs:SetJustifyH("RIGHT")
+    row.whoFs:SetWordWrap(false)
+
+    self.podAwardRows[i] = row
+  end
+
+  -- Bottom Podium Buttons
+  local podRematchBtn = Skin.Button(partyPodium, nil, "primary")
+  podRematchBtn:SetSize(148, 32)
+  podRematchBtn:SetPoint("BOTTOM", -166, 12)
+  podRematchBtn:SetText("Play Again")
+  podRematchBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("start")
+    if WTRB.Party and WTRB.Party:IsHost() then
+      WTRB.Party:HostRematch()
+    end
+  end)
+  self.podRematchBtn = podRematchBtn
+
+  local podShareBtn = Skin.Button(partyPodium, nil, "emerald")
+  podShareBtn:SetSize(156, 32)
+  podShareBtn:SetPoint("BOTTOM", 0, 12)
+  podShareBtn:SetText("Share to Chat")
+  podShareBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party then WTRB.Party:SharePodiumToChat() end
+  end)
+  self.podShareBtn = podShareBtn
+
+  local podLeaveBtn = Skin.Button(partyPodium, nil, "ghost")
+  podLeaveBtn:SetSize(148, 32)
+  podLeaveBtn:SetPoint("BOTTOM", 166, 12)
+  podLeaveBtn:SetText("Back to Solo")
+  podLeaveBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party then WTRB.Party:LeaveOrClose() end
+  end)
+  self.podLeaveBtn = podLeaveBtn
+
   -- ── Answer Deck & Lifelines (Bottom Left) ─────────────────────────────────
   local deckY = -498
 
   local fiftyBtn = Skin.LifelineButton(f, "50/50", "Cut 2")
   fiftyBtn:SetPoint("TOPLEFT", 32, deckY)
   fiftyBtn:SetScript("OnClick", function()
+    if UI:IsPartyActive() then return end
     if UI.match and Engine.ApplyFiftyFifty(UI.match) then
       WTRB:PlaySFX("lifeline")
       UI:RefreshPlaquesAndLifelines()
@@ -550,7 +842,11 @@ function UI:CreateMainFrame()
     p:SetSize(plaqueW, plaqueH)
     p:SetPoint("TOPLEFT", 116 + col * (plaqueW + 10), deckY - row * (plaqueH + 8))
     p:SetScript("OnClick", function()
-      UI:OnPickAnswer(i)
+      if UI:IsPartyActive() then
+        UI:OnPickPartyAnswer(i)
+      else
+        UI:OnPickAnswer(i)
+      end
     end)
     self.plaques[i] = p
   end
@@ -558,6 +854,7 @@ function UI:CreateMainFrame()
   local hintBtn = Skin.LifelineButton(f, "HINT", "Lore Clue")
   hintBtn:SetPoint("TOPLEFT", 568, deckY)
   hintBtn:SetScript("OnClick", function()
+    if UI:IsPartyActive() then return end
     if UI.match and Engine.ApplyHint(UI.match) then
       WTRB:PlaySFX("lifeline")
       UI:RefreshHintPill()
@@ -578,23 +875,300 @@ function UI:CreateMainFrame()
   self.ladderCard = ladderCard
 
   local sideTabs = {
-    { id = "ladder",  label = "Guild Ladder" },
-    { id = "stats",   label = "My Stats" },
-    { id = "options", label = "Options" },
+    { id = "party",   label = "Party" },
+    { id = "ladder",  label = "Ladder" },
+    { id = "stats",   label = "Stats" },
+    { id = "options", label = "Opts" },
   }
   self.sideTabBtns = {}
   for idx, tinfo in ipairs(sideTabs) do
     local tb = Skin.Button(ladderCard, nil, "tab")
-    tb:SetSize(80, 24)
-    tb:SetPoint("TOPLEFT", 8 + (idx - 1) * 82, -8)
+    tb:SetSize(60, 24)
+    tb:SetPoint("TOPLEFT", 7 + (idx - 1) * 62, -8)
     tb:SetText(tinfo.label)
     tb:SetScript("OnClick", function()
       WTRB:PlaySFX("click")
       UI.sidebarTab = tinfo.id
+      if tinfo.id == "party" and WTRB.Party then
+        WTRB.Party:PingChannels(false)
+      end
       UI:RefreshSidebar()
     end)
     self.sideTabBtns[tinfo.id] = tb
   end
+
+  -- Party Pane (Live In-Game Multiplayer Lobby, Scanner & Standings)
+  local partyPane = CreateFrame("Frame", nil, ladderCard)
+  partyPane:SetPoint("TOPLEFT", 8, -38)
+  partyPane:SetPoint("BOTTOMRIGHT", -8, 8)
+  partyPane:Hide()
+  self.partyPane = partyPane
+
+  -- 1) Party Idle View (Channel + Rounds + Host + Open Lobbies + Web Party Link)
+  local partyIdle = CreateFrame("Frame", nil, partyPane)
+  partyIdle:SetAllPoints()
+  self.partyIdleView = partyIdle
+
+  local pChanBtn = Skin.Button(partyIdle, nil, "ghost")
+  pChanBtn:SetSize(140, 22)
+  pChanBtn:SetPoint("TOPLEFT", 2, -2)
+  pChanBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party then WTRB.Party:CycleChannel() end
+  end)
+  self.partyChanBtn = pChanBtn
+
+  local pRoundsBtn = Skin.Button(partyIdle, nil, "ghost")
+  pRoundsBtn:SetSize(96, 22)
+  pRoundsBtn:SetPoint("TOPRIGHT", -2, -2)
+  pRoundsBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party then WTRB.Party:ToggleRounds() end
+  end)
+  self.partyRoundsBtn = pRoundsBtn
+
+  local pHostBtn = Skin.Button(partyIdle, nil, "primary")
+  pHostBtn:SetSize(240, 28)
+  pHostBtn:SetPoint("TOPLEFT", 2, -28)
+  pHostBtn:SetText("Host Live Party")
+  pHostBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("start")
+    if WTRB.Party then WTRB.Party:HostLobby() end
+  end)
+  self.partyHostBtn = pHostBtn
+
+  local pOpenHdr = partyIdle:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  pOpenHdr:SetPoint("TOPLEFT", 4, -63)
+  pOpenHdr:SetText("OPEN LOBBIES")
+  pOpenHdr:SetTextColor(1, 0.86, 0.36)
+
+  local pScanBtn = Skin.Button(partyIdle, nil, "ghost")
+  pScanBtn:SetSize(48, 18)
+  pScanBtn:SetPoint("TOPRIGHT", -2, -60)
+  pScanBtn:SetText("Scan")
+  pScanBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party then
+      WTRB.Party:PingChannels(true)
+      UI:RefreshPartyPane()
+    end
+  end)
+
+  self.partyLobbyRows = {}
+  for i = 1, 3 do
+    local row = CreateFrame("Frame", nil, partyIdle)
+    row:SetSize(240, 28)
+    row:SetPoint("TOPLEFT", 2, -82 - (i - 1) * 30)
+    row.bg = Skin.Fill(row, "BACKGROUND", -1, 0.10, 0.075, 0.16, 0.92)
+
+    row.infoFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.infoFs:SetPoint("LEFT", 6, 0)
+    row.infoFs:SetWidth(174)
+    row.infoFs:SetJustifyH("LEFT")
+    row.infoFs:SetWordWrap(false)
+
+    local jb = Skin.Button(row, nil, "emerald")
+    jb:SetSize(52, 22)
+    jb:SetPoint("RIGHT", -3, 0)
+    jb:SetText("Join")
+    jb:SetScript("OnClick", function()
+      WTRB:PlaySFX("click")
+      if row.gameId and WTRB.Party then
+        WTRB.Party:JoinLobby(row.gameId)
+      end
+    end)
+    row.joinBtn = jb
+    row:Hide()
+    self.partyLobbyRows[i] = row
+  end
+
+  local pEmptyFs = partyIdle:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  pEmptyFs:SetPoint("TOPLEFT", 6, -94)
+  pEmptyFs:SetPoint("TOPRIGHT", -6, -94)
+  pEmptyFs:SetJustifyH("CENTER")
+  pEmptyFs:SetTextColor(0.72, 0.67, 0.80)
+  pEmptyFs:SetText("No open guild/group lobbies yet.\nHost one above — friends join in 1 click!")
+  self.partyEmptyFs = pEmptyFs
+
+  local pWebBtn = Skin.Button(partyIdle, nil, "ghost")
+  pWebBtn:SetSize(240, 24)
+  pWebBtn:SetPoint("BOTTOM", 0, 2)
+  pWebBtn:SetText("Web Party Link (wowcosmos.com)")
+  pWebBtn:SetScript("OnClick", function()
+    WTRB:ShowCopyLinkDialog(WTRB.partyWebsite, "Play Live Web Party Mode on WoWCosmos.com")
+  end)
+
+  -- 2) Party Lobby View (Room status + Player Roster + Host Start/Lock/Close or Guest Leave)
+  local partyLobby = CreateFrame("Frame", nil, partyPane)
+  partyLobby:SetAllPoints()
+  partyLobby:Hide()
+  self.partyLobbyView = partyLobby
+
+  local pRoomBox = CreateFrame("Frame", nil, partyLobby)
+  pRoomBox:SetSize(240, 34)
+  pRoomBox:SetPoint("TOPLEFT", 2, -2)
+  Skin.Panel(pRoomBox, false)
+  local pRoomTitle = pRoomBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  pRoomTitle:SetPoint("TOPLEFT", 7, -4)
+  pRoomTitle:SetPoint("TOPRIGHT", -7, -4)
+  pRoomTitle:SetJustifyH("LEFT")
+  pRoomTitle:SetWordWrap(false)
+  pRoomTitle:SetTextColor(1, 0.86, 0.34)
+  self.partyRoomTitle = pRoomTitle
+
+  local pRoomSub = pRoomBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  pRoomSub:SetPoint("BOTTOMLEFT", 7, 4)
+  pRoomSub:SetPoint("BOTTOMRIGHT", -7, 4)
+  pRoomSub:SetJustifyH("LEFT")
+  pRoomSub:SetWordWrap(false)
+  pRoomSub:SetTextColor(0.68, 0.94, 1.0)
+  self.partyRoomSub = pRoomSub
+
+  self.partyRosterRows = {}
+  for i = 1, 5 do
+    local row = CreateFrame("Frame", nil, partyLobby)
+    row:SetSize(240, 20)
+    row:SetPoint("TOPLEFT", 2, -40 - (i - 1) * 22)
+    row.bg = Skin.Fill(row, "BACKGROUND", -1, 0.10, 0.075, 0.16, 0.88)
+
+    row.nameFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.nameFs:SetPoint("LEFT", 6, 0)
+    row.nameFs:SetWidth(196)
+    row.nameFs:SetJustifyH("LEFT")
+    row.nameFs:SetWordWrap(false)
+
+    local kb = Skin.Button(row, nil, "crimson")
+    kb:SetSize(22, 16)
+    kb:SetPoint("RIGHT", -3, 0)
+    kb:SetText("x")
+    kb:SetScript("OnClick", function()
+      WTRB:PlaySFX("click")
+      if row.playerName and WTRB.Party then
+        WTRB.Party:KickPlayer(row.playerName)
+      end
+    end)
+    row.kickBtn = kb
+    row:Hide()
+    self.partyRosterRows[i] = row
+  end
+
+  local pStartBtn = Skin.Button(partyLobby, nil, "emerald")
+  pStartBtn:SetSize(138, 26)
+  pStartBtn:SetPoint("BOTTOMLEFT", 2, 30)
+  pStartBtn:SetText("Start Party")
+  pStartBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("start")
+    if WTRB.Party then WTRB.Party:HostStartMatch() end
+  end)
+  self.partyStartBtn = pStartBtn
+
+  local pLockBtn = Skin.Button(partyLobby, nil, "ghost")
+  pLockBtn:SetSize(98, 26)
+  pLockBtn:SetPoint("BOTTOMRIGHT", -2, 30)
+  pLockBtn:SetText("Lock")
+  pLockBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party then WTRB.Party:ToggleLock() end
+  end)
+  self.partyLockBtn = pLockBtn
+
+  local pGuestWaitFs = partyLobby:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  pGuestWaitFs:SetPoint("BOTTOM", 0, 36)
+  pGuestWaitFs:SetTextColor(0.32, 0.94, 0.62)
+  pGuestWaitFs:SetText("Waiting for host to start...")
+  pGuestWaitFs:Hide()
+  self.partyGuestWaitFs = pGuestWaitFs
+
+  local pLeaveLobbyBtn = Skin.Button(partyLobby, nil, "crimson")
+  pLeaveLobbyBtn:SetSize(240, 24)
+  pLeaveLobbyBtn:SetPoint("BOTTOM", 0, 2)
+  pLeaveLobbyBtn:SetText("Close Party")
+  pLeaveLobbyBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party then WTRB.Party:LeaveOrClose() end
+  end)
+  self.partyLeaveLobbyBtn = pLeaveLobbyBtn
+
+  -- 3) Party Active Match / Podium View (Live Standings + Leader + Controls)
+  local partyMatch = CreateFrame("Frame", nil, partyPane)
+  partyMatch:SetAllPoints()
+  partyMatch:Hide()
+  self.partyMatchView = partyMatch
+
+  local pmHeader = partyMatch:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  pmHeader:SetPoint("TOPLEFT", 4, -2)
+  pmHeader:SetTextColor(1, 0.88, 0.40)
+  self.partyMatchHdr = pmHeader
+
+  local pmLockCount = partyMatch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  pmLockCount:SetPoint("TOPRIGHT", -4, -2)
+  pmLockCount:SetTextColor(0.32, 0.96, 0.62)
+  self.partyMatchLockFs = pmLockCount
+
+  local pmLeadBox = CreateFrame("Frame", nil, partyMatch)
+  pmLeadBox:SetSize(240, 24)
+  pmLeadBox:SetPoint("TOPLEFT", 2, -20)
+  Skin.Panel(pmLeadBox, true)
+  local pmLeadFs = pmLeadBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  pmLeadFs:SetPoint("LEFT", 6, 0)
+  pmLeadFs:SetPoint("RIGHT", -6, 0)
+  pmLeadFs:SetJustifyH("CENTER")
+  pmLeadFs:SetWordWrap(false)
+  pmLeadFs:SetTextColor(1, 0.86, 0.32)
+  self.partyMatchLeadFs = pmLeadFs
+
+  self.partyStandingRows = {}
+  for i = 1, 5 do
+    local row = CreateFrame("Frame", nil, partyMatch)
+    row:SetSize(240, 23)
+    row:SetPoint("TOPLEFT", 2, -50 - (i - 1) * 25)
+    row.bg = Skin.Fill(row, "BACKGROUND", -1, 0.10, 0.075, 0.16, 0.88)
+
+    row.leftFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.leftFs:SetPoint("LEFT", 6, 0)
+    row.leftFs:SetWidth(134)
+    row.leftFs:SetJustifyH("LEFT")
+    row.leftFs:SetWordWrap(false)
+
+    row.scoreFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.scoreFs:SetPoint("RIGHT", -46, 0)
+    row.scoreFs:SetWidth(54)
+    row.scoreFs:SetJustifyH("RIGHT")
+
+    row.deltaFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.deltaFs:SetPoint("RIGHT", -6, 0)
+    row.deltaFs:SetWidth(38)
+    row.deltaFs:SetJustifyH("RIGHT")
+
+    row:Hide()
+    self.partyStandingRows[i] = row
+  end
+
+  local pmActionBtn = Skin.Button(partyMatch, nil, "primary")
+  pmActionBtn:SetSize(118, 26)
+  pmActionBtn:SetPoint("BOTTOMLEFT", 2, 2)
+  pmActionBtn:SetText("Next Round")
+  pmActionBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party and WTRB.Party:IsHost() then
+      if WTRB.Party.session and WTRB.Party.session.phase == "podium" then
+        WTRB.Party:HostRematch()
+      else
+        WTRB.Party:HostNextStep()
+      end
+    end
+  end)
+  self.partyMatchActionBtn = pmActionBtn
+
+  local pmEndBtn = Skin.Button(partyMatch, nil, "crimson")
+  pmEndBtn:SetSize(118, 26)
+  pmEndBtn:SetPoint("BOTTOMRIGHT", -2, 2)
+  pmEndBtn:SetText("Close Party")
+  pmEndBtn:SetScript("OnClick", function()
+    WTRB:PlaySFX("click")
+    if WTRB.Party then WTRB.Party:LeaveOrClose() end
+  end)
+  self.partyMatchEndBtn = pmEndBtn
 
   -- Ladder Pane
   local ladderPane = CreateFrame("Frame", nil, ladderCard)
@@ -768,10 +1342,18 @@ function UI:CreateMainFrame()
     if C_Timer and C_Timer.After then
       C_Timer.After(0, function()
         if not f:IsShown() then return end
-        local cur = UI.match and UI.match.current
-        if cur and cur.target then
-          LoadEntryIntoModel(UI.model, cur.target, cur.facing)
-          UI:SyncModelAppearance(UI.model)
+        if UI:IsPartyActive() and WTRB.Party.session and WTRB.Party.session.currentRound then
+          local pcur = WTRB.Party.session.currentRound
+          if pcur.target then
+            LoadEntryIntoModel(UI.model, pcur.target, pcur.facing)
+            UI:SyncModelAppearance(UI.model)
+          end
+        else
+          local cur = UI.match and UI.match.current
+          if cur and cur.target then
+            LoadEntryIntoModel(UI.model, cur.target, cur.facing)
+            UI:SyncModelAppearance(UI.model)
+          end
         end
         if UI.match and UI.match.rival then
           UI.loadedRivalId = nil
@@ -820,31 +1402,66 @@ function UI:CreateMainFrame()
       pcall(UI.model.SetFacing, UI.model, (UI.model:GetFacing() or 0) + elapsed * 0.55)
     end
 
-    -- Active round countdown timer
-    local match = UI.match
-    local cur = match and match.current
-    if not UI.paused and match and cur and not cur.answered and cur.isTimed then
-      cur.timeLeft = math.max(0, cur.timeLeft - elapsed)
-      local frac = math.max(0, math.min(1, cur.timeLeft / cur.timerSec))
-      UI.timerFill:SetWidth(math.max(2, 388 * frac))
-      UI.timerFs:SetText(string.format("%.1fs", cur.timeLeft))
-
-      if cur.timeLeft <= 5 then
-        local pulse = 0.72 + 0.28 * math.sin(GetTime() * 12)
-        UI.timerFill:SetColorTexture(0.96, 0.18, 0.24, pulse)
-        local secInt = math.ceil(cur.timeLeft)
-        if secInt ~= UI.lastTickSecond and secInt > 0 then
-          UI.lastTickSecond = secInt
-          WTRB:PlaySFX("tick")
+    -- Active round countdown timer (Party Mode or Solo Mode)
+    if UI:IsPartyActive() then
+      local ps = WTRB.Party and WTRB.Party.session
+      local pcur = ps and ps.currentRound
+      if not UI.paused and ps and not ps.pausedForEncounter and ps.phase == "playing" and pcur and not pcur.revealed then
+        pcur.timeLeft = math.max(0, pcur.timeLeft - elapsed)
+        local frac = math.max(0, math.min(1, pcur.timeLeft / math.max(1, pcur.timerSec)))
+        UI.timerFill:SetWidth(math.max(2, 388 * frac))
+        if pcur.lockedIn then
+          UI.timerFs:SetText(string.format("LOCKED IN · %.1fs", pcur.timeLeft))
+          UI.timerFill:SetColorTexture(0.22, 0.85, 0.56, 0.90)
+        else
+          UI.timerFs:SetText(string.format("%.1fs", pcur.timeLeft))
+          if pcur.timeLeft <= 5 then
+            local pulse = 0.72 + 0.28 * math.sin(GetTime() * 12)
+            UI.timerFill:SetColorTexture(0.96, 0.18, 0.24, pulse)
+            local secInt = math.ceil(pcur.timeLeft)
+            if secInt ~= UI.lastTickSecond and secInt > 0 then
+              UI.lastTickSecond = secInt
+              WTRB:PlaySFX("tick")
+            end
+          elseif pcur.timeLeft <= 10 then
+            UI.timerFill:SetColorTexture(0.98, 0.58, 0.14, 0.95)
+          else
+            UI.timerFill:SetColorTexture(0.98, 0.78, 0.24, 0.95)
+          end
         end
-      elseif cur.timeLeft <= 10 then
-        UI.timerFill:SetColorTexture(0.98, 0.58, 0.14, 0.95)
-      else
-        UI.timerFill:SetColorTexture(0.98, 0.78, 0.24, 0.95)
-      end
 
-      if cur.timeLeft <= 0 then
-        UI:OnPickAnswer(nil) -- Time's up!
+        if pcur.timeLeft <= 0 and not pcur.lockedIn then
+          UI:OnPickPartyAnswer(nil) -- Party round time's up!
+        end
+      end
+    else
+      -- Pause solo timer while in ANY Party session (lobby, match, or podium) so solo never times out in background
+      local inAnyParty = WTRB.Party and WTRB.Party.IsInSession and WTRB.Party:IsInSession()
+      local match = UI.match
+      local cur = match and match.current
+      if not UI.paused and not inAnyParty and match and cur and not cur.answered and cur.isTimed then
+        cur.timeLeft = math.max(0, cur.timeLeft - elapsed)
+        local frac = math.max(0, math.min(1, cur.timeLeft / cur.timerSec))
+        UI.timerFill:SetWidth(math.max(2, 388 * frac))
+        UI.timerFs:SetText(string.format("%.1fs", cur.timeLeft))
+
+        if cur.timeLeft <= 5 then
+          local pulse = 0.72 + 0.28 * math.sin(GetTime() * 12)
+          UI.timerFill:SetColorTexture(0.96, 0.18, 0.24, pulse)
+          local secInt = math.ceil(cur.timeLeft)
+          if secInt ~= UI.lastTickSecond and secInt > 0 then
+            UI.lastTickSecond = secInt
+            WTRB:PlaySFX("tick")
+          end
+        elseif cur.timeLeft <= 10 then
+          UI.timerFill:SetColorTexture(0.98, 0.58, 0.14, 0.95)
+        else
+          UI.timerFill:SetColorTexture(0.98, 0.78, 0.24, 0.95)
+        end
+
+        if cur.timeLeft <= 0 then
+          UI:OnPickAnswer(nil) -- Time's up!
+        end
       end
     end
   end)
@@ -876,6 +1493,9 @@ end
 function UI:UpdateTopBar()
   if not self.frame then return end
   local streak = self.match and self.match.streak or 0
+  if self:IsPartyActive() and WTRB.Party and WTRB.Party.session then
+    streak = WTRB.Party.session.myStreak or 0
+  end
   self.streakFs:SetText("STREAK  x" .. tostring(streak))
   if streak >= 5 then
     self.streakFs:SetTextColor(1.0, 0.36, 0.18)
@@ -917,6 +1537,11 @@ function UI:RefreshModeControls()
   end
 
   -- Apply Variant Theme tint & mashup logo!
+  self:ApplyVariantTheme(curV)
+end
+
+function UI:ApplyVariantTheme(variantId)
+  local curV = variantId or "raid-boss"
   local theme = Skin.VARIANT_THEMES[curV] or Skin.VARIANT_THEMES["raid-boss"]
   self.logoTex:SetTexture(Skin.MEDIA .. theme.logo)
   if curV == "raid-boss" then
@@ -1020,15 +1645,176 @@ function UI:RefreshPlaquesAndLifelines()
   self.hintBtn.countFs:SetText(match.modeId == "chill" and "FREE" or ("x" .. tostring(match.hintLeft)))
 end
 
+function UI:RefreshPartyPane()
+  if not self.partyPane then return end
+  local P = WTRB.Party
+  if not P then return end
+
+  local s = P.session
+  if not s then
+    self.partyIdleView:Show()
+    self.partyLobbyView:Hide()
+    self.partyMatchView:Hide()
+
+    local ch = P:GetSelectedChannel()
+    local chLabel = ch and (P.CHANNEL_LABELS[ch] or ch) or "None"
+    self.partyChanBtn:SetText("Chan: " .. chLabel)
+    self.partyRoundsBtn:SetText(tostring(P.selectedRounds or 5) .. " Rounds")
+    self.partyHostBtn:SetEnabled(ch ~= nil)
+    self.partyHostBtn:SetAlpha(ch ~= nil and 1 or 0.5)
+
+    local lobbies = P:GetOpenLobbies()
+    self.partyEmptyFs:SetShown(#lobbies == 0)
+    for i = 1, 3 do
+      local row = self.partyLobbyRows[i]
+      local lob = lobbies[i]
+      if lob then
+        row:Show()
+        row.gameId = lob.gameId
+        local cl = P.CHANNEL_LABELS[lob.channel] or lob.channel
+        row.infoFs:SetText(string.format("%s · %s · %dp", tostring(lob.host), tostring(cl), lob.playerCount or 1))
+      else
+        row.gameId = nil
+        row:Hide()
+      end
+    end
+  elseif s.phase == "lobby" then
+    self.partyIdleView:Hide()
+    self.partyLobbyView:Show()
+    self.partyMatchView:Hide()
+
+    local cl = P.CHANNEL_LABELS[s.channel] or s.channel
+    local vInfo = WTRB.Data.Variants[s.variant] or { label = "Raid Boss" }
+    local statusTag = s.locked and "LOCKED" or "OPEN"
+    self.partyRoomTitle:SetText(string.format("LOBBY %s · %s · %s", tostring(s.gameId), string.upper(cl), statusTag))
+    self.partyRoomSub:SetText(string.format("%s · %d Rnds · %d Player%s", vInfo.label or "Quiz", s.rounds or 5, P:GetPlayerCount(), P:GetPlayerCount() == 1 and "" or "s"))
+
+    local isHost = (s.role == "host")
+    local list = s.playerOrder or {}
+    for i = 1, 5 do
+      local row = self.partyRosterRows[i]
+      if i == 5 and #list > 5 then
+        row:Show()
+        row.playerName = nil
+        row.nameFs:SetText(string.format("+%d more players in lobby...", #list - 4))
+        row.nameFs:SetTextColor(0.75, 0.72, 0.85)
+        row.kickBtn:Hide()
+      elseif list[i] then
+        local nm = list[i]
+        row:Show()
+        row.playerName = nm
+        local suffix = (nm == s.host) and " (Host)" or ""
+        row.nameFs:SetText(tostring(i) .. ". " .. tostring(nm) .. suffix)
+        if nm == s.host then
+          row.nameFs:SetTextColor(1, 0.88, 0.36)
+        else
+          row.nameFs:SetTextColor(0.94, 0.92, 0.98)
+        end
+        row.kickBtn:SetShown(isHost and nm ~= s.host)
+      else
+        row.playerName = nil
+        row:Hide()
+      end
+    end
+
+    self.partyStartBtn:SetShown(isHost)
+    self.partyLockBtn:SetShown(isHost)
+    self.partyLockBtn:SetText(s.locked and "Unlock" or "Lock")
+    self.partyGuestWaitFs:SetShown(not isHost)
+    self.partyLeaveLobbyBtn:SetText(isHost and "Close Party" or "Leave Party")
+  else
+    self.partyIdleView:Hide()
+    self.partyLobbyView:Hide()
+    self.partyMatchView:Show()
+
+    local isHost = (s.role == "host")
+    if s.phase == "podium" then
+      self.partyMatchHdr:SetText("PARTY COMPLETE!")
+      self.partyMatchLockFs:SetText(tostring(P:GetPlayerCount()) .. " PLAYERS")
+    else
+      self.partyMatchHdr:SetText(string.format("PARTY · RND %d/%d", s.roundIdx or 1, s.totalRounds or s.rounds or 5))
+      if isHost then
+        self.partyMatchLockFs:SetText(string.format("%d/%d IN", s.answeredCount or 0, P:GetPlayerCount()))
+      else
+        self.partyMatchLockFs:SetText(s.currentRound and s.currentRound.lockedIn and "LOCKED IN" or "LIVE")
+      end
+    end
+
+    if s.leaderName then
+      local leadPrefix = s.leadChanged and "NEW LEADER: " or "LEADER: "
+      self.partyMatchLeadFs:SetText(string.format("%s%s (%d)", leadPrefix, tostring(s.leaderName), s.leaderScore or 0))
+    else
+      self.partyMatchLeadFs:SetText("WHO'S IN THE LEAD?")
+    end
+
+    local standings = s.standings or {}
+    for i = 1, 5 do
+      local row = self.partyStandingRows[i]
+      local rec = standings[i]
+      if rec then
+        row:Show()
+        row.leftFs:SetText(tostring(i) .. ". " .. tostring(rec.name))
+        row.scoreFs:SetText(tostring(rec.score or 0))
+        if rec.delta and rec.delta > 0 then
+          row.deltaFs:SetText("+" .. tostring(rec.delta))
+          row.deltaFs:SetTextColor(0.28, 0.96, 0.58)
+        elseif s.phase == "podium" then
+          row.deltaFs:SetText(tostring(rec.correct or 0) .. "ok")
+          row.deltaFs:SetTextColor(0.75, 0.88, 1.0)
+        else
+          row.deltaFs:SetText("--")
+          row.deltaFs:SetTextColor(0.65, 0.58, 0.72)
+        end
+        if rec.isSelf then
+          row.bg:SetColorTexture(0.32, 0.20, 0.10, 0.95)
+          row.leftFs:SetTextColor(1, 0.90, 0.42)
+        else
+          row.bg:SetColorTexture(0.11, 0.08, 0.17, 0.88)
+          row.leftFs:SetTextColor(0.95, 0.92, 0.98)
+        end
+      else
+        row:Hide()
+      end
+    end
+
+    if isHost then
+      self.partyMatchActionBtn:Show()
+      self.partyMatchEndBtn:SetSize(118, 26)
+      self.partyMatchEndBtn:SetText("Close Party")
+      if s.phase == "podium" then
+        self.partyMatchActionBtn:SetText("Rematch")
+        self.partyMatchActionBtn:SetEnabled(true)
+      elseif s.phase == "reveal" then
+        self.partyMatchActionBtn:SetText((s.roundIdx or 0) >= (s.totalRounds or 1) and "Podium" or "Next Rnd")
+        self.partyMatchActionBtn:SetEnabled(true)
+      else
+        self.partyMatchActionBtn:SetText("Reveal Now")
+        self.partyMatchActionBtn:SetEnabled(true)
+      end
+    else
+      self.partyMatchActionBtn:Hide()
+      self.partyMatchEndBtn:SetSize(240, 26)
+      self.partyMatchEndBtn:SetText("Leave Party")
+    end
+  end
+end
+
 function UI:RefreshSidebar()
+  local hasPartyAlert = WTRB.Party and (WTRB.Party:IsInSession() or #WTRB.Party:GetOpenLobbies() > 0)
   for id, btn in pairs(self.sideTabBtns) do
     btn:SetEnabled(id ~= self.sidebarTab)
+    if id == "party" then
+      btn:SetText(hasPartyAlert and "Party*" or "Party")
+    end
   end
+  self.partyPane:SetShown(self.sidebarTab == "party")
   self.ladderPane:SetShown(self.sidebarTab == "ladder")
   self.statsPane:SetShown(self.sidebarTab == "stats")
   self.optPane:SetShown(self.sidebarTab == "options")
 
-  if self.sidebarTab == "ladder" then
+  if self.sidebarTab == "party" then
+    self:RefreshPartyPane()
+  elseif self.sidebarTab == "ladder" then
     local entries = WTRB.GuildComms and WTRB.GuildComms:GetSortedLadder(6) or {}
     for i = 1, 6 do
       local row = self.ladderRows[i]
@@ -1082,10 +1868,23 @@ function UI:RefreshSidebar()
 end
 
 function UI:SyncModelAppearance(selfModel)
-  local cur = self.match and self.match.current
-  if not cur or not cur.target then return end
   local targetModel = selfModel or self.model
   if not targetModel then return end
+
+  if self:IsPartyActive() and WTRB.Party.session and WTRB.Party.session.currentRound then
+    local pcur = WTRB.Party.session.currentRound
+    if not pcur.target then return end
+    ApplyModelCamera(targetModel, pcur.target, pcur.facing)
+    if pcur.revealed then
+      ApplyRevealLighting(targetModel)
+    else
+      ApplySilhouetteLighting(targetModel)
+    end
+    return
+  end
+
+  local cur = self.match and self.match.current
+  if not cur or not cur.target then return end
   ApplyModelCamera(targetModel, cur.target, cur.facing)
   if cur.answered then
     ApplyRevealLighting(targetModel)
@@ -1100,6 +1899,8 @@ function UI:PresentRound()
   if not cur then return end
 
   self.summary:Hide()
+  if self.partyPodium then self.partyPodium:Hide() end
+  if self.partyLeadBanner then self.partyLeadBanner:Hide() end
   self.revealBar:Hide()
   self.timerWrap:Show()
   self.revealSpin = false
@@ -1187,6 +1988,7 @@ function UI:OnPickAnswer(choiceIndex)
 
   self.timerWrap:Hide()
   self.revealBar:Show()
+  self.nextBtn:SetEnabled(true)
   self.nextBtn:SetText(match.finished and "View Summary" or "Next Boss ->")
   self.scoreFs:SetText(string.format("%d PTS", match.score))
 
@@ -1242,11 +2044,315 @@ function UI:StartNewMatch()
   self:CreateMainFrame()
   self.paused = false
   self.pauseReason = nil
+  if self.partyPodium then self.partyPodium:Hide() end
+  if self.partyLeadBanner then self.partyLeadBanner:Hide() end
   self.match = Engine.NewMatch(WTRB.db.variant, WTRB.db.mode, WTRB.db.difficulty)
   Engine.NextRound(self.match)
   self:RefreshModeControls()
   self:RefreshSidebar()
   self:PresentRound()
+end
+
+-- ── Live In-Game Party Mode Stage Presentation ──────────────────────────────
+
+function UI:PresentPartyRound(cur)
+  if not cur or not cur.target then return end
+  local f = self:CreateMainFrame()
+  local s = WTRB.Party and WTRB.Party.session
+  if not s then return end
+
+  if not (WTRB.Party:IsInCombat() or WTRB.Party:IsCommsRestricted()) and not f:IsShown() then
+    f:Show()
+  end
+
+  self.summary:Hide()
+  self.partyPodium:Hide()
+  self.partyLeadBanner:Hide()
+  self.revealBar:Hide()
+  self.timerWrap:Show()
+  self.revealSpin = false
+  self.draggingModel = false
+  self.lastTickSecond = -1
+
+  -- Sync variant logo & sunburst tint to party's variant
+  self:ApplyVariantTheme(s.variant)
+
+  LoadEntryIntoModel(self.model, cur.target, cur.facing)
+  self:SyncModelAppearance(self.model)
+  if C_Timer and C_Timer.After then
+    C_Timer.After(0, function()
+      if UI.frame and UI.frame:IsShown() then UI:SyncModelAppearance(UI.model) end
+    end)
+  end
+
+  local myScore = s.myScore or 0
+  if s.role == "host" and s.players and s.players[s.host] then
+    myScore = s.players[s.host].score or 0
+  end
+  self.roundFs:SetText(string.format("PARTY RND %d / %d", cur.roundIdx, cur.totalRounds))
+  self.scoreFs:SetText(string.format("%d PTS", myScore))
+
+  self.timerFill:SetWidth(388)
+  self.timerFill:SetColorTexture(0.98, 0.78, 0.24, 0.95)
+  self.timerFs:SetText(string.format("%.1fs", cur.timerSec))
+
+  self.hintPill:Show()
+  self.hintFs:SetTextColor(0.32, 0.96, 0.62)
+  local totalP = WTRB.Party:GetPlayerCount()
+  if s.role == "host" then
+    self.hintFs:SetText(string.format("LIVE PARTY · 0 / %d ANSWERED", totalP))
+  else
+    self.hintFs:SetText(string.format("LIVE PARTY · %d PLAYERS", totalP))
+  end
+
+  for i = 1, 4 do
+    local p = self.plaques[i]
+    local choice = cur.choices[i]
+    if choice then
+      p:Show()
+      p.label:SetText(choice.n)
+      p:SetEnabled(true)
+      p:SetPlaqueState("idle")
+    else
+      p:Hide()
+    end
+  end
+
+  -- Lifelines disabled during fair multiplayer party rounds
+  self.fiftyBtn:SetEnabled(false)
+  self.fiftyBtn:SetAlpha(0.36)
+  self.fiftyBtn.countFs:SetText("PARTY")
+  self.hintBtn:SetEnabled(false)
+  self.hintBtn:SetAlpha(0.36)
+  self.hintBtn.countFs:SetText("PARTY")
+
+  self.sidebarTab = "party"
+  self:UpdateTopBar()
+  self:RefreshSidebar()
+  if self.match and self.match.rival then
+    self:LoadRivalPortrait(self.match.rival, "Live Party Round " .. tostring(cur.roundIdx) .. "! Lock in fast!", 60)
+  end
+end
+
+function UI:OnPickPartyAnswer(choiceIndex)
+  local s = WTRB.Party and WTRB.Party.session
+  local cur = s and s.currentRound
+  if not cur or cur.lockedIn or cur.revealed then return end
+
+  WTRB:PlaySFX("click")
+  for i = 1, 4 do
+    local p = self.plaques[i]
+    p:SetEnabled(false)
+    if i == choiceIndex then
+      p:SetPlaqueState("idle")
+      p.outerBorder:SetColorTexture(0.28, 0.92, 1.0, 1)
+      p.fillTex:SetColorTexture(0.10, 0.20, 0.30, 0.98)
+    else
+      p:SetPlaqueState("eliminated")
+    end
+  end
+
+  self.hintFs:SetTextColor(1.0, 0.88, 0.36)
+  self.hintFs:SetText(choiceIndex and "LOCKED IN — WAITING FOR REVEAL..." or "TIME'S UP — WAITING FOR REVEAL...")
+
+  WTRB.Party:SubmitLocalAnswer(choiceIndex)
+  self:RefreshSidebar()
+end
+
+function UI:ShowPartyReveal(rev)
+  if not rev or not rev.currentRound then return end
+  local cur = rev.currentRound
+  local s = WTRB.Party and WTRB.Party.session
+
+  -- Full 3D Reveal + Battle Roar + Flash Burst!
+  ApplyRevealLighting(self.model)
+  if self.model.SetAnimation then
+    pcall(self.model.SetAnimation, self.model, 55)
+  end
+  self.flashAlpha = 0.82
+  self.flashTex:SetColorTexture(1, 0.94, 0.72, self.flashAlpha)
+  self.flashTex:Show()
+  self.revealSpin = true
+
+  for i = 1, 4 do
+    local p = self.plaques[i]
+    local choice = cur.choices[i]
+    if choice then
+      p:SetEnabled(false)
+      if choice.id == cur.target.id then
+        p:SetPlaqueState("correct")
+      elseif i == cur.selectedIndex then
+        p:SetPlaqueState("wrong")
+      else
+        p:SetPlaqueState("eliminated")
+      end
+    end
+  end
+
+  if cur.wasCorrect then
+    WTRB:PlaySFX((s and (s.myStreak or 0) >= 3) and "streak" or "correct")
+    self.revealTitle:SetText("IT'S " .. string.upper(cur.target.n) .. "!  +" .. tostring(cur.pointsEarned or 0) .. " PTS")
+    self.revealTitle:SetTextColor(0.32, 0.98, 0.62)
+  else
+    WTRB:PlaySFX("wrong")
+    local prefix = cur.selectedIndex == nil and "TIME'S UP! IT'S " or "IT'S "
+    self.revealTitle:SetText(prefix .. string.upper(cur.target.n) .. "!")
+    self.revealTitle:SetTextColor(1.0, 0.36, 0.40)
+  end
+
+  local expLabel = Engine.EXPANSION_LABELS[cur.target.e] or cur.target.e or ""
+  self.revealSub:SetText((cur.target.g and cur.target.g ~= "" and (cur.target.g .. " · ") or "") .. expLabel .. "  |  Drag 3D model to inspect!")
+
+  -- WHO'S IN THE LEAD Banner!
+  local leadPrefix = rev.leadChanged and "NEW LEADER! " or "IN THE LEAD: "
+  self.partyLeadFs:SetText(string.format("%s%s  (%d PTS)", leadPrefix, tostring(rev.leaderName or "Champion"), rev.leaderScore or 0))
+  if rev.leadChanged then
+    self.partyLeadFs:SetTextColor(0.32, 1.0, 0.64)
+  else
+    self.partyLeadFs:SetTextColor(1.0, 0.88, 0.34)
+  end
+  self.partyLeadBanner:Show()
+
+  self.timerWrap:Hide()
+  self.revealBar:Show()
+  self.hintFs:SetTextColor(0.66, 0.94, 1.0)
+  self.hintFs:SetText("3D REVEAL · DRAG TO ROTATE")
+
+  local myScore = s and s.myScore or 0
+  self.scoreFs:SetText(string.format("%d PTS", myScore))
+
+  local isHost = s and s.role == "host"
+  if isHost then
+    self.nextBtn:SetEnabled(true)
+    self.nextBtn:SetText(rev.roundIdx >= rev.totalRounds and "Show Podium" or "Next Round ->")
+  else
+    self.nextBtn:SetEnabled(false)
+    self.nextBtn:SetText("Next Soon...")
+  end
+
+  if self.match and self.match.rival then
+    local quip = rev.leadChanged
+      and (tostring(rev.leaderName) .. " steals the crown!")
+      or (tostring(rev.leaderName) .. " holds the lead — keep fighting!")
+    self:LoadRivalPortrait(self.match.rival, quip, cur.wasCorrect and 68 or 185)
+  end
+
+  self:UpdateTopBar()
+  self:RefreshSidebar()
+end
+
+function UI:ShowPartyPodium(data)
+  if not data then return end
+  local f = self:CreateMainFrame()
+  if not (WTRB.Party and (WTRB.Party:IsInCombat() or WTRB.Party:IsCommsRestricted())) and not f:IsShown() then
+    f:Show()
+  end
+
+  local vInfo = WTRB.Data.Variants[data.variant] or { title = "Who's That Raid Boss?!" }
+  self.podKicker:SetText(string.format("LIVE PARTY PODIUM · %s · %s", string.upper(data.channelLabel or "PARTY"), string.upper(vInfo.label or "QUIZ")))
+
+  local podium = data.podium or {}
+  for i = 1, 3 do
+    local card = self.podMedalCards[i]
+    local rec = podium[i]
+    if rec then
+      card:SetAlpha(1)
+      card.nameFs:SetText(rec.name)
+      card.scoreFs:SetText(string.format("%d PTS · %d/%d", rec.score or 0, rec.correct or 0, data.totalRounds or 5))
+    else
+      card:SetAlpha(0.35)
+      card.nameFs:SetText("---")
+      card.scoreFs:SetText("Open Slot")
+    end
+  end
+
+  for i = 1, 6 do
+    local row = self.podRankRows[i]
+    local rec = podium[i]
+    if rec then
+      row:Show()
+      row.leftFs:SetText(string.format("#%d %s", i, tostring(rec.name)))
+      row.rightFs:SetText(string.format("%d · %d/%d", rec.score or 0, rec.correct or 0, data.totalRounds or 5))
+      if rec.isSelf then
+        row.bg:SetColorTexture(0.32, 0.20, 0.10, 0.96)
+        row.leftFs:SetTextColor(1, 0.90, 0.42)
+      else
+        row.bg:SetColorTexture(0.10, 0.075, 0.16, 0.88)
+        row.leftFs:SetTextColor(0.95, 0.92, 0.98)
+      end
+    else
+      row:Hide()
+    end
+  end
+
+  local awards = data.awards or {}
+  for i = 1, 5 do
+    local row = self.podAwardRows[i]
+    local aw = awards[i]
+    if aw then
+      row:Show()
+      row.titleFs:SetText(string.format("[%s] %s", aw.tag or "AWARD", aw.title or ""))
+      row.titleFs:SetTextColor(aw.r or 1, aw.g or 0.85, aw.b or 0.3)
+      row.whoFs:SetText(string.format("%s (%s)", tostring(aw.name), tostring(aw.val or "")))
+      if aw.isShame then
+        row.bg:SetColorTexture(0.22, 0.08, 0.10, 0.92)
+      else
+        row.bg:SetColorTexture(0.08, 0.16, 0.14, 0.92)
+      end
+    else
+      row:Hide()
+    end
+  end
+
+  self.podRematchBtn:SetEnabled(data.isHost and true or false)
+  self.podRematchBtn:SetAlpha(data.isHost and 1 or 0.48)
+  self.podRematchBtn:SetText(data.isHost and "Play Again" or "Wait for Host")
+
+  self.summary:Hide()
+  self.revealBar:Hide()
+  self.timerWrap:Hide()
+  self.partyLeadBanner:Hide()
+  self.partyPodium:Show()
+  self.sidebarTab = "party"
+  WTRB:PlaySFX("victory")
+  self:RefreshSidebar()
+end
+
+function UI:RestoreSoloStage()
+  self.needsSoloRestore = false
+  if self.partyPodium then self.partyPodium:Hide() end
+  if self.partyLeadBanner then self.partyLeadBanner:Hide() end
+  if self.nextBtn then self.nextBtn:SetEnabled(true) end
+  self:RefreshModeControls()
+  if not self.match or self.match.finished or (self.match.current and self.match.current.answered) then
+    self:StartNewMatch()
+  else
+    self:PresentRound()
+  end
+  self:RefreshSidebar()
+end
+
+function WTRB:OpenPartyTab()
+  local f = UI:CreateMainFrame()
+  UI.paused = false
+  UI.pauseReason = nil
+  UI.sidebarTab = "party"
+  f:Show()
+  if UI.needsSoloRestore and not UI:IsPartyActive() then
+    UI:RestoreSoloStage()
+  elseif not UI.match and not UI:IsPartyActive() then
+    UI:StartNewMatch()
+  end
+  if WTRB.Party then WTRB.Party:PingChannels(true) end
+  UI:RefreshSidebar()
+  WTRB:PlaySFX("open")
+end
+
+function WTRB:HostPartyNow()
+  WTRB:OpenPartyTab()
+  if WTRB.Party then
+    WTRB.Party:HostLobby()
+  end
 end
 
 -- Public Addon Controls (ALWAYS call f:Show() before loading 3D PlayerModels so frame dimensions exist!)
@@ -1256,7 +2362,9 @@ function WTRB:ShowMainFrame()
   UI.pauseReason = nil
   if WTRB.QueueCompanion then WTRB.QueueCompanion.wasAutoHidden = false end
   f:Show()
-  if not UI.match then
+  if UI.needsSoloRestore and not UI:IsPartyActive() then
+    UI:RestoreSoloStage()
+  elseif not UI.match then
     UI:StartNewMatch()
   else
     UI:UpdateTopBar()
@@ -1277,6 +2385,13 @@ end
 
 function WTRB:OpenAndStart(variantId, modeId, difficultyId)
   local f = UI:CreateMainFrame()
+  if UI:IsPartyActive() then
+    WTRB:Print("You are currently in a live Party Match — finish or leave the party before starting a solo run!")
+    f:Show()
+    UI.sidebarTab = "party"
+    UI:RefreshSidebar()
+    return
+  end
   if variantId and WTRB.Data.Rosters[variantId] then WTRB.db.variant = variantId end
   if modeId and Engine.MODES[modeId] then WTRB.db.mode = modeId end
   if difficultyId and Engine.DIFFICULTIES[difficultyId] then WTRB.db.difficulty = difficultyId end
@@ -1297,4 +2412,54 @@ end)
 
 WTRB:On("QUEUE_CHANGED", function()
   if UI.frame and UI.frame:IsShown() then UI:UpdateQueuePill() end
+end)
+
+WTRB:On("PARTY_UPDATED", function()
+  if UI.frame and UI.frame:IsShown() then
+    UI:RefreshSidebar()
+    UI:UpdateTopBar()
+  end
+end)
+
+WTRB:On("PARTY_LOCKIN_COUNT", function(answered, total)
+  if UI.frame and UI.frame:IsShown() and UI:IsPartyActive() then
+    local s = WTRB.Party and WTRB.Party.session
+    if s and s.phase == "playing" then
+      UI.hintFs:SetText(string.format("LIVE PARTY · %d / %d ANSWERED", answered or 0, total or 1))
+    end
+  end
+end)
+
+WTRB:On("PARTY_ROUND", function(cur)
+  UI:PresentPartyRound(cur)
+end)
+
+WTRB:On("PARTY_REVEAL", function(rev)
+  UI:ShowPartyReveal(rev)
+end)
+
+WTRB:On("PARTY_PODIUM", function(data)
+  UI:ShowPartyPodium(data)
+end)
+
+WTRB:On("PARTY_REMATCH", function()
+  if UI.partyPodium then UI.partyPodium:Hide() end
+  if UI.partyLeadBanner then UI.partyLeadBanner:Hide() end
+  if UI.frame and UI.frame:IsShown() then
+    UI:RestoreSoloStage()
+    UI.sidebarTab = "party"
+    UI:RefreshSidebar()
+  else
+    UI.needsSoloRestore = true
+  end
+end)
+
+WTRB:On("PARTY_ENDED", function()
+  if UI.partyPodium then UI.partyPodium:Hide() end
+  if UI.partyLeadBanner then UI.partyLeadBanner:Hide() end
+  if UI.frame and UI.frame:IsShown() then
+    UI:RestoreSoloStage()
+  else
+    UI.needsSoloRestore = true
+  end
 end)

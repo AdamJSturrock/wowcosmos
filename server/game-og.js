@@ -4,6 +4,7 @@
 const CANONICAL_ORIGIN = 'https://wowcosmos.com';
 
 export const BOSS_QUIZ_PAGE_RE = /^(\/(?:fr|es|de|it))?\/boss-quiz(?:\/(?:index\.html)?)?$/;
+export const BOSS_QUIZ_PARTY_PAGE_RE = /^(\/(?:fr|es|de|it))?\/boss-quiz\/party(?:\/(?:index\.html)?)?$/;
 export const WOWGUESSER_PAGE_RE = /^(\/(?:fr|es|de|it))?\/wowguesser(?:\/(?:index\.html)?)?$/;
 
 const BOSS_VARIANTS = {
@@ -91,7 +92,7 @@ function decodeBase64UrlJson(token) {
 }
 
 function replaceMetaTag(html, regex, replacement) {
-  return regex.test(html) ? html.replace(regex, replacement) : html;
+  return regex.test(html) ? html.replace(regex, () => replacement) : html;
 }
 
 /**
@@ -101,11 +102,24 @@ function replaceMetaTag(html, regex, replacement) {
  */
 export function resolveGameShareOgMeta(url, origin = CANONICAL_ORIGIN) {
   const parsed = url instanceof URL ? url : new URL(String(url), origin);
-  const bossMatch = BOSS_QUIZ_PAGE_RE.exec(parsed.pathname);
-  const wgMatch = !bossMatch ? WOWGUESSER_PAGE_RE.exec(parsed.pathname) : null;
-  if (!bossMatch && !wgMatch) return null;
+  const bossPartyMatch = BOSS_QUIZ_PARTY_PAGE_RE.exec(parsed.pathname);
+  const bossMatch = !bossPartyMatch ? BOSS_QUIZ_PAGE_RE.exec(parsed.pathname) : null;
+  const wgMatch = !bossPartyMatch && !bossMatch ? WOWGUESSER_PAGE_RE.exec(parsed.pathname) : null;
+  if (!bossPartyMatch && !bossMatch && !wgMatch) return null;
 
-  const localePrefix = (bossMatch?.[1] || wgMatch?.[1] || '');
+  const localePrefix = (bossPartyMatch?.[1] || bossMatch?.[1] || wgMatch?.[1] || '');
+
+  if (bossPartyMatch) {
+    const rawCode = (parsed.searchParams.get('code') || parsed.searchParams.get('party') || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 8);
+    if (!rawCode || rawCode.length < 4) return null;
+    const title = `Join Party ${rawCode} · Who's That Raid Boss?! Live Multiplayer · WoWCosmos`;
+    const description = `Enter room code ${rawCode} to battle friends, guildies, or chat in live 3D Warcraft silhouette trivia with Gold/Silver/Bronze podiums & hilarious party awards!`;
+    const shareUrl = `${origin}${localePrefix}/boss-quiz/party/?code=${encodeURIComponent(rawCode)}`;
+    return { game: 'boss-quiz-party', title, description, shareUrl };
+  }
 
   if (bossMatch) {
     const token = parsed.searchParams.get('challenge');

@@ -8,7 +8,7 @@ export const ADDON_RELEASE_TAG = `addon-v${ADDON_RELEASE_VERSION}`;
 export const ADDON_GITHUB_RELEASE_BASE = `https://github.com/AdamJSturrock/wowcosmos/releases/download/${ADDON_RELEASE_TAG}`;
 export const ADDON_GITHUB_RELEASE_PAGE = `https://github.com/AdamJSturrock/wowcosmos/releases/tag/${ADDON_RELEASE_TAG}`;
 
-export const WTRB_RELEASE_VERSION = '1.0.0';
+export const WTRB_RELEASE_VERSION = '1.1.0';
 export const WTRB_RELEASE_TAG = `wtrb-v${WTRB_RELEASE_VERSION}`;
 export const WTRB_GITHUB_RELEASE_BASE = `https://github.com/AdamJSturrock/wowcosmos/releases/download/${WTRB_RELEASE_TAG}`;
 export const WTRB_GITHUB_RELEASE_PAGE = `https://github.com/AdamJSturrock/wowcosmos/releases/tag/${WTRB_RELEASE_TAG}`;
@@ -114,11 +114,14 @@ const SLASH_COMMANDS = [
 
 const WTRB_SLASH_COMMANDS = [
   { cmd: '/wtrb', action: 'Toggle the Who’s That Raid Boss?! 3D quiz stage', notes: 'Aliases: /raidboss, /bossquiz' },
-  { cmd: '/wtrb daily | ranked | endless | chill', action: 'Launch directly into a specific game mode', notes: 'Daily 5 uses a shared UTC seed across all players' },
+  { cmd: '/wtrb party', action: 'Open directly to Live In-Game Party Mode', notes: 'Join or host live Guild, Raid, Party & Instance quiz lobbies' },
+  { cmd: '/wtrb host', action: 'Host a Live Party in your current group or guild', notes: 'Syncs 3D rounds, leader banners & podium awards automatically' },
+  { cmd: '/wtrb webparty', action: 'Copy the wowcosmos.com/boss-quiz/party/ link', notes: 'Invite friends outside WoW to a live browser party' },
+  { cmd: '/wtrb daily | ranked | endless | chill', action: 'Launch directly into a specific solo game mode', notes: 'Daily 5 uses a shared UTC seed across all players' },
   { cmd: '/wtrb raid | world | hero | pet', action: 'Switch quiz variant and start immediately', notes: '439 Raid Bosses, 80 World Bosses, 103 Heroes, 2,928 Pets' },
   { cmd: '/wtrb minimap', action: 'Show or hide the draggable minimap button', notes: 'Also registered in Retail’s Addon Compartment menu' },
-  { cmd: '/wtrb sound', action: 'Mute or unmute quiz sound effects', notes: 'Instant combat & queue-pop auto-pause always stays active' },
-  { cmd: '/wtrb web', action: 'Copy the wowcosmos.com/boss-quiz/ browser link', notes: 'Play the full Borderlands web edition & ranked leaderboards' },
+  { cmd: '/wtrb sound', action: 'Mute or unmute quiz sound effects', notes: 'Instant combat, boss encounter & queue-pop auto-pause always stays active' },
+  { cmd: '/wtrb web', action: 'Copy the wowcosmos.com/boss-quiz/ browser link', notes: 'Play the full web edition & ranked leaderboards' },
 ];
 
 export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAULT_LOCALE) {
@@ -293,11 +296,12 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
           </header>
           <div class="addon-pack-content">
             <ul>
+              <li><strong>NEW — Live In-Game Party Mode (<code>/wtrb party</code>):</strong> Host synchronized multiplayer lobbies in <strong>Guild, Raid, Party, or Instance</strong> chat with Gold/Silver/Bronze podiums, WHO’S IN THE LEAD banners, and Mario Party Glory &amp; Shame awards (<em>Speed Demon</em>, <em>Bloodlust Active</em>, <em>Leeroy Jenkins</em>, <em>Standing in Fire</em>)!</li>
               <li><strong>100% Native In-Game 3D Models:</strong> Uses WoW’s local client models via <code>SetDisplayInfo()</code> &amp; <code>SetModel()</code> — zero bloated model packs required.</li>
               <li><strong>4 Playable Variants:</strong> 439 Raid Bosses, 80 World Bosses, 103 Iconic Heroes &amp; 2,928 Battle Pets with all 4 official mashup logos.</li>
-              <li><strong>Guild &amp; Party Ladder + 3D Rivals:</strong> Live addon channel sync (<code>WTRB1</code>), one-click chat score sharing, and animated 3D portraits of Brann, Chromie, Khadgar, Cho &amp; Millhouse.</li>
-              <li><strong>Play Anytime, Combat-Safe:</strong> Open in cities, during raid breaks, or between pulls—with instant auto-pause on combat and an optional LFD/LFR/PvP queue companion.</li>
-              <li><strong>Slash Commands:</strong> <code>/wtrb</code>, <code>/wtrb daily</code>, <code>/wtrb endless</code>, <code>/wtrb chill</code>, <code>/wtrb raid|world|hero|pet</code>, <code>/wtrb web</code>.</li>
+              <li><strong>Guild &amp; Party Ladder + 3D Rivals:</strong> Live addon channel sync (<code>WTRB1</code>), one-click chat score &amp; podium sharing, and animated 3D portraits of Brann, Chromie, Khadgar, Cho &amp; Millhouse.</li>
+              <li><strong>Midnight 12.0 Encounter-Safe &amp; WoW Forever Ready:</strong> Auto-pauses cleanly on boss pulls, Mythic+ keys, combat, and queue pops — supports Retail (12.0.1), Classic Era / WoW Forever (<code>16001</code> / <code>11508</code>), TBC &amp; Mists Classic.</li>
+              <li><strong>Slash Commands:</strong> <code>/wtrb</code>, <code>/wtrb party</code>, <code>/wtrb host</code>, <code>/wtrb webparty</code>, <code>/wtrb daily</code>, <code>/wtrb raid|world|hero|pet</code>.</li>
             </ul>
           </div>
         </article>

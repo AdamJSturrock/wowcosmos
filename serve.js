@@ -5,6 +5,8 @@ import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
 import { CASC_API_RE, handleCascProxyRequest } from './server/casc-proxy.js';
 import { createMemoryKv, handleLeaderboardRequest, LEADERBOARD_API_PATH } from './server/leaderboard-api.js';
+import { handleBossQuizPartyRequest, PARTY_API_PREFIX } from './server/boss-quiz-party.js';
+import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from './server/game-og.js';
 import { handleSpaceMpRequest, SPACE_MP_API_PREFIX } from './server/space-mp-room.js';
 import {
   handleModelOgImageRequest,
@@ -28,6 +30,7 @@ import { renderModelsEmbedDocsPage } from './scripts/models-embed-docs-page.js';
 import { renderModelsEmbedPage } from './scripts/models-embed-page.js';
 import { renderModelsPage } from './scripts/models-page.js';
 import { renderBossQuizPage } from './scripts/boss-quiz-page.js';
+import { renderBossQuizPartyPage } from './scripts/boss-quiz-party-page.js';
 import { renderPlayPage } from './scripts/play-page.js';
 import { renderSpacePage } from './scripts/space-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
@@ -35,7 +38,7 @@ import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-p
 import { renderGalleryPage } from './scripts/gallery-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import {
-  addonPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
   toursPath, videosPath,
@@ -66,6 +69,20 @@ const coverVariants = new Map();
 const publishedMaps = new Map();
 const staticFiles = new Map();
 const devLeaderboardKv = createMemoryKv();
+const localPartyShardCache = new Map();
+async function localPartyShardLoader(shardId) {
+  if (!/^[a-z0-9-]+$/.test(String(shardId || ''))) return null;
+  if (localPartyShardCache.has(shardId)) return localPartyShardCache.get(shardId);
+  try {
+    const raw = await readFile(new URL(`data/catalog-shards/${shardId}.json`, root), 'utf8');
+    const json = JSON.parse(raw);
+    const entries = json?.entries || null;
+    if (entries) localPartyShardCache.set(shardId, entries);
+    return entries;
+  } catch {
+    return null;
+  }
+}
 const CASC_LOCAL_CACHE_DIR = `${process.env.WOW_CASC_CACHE || '/tmp/wow-casc-cache'}/files`;
 const cascMemCache = new Map();
 const MAX_CASC_MEM_ITEMS = 256;
@@ -271,6 +288,45 @@ async function handleRequest(request, response) {
     response.writeHead(mpRes.status, Object.fromEntries(mpRes.headers)).end(resBuf);
     return;
   }
+  if (path === PARTY_API_PREFIX || path.startsWith(`${PARTY_API_PREFIX}/`)) {
+    const method = (request.method || 'GET').toUpperCase();
+    let bodyText;
+    if (method === 'POST') {
+      const maxPartyBodyBytes = 16 * 1024;
+      const declaredLen = Number(request.headers['content-length'] || 0);
+      if (Number.isFinite(declaredLen) && declaredLen > maxPartyBodyBytes) {
+        response.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+          .end(JSON.stringify({ ok: false, error: 'Payload too large.' }));
+        return;
+      }
+      const chunks = [];
+      let bytes = 0;
+      let tooLarge = false;
+      for await (const chunk of request) {
+        bytes += chunk.length;
+        if (bytes > maxPartyBodyBytes) {
+          tooLarge = true;
+          break;
+        }
+        chunks.push(chunk);
+      }
+      if (tooLarge) {
+        response.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+          .end(JSON.stringify({ ok: false, error: 'Payload too large.' }));
+        return;
+      }
+      bodyText = Buffer.concat(chunks).toString('utf8');
+    }
+    const webReq = new Request(url.href, {
+      method,
+      headers: method === 'POST' ? { 'Content-Type': request.headers['content-type'] || 'application/json' } : undefined,
+      body: method === 'POST' ? bodyText : undefined,
+    });
+    const partyRes = await handleBossQuizPartyRequest(webReq, {}, { shardLoader: localPartyShardLoader });
+    const resBuf = Buffer.from(await partyRes.arrayBuffer());
+    response.writeHead(partyRes.status, Object.fromEntries(partyRes.headers)).end(resBuf);
+    return;
+  }
   if (path === MODEL_DOSSIER_MANIFEST) {
     try {
       const json = await readFile(new URL('src/models-dossier.json', root), 'utf8');
@@ -364,6 +420,11 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderAddonPage(origin, locale));
     } else if (basePath === playPath || basePath === playPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPlayPage(origin, locale));
+    } else if (basePath === bossQuizPartyPath || basePath === bossQuizPartyPath.slice(0, -1)) {
+      let html = renderBossQuizPartyPage(origin, locale);
+      const partyOg = resolveGameShareOgMeta(url, origin);
+      if (partyOg) html = rewriteGameShareOgHtml(html, partyOg);
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
     } else if (basePath === bossQuizPath || basePath === bossQuizPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderBossQuizPage(origin, locale));
     } else if (basePath === spacePath || basePath === spacePath.slice(0, -1)) {

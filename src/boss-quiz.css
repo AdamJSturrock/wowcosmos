@@ -1066,6 +1066,59 @@ html {
   color: var(--bq-gold);
 }
 
+.bq-btn--hero-party {
+  min-block-size: 48px;
+  padding: 9px 18px;
+  font-size: 15.5px;
+  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, #38d9ff 0%, #1488d8 100%);
+  color: var(--bq-ink);
+  border-color: var(--bq-ink);
+  box-shadow: 4px 4px 0 var(--bq-ink);
+}
+
+.bq-party-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 3px solid var(--bq-ink);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #192852 0%, #2a1b4d 55%, #3f1838 100%);
+  box-shadow: var(--bq-comic-shadow);
+}
+
+.bq-party-callout-copy {
+  flex: 1 1 260px;
+  display: grid;
+  gap: 3px;
+}
+
+.bq-party-callout-kicker {
+  font-family: var(--bq-font-condensed);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--bq-cyan);
+}
+
+.bq-party-callout-title {
+  margin: 0;
+  font-family: var(--bq-font-comic);
+  font-size: clamp(23px, 2.5vw, 30px);
+  letter-spacing: 0.04em;
+  color: var(--bq-gold);
+  text-shadow: 2px 2px 0 var(--bq-ink);
+}
+
+.bq-party-callout-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: #e7ddf9;
+}
+
 .bq-btn--comic-gold {
   background: linear-gradient(180deg, #ffe24a 0%, #f5a616 100%);
   color: var(--bq-ink);

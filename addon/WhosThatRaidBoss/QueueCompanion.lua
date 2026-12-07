@@ -11,7 +11,44 @@ QC.inQueue = false
 QC.queueLabel = nil
 QC.queueStart = 0
 QC.inCombat = false
+QC.inEncounter = false
+QC.inChallengeMode = false
 QC.wasAutoHidden = false
+QC.wasPausedByUrgent = false
+
+function QC:IsAddonCommsRestricted()
+  if self.inEncounter or self.inChallengeMode then
+    return true
+  end
+  if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown then
+    local ok, locked = pcall(C_ChatInfo.InChatMessagingLockdown)
+    if ok and locked then return true end
+  end
+  if IsEncounterInProgress then
+    local ok, active = pcall(IsEncounterInProgress)
+    if ok and active then return true end
+  end
+  if C_ChallengeMode and C_ChallengeMode.IsChallengeModeActive then
+    local ok, active = pcall(C_ChallengeMode.IsChallengeModeActive)
+    if ok and active then return true end
+  end
+  return false
+end
+
+function QC:SyncEncounterFlags()
+  if IsEncounterInProgress then
+    local ok, active = pcall(IsEncounterInProgress)
+    if ok then self.inEncounter = active and true or false end
+  end
+  if C_ChallengeMode and C_ChallengeMode.IsChallengeModeActive then
+    local ok, active = pcall(C_ChallengeMode.IsChallengeModeActive)
+    if ok then self.inChallengeMode = active and true or false end
+  end
+  if InCombatLockdown then
+    local ok, combat = pcall(InCombatLockdown)
+    if ok then self.inCombat = combat and true or false end
+  end
+end
 
 local LFG_CATEGORIES = {
   { id = LE_LFG_CATEGORY_LFD or 1,       label = "Dungeon" },
@@ -77,7 +114,7 @@ end
 
 function QC:OnQueueEntered(label)
   WTRB:Fire("QUEUE_CHANGED", true, label, 0)
-  if self.inCombat or not WTRB.db then return end
+  if self.inCombat or self.inEncounter or self.inChallengeMode or not WTRB.db then return end
   local behavior = WTRB.db.queueAutoBehavior or "toast"
   if behavior == "open" then
     if WTRB.ShowMainFrame and not (WTRB.mainFrame and WTRB.mainFrame:IsShown()) then
@@ -92,10 +129,22 @@ end
 
 function QC:PauseAndHideForUrgent(reason)
   if WTRB.HideQueueToast then WTRB:HideQueueToast() end
+  if WTRB.HidePartyToast then WTRB:HidePartyToast() end
   if WTRB.mainFrame and WTRB.mainFrame:IsShown() then
     self.wasAutoHidden = true
+    self.wasPausedByUrgent = true
     if WTRB.SetPaused then WTRB:SetPaused(true, reason) end
     WTRB.mainFrame:Hide()
+  elseif WTRB.Party and WTRB.Party.IsInMatch and WTRB.Party:IsInMatch() then
+    self.wasPausedByUrgent = true
+    if WTRB.SetPaused then WTRB:SetPaused(true, reason) end
+  end
+end
+
+function QC:MaybeResumeAfterUrgent()
+  if (self.wasAutoHidden or self.wasPausedByUrgent) and not self.inCombat and not self.inEncounter and not self.inChallengeMode then
+    self.wasPausedByUrgent = false
+    if WTRB.SetPaused then WTRB:SetPaused(false) end
   end
 end
 
@@ -104,6 +153,11 @@ frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 frame:RegisterEvent("UPDATE_BATTLEFIELD_STATUS")
+pcall(frame.RegisterEvent, frame, "ENCOUNTER_START")
+pcall(frame.RegisterEvent, frame, "ENCOUNTER_END")
+pcall(frame.RegisterEvent, frame, "CHALLENGE_MODE_START")
+pcall(frame.RegisterEvent, frame, "CHALLENGE_MODE_COMPLETED")
+pcall(frame.RegisterEvent, frame, "CHALLENGE_MODE_RESET")
 pcall(frame.RegisterEvent, frame, "LFG_UPDATE")
 pcall(frame.RegisterEvent, frame, "LFG_PROPOSAL_SHOW")
 pcall(frame.RegisterEvent, frame, "LFG_PROPOSAL_FAILED")
@@ -111,16 +165,36 @@ pcall(frame.RegisterEvent, frame, "LFG_PROPOSAL_SUCCEEDED")
 pcall(frame.RegisterEvent, frame, "LFG_QUEUE_STATUS_UPDATE")
 
 frame:SetScript("OnEvent", function(_, event)
-  if event == "PLAYER_REGEN_DISABLED" then
+  if event == "PLAYER_ENTERING_WORLD" then
+    QC:SyncEncounterFlags()
+    QC:CheckQueues()
+  elseif event == "PLAYER_REGEN_DISABLED" then
     QC.inCombat = true
+    if WTRB.HidePartyToast then WTRB:HidePartyToast() end
+    WTRB:Fire("COMBAT_STATE_CHANGED", true)
     if WTRB.db and WTRB.db.pauseInCombat then
       QC:PauseAndHideForUrgent("Paused for combat")
     end
   elseif event == "PLAYER_REGEN_ENABLED" then
     QC.inCombat = false
-    if QC.wasAutoHidden and WTRB.SetPaused then
-      WTRB:SetPaused(false)
-    end
+    WTRB:Fire("COMBAT_STATE_CHANGED", false)
+    QC:MaybeResumeAfterUrgent()
+  elseif event == "ENCOUNTER_START" then
+    QC.inEncounter = true
+    WTRB:Fire("ENCOUNTER_STATE_CHANGED", true, "encounter")
+    QC:PauseAndHideForUrgent("Boss encounter")
+  elseif event == "ENCOUNTER_END" then
+    QC.inEncounter = false
+    WTRB:Fire("ENCOUNTER_STATE_CHANGED", false, "encounter")
+    QC:MaybeResumeAfterUrgent()
+  elseif event == "CHALLENGE_MODE_START" then
+    QC.inChallengeMode = true
+    WTRB:Fire("ENCOUNTER_STATE_CHANGED", true, "challenge")
+    QC:PauseAndHideForUrgent("Mythic+ active")
+  elseif event == "CHALLENGE_MODE_COMPLETED" or event == "CHALLENGE_MODE_RESET" then
+    QC.inChallengeMode = false
+    WTRB:Fire("ENCOUNTER_STATE_CHANGED", false, "challenge")
+    QC:MaybeResumeAfterUrgent()
   elseif event == "LFG_PROPOSAL_SHOW" then
     if WTRB.db and WTRB.db.pauseOnQueuePop then
       QC:PauseAndHideForUrgent("Queue popped!")

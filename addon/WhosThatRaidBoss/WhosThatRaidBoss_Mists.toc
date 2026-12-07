@@ -1,8 +1,8 @@
 ## Interface: 50503
 ## Title: |cFFFFD836Who's That Raid Boss?!|r — In-Game 3D Silhouette Quiz
-## Notes: Guess live 3D Warcraft Raid Bosses, World Bosses, Heroes & Battle Pets from their silhouettes anytime in-game with guild leaderboards and Lore Rivals! Companion to wowcosmos.com/boss-quiz/.
+## Notes: Guess live 3D Warcraft Raid Bosses, World Bosses, Heroes & Battle Pets solo or in Live In-Game Party Mode (Guild/Raid/Party/Instance) with Gold/Silver/Bronze podiums and awards! Companion to wowcosmos.com/boss-quiz/.
 ## Author: WoWCosmos (wowcosmos.com)
-## Version: 1.0.0
+## Version: 1.1.0
 ## IconTexture: Interface\AddOns\WhosThatRaidBoss\Media\AddonIcon
 ## SavedVariables: WhosThatRaidBossDB
 ## X-Website: https://wowcosmos.com/boss-quiz/
@@ -16,4 +16,5 @@ Data\RosterData.lua
 Engine.lua
 QueueCompanion.lua
 GuildComms.lua
+PartyMode.lua
 UI.lua
