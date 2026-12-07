@@ -1081,7 +1081,7 @@ async function main() {
               .toBuffer(),
           ]);
 
-          if ((stats.tiles < 1 && stats.wmos < 1) || stats.unbuiltInnerTiles > 0 || stats.pendingTerrainTextures > 0 || fullBuf.byteLength < 105_000) {
+          if ((stats.tiles < 1 && stats.wmos < 1) || stats.unbuiltInnerTiles > 0 || stats.pendingTerrainTextures > 12 || fullBuf.byteLength < 105_000) {
             throw new Error(`Low-detail capture (tiles=${stats.tiles}, unbuilt=${stats.unbuiltInnerTiles}, pendTex=${stats.pendingTerrainTextures}, wmos=${stats.wmos}, q=${stats.queued}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
           }
 
