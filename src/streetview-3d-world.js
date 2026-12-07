@@ -600,14 +600,17 @@ class CascFetcher {
       }
     }
 
-    // Circuit breaker: brief cooldown for background streaming after burst 429s,
-    // while never blocking critical WDT/center-tile/street-group loads (priority <= 1.5).
+    // Circuit breaker: brief cooldown for low-priority background streaming after burst 429s,
+    // while never blocking critical WDT/terrain/tex0/ground-BLP/street-group loads (priority <= 1.5).
     if (entry.priority > 1.5 && this.rateLimitedUntil > Date.now()) {
       this._finishEntry(entry, null);
       return;
     }
 
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const isCriticalFetch = entry.priority <= 1.25;
+    const maxAttempts = isCriticalFetch ? 5 : 3;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (entry.controller.signal.aborted || entry.waiters.size === 0) {
         this._finishEntry(entry, null);
         return;
@@ -641,18 +644,31 @@ class CascFetcher {
           return;
         }
         if (res.status === 429) {
-          // Short 6s cooldown after 5 consecutive 429s so cold-cache bursts recover fast
           this.consecutive429s++;
-          if (this.consecutive429s >= 5) {
-            this.rateLimitedUntil = Date.now() + 6_000;
+          const retryAfterRaw = res.headers?.get?.('Retry-After');
+          let retryAfterMs = 0;
+          if (retryAfterRaw != null && /^\d+(\.\d+)?$/.test(String(retryAfterRaw).trim())) {
+            retryAfterMs = Math.round(Number(retryAfterRaw) * 1000);
+          }
+          if (this.consecutive429s >= 4) {
+            this.rateLimitedUntil = Math.max(this.rateLimitedUntil, Date.now() + Math.min(5000, Math.max(2500, retryAfterMs || 4000)));
             this.consecutive429s = 0;
+          }
+          // Critical WDT / rootADT / tex0ADT / ground BLP / horizon mapTexture fetches retry in-place
+          // with jittered exponential backoff instead of failing on the first 429 burst!
+          if (isCriticalFetch && attempt < maxAttempts - 1) {
+            const backoffMs = retryAfterMs > 0
+              ? Math.min(4500, Math.max(450, retryAfterMs))
+              : Math.min(4200, 480 * Math.pow(1.85, attempt));
+            await new Promise(r => setTimeout(r, backoffMs + Math.random() * 260));
+            continue;
           }
           this._finishEntry(entry, null);
           return;
         }
         // Retry transient 5xx with exponential jittered backoff
-        if (attempt < 2) {
-          const baseMs = 260 * Math.pow(2, attempt);
+        if (attempt < maxAttempts - 1) {
+          const baseMs = 260 * Math.pow(2, Math.min(attempt, 3));
           await new Promise(r => setTimeout(r, baseMs + Math.random() * 180));
           continue;
         }
@@ -661,8 +677,8 @@ class CascFetcher {
           this._finishEntry(entry, null);
           return;
         }
-        if (attempt < 2) {
-          const baseMs = 260 * Math.pow(2, attempt);
+        if (attempt < maxAttempts - 1) {
+          const baseMs = 260 * Math.pow(2, Math.min(attempt, 3));
           await new Promise(r => setTimeout(r, baseMs + Math.random() * 180));
           continue;
         }
@@ -905,6 +921,14 @@ function createTerrainSplatMaterial(THREE, {
 
         albedo *= mix(vec3(1.0), clamp(vColor, 0.35, 1.45), 0.52);
 
+        // Modern BfA/SL/DF/Cataclysm terrain BLPs (e.g. Kul Tiras wet cobblestone/soil,
+        // Firelands obsidian basalt) store dark linear-calibrated albedos (~0.01-0.06 linear)
+        // that crush toward black after sRGB->linear + ACES toe; gently lift dark albedos
+        // while keeping bright Classic/TBC/Wrath ground textures (>= 0.18 linear) untouched.
+        float albedoLuma = dot(albedo, vec3(0.299, 0.587, 0.114));
+        float darkLift = mix(1.0, 2.35, 1.0 - smoothstep(0.015, 0.18, albedoLuma));
+        albedo *= darkLift;
+
         vec3 n = normalize(vNormal);
         vec3 sDir = normalize(uSunDir);
         float ndl = max(0.0, (dot(n, sDir) + 0.18) / 1.18);
@@ -983,6 +1007,8 @@ function createOuterTerrainMaterial(THREE, texture, atmo) {
         vec3 albedo;
         if (uHasMap > 0.5) {
           albedo = texture2D(uMap, vUv).rgb;
+          float mapLuma = dot(albedo, vec3(0.299, 0.587, 0.114));
+          albedo *= mix(1.0, 1.90, 1.0 - smoothstep(0.015, 0.16, mapLuma));
         } else {
           float slope = 1.0 - clamp(n.y, 0.0, 1.0);
           vec3 lowland = uAmbientGround * 1.05;
@@ -1746,6 +1772,7 @@ export function createLive3DWorldStage(container, {
   let ravensSwoop = null;     // { startZ, endZ, startPitch, endPitch, startTime, duration, restoreNavMode }
   const minimapTileCanvases = new Map(); // tileKey -> { tx, ty, canvas, worldNorthX, worldSouthX, worldWestY, worldEastY }
   const minimapFetchingKeys = new Set();
+  const pendingTerrainTexTokens = new Set();
   let placeholderGroundTex = null;
   let maxAnisotropy = 4;
 
@@ -1821,10 +1848,38 @@ export function createLive3DWorldStage(container, {
     return 0.0;
   }
 
+  function getRavensFogFactor(nowMs = performance.now()) {
+    if (ravensSwoop) {
+      const t = ravensSwoop.duration > 0
+        ? clamp((nowMs - ravensSwoop.startTime) / ravensSwoop.duration, 0, 1)
+        : 1;
+      const ease = t < 0.5 ? (4 * t * t * t) : (1 - Math.pow(-2 * t + 2, 3) / 2);
+      const from = ravensSwoop.startFogFactor ?? (ravensViewActive ? 0 : 1);
+      const to = ravensSwoop.endFogFactor ?? (ravensViewActive ? 1 : 0);
+      return clamp(from + (to - from) * ease, 0, 1);
+    }
+    return (ravensViewActive || currentMeta?.isRavensView) ? 1 : 0;
+  }
+
+  function applyRavensFogToUniforms(u, factor = getRavensFogFactor()) {
+    if (!u || factor <= 0.001) return;
+    if (u.uFogStart) {
+      const baseStart = Number.isFinite(u.uFogStart.value) ? u.uFogStart.value : FOG_START;
+      const aerialStart = Math.max(baseStart * 2.2, 420);
+      u.uFogStart.value = baseStart + (aerialStart - baseStart) * factor;
+    }
+    if (u.uFogEnd) {
+      const baseEnd = Number.isFinite(u.uFogEnd.value) ? u.uFogEnd.value : FOG_END;
+      const aerialEnd = Math.max(baseEnd * 2.1, 1850);
+      u.uFogEnd.value = baseEnd + (aerialEnd - baseEnd) * factor;
+    }
+  }
+
   function registerTrackedAtmoMaterial(mat) {
     if (!mat) return;
     trackedAtmoMaterials.add(mat);
     const biomeKey = currentMeta?.skyBiomeKey || baseAtmoKey;
+    const ravensFogFactor = getRavensFogFactor();
     if (skyboxController) {
       const nightFactor = skyboxController.getDisplayState().nightFactor;
       skyboxController.syncMaterialUniforms(mat);
@@ -1832,12 +1887,20 @@ export function createLive3DWorldStage(container, {
         mat.uniforms.uNightFactor.value = nightFactor;
       }
       applyDarkBiomeAmbientFloor(THREE, mat.uniforms, biomeKey, nightFactor);
+      applyRavensFogToUniforms(mat.uniforms, ravensFogFactor);
     } else {
       const nightFactor = getNightFactor();
       if (mat.uniforms?.uNightFactor) {
         mat.uniforms.uNightFactor.value = nightFactor;
       }
+      if (mat.uniforms?.uFogStart) {
+        mat.uniforms.uFogStart.value = Number.isFinite(currentAtmo?.fogStart) ? currentAtmo.fogStart : FOG_START;
+      }
+      if (mat.uniforms?.uFogEnd) {
+        mat.uniforms.uFogEnd.value = Number.isFinite(currentAtmo?.fogEnd) ? currentAtmo.fogEnd : FOG_END;
+      }
       applyDarkBiomeAmbientFloor(THREE, mat.uniforms, biomeKey, nightFactor);
+      applyRavensFogToUniforms(mat.uniforms, ravensFogFactor);
     }
   }
 
@@ -1845,6 +1908,7 @@ export function createLive3DWorldStage(container, {
     if (!skyboxController) return;
     const nightFactor = skyboxController.getDisplayState().nightFactor;
     const biomeKey = currentMeta?.skyBiomeKey || baseAtmoKey;
+    const ravensFogFactor = getRavensFogFactor();
     currentAtmo = skyboxController.getAtmosphereState();
     for (const mat of trackedAtmoMaterials) {
       skyboxController.syncMaterialUniforms(mat);
@@ -1852,6 +1916,7 @@ export function createLive3DWorldStage(container, {
         mat.uniforms.uNightFactor.value = nightFactor;
       }
       applyDarkBiomeAmbientFloor(THREE, mat?.uniforms, biomeKey, nightFactor);
+      applyRavensFogToUniforms(mat?.uniforms, ravensFogFactor);
     }
   }
 
@@ -1869,6 +1934,9 @@ export function createLive3DWorldStage(container, {
     const snz = sd[2] / slen;
     const nightFactor = getNightFactor();
     const biomeKey = currentMeta?.skyBiomeKey || baseAtmoKey;
+    const ravensFogFactor = getRavensFogFactor();
+    const baseFogStart = Number.isFinite(atmo.fogStart) ? atmo.fogStart : FOG_START;
+    const baseFogEnd = Number.isFinite(atmo.fogEnd) ? atmo.fogEnd : FOG_END;
 
     for (const mat of trackedAtmoMaterials) {
       const u = mat?.uniforms;
@@ -1879,11 +1947,14 @@ export function createLive3DWorldStage(container, {
       if (u.uAmbientGround) setUniformColor(u.uAmbientGround, atmo.ambientGround);
       if (u.uInteriorAmbient && atmo.interiorAmbient) setUniformColor(u.uInteriorAmbient, atmo.interiorAmbient);
       if (u.uFogColor) setUniformColor(u.uFogColor, atmo.fogColor);
+      if (u.uFogStart) u.uFogStart.value = baseFogStart;
+      if (u.uFogEnd) u.uFogEnd.value = baseFogEnd;
       if (u.uDeep) setUniformColor(u.uDeep, atmo.waterDeep);
       if (u.uShallow) setUniformColor(u.uShallow, atmo.waterShallow);
       if (u.uSkyHorizon) setUniformColor(u.uSkyHorizon, atmo.skyHorizon);
       if (u.uNightFactor) u.uNightFactor.value = nightFactor;
       applyDarkBiomeAmbientFloor(THREE, u, biomeKey, nightFactor);
+      applyRavensFogToUniforms(u, ravensFogFactor);
     }
   }
 
@@ -2251,12 +2322,20 @@ export function createLive3DWorldStage(container, {
     return [originX - sz, originY - sx, sy];
   }
 
+  function linearToSrgbByte(c) {
+    const v = clamp(c, 0, 1);
+    const s = v <= 0.0031308 ? (v * 12.92) : (1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+    return Math.round(clamp(s, 0, 1) * 255);
+  }
+
   function makePlaceholderGroundTexture(atmo) {
     const data = new Uint8Array(4 * 4 * 4);
+    // THREE.Color stores linear RGB; convert back to sRGB bytes before flagging SRGBColorSpace
+    // to prevent double-gamma crushing (which turned maritime #48594f pitch black and durotar #a0603e rust-red).
     const col = toThreeColor(THREE, atmo.ambientGround, '#5a6b48');
-    const r = Math.round(col.r * 255);
-    const g = Math.round(col.g * 255);
-    const b = Math.round(col.b * 255);
+    const r = linearToSrgbByte(col.r);
+    const g = linearToSrgbByte(col.g);
+    const b = linearToSrgbByte(col.b);
     for (let i = 0; i < 16; i++) {
       data[i * 4] = r;
       data[i * 4 + 1] = g;
@@ -2373,6 +2452,7 @@ export function createLive3DWorldStage(container, {
   }
 
   const TEX_RETRY_BACKOFF_MS = [900, 1600, 2600, 4000, 5500, 6500];
+  const TERRAIN_TEX_RETRY_BACKOFF_MS = [650, 1100, 1700, 2500, 3400, 4400, 5400, 6500, 7500, 8500];
 
   function scheduleFailedTexRetry() {
     if (retryTimerId || disposed || failedTexRetries.length === 0) return;
@@ -2424,6 +2504,8 @@ export function createLive3DWorldStage(container, {
       onGiveUp?.();
       return;
     }
+    const isCriticalTerrain = Boolean(opts?.criticalTerrain);
+    const maxRetries = isCriticalTerrain ? TERRAIN_TEX_RETRY_BACKOFF_MS.length : TEX_RETRY_BACKOFF_MS.length;
     getBlpDataTexture(fid, opts).then(tex => {
       if (opts?.signal?.aborted || disposed) {
         onGiveUp?.();
@@ -2432,11 +2514,15 @@ export function createLive3DWorldStage(container, {
       if (tex) {
         onTexture(tex);
         markDirty(2);
-      } else if (attempt < 6 && !fetcher.missingFids.has(fid)) {
-        const delayMs = TEX_RETRY_BACKOFF_MS[Math.min(attempt, TEX_RETRY_BACKOFF_MS.length - 1)];
+      } else if (attempt < maxRetries && !fetcher.missingFids.has(fid)) {
+        const table = isCriticalTerrain ? TERRAIN_TEX_RETRY_BACKOFF_MS : TEX_RETRY_BACKOFF_MS;
+        const delayMs = table[Math.min(attempt, table.length - 1)];
+        const retryPrio = isCriticalTerrain
+          ? Math.min(opts.priority ?? 0.45, 0.48)
+          : Math.min(opts.priority ?? 2.0, 1.55);
         failedTexRetries.push({
           fid,
-          opts: { ...opts, priority: Math.min(opts.priority ?? 2.0, 1.55) },
+          opts: { ...opts, priority: retryPrio },
           onTexture,
           attempt,
           onGiveUp,
@@ -2907,17 +2993,31 @@ export function createLive3DWorldStage(container, {
 
     const tileVis = isCenter ? { fetchPrioDelta: 0 } : evaluateTileVisibility(tx, ty);
     const groundPrio = isCenter
-      ? 0.80
-      : clamp(0.90 + tileVis.fetchPrioDelta * 0.15, 0.82, 1.05);
+      ? 0.30
+      : clamp(0.40 + tileVis.fetchPrioDelta * 0.12, 0.34, 0.46);
+    const pendingTexTokens = [];
     for (const [fid, bindings] of texSlotsByFid.entries()) {
-      bindBlpTexture(fid, { clampS: false, clampT: false, priority: groundPrio, maxDim: 512, signal }, tex => {
-        for (const b of bindings) {
-          b.mat.uniforms[b.uniformName].value = tex;
-        }
-      });
+      const token = Symbol(`terrain-tex:${tx}_${ty}:${fid}`);
+      pendingTerrainTexTokens.add(token);
+      pendingTexTokens.push(token);
+      const settleToken = () => {
+        pendingTerrainTexTokens.delete(token);
+      };
+      bindBlpTexture(
+        fid,
+        { clampS: false, clampT: false, priority: groundPrio, maxDim: 512, signal, criticalTerrain: true },
+        tex => {
+          settleToken();
+          for (const b of bindings) {
+            b.mat.uniforms[b.uniformName].value = tex;
+          }
+        },
+        0,
+        settleToken,
+      );
     }
 
-    return { group, terrainMeshes, disposables };
+    return { group, terrainMeshes, disposables, pendingTexTokens };
   }
 
   /**
@@ -3003,16 +3103,30 @@ export function createLive3DWorldStage(container, {
     registerTrackedAtmoMaterial(mat);
     const mesh = new THREE.Mesh(geo, mat);
     const mapTexFid = entry.mapTexture || entry.minimapTexture || 0;
+    const pendingTexTokens = [];
     if (mapTexFid > 0) {
       const tileVis = evaluateTileVisibility(tx, ty);
-      const mapTexPrio = clamp(1.45 + tileVis.fetchPrioDelta * 0.25, 1.20, 1.70);
-      bindBlpTexture(mapTexFid, { clampS: true, clampT: true, priority: mapTexPrio, maxDim: 512, signal }, tex => {
-        mat.uniforms.uMap.value = tex;
-        mat.uniforms.uHasMap.value = 1.0;
-        storeMinimapTileCanvas(tx, ty, tex);
-      });
+      const mapTexPrio = clamp(1.04 + tileVis.fetchPrioDelta * 0.20, 0.95, 1.15);
+      const token = Symbol(`outer-maptex:${tx}_${ty}:${mapTexFid}`);
+      pendingTerrainTexTokens.add(token);
+      pendingTexTokens.push(token);
+      const settleToken = () => {
+        pendingTerrainTexTokens.delete(token);
+      };
+      bindBlpTexture(
+        mapTexFid,
+        { clampS: true, clampT: true, priority: mapTexPrio, maxDim: 512, signal, criticalTerrain: true },
+        tex => {
+          settleToken();
+          mat.uniforms.uMap.value = tex;
+          mat.uniforms.uHasMap.value = 1.0;
+          storeMinimapTileCanvas(tx, ty, tex);
+        },
+        0,
+        settleToken,
+      );
     }
-    return { mesh, disposables: [geo, mat] };
+    return { mesh, disposables: [geo, mat], pendingTexTokens };
   }
 
   function buildWaterMeshForTile(tx, ty, root, atmo) {
@@ -3140,9 +3254,11 @@ export function createLive3DWorldStage(container, {
         wmoRootCache.set(w.fileDataId, wmoRoot);
       } else {
         const baseRootPrio = camDist < 120
-          ? (0.95 + camDist * 0.0012)
-          : (1.10 + Math.min(camDist, 1000) * 0.00035);
-        const rootPrio = clamp(baseRootPrio + visPrioDelta * 0.35 + wmoBias * 0.25, 0.88, 1.95);
+          ? (0.90 + camDist * 0.0016)
+          : (camDist < 220
+            ? (1.10 + (camDist - 120) * 0.0025)
+            : (1.48 + Math.min(camDist - 220, 780) * 0.00045));
+        const rootPrio = clamp(baseRootPrio + visPrioDelta * 0.30 + wmoBias * 0.20, 0.88, 1.95);
         const rootBytes = await fetcher.fetch(w.fileDataId, {
           priority: rootPrio,
           signal: passSignal,
@@ -3240,9 +3356,16 @@ export function createLive3DWorldStage(container, {
       rec.wmoMatCache.set(mKey, mat);
       rec.disposables.push(mat);
 
-      const baseTexPrio = 1.00 + Math.min(groupDist, 700) * 0.00072; // 1.00 .. 1.50
-      const foliageBonus = alphaTest > 0.01 ? -0.10 : 0;
-      const texPrio = clamp(baseTexPrio + foliageBonus + groupPrioDelta * 0.30, 0.90, 1.95);
+      const isNonLocalOutdoorInterior = Boolean(effectiveInterior && !isDungeonOrInstance && groupDist > 35);
+      const baseTexPrio = isNonLocalOutdoorInterior
+        ? (1.60 + Math.min(groupDist, 600) * 0.00055)
+        : (groupDist < 120
+          ? (0.98 + groupDist * 0.0015)
+          : (groupDist <= 220
+            ? (1.20 + (groupDist - 120) * 0.0028)
+            : (1.58 + Math.min(groupDist - 220, 580) * 0.00060)));
+      const foliageBonus = alphaTest > 0.01 ? -0.08 : 0;
+      const texPrio = clamp(baseTexPrio + foliageBonus + groupPrioDelta * 0.28, 0.92, 1.95);
       const texMaxDim = groupDist > 140 ? 256 : 512;
       const diffuseFid = mDef.diffuseTexFid || mDef.tex1 || mDef.tex2 || mDef.tex3 || 0;
       if (diffuseFid > 0) {
@@ -3387,11 +3510,18 @@ export function createLive3DWorldStage(container, {
         rec.loadedGroupFids.delete(gInfo.fileDataId);
         return;
       }
+      const isNonLocalOutdoorInterior = Boolean(gInfo.isInterior && !containsCam2D && !isDungeonOrInstance);
       const baseGroupPrio = containsCam2D
-        ? 0.96
-        : (gDist < 140 ? (1.02 + gDist * 0.0016) : (1.22 + Math.min(gDist, 900) * 0.00035));
+        ? 0.94
+        : (isNonLocalOutdoorInterior
+          ? (1.58 + Math.min(gDist, 600) * 0.00060)
+          : (gDist < 120
+            ? (0.98 + gDist * 0.0015)
+            : (gDist <= 220
+              ? (1.18 + (gDist - 120) * 0.0028)
+              : (1.55 + Math.min(gDist - 220, 680) * 0.00055))));
       const gBytes = await fetcher.fetch(gInfo.fileDataId, {
-        priority: clamp(baseGroupPrio + gVisDelta * 0.35, 0.90, 1.98),
+        priority: clamp(baseGroupPrio + gVisDelta * 0.28, 0.90, 1.95),
         signal: passSignal,
       });
       if (!gBytes || passSignal?.aborted || disposed || !activeWmos.has(uid)) {
@@ -3600,7 +3730,7 @@ export function createLive3DWorldStage(container, {
       m2ModelCache.set(m2Fid, null);
       return null;
     }
-    const skinBytes = await fetcher.fetch(header.sfid[0], { priority: Math.max(1.2, priority - 0.08), signal });
+    const skinBytes = await fetcher.fetch(header.sfid[0], { priority: Math.max(1.10, priority - 0.04), signal });
     if (!skinBytes || signal?.aborted || disposed) return null;
     const built = buildStaticM2Submeshes(header, skinBytes, { maxTriangles: 26000 });
     if (m2ModelCache.size >= 340) {
@@ -3612,14 +3742,18 @@ export function createLive3DWorldStage(container, {
 
   function ensureM2PartTexturesBound(parts, dist, signal, prioDelta = 0) {
     if (!parts || !parts.length || signal?.aborted || disposed) return;
-    const baseTexPrio = 1.65 + Math.min(dist, 520) * 0.0011; // 1.65 .. 2.22
+    // Nearby exterior M2 trees/landmarks (< 220 yd) share priority 1.20..1.50 alongside
+    // mid-distance WMOs so street props & foliage never starve behind distant WMO interiors.
+    const baseTexPrio = dist < 220
+      ? (1.20 + (dist / 220) * 0.30)
+      : (1.58 + Math.min(dist - 220, 300) * 0.0016);
     const texMaxDim = dist > 140 ? 256 : 512;
     for (const part of parts) {
       if (part.bound || part.pending || !part.texFid || part.texFid <= 0) continue;
       part.pending = true;
       const isAlphaTested = (part.mat?.uniforms?.uAlphaTest?.value || 0) > 0.01 || part.blendMode === 1;
-      const foliageBonus = isAlphaTested ? -0.2 : 0;
-      const texPrio = clamp(baseTexPrio + foliageBonus + prioDelta * 0.65, 1.15, 2.75);
+      const foliageBonus = isAlphaTested ? -0.08 : 0;
+      const texPrio = clamp(baseTexPrio + foliageBonus + prioDelta * 0.45, 1.12, 2.65);
       bindBlpTexture(
         part.texFid,
         {
@@ -3668,8 +3802,12 @@ export function createLive3DWorldStage(container, {
     }
 
     const buildPromise = (async () => {
-      const baseModelPrio = 1.55 + Math.min(dist, 520) * 0.0013; // 1.55 .. 2.23
-      const modelPrio = clamp(baseModelPrio + prioDelta * 0.65, 1.10, 2.75);
+      // Nearby exterior M2 props/trees (< 220 yd) share 1.15..1.45 alongside mid-distance WMOs
+      // so dense cities (Boralus, Drustvar, Broken Shore, Castle Nathria) stream props immediately.
+      const baseModelPrio = dist < 220
+        ? (1.15 + (dist / 220) * 0.30)
+        : (1.52 + Math.min(dist - 220, 300) * 0.0016);
+      const modelPrio = clamp(baseModelPrio + prioDelta * 0.45, 1.10, 2.65);
       const model = await getStaticM2(m2Fid, modelPrio, passSignal);
       if (!model || !model.submeshes.length || passSignal?.aborted || disposed) return null;
       if (m2GpuPool.has(poolKey)) return m2GpuPool.get(poolKey);
@@ -4093,6 +4231,10 @@ export function createLive3DWorldStage(container, {
 
   function disposeTileMeshes(rec) {
     if (!rec) return;
+    if (rec.pendingTexTokens?.length) {
+      for (const tok of rec.pendingTexTokens) pendingTerrainTexTokens.delete(tok);
+      rec.pendingTexTokens = [];
+    }
     if (rec.group && worldRoot) worldRoot.remove(rec.group);
     for (const d of rec.disposables) {
       waterMaterials.delete(d);
@@ -4148,6 +4290,7 @@ export function createLive3DWorldStage(container, {
         innerObj0Pending: false,
         terrainMeshes: [],
         disposables: [],
+        pendingTexTokens: [],
       };
       worldRoot.add(rec.group);
       loadedTiles.set(key, rec);
@@ -4167,12 +4310,12 @@ export function createLive3DWorldStage(container, {
     const corner = tileToWorld(tx, ty);
     const tileAhead = tileVis.inFrustum || headingPriorityBias(corner.worldX - TILE_SIZE * 0.5, corner.worldY - TILE_SIZE * 0.5) < 0;
 
-    // Terrain chunks NEVER starve behind BLP textures or M2 props!
+    // Terrain chunks & inner tex0/ground BLPs ALWAYS run ahead of outer horizon tiles and WMOs!
     const rootPrio = isCenter
       ? 0.10
       : (targetDetail === 'inner'
-        ? (tileAhead ? 0.15 : (tileVis.isBehind ? 0.28 : 0.20))
-        : (tileAhead ? 0.37 : (tileVis.isBehind ? 0.50 : 0.42)));
+        ? (tileAhead ? 0.18 : (tileVis.isBehind ? 0.28 : 0.22))
+        : (tileAhead ? 0.50 : (tileVis.isBehind ? 0.62 : 0.55)));
 
     if (!rec.root) {
       const rootBytes = await fetcher.fetch(entry.rootADT, { priority: rootPrio, signal, cacheBytes: true });
@@ -4218,6 +4361,7 @@ export function createLive3DWorldStage(container, {
       const outer = buildOuterHorizonTerrainTile(tx, ty, rec.root, entry, currentAtmo, signal);
       rec.group.add(outer.mesh);
       rec.disposables.push(...outer.disposables);
+      if (outer.pendingTexTokens?.length) rec.pendingTexTokens.push(...outer.pendingTexTokens);
       const water = buildWaterMeshForTile(tx, ty, rec.root, currentAtmo);
       if (water) {
         rec.group.add(water.mesh);
@@ -4274,6 +4418,7 @@ export function createLive3DWorldStage(container, {
       rec.group.add(preview.mesh);
       rec.terrainMeshes.push(preview.mesh);
       rec.disposables.push(...preview.disposables);
+      if (preview.pendingTexTokens?.length) rec.pendingTexTokens.push(...preview.pendingTexTokens);
       const water = buildWaterMeshForTile(tx, ty, rec.root, currentAtmo);
       if (water) {
         rec.group.add(water.mesh);
@@ -4284,11 +4429,11 @@ export function createLive3DWorldStage(container, {
     }
 
     const tex0Prio = isCenter
-      ? 0.48
-      : (tileAhead ? 0.53 : (tileVis.isBehind ? 0.68 : 0.58));
+      ? 0.14
+      : (tileAhead ? 0.22 : (tileVis.isBehind ? 0.34 : 0.26));
     const obj0Prio = isCenter
-      ? 0.55
-      : (tileAhead ? 0.66 : (tileVis.isBehind ? 0.84 : 0.72));
+      ? 0.52
+      : (tileAhead ? 0.58 : (tileVis.isBehind ? 0.74 : 0.64));
 
     // Fetch tex0ADT and obj0ADT INDEPENDENTLY (never block 129x129 GPU splat mesh on obj0ADT!)
     const tex0Task = (async () => {
@@ -4296,17 +4441,36 @@ export function createLive3DWorldStage(container, {
       rec.innerTex0Pending = true;
       try {
         if (!rec.tex0 && entry.tex0ADT) {
-          const tex0Bytes = await fetcher.fetch(entry.tex0ADT, { priority: tex0Prio, signal, cacheBytes: true });
-          if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
-          if (tex0Bytes && !rec.tex0) {
-            try {
-              rec.tex0 = parseADTTex0(tex0Bytes, { hasBigAlpha: currentWdt.hasBigAlpha });
-            } catch {
-              rec.tex0 = null;
+          const retryDelays = [0, 650, 1250, 2100, 3200, 4400];
+          for (let attempt = 0; attempt < retryDelays.length; attempt++) {
+            if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
+            if (fetcher.missingFids.has(entry.tex0ADT)) break;
+            if (retryDelays[attempt] > 0) {
+              await new Promise(r => setTimeout(r, retryDelays[attempt]));
+              if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
+            }
+            const tex0Bytes = await fetcher.fetch(entry.tex0ADT, { priority: tex0Prio, signal, cacheBytes: true });
+            if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
+            if (tex0Bytes && !rec.tex0) {
+              try {
+                rec.tex0 = parseADTTex0(tex0Bytes, { hasBigAlpha: currentWdt.hasBigAlpha });
+                break;
+              } catch {
+                rec.tex0 = null;
+                break;
+              }
             }
           }
         }
         if (signal?.aborted || disposed || loadedTiles.get(key) !== rec || rec.detail !== 'inner') return;
+
+        // NEVER destroy a textured mapTexture preview to replace it with an untextured placeholderGroundTex mesh!
+        if (!rec.tex0 && rec.hasPreview) {
+          rec.built = true;
+          markDirty(2);
+          ensureMinimapTileCached(tx, ty, entry, signal, isCenter ? 2.10 : 2.22);
+          return;
+        }
 
         // Seamlessly replace lightweight preview with full 129x129 GPU splat terrain
         disposeTileMeshes(rec);
@@ -4316,6 +4480,7 @@ export function createLive3DWorldStage(container, {
         rec.group.add(terrain.group);
         rec.terrainMeshes.push(...terrain.terrainMeshes);
         rec.disposables.push(...terrain.disposables);
+        if (terrain.pendingTexTokens?.length) rec.pendingTexTokens.push(...terrain.pendingTexTokens);
 
         const water = buildWaterMeshForTile(tx, ty, rec.root, currentAtmo);
         if (water) {
@@ -4598,6 +4763,7 @@ export function createLive3DWorldStage(container, {
     fadingMaterials.clear();
     minimapTileCanvases.clear();
     minimapFetchingKeys.clear();
+    pendingTerrainTexTokens.clear();
 
     // Cache coherence: whenever blpTexCache is disposed/cleared, ALWAYS also dispose & clear
     // m2GpuPool (after instanced M2 meshes are already cleared above) so zero materials ever
@@ -5128,6 +5294,7 @@ export function createLive3DWorldStage(container, {
       queued: fetcher.queue.length,
       activeTileKey,
       unbuiltInnerTiles: countUnbuiltInnerTiles(),
+      pendingTerrainTextures: pendingTerrainTexTokens.size,
       pendingTexRetries: failedTexRetries.length,
       activeBlpDecodes: blpDecodePromises.size,
       activeM2Builds: m2PoolPromises.size,
@@ -5150,7 +5317,8 @@ export function createLive3DWorldStage(container, {
         && failedTexRetries.length === 0
         && blpDecodePromises.size === 0
         && m2PoolPromises.size === 0
-        && unbuiltInnerTiles === 0;
+        && unbuiltInnerTiles === 0
+        && pendingTerrainTexTokens.size === 0;
 
       if (isIdle) {
         if (idleSince === 0) idleSince = now;
@@ -5486,6 +5654,8 @@ export function createLive3DWorldStage(container, {
       ravensViewActive = false;
       ravensSwoop = null;
       ravensSavedPose = null;
+      applyAtmosphereToScene(currentAtmo || displayAtmo);
+      markDirty(2);
     }
     if (normalized === navMode) return;
     navMode = normalized;
@@ -5530,6 +5700,7 @@ export function createLive3DWorldStage(container, {
         eyeHeight: DEFAULT_EYE_HEIGHT,
       });
 
+      const prevFogFactor = getRavensFogFactor();
       ravensViewActive = true;
       userHasMoved = true;
       setNavMode('fly');
@@ -5538,10 +5709,13 @@ export function createLive3DWorldStage(container, {
         endZ: target.worldPos[2],
         startPitch: pitchDeg,
         endPitch: clamp(target.pitchDeg, -82, 82),
+        startFogFactor: prevFogFactor,
+        endFogFactor: 1,
         startTime: performance.now(),
         duration,
         restoreNavMode: null,
       };
+      applyAtmosphereToScene(currentAtmo || displayAtmo);
       emitStatus("Raven's View · Aerial 360° Mode", false);
       markDirty(4);
       return true;
@@ -5557,6 +5731,7 @@ export function createLive3DWorldStage(container, {
     const targetPitch = clamp(saved?.pitchDeg ?? 0, -82, 82);
     const restoreNavMode = saved?.navMode === 'fly' ? 'fly' : 'walk';
 
+    const prevFogFactor = getRavensFogFactor();
     ravensViewActive = false;
     ravensSavedPose = null;
     ravensSwoop = {
@@ -5564,10 +5739,13 @@ export function createLive3DWorldStage(container, {
       endZ: targetZ,
       startPitch: pitchDeg,
       endPitch: targetPitch,
+      startFogFactor: prevFogFactor,
+      endFogFactor: currentMeta?.isRavensView ? 1 : 0,
       startTime: performance.now(),
       duration,
       restoreNavMode,
     };
+    applyAtmosphereToScene(currentAtmo || displayAtmo);
     markDirty(4);
     return false;
   }
@@ -5650,6 +5828,7 @@ export function createLive3DWorldStage(container, {
         ravensSwoop = null;
         if (restoreNav) setNavMode(restoreNav);
       }
+      applyAtmosphereToScene(currentAtmo || displayAtmo);
     }
     if (walkGlide) {
       const t = clamp((now - walkGlide.startTime) / walkGlide.duration, 0, 1);
@@ -5894,6 +6073,7 @@ export function createLive3DWorldStage(container, {
     fadingMaterials.clear();
     minimapTileCanvases.clear();
     minimapFetchingKeys.clear();
+    pendingTerrainTexTokens.clear();
     skyboxController?.dispose?.();
     skyboxController = null;
     for (const tex of blpTexCache.values()) tex?.dispose?.();

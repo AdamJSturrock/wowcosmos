@@ -700,6 +700,7 @@ async function bakeSingleNode(cdp, baseUrl, node, opts) {
         wmos: Number(statsObj.wmos ?? statsObj.wmosLoaded ?? statsObj.wmoCount ?? 0),
         props: Number(statsObj.props ?? statsObj.doodads ?? statsObj.m2s ?? statsObj.doodadCount ?? 0),
         unbuiltInnerTiles: Number(statsObj.unbuiltInnerTiles ?? 0),
+        pendingTerrainTextures: Number(statsObj.pendingTerrainTextures ?? 0),
         inFlight: Number(statsObj.inFlight ?? 0),
         queued: Number(statsObj.queued ?? 0),
       };
@@ -747,6 +748,7 @@ async function bakeSingleNode(cdp, baseUrl, node, opts) {
       wmos: renderMeta.wmos,
       props: renderMeta.props,
       unbuiltInnerTiles: renderMeta.unbuiltInnerTiles || 0,
+      pendingTerrainTextures: renderMeta.pendingTerrainTextures || 0,
       inFlight: renderMeta.inFlight || 0,
       queued: renderMeta.queued || 0,
     },
@@ -812,7 +814,7 @@ async function syncLocalNodeToR2(node, opts, byCanonicalId) {
   }
 
   const existing = byCanonicalId.get(node.id);
-  if (!existing || existing.version !== 3) {
+  if (!existing || existing.version !== 3 || missing.length > 0 || existing.sizeBytes?.full !== fullStat.size) {
     byCanonicalId.set(
       node.id,
       buildV3ManifestEntry(node, {
@@ -1079,8 +1081,8 @@ async function main() {
               .toBuffer(),
           ]);
 
-          if ((stats.tiles < 1 && stats.wmos < 1) || stats.unbuiltInnerTiles > 0 || fullBuf.byteLength < 105_000) {
-            throw new Error(`Low-detail capture (tiles=${stats.tiles}, unbuilt=${stats.unbuiltInnerTiles}, wmos=${stats.wmos}, q=${stats.queued}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
+          if ((stats.tiles < 1 && stats.wmos < 1) || stats.unbuiltInnerTiles > 0 || stats.pendingTerrainTextures > 0 || fullBuf.byteLength < 105_000) {
+            throw new Error(`Low-detail capture (tiles=${stats.tiles}, unbuilt=${stats.unbuiltInnerTiles}, pendTex=${stats.pendingTerrainTextures}, wmos=${stats.wmos}, q=${stats.queued}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
           }
 
           fs.writeFileSync(fullPath, fullBuf);

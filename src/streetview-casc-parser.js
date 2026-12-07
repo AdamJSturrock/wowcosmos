@@ -634,7 +634,7 @@ function decodeMCALAlpha(bytes, start, end, layerFlags, hasBigAlpha) {
     return out;
   }
 
-  if ((hasBigAlpha && avail >= 4096) || avail >= 4096) {
+  if (hasBigAlpha && avail >= 4096) {
     out.set(bytes.subarray(start, start + 4096));
     return out;
   }
@@ -689,9 +689,15 @@ export function parseADTTex0(input, { hasBigAlpha = true } = {}) {
       const layers = rawLayers.slice(0, 4).map((layer, idx) => {
         let alpha64 = null;
         if (idx > 0 && (layer.flags & 0x100) !== 0 && mcalStart >= 0) {
-          const nextLayer = rawLayers[idx + 1];
           const aStart = mcalStart + layer.offsetInMCAL;
-          const aEnd = nextLayer ? (mcalStart + nextLayer.offsetInMCAL) : mcalEnd;
+          let aEnd = mcalEnd;
+          for (let j = idx + 1; j < rawLayers.length; j++) {
+            const nxt = rawLayers[j];
+            if ((nxt.flags & 0x100) !== 0 && nxt.offsetInMCAL > layer.offsetInMCAL) {
+              aEnd = mcalStart + nxt.offsetInMCAL;
+              break;
+            }
+          }
           alpha64 = decodeMCALAlpha(bytes, aStart, Math.min(mcalEnd, Math.max(aStart, aEnd)), layer.flags, hasBigAlpha);
         }
         return {
