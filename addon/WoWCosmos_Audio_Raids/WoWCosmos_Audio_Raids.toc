@@ -2,7 +2,7 @@
 ## Title: |cFFD4AF37WoWCosmos|r — Audio Pack: Raid Lore Tours
 ## Notes: Narrated MP3 audio files for all 64 WoWCosmos Raid Lore Tours spanning Classic through Midnight. Requires WoWCosmos.
 ## Author: WoWCosmos (wowcosmos.com)
-## Version: 1.1.1
+## Version: 1.1.2
 ## Dependencies: WoWCosmos
 ## IconTexture: Interface\AddOns\WoWCosmos\Media\WoWCosmosIcon
 ## X-Website: https://wowcosmos.com/addon/

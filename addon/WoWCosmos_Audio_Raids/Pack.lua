@@ -10,7 +10,7 @@ local function RegisterPack()
       categories = {
         ["raid-chronicle"] = true,
       },
-      version = "1.1.1",
+      version = "1.1.2",
     })
   end
 end

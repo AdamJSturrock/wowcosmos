@@ -847,13 +847,11 @@ local function CreateJournalMeter(parent, x, y)
   label:SetTextColor(0.91, 0.79, 0.64)
 
   local bar = CreateFrame("StatusBar", nil, parent)
-  bar:SetSize(440, 7)
+  bar:SetSize(428, 7)
   bar:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -6)
   bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-  bar:SetStatusBarColor(0.78, 0.48, 0.24, 1)
-  local bed = bar:CreateTexture(nil, "BACKGROUND")
-  bed:SetAllPoints()
-  bed:SetColorTexture(0.075, 0.14, 0.20, 1)
+  bar:SetStatusBarColor(0.87, 0.61, 0.30, 1)
+  Skin.Panel(bar)
   bar.label = label
   return bar
 end
@@ -926,20 +924,25 @@ function UI:CreateHereTab(parent)
   refreshBtn:SetText("Refresh")
   refreshBtn:SetScript("OnClick", function() UI:RefreshHereTab() end)
 
-  local summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  summary:SetPoint("TOPLEFT", panel, "TOPLEFT", 26, -306)
-  summary:SetPoint("RIGHT", panel, "RIGHT", -26, 0)
+  local journal = CreateFrame("Frame", nil, panel)
+  journal:SetPoint("TOPLEFT", panel, "TOPLEFT", 20, -300)
+  journal:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -20, -398)
+  Skin.Panel(journal)
+
+  local summary = journal:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  summary:SetPoint("TOPLEFT", journal, "TOPLEFT", 12, -12)
+  summary:SetPoint("RIGHT", journal, "RIGHT", -12, 0)
   summary:SetJustifyH("LEFT")
   summary:SetSpacing(4)
   summary:SetMaxLines(3)
   panel.summary = summary
 
-  panel.places = CreateJournalMeter(panel, 20, -381)
-  panel.chapters = CreateJournalMeter(panel, 482, -381)
+  panel.places = CreateJournalMeter(journal, 12, -62)
+  panel.chapters = CreateJournalMeter(journal, 460, -62)
   CreateJournalCard(panel, 20, "Browse Audio Tours", Skin.ForTour("arthas-menethil"), function()
     UI:SelectTab("tours")
   end)
-  CreateJournalCard(panel, 482, "Explore the Lore Codex", Skin.ForPlace("eversong-woods"), function()
+  CreateJournalCard(panel, 482, "Explore the Lore Codex", Skin.ForPlace("silvermoon-city"), function()
     UI:SelectTab("lore")
   end)
 
@@ -1166,14 +1169,15 @@ function UI:CreateMainWindow()
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   f:Hide()
   Skin.Frame(f)
-  Skin.Banner(f, 952, 112, 24, -16, true)
+  Skin.Banner(f, 952, 94, 24, -16, true)
 
   -- Allow Escape key to close the window
   table.insert(UISpecialFrames, "WoWCosmosMainFrame")
 
   local logo = f:CreateTexture(nil, "ARTWORK")
   logo:SetSize(48, 48)
-  logo:SetPoint("TOPLEFT", f, "TOPLEFT", 68, -43)
+  logo:SetPoint("TOPLEFT", f, "TOPLEFT", 49, -37)
+  Skin.ArtBorder(f, logo, -1)
   logo:SetTexture("Interface\\AddOns\\WoWCosmos\\Media\\WoWCosmosIcon")
 
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")

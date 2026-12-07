@@ -2,7 +2,7 @@
 ## Title: |cFFD4AF37WoWCosmos|r — Interactive Atlas, Lore & Audio Tours
 ## Notes: Guided lore audio tours, World Map lore drawer, and searchable Warcraft cosmos codex synced to your in-game location. Companion to wowcosmos.com.
 ## Author: WoWCosmos (wowcosmos.com)
-## Version: 1.1.1
+## Version: 1.1.2
 ## IconTexture: Interface\AddOns\WoWCosmos\Media\WoWCosmosIcon
 ## SavedVariables: WoWCosmosDB
 ## OptionalDeps: WoWCosmos_Audio_Chronicles, WoWCosmos_Audio_Raids

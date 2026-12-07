@@ -33,6 +33,7 @@ local function CreateToastFrame()
   local cover = Skin.Art(f)
   cover:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
   cover:SetSize(146, 118)
+  Skin.ArtBorder(f, cover)
   f.cover = cover
 
   local kicker = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -58,7 +59,8 @@ local function CreateToastFrame()
   subtitle:SetTextColor(0.70, 0.76, 0.86)
   f.subtitle = subtitle
 
-  local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+  local closeBtn = Skin.Button(f)
+  closeBtn:SetText("×")
   closeBtn:SetSize(22, 22)
   closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -3, -3)
   closeBtn:SetScript("OnClick", function()

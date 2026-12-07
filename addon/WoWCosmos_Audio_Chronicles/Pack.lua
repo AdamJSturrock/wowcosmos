@@ -12,7 +12,7 @@ local function RegisterPack()
         ["character-saga"] = true,
         ["world-chronicle"] = true,
       },
-      version = "1.1.1",
+      version = "1.1.2",
     })
   end
 end

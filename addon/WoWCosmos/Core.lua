@@ -8,7 +8,7 @@ _G.WoWCosmos = WoWCosmos
 NS.Addon = WoWCosmos
 
 WoWCosmos.name = ADDON_NAME
-WoWCosmos.version = "1.1.1"
+WoWCosmos.version = "1.1.2"
 WoWCosmos.website = "https://wowcosmos.com"
 WoWCosmos.audioPacks = {}
 WoWCosmos.callbacks = {}

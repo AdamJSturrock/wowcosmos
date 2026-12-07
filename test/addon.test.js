@@ -136,6 +136,29 @@ test('Illustrated addon ships a valid texture tile for every audio tour', async 
   }
 });
 
+test('Addon control textures use the same state art as the listing renderer', async () => {
+  const { controlRows, renderControlFaces } = await import('../scripts/addon-art.mjs');
+  const { default: sharp } = await import('sharp');
+  const art = await readFile(join(CORE_DIR, 'Data', 'ArtData.lua'), 'utf8');
+  const tga = await readFile(join(CORE_DIR, 'Media', 'AtlasControls.tga'));
+  const faces = await renderControlFaces();
+  assert.deepEqual([tga.readUInt16LE(12), tga.readUInt16LE(14), tga[16]], [256, 256, 32]);
+  assert.equal(tga.length, 18 + 256 * 256 * 4);
+  for (const [state, row] of Object.entries(controlRows)) {
+    assert.match(art, new RegExp(`\\b${state} = ${row}\\b`));
+    const rgba = await sharp(faces[state]).toColourspace('srgb').ensureAlpha().raw().toBuffer();
+    const start = 18 + row * 256 * 4;
+    for (let index = 0; index < rgba.length; index += 4) {
+      [rgba[index], rgba[index + 2]] = [rgba[index + 2], rgba[index]];
+    }
+    assert.deepEqual(tga.subarray(start, start + rgba.length), rgba, state);
+  }
+  assert.deepEqual(
+    await readFile(join(CORE_DIR, 'Media', 'Cinzel.ttf')),
+    await readFile(join(ROOT, 'brand', 'social', 'cinzel.ttf')),
+  );
+});
+
 test('/addon/ web page renders download packs, slash command table, and appears in sitemap & llms.txt', () => {
   const origin = 'https://wowcosmos.com';
   const html = renderAddonPage(origin, 'en');

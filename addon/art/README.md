@@ -8,6 +8,10 @@ ImageGen produced the observatory, atlas frame, emblems, and location illustrati
 
 Create an edge-to-edge, straight-on 4:3 fantasy atlas texture. Keep the inner 93 percent extremely dark blue charcoal paper with subtle engraved cartography and quiet grain. A thin weathered solid bronze perimeter hugs all four edges, with subtle compass rose corners and blue enamel inlays within the outermost 3 percent. Keep the edges continuous and square. Use hand-painted midnight navy and bronze. Omit lettering, logos, buttons, inner frames, and watermarks.
 
+### Atlas controls
+
+Create a fully opaque, straight-on button plate for the fantasy observatory. Use a narrow antique bronze bevel, one angular compass engraving at each end, and an uninterrupted dark petrol-blue enamel center for light text. Keep the center horizontally consistent across different control widths. Crop flush on all four sides and omit lettering, extra objects, and shadows outside the plate.
+
 ### Observatory
 
 Paint a wide original fantasy environment for a narrow game header and larger atlas panes. An open-air bronze observatory sits on an alpine cliff at blue hour, with a golden astrolabe on a stone dais and a blue-white planet crescent behind the jagged peaks on the right. Use midnight-blue stone, candlelight, teal haze, and clouds below. Keep the left dark and quiet for live UI text and the main features across the middle for panoramic cropping. Omit interface elements, lettering, logos, and watermarks.
