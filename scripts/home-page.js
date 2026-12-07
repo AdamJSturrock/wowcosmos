@@ -19,6 +19,8 @@ import {
   merchandisePath,
   modelsPath,
   playPath,
+  shipHuntPath,
+  spacePath,
   storeDigitalPath,
   storePath,
   tourPath,
@@ -164,6 +166,8 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   const locModels = localizePath(modelsPath, locale);
   const locPlay = localizePath(playPath, locale);
   const locBossQuiz = localizePath(bossQuizPath, locale);
+  const locSpace = localizePath(spacePath, locale);
+  const locShipHunt = localizePath(shipHuntPath, locale);
   const locLibrary = localizePath(libraryPath, locale);
   const locVideos = localizePath(videosPath, locale);
   const locStore = localizePath(storePath, locale);
@@ -267,6 +271,9 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
         },
         hasPart: [
           { '@type': 'WebApplication', name: tr('WoWCosmos Interactive Atlas', locale), url: new URL(locAtlas, origin).href },
+          { '@type': 'WebApplication', name: tr('WoWGuesser', locale), url: new URL(locPlay, origin).href },
+          { '@type': 'WebApplication', name: tr("Who's That Raid Boss?!", locale), url: new URL(locBossQuiz, origin).href },
+          { '@type': 'WebApplication', name: tr('Great Dark Beyond', locale), url: new URL(locSpace, origin).href },
           { '@type': 'WebApplication', name: tr('WoWCosmos 3D Model Viewer', locale), url: new URL(locModels, origin).href },
           { '@type': 'SoftwareApplication', name: tr('WoW Addon', locale), url: new URL(locAddon, origin).href },
           { '@type': 'CollectionPage', name: tr('Narrated Audio Tours', locale), url: new URL(locTours, origin).href },
@@ -554,6 +561,150 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </section>
 
+    <!-- ── PLAYABLE WARCRAFT GAMES ARCADE ────────────────────────────── -->
+    <section class="home-section home-section--arcade" aria-labelledby="games-arcade-heading">
+      <div class="home-arcade-bg" aria-hidden="true"></div>
+      <div class="home-section-inner">
+        <header class="section-header reveal-item">
+          <p class="section-kicker">${escape(tr('Playable Warcraft Arcade', locale))}</p>
+          <h2 id="games-arcade-heading">${escape(tr('Four Original Warcraft Games. Play Instantly.', locale))}</h2>
+          <p>${escape(tr('Test your raid knowledge in 3D silhouette duels, drop into 360° Azeroth geography challenges, pilot iconic starships through the Great Dark Beyond, and hunt hidden Draenei vessels across the atlas.', locale))}</p>
+          <div class="arcade-ribbon" aria-label="${escape(tr('Arcade highlights', locale))}">
+            <span><strong>4</strong> ${escape(tr('Playable Games', locale))}</span>
+            <span><strong>4</strong> ${escape(tr('Quiz Variants', locale))}</span>
+            <span><strong>Daily</strong> ${escape(tr('& Ranked Leaderboards', locale))}</span>
+            <span><strong>100%</strong> ${escape(tr('Free in Browser', locale))}</span>
+          </div>
+        </header>
+
+        <div class="games-arcade-grid">
+          <!-- Game 1: Who's That Raid Boss?! -->
+          <article class="arcade-card arcade-card--crimson reveal-item">
+            <div class="arcade-card-backdrop" aria-hidden="true">
+              <img src="/src/home-tour-illidan.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
+              <div class="arcade-card-burst"></div>
+            </div>
+            <div class="arcade-card-top">
+              <span class="arcade-badge arcade-badge--hot">${escape(tr('New · 4 Modes', locale))}</span>
+              <span class="arcade-genre">${escape(tr('3D Silhouette Quiz', locale))}</span>
+            </div>
+            <div class="arcade-card-stage">
+              <img class="arcade-logo arcade-logo--quiz" src="/src/quiz-logo-raid-boss.webp" alt="${escape(tr("Who's That Raid Boss?!", locale))}" width="460" height="300" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-body">
+              <h3>${escape(tr("Who's That Raid Boss?!", locale))}</h3>
+              <p>${escape(tr('Guess blackened 3D Warcraft boss silhouettes before the timer expires, shatter them into cel-shaded Borderlands reveals, and unlock lore, 3D models, and books.', locale))}</p>
+              <div class="arcade-stats">
+                <span>439 ${escape(tr('Raid Bosses', locale))}</span>
+                <span>2,982 ${escape(tr('Battle Pets', locale))}</span>
+                <span>${escape(tr('Easy to Insane', locale))}</span>
+                <span>${escape(tr('Daily & Ranked', locale))}</span>
+              </div>
+              <div class="arcade-variants" aria-label="${escape(tr('More quiz variants', locale))}">
+                <a class="arcade-variant-chip" href="${escape(`${locBossQuiz}?variant=world-boss`)}" title="${escape(tr("Who's That World Boss?!", locale))}">
+                  <img src="/src/quiz-logo-world-boss.webp" alt="${escape(tr("Who's That World Boss?!", locale))}" width="180" height="108" loading="lazy" decoding="async">
+                </a>
+                <a class="arcade-variant-chip" href="${escape(`${locBossQuiz}?variant=hero`)}" title="${escape(tr("Who's That Hero?!", locale))}">
+                  <img src="/src/quiz-logo-hero.webp" alt="${escape(tr("Who's That Hero?!", locale))}" width="180" height="103" loading="lazy" decoding="async">
+                </a>
+                <a class="arcade-variant-chip" href="${escape(`${locBossQuiz}?variant=battle-pet`)}" title="${escape(tr("Who's That Battle Pet?!", locale))}">
+                  <img src="/src/quiz-logo-battle-pet.webp" alt="${escape(tr("Who's That Battle Pet?!", locale))}" width="180" height="149" loading="lazy" decoding="async">
+                </a>
+              </div>
+              <div class="arcade-actions">
+                <a class="arcade-cta arcade-cta--crimson" href="${escape(locBossQuiz)}">${escape(tr('Play Boss Quiz', locale))} <span aria-hidden="true">→</span></a>
+                <a class="arcade-cta-ghost" href="${escape(`${locBossQuiz}?variant=battle-pet`)}">${escape(tr('Battle Pets Mode', locale))}</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Game 2: WoWGuesser -->
+          <article class="arcade-card arcade-card--gold reveal-item">
+            <div class="arcade-card-backdrop" aria-hidden="true">
+              <img src="/src/home-feature-wowguesser.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-top">
+              <span class="arcade-badge arcade-badge--gold">${escape(tr('Daily Challenge', locale))}</span>
+              <span class="arcade-genre">${escape(tr('360° Geography Game', locale))}</span>
+            </div>
+            <div class="arcade-card-stage">
+              <img class="arcade-logo arcade-logo--guesser" src="/src/wowguesser-logo.webp" alt="${escape(tr('WoWGuesser', locale))}" width="460" height="238" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-body">
+              <h3>${escape(tr('WoWGuesser', locale))}</h3>
+              <p>${escape(tr('Drop into real 360° Blizzard terrain panoramas across Azeroth and Outland. Pinpoint your exact coordinates on interactive continent maps and outscore Warcraft Lore Rivals.', locale))}</p>
+              <div class="arcade-stats">
+                <span>${escape(tr('360° Panoramas', locale))}</span>
+                <span>${escape(tr('0.01-pt Precision', locale))}</span>
+                <span>${escape(tr('Normal · Heroic · Mythic', locale))}</span>
+                <span>${escape(tr('Friend Duels', locale))}</span>
+              </div>
+              <div class="arcade-actions">
+                <a class="arcade-cta arcade-cta--gold" href="${escape(locPlay)}">${escape(tr('Play WoWGuesser', locale))} <span aria-hidden="true">→</span></a>
+                <a class="arcade-cta-ghost" href="${escape(`${locAtlas}?sv=ek-stormwind-gates#retail/world`)}">${escape(tr('360° Street View', locale))}</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Game 3: Great Dark Beyond (3D Space Flight Simulator) -->
+          <article class="arcade-card arcade-card--cyan reveal-item">
+            <div class="arcade-card-backdrop" aria-hidden="true">
+              <img src="/src/home-hero-cosmos.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-top">
+              <span class="arcade-badge arcade-badge--cyan">${escape(tr('3D Space Sim', locale))}</span>
+              <span class="arcade-genre">${escape(tr('Starship Flight Simulator', locale))}</span>
+            </div>
+            <div class="arcade-card-stage">
+              <img class="arcade-logo arcade-logo--space" src="/src/space-sim-logo.webp" alt="${escape(tr('Great Dark Beyond', locale))}" width="460" height="214" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-body">
+              <h3>${escape(tr('Great Dark Beyond', locale))}</h3>
+              <p>${escape(tr('Take the helm of The Vindicaar, The Xenedar, Tempest Keep, or The Fel Hammer and warp between Azeroth, Argus, Outland, Draenor, and K’aresh in full 3D.', locale))}</p>
+              <div class="arcade-stats">
+                <span>${escape(tr('8 Playable Starships', locale))}</span>
+                <span>${escape(tr('7 Cosmic Worlds', locale))}</span>
+                <span>${escape(tr('Warp & Boost', locale))}</span>
+                <span>${escape(tr('3D WebGL Cockpit', locale))}</span>
+              </div>
+              <div class="arcade-actions">
+                <a class="arcade-cta arcade-cta--cyan" href="${escape(locSpace)}">${escape(tr('Launch Space Sim', locale))} <span aria-hidden="true">→</span></a>
+                <a class="arcade-cta-ghost" href="${escape(`${locAtlas}#retail/worlds`)}">${escape(tr('Explore Cosmic Map', locale))}</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Game 4: Draenei Ship Hunt -->
+          <article class="arcade-card arcade-card--violet reveal-item">
+            <div class="arcade-card-backdrop" aria-hidden="true">
+              <img src="/src/home-feature-starships.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-top">
+              <span class="arcade-badge arcade-badge--violet">${escape(tr('Atlas Minigame', locale))}</span>
+              <span class="arcade-genre">${escape(tr('Celestial Scavenger Hunt', locale))}</span>
+            </div>
+            <div class="arcade-card-stage">
+              <img class="arcade-logo arcade-logo--hunt" src="/src/ship-hunt-logo.webp" alt="${escape(tr('Draenei Ship Hunt', locale))}" width="460" height="363" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-body">
+              <h3>${escape(tr('Draenei Ship Hunt', locale))}</h3>
+              <p>${escape(formatTemplate('home.arcadeHuntLead', 'Decode cryptic lore riddles to track down {ships} hidden starships and {fallen} fallen vessel monuments drifting across Outland, Argus, and Azeroth.', { ships: sightings.length, fallen: fallenVessels.length }, locale))}</p>
+              <div class="arcade-stats">
+                <span>${sightings.length} ${escape(tr('Celestial Sightings', locale))}</span>
+                <span>${achievements.length} ${escape(tr('Achievements', locale))}</span>
+                <span>${totalAchievementPoints} ${escape(tr('Points', locale))}</span>
+                <span>${escape(tr('Collection Book', locale))}</span>
+              </div>
+              <div class="arcade-actions">
+                <a class="arcade-cta arcade-cta--violet" href="${escape(locShipHunt)}">${escape(tr('Start the Hunt', locale))} <span aria-hidden="true">→</span></a>
+                <a class="arcade-cta-ghost" href="${escape(localizePath('/burning-crusade/outland/', locale))}">${escape(tr('Begin in Outland', locale))}</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ── SIGNATURE ATLAS EXPERIENCES ──────────────────────────────── -->
     <section class="home-section home-section--tinted" aria-labelledby="experiences-heading">
       <div class="home-section-inner">
@@ -674,7 +825,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Unlock regional explorer meta-achievements, raid milestones, lore reader sets, and secret sightings.', locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
-                <a class="btn-primary" href="${escape(locAtlas)}">${escape(tr('Start the Hunt', locale))} <span aria-hidden="true">→</span></a>
+                <a class="btn-primary" href="${escape(locShipHunt)}">${escape(tr('Start the Hunt', locale))} <span aria-hidden="true">→</span></a>
                 <a class="btn-secondary" href="${escape(localizePath('/burning-crusade/outland/', locale))}">${escape(tr('Begin in Outland', locale))}</a>
               </div>
             </div>

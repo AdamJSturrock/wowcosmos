@@ -70,7 +70,8 @@ export const FLIGHT_STARSHIPS = [
     maxSpeedKts: 530,
     turnRate: 0.92,
     scaleFactor: 1.12,
-    modelYawOffset: Math.PI,
+    // Raw GLB prow extends along +X (tall crystal spire aft at -X); +PI/2 maps +X -> -Z forward.
+    modelYawOffset: Math.PI / 2,
     engineOffsets: [[0, -0.05, 1.15]],
   },
   {
@@ -609,13 +610,104 @@ const TWIN_STERN_SHIPS = new Set([
   'horde-zeppelin',
 ]);
 
+const LIGHT_FIGHTER_SHIPS = new Set([
+  'immortal-squadron-fighter',
+  'micronax',
+]);
+
+const AIRSHIP_GUNSHIPS = new Set([
+  'horde-zeppelin',
+  'the-skybreaker',
+  'orgrims-hammer',
+]);
+
+/**
+ * Realistic world-space scale hierarchy & tight wide-FOV chase camera framing so
+ * continents, coastlines, cities, and 3D cloud banks feel genuinely massive beneath the craft:
+ * - Mounts: tiny & nimble (0.42 base span)
+ * - Fighters / Recon: agile (0.50 base span)
+ * - Airships / Gunships: medium (0.60 base span)
+ * - Capital Dimensional Starships: majestic yet realistic (0.68 base span)
+ */
+export function getVehicleWorldScaleSpec(vehicle = {}) {
+  const sf = Number(vehicle?.scaleFactor) || 1.0;
+  if (vehicle?.kind === 'mount') {
+    return {
+      tier: 'mount',
+      worldSpan: Number((0.42 * sf).toFixed(4)),
+      chaseDist: 1.48,
+      chaseHeight: 0.22,
+      fov: 58,
+    };
+  }
+  if (LIGHT_FIGHTER_SHIPS.has(vehicle?.id)) {
+    return {
+      tier: 'fighter',
+      worldSpan: Number((0.50 * sf).toFixed(4)),
+      chaseDist: 1.68,
+      chaseHeight: 0.25,
+      fov: 58,
+    };
+  }
+  if (AIRSHIP_GUNSHIPS.has(vehicle?.id)) {
+    return {
+      tier: 'airship',
+      worldSpan: Number((0.60 * sf).toFixed(4)),
+      chaseDist: 1.98,
+      chaseHeight: 0.30,
+      fov: 58,
+    };
+  }
+  return {
+    tier: 'capital',
+    worldSpan: Number((0.68 * sf).toFixed(4)),
+    chaseDist: 2.22,
+    chaseHeight: 0.33,
+    fov: 58,
+  };
+}
+
+/**
+ * Couples the underlying Azeroth globe's bearing and oblique tilt 1:1 with the 3D chase camera's
+ * orbit yaw & pitch so dragging orbits the camera around a steadily flying ship (never spinning
+ * the ship model in place over a static map).
+ */
+export function computeFlightCameraGlobePose({
+  heading = 0,
+  globeTilt = 0.92,
+  camYaw = 0,
+  orbitPitch = 0,
+  mode = 'chase',
+} = {}) {
+  if (mode === 'nose') {
+    return {
+      bearing: normalizeYaw(heading),
+      tilt: clamp(globeTilt, 0.12, 0.96),
+    };
+  }
+  return {
+    bearing: normalizeYaw(heading - camYaw),
+    tilt: clamp(globeTilt - orbitPitch * 0.68, 0.12, 0.96),
+  };
+}
+
+export const FLIGHT_CLOUD_LAYERS = [
+  { id: 'low-mist', minAltFt: 1100, maxAltFt: 2500, clusters: 14, puffsPerCluster: 3, baseSize: 2.8, sizeJitter: 1.5, opacity: 0.36 },
+  { id: 'mid-cumulus', minAltFt: 3600, maxAltFt: 6400, clusters: 22, puffsPerCluster: 3, baseSize: 4.4, sizeJitter: 2.4, opacity: 0.56 },
+  { id: 'high-cirrus', minAltFt: 8400, maxAltFt: 12400, clusters: 12, puffsPerCluster: 2, baseSize: 5.8, sizeJitter: 2.8, opacity: 0.28 },
+];
+
 /**
  * Computes exact stern thruster nozzle positions anchored inside the normalized rear (+Z)
  * bounding box of a starship/airship. Returns `[]` for flying mounts (no jet bars/orbs!).
  */
 export function getThrusterAnchorOffsets(vehicle, bounds = null) {
   if (!vehicle || vehicle.kind !== 'starship') return [];
-  const sternZ = Number.isFinite(bounds?.maxZ) ? bounds.maxZ - 0.04 : 0.56;
+  const spanZ = (Number.isFinite(bounds?.minZ) && Number.isFinite(bounds?.maxZ))
+    ? Math.max(0.05, bounds.maxZ - bounds.minZ)
+    : 1.2;
+  const insetZ = Math.min(0.04, spanZ * 0.04);
+  const sternZ = Number.isFinite(bounds?.maxZ) ? bounds.maxZ - insetZ : 0.56;
   const midY = (Number.isFinite(bounds?.minY) && Number.isFinite(bounds?.maxY))
     ? (bounds.minY + bounds.maxY) * 0.5 - (bounds.maxY - bounds.minY) * 0.04
     : -0.02;
@@ -624,7 +716,7 @@ export function getThrusterAnchorOffsets(vehicle, bounds = null) {
     : 1.0;
 
   if (TWIN_STERN_SHIPS.has(vehicle.id)) {
-    const halfSpread = clamp(spanX * 0.16, 0.14, 0.24);
+    const halfSpread = clamp(spanX * 0.16, Math.min(0.14, spanX * 0.14), 0.24);
     return [
       [-halfSpread, midY, sternZ],
       [halfSpread, midY, sternZ],
@@ -811,16 +903,21 @@ export function stepFlightPhysics(state, input = {}, dtRaw = 1 / 60, vehicle = {
   return state;
 }
 
+const DISALLOWED_FLIGHT_CLIP = /(attack|bite|claw|spell|cast|roar|death|die|dead|wound|hit|stun|emote)/i;
+
 /**
  * Selects the best glTF AnimationClip name for a flying mount or vehicle given motion state.
  * Priority: FlyForward / FlyFast when moving, FlyStand when hovering, graceful fallback to Run / Ready / Stand.
+ * Never selects combat/Attack/Death clips (even when Shift-boosting!).
  */
 export function selectFlightAnimationClip(clipNames = [], motion = {}) {
   if (!Array.isArray(clipNames) || !clipNames.length) return null;
   const byLower = new Map();
   for (const name of clipNames) {
     if (typeof name === 'string' && name.trim()) {
-      const key = name.trim().toLowerCase();
+      const trimmed = name.trim();
+      const key = trimmed.toLowerCase();
+      if (DISALLOWED_FLIGHT_CLIP.test(key)) continue;
       if (!byLower.has(key)) byLower.set(key, name);
     }
   }
@@ -832,8 +929,8 @@ export function selectFlightAnimationClip(clipNames = [], motion = {}) {
   const priority = isHovering
     ? ['flystand', 'flyidle', 'flyhover', 'hover', 'flyforward', 'fly', 'stand', 'idle', 'ready']
     : isBoosting
-      ? ['flyfast', 'flysprint', 'flyforward', 'flyrun', 'fly', 'flight', 'flystand', 'run', 'sprint', 'ready', 'attack', 'stand']
-      : ['flyforward', 'fly', 'flight', 'flyfast', 'flyrun', 'flystand', 'flyidle', 'run', 'walk', 'ready', 'stand'];
+      ? ['flyfast', 'flysprint', 'flyforward', 'flyrun', 'fly', 'flight', 'flystand', 'run', 'sprint', 'ready', 'stand', 'idle']
+      : ['flyforward', 'fly', 'flight', 'flyfast', 'flyrun', 'flystand', 'flyidle', 'run', 'walk', 'ready', 'stand', 'idle'];
 
   for (const candidate of priority) {
     if (byLower.has(candidate)) return byLower.get(candidate);
@@ -844,7 +941,7 @@ export function selectFlightAnimationClip(clipNames = [], motion = {}) {
       if (lower.includes(candidate)) return original;
     }
   }
-  return clipNames[0];
+  return byLower.values().next().value || null;
 }
 
 /**
@@ -1176,7 +1273,17 @@ export function createAzerothFlightSim({
   let physics = createFlightPhysicsState();
   const keys = new Set();
   const touchInput = { steerX: 0, climbY: 0, directThrottle: null, boost: false, climbBtn: false, descendBtn: false };
-  const orbitOffset = { yaw: 0, pitch: 0, dragging: false, pointerId: null, lastX: 0, lastY: 0 };
+  const orbitOffset = {
+    yaw: 0,
+    pitch: 0,
+    targetYaw: 0,
+    targetPitch: 0,
+    dragging: false,
+    pointerId: null,
+    lastX: 0,
+    lastY: 0,
+    idleTime: 0,
+  };
 
   // Three.js scene state
   let THREE = null;
@@ -1185,11 +1292,15 @@ export function createAzerothFlightSim({
   let camera = null;
   let vehiclePivot = null;
   let currentModelRoot = null;
+  let currentModelBounds = null;
   let mixer = null;
   let clips = [];
   let activeAction = null;
   let activeClipName = null;
   let windParticles = null;
+  let cloudField = null;
+  let cloudPuffTexture = null;
+  let prevHeadingRad = null;
   let contrailGroup = null;
   let thrusterGlows = [];
   let loadToken = 0;
@@ -1639,7 +1750,7 @@ export function createAzerothFlightSim({
       </aside>
 
       <div class="flight-controls-hint" data-flight-hint>
-        <kbd>W</kbd>/<kbd>S</kbd> Throttle · <kbd>A</kbd>/<kbd>D</kbd> Bank · <kbd>Space</kbd>/<kbd>C</kbd> Altitude · <kbd>Shift</kbd> Boost · Drag Camera · <kbd>Esc</kbd> Exit
+        <kbd>W</kbd>/<kbd>S</kbd> Throttle · <kbd>A</kbd>/<kbd>D</kbd> Bank · <kbd>Space</kbd>/<kbd>C</kbd> Altitude · <kbd>Shift</kbd> Boost · Drag Orbit · <kbd>R</kbd> Center · <kbd>Esc</kbd> Exit
       </div>
 
       <div class="flight-touch-controls" aria-label="Touch flight controls">
@@ -1721,47 +1832,58 @@ export function createAzerothFlightSim({
     listen(ascendBtnEl, 'click', () => launchSpaceSim());
     listen(hudEl.querySelector('[data-flight-exit]'), 'click', () => stop());
 
-    // Pointer orbit drag on the 3D canvas: moves CAMERA ONLY (never alters ship heading or flight direction!)
+    // Pointer orbit drag on the 3D canvas: smoothly orbits the chase camera (and world view bearing/tilt)
+    // around the ship while the ship keeps flying steadily along its forward heading!
     listen(canvasEl, 'contextmenu', event => {
-      if (active) event.preventDefault();
+      if (active) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     });
     listen(canvasEl, 'pointerdown', event => {
       if (!active) return;
       if (event.button !== 0 && event.button !== 2 && event.pointerType !== 'touch') return;
+      event.stopPropagation();
       audio.resume();
       orbitOffset.dragging = true;
       orbitOffset.pointerId = event.pointerId;
       orbitOffset.lastX = event.clientX;
       orbitOffset.lastY = event.clientY;
+      orbitOffset.idleTime = 0;
       canvasEl.setPointerCapture?.(event.pointerId);
     });
     listen(canvasEl, 'pointermove', event => {
       if (!orbitOffset.dragging || event.pointerId !== orbitOffset.pointerId) return;
+      event.stopPropagation();
       const dx = event.clientX - orbitOffset.lastX;
       const dy = event.clientY - orbitOffset.lastY;
       orbitOffset.lastX = event.clientX;
       orbitOffset.lastY = event.clientY;
-      orbitOffset.yaw = normalizeYaw(orbitOffset.yaw - dx * 0.0085);
-      orbitOffset.pitch = clamp(orbitOffset.pitch + dy * 0.006, -0.52, 0.92);
+      orbitOffset.idleTime = 0;
+      orbitOffset.targetYaw = normalizeYaw(orbitOffset.targetYaw - dx * 0.0085);
+      orbitOffset.targetPitch = clamp(orbitOffset.targetPitch + dy * 0.006, -0.44, 0.88);
     });
     const endOrbit = event => {
       if (!orbitOffset.dragging || event.pointerId !== orbitOffset.pointerId) return;
+      event.stopPropagation();
       orbitOffset.dragging = false;
       orbitOffset.pointerId = null;
     };
     listen(canvasEl, 'pointerup', endOrbit);
     listen(canvasEl, 'pointercancel', endOrbit);
-    listen(canvasEl, 'dblclick', () => {
+    listen(canvasEl, 'dblclick', event => {
       if (!active) return;
-      orbitOffset.yaw = 0;
-      orbitOffset.pitch = 0;
-      announceStatus('Camera centered behind tail');
+      event.stopPropagation();
+      orbitOffset.targetYaw = 0;
+      orbitOffset.targetPitch = 0;
+      announceStatus('Camera centered behind ship');
     });
 
     // Wheel adjusts throttle smoothly
     listen(canvasEl, 'wheel', event => {
       if (!active) return;
       event.preventDefault();
+      event.stopPropagation();
       const delta = -Math.sign(event.deltaY) * 0.06;
       physics.throttle = clamp(physics.throttle + delta, 0, 1);
       syncTouchThrottleSlider();
@@ -1838,6 +1960,11 @@ export function createAzerothFlightSim({
       if (code === 'KeyV') {
         event.preventDefault();
         cycleCameraMode();
+      } else if (code === 'KeyR') {
+        event.preventDefault();
+        orbitOffset.targetYaw = 0;
+        orbitOffset.targetPitch = 0;
+        announceStatus('Camera centered behind ship');
       } else if (code === 'KeyM') {
         event.preventDefault();
         toggleAudioMute();
@@ -1864,6 +1991,8 @@ export function createAzerothFlightSim({
 
   function cycleCameraMode() {
     cameraModeIndex = (cameraModeIndex + 1) % FLIGHT_CAMERA_MODES.length;
+    orbitOffset.targetYaw = 0;
+    orbitOffset.targetPitch = 0;
     orbitOffset.yaw = 0;
     orbitOffset.pitch = 0;
     const mode = FLIGHT_CAMERA_MODES[cameraModeIndex];
@@ -1896,8 +2025,8 @@ export function createAzerothFlightSim({
     THREE = await loadThreeEngine();
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(50, 1, 0.1, 220);
-    camera.position.set(0, 1.45, 5.2);
+    camera = new THREE.PerspectiveCamera(58, 1, 0.04, 240);
+    camera.position.set(0, 0.34, 2.2);
 
     renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
@@ -1938,6 +2067,9 @@ export function createAzerothFlightSim({
     vehiclePivot = new THREE.Group();
     scene.add(vehiclePivot);
 
+    // Multi-layered 3D atmospheric sky clouds (soar below, pierce through, and cruise above sunlit cloud banks!)
+    buildSkyClouds();
+
     // Boost/high-speed-only radial speed lines radiating outward from the center vanishing point
     buildWindStreaks();
     resizeThree();
@@ -1974,6 +2106,289 @@ export function createAzerothFlightSim({
     }
     softExhaustTexture = new THREE.CanvasTexture(c);
     return softExhaustTexture;
+  }
+
+  function createCloudPuffTexture() {
+    if (cloudPuffTexture || !THREE?.CanvasTexture) return cloudPuffTexture;
+    const size = 256;
+    const c = doc.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext?.('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, size, size);
+      // Soft multi-lobe volumetric cumulus cluster: warm sunlit crown + soft shadowed base, zero hard edges
+      const lobes = [
+        { x: 0.50, y: 0.44, r: 0.30, a: 0.62 },
+        { x: 0.36, y: 0.52, r: 0.25, a: 0.52 },
+        { x: 0.65, y: 0.51, r: 0.24, a: 0.52 },
+        { x: 0.44, y: 0.36, r: 0.21, a: 0.48 },
+        { x: 0.58, y: 0.38, r: 0.20, a: 0.44 },
+        { x: 0.25, y: 0.58, r: 0.18, a: 0.34 },
+        { x: 0.75, y: 0.57, r: 0.18, a: 0.34 },
+        { x: 0.50, y: 0.58, r: 0.27, a: 0.42 },
+      ];
+      for (const l of lobes) {
+        const cx = l.x * size;
+        const cy = l.y * size;
+        const r = l.r * size;
+        const grad = ctx.createRadialGradient(cx, cy - r * 0.14, r * 0.04, cx, cy, r);
+        grad.addColorStop(0.0, `rgba(255, 255, 255, ${l.a})`);
+        grad.addColorStop(0.45, `rgba(248, 251, 255, ${(l.a * 0.64).toFixed(3)})`);
+        grad.addColorStop(0.78, `rgba(235, 244, 255, ${(l.a * 0.18).toFixed(3)})`);
+        grad.addColorStop(1.0, 'rgba(235, 244, 255, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, TAU);
+        ctx.fill();
+      }
+    }
+    cloudPuffTexture = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) cloudPuffTexture.colorSpace = THREE.SRGBColorSpace;
+    return cloudPuffTexture;
+  }
+
+  function buildSkyClouds() {
+    if (!THREE || !scene || !THREE.ShaderMaterial || !THREE.BufferGeometry || !THREE.Mesh) return;
+    if (cloudField) return;
+
+    const CLOUD_SPAN = 44.0;
+    const FT_TO_WORLD = 0.0022;
+    const puffs = [];
+
+    // Deterministic pseudo-random generator so cloud banks are rich and evenly distributed every launch
+    let seed = 42197;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    for (const layer of FLIGHT_CLOUD_LAYERS) {
+      for (let c = 0; c < layer.clusters; c++) {
+        const angle = (c / layer.clusters) * TAU + (rand() - 0.5) * 0.45;
+        const dist = (0.14 + Math.sqrt(rand()) * 0.84) * CLOUD_SPAN;
+        const cx = Math.cos(angle) * dist;
+        const cz = Math.sin(angle) * dist;
+        const altFt = lerp(layer.minAltFt, layer.maxAltFt, rand());
+        const driftX = (rand() - 0.5) * 0.16;
+        const driftZ = (rand() - 0.5) * 0.12;
+
+        for (let p = 0; p < layer.puffsPerCluster; p++) {
+          const spread = layer.baseSize * 0.48;
+          const ox = (p === 0 ? 0 : (rand() - 0.5) * 2 * spread);
+          const oz = (p === 0 ? 0 : (rand() - 0.5) * 2 * spread);
+          const oyFt = (p === 0 ? 0 : (rand() - 0.42) * 320);
+          puffs.push({
+            x: cx + ox,
+            z: cz + oz,
+            altFt: altFt + oyFt,
+            size: layer.baseSize + rand() * layer.sizeJitter,
+            opacity: layer.opacity * (0.78 + rand() * 0.38),
+            rot: (rand() - 0.5) * 0.55,
+            shade: 0.35 + rand() * 0.65,
+            driftX,
+            driftZ,
+          });
+        }
+      }
+    }
+
+    const total = puffs.length;
+    const positions = new Float32Array(total * 4 * 3);
+    const corners = new Float32Array(total * 4 * 2);
+    const uvs = new Float32Array(total * 4 * 2);
+    const metas = new Float32Array(total * 4 * 4);
+    const indices = new Uint16Array(total * 6);
+
+    const quadCorners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+    const quadUvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
+
+    for (let i = 0; i < total; i++) {
+      const pf = puffs[i];
+      const vBase = i * 4;
+      for (let v = 0; v < 4; v++) {
+        const vi = vBase + v;
+        positions[vi * 3 + 0] = pf.x;
+        positions[vi * 3 + 1] = (pf.altFt - 1800) * FT_TO_WORLD;
+        positions[vi * 3 + 2] = pf.z;
+
+        corners[vi * 2 + 0] = quadCorners[v][0];
+        corners[vi * 2 + 1] = quadCorners[v][1];
+
+        uvs[vi * 2 + 0] = quadUvs[v][0];
+        uvs[vi * 2 + 1] = quadUvs[v][1];
+
+        metas[vi * 4 + 0] = pf.size;
+        metas[vi * 4 + 1] = pf.opacity;
+        metas[vi * 4 + 2] = pf.rot;
+        metas[vi * 4 + 3] = pf.shade;
+      }
+      const idxBase = i * 6;
+      indices[idxBase + 0] = vBase + 0;
+      indices[idxBase + 1] = vBase + 1;
+      indices[idxBase + 2] = vBase + 2;
+      indices[idxBase + 3] = vBase + 0;
+      indices[idxBase + 4] = vBase + 2;
+      indices[idxBase + 5] = vBase + 3;
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('aCorner', new THREE.BufferAttribute(corners, 2));
+    geom.setAttribute('aUv', new THREE.BufferAttribute(uvs, 2));
+    geom.setAttribute('aMeta', new THREE.BufferAttribute(metas, 4));
+    geom.setIndex(new THREE.BufferAttribute(indices, 1));
+
+    const tex = createCloudPuffTexture();
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uMap: { value: tex },
+        uSpan: { value: CLOUD_SPAN },
+        uAtmoFade: { value: 1.0 },
+        uTopColor: { value: new THREE.Color('#fffaf0') },
+        uBottomColor: { value: new THREE.Color('#9db7d8') },
+      },
+      vertexShader: `
+        attribute vec2 aCorner;
+        attribute vec2 aUv;
+        attribute vec4 aMeta;
+        uniform float uSpan;
+        uniform float uAtmoFade;
+        varying vec2 vUv;
+        varying float vAlpha;
+        varying float vShade;
+        void main() {
+          vUv = aUv;
+          float sz = aMeta.x;
+          float baseOp = aMeta.y;
+          float ang = aMeta.z;
+          vShade = aMeta.w;
+
+          float c = cos(ang);
+          float s = sin(ang);
+          vec2 rotCorner = vec2(
+            aCorner.x * c - aCorner.y * s,
+            aCorner.x * s + aCorner.y * c
+          );
+          vec2 scaled = rotCorner * vec2(sz * 1.48, sz * 0.88);
+
+          vec3 camRight = vec3(modelViewMatrix[0][0], modelViewMatrix[1][0], modelViewMatrix[2][0]);
+          vec3 camUp = vec3(modelViewMatrix[0][1], modelViewMatrix[1][1], modelViewMatrix[2][1]);
+          vec3 worldPos = position + camRight * scaled.x + camUp * scaled.y;
+
+          float camDist = length(cameraPosition - position);
+          float nearFade = smoothstep(0.85, 3.1, camDist);
+          float horizDist = length(position.xz);
+          float farFade = 1.0 - smoothstep(uSpan * 0.62, uSpan * 0.96, horizDist);
+          float vertFade = 1.0 - smoothstep(13.0, 25.0, abs(position.y));
+
+          vAlpha = baseOp * nearFade * farFade * vertFade * uAtmoFade;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform vec3 uTopColor;
+        uniform vec3 uBottomColor;
+        varying vec2 vUv;
+        varying float vAlpha;
+        varying float vShade;
+        void main() {
+          if (vAlpha < 0.004) discard;
+          vec4 tex = texture2D(uMap, vUv);
+          float a = tex.a * vAlpha;
+          if (a < 0.004) discard;
+          float sunGrad = clamp(vUv.y * 0.72 + vShade * 0.32, 0.0, 1.0);
+          vec3 col = mix(uBottomColor, uTopColor, sunGrad);
+          gl_FragColor = vec4(col, a);
+        }
+      `,
+    });
+
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    scene.add(mesh);
+    cloudField = {
+      mesh,
+      puffs,
+      span: CLOUD_SPAN,
+      ftToWorld: FT_TO_WORLD,
+      realmKey: '',
+    };
+  }
+
+  function updateSkyClouds(dt, speedRatio) {
+    if (!cloudField) return;
+    const { mesh, puffs, span, ftToWorld } = cloudField;
+    const uniforms = mesh.material?.uniforms;
+    if (!uniforms) return;
+
+    // Smoothly dissolve clouds into upper stratosphere above 13,200 FT -> 16,600 FT
+    const atmoFade = clamp(1 - (physics.altitudeFt - 13200) / (16600 - 13200), 0, 1);
+    uniforms.uAtmoFade.value = atmoFade;
+    mesh.visible = atmoFade > 0.005;
+    if (!mesh.visible) return;
+
+    // Tint clouds subtly to match active Warcraft realm atmosphere
+    const worldKey = String(currentLocation?.world || 'azeroth').toLowerCase();
+    if (cloudField.realmKey !== worldKey) {
+      cloudField.realmKey = worldKey;
+      if (worldKey === 'mardum') {
+        uniforms.uTopColor.value.set('#b8f5c8');
+        uniforms.uBottomColor.value.set('#224634');
+      } else if (worldKey === 'outland' || worldKey === 'argus') {
+        uniforms.uTopColor.value.set('#e5d4ff');
+        uniforms.uBottomColor.value.set('#5a4084');
+      } else {
+        uniforms.uTopColor.value.set('#fffaf0');
+        uniforms.uBottomColor.value.set('#9ab6d8');
+      }
+    }
+
+    // Rotate horizontal cloud field smoothly opposite aircraft heading turn & stream past along +Z
+    const dHeading = prevHeadingRad !== null ? normalizeYaw(physics.heading - prevHeadingRad) : 0;
+    prevHeadingRad = physics.heading;
+    const hasTurn = Math.abs(dHeading) > 1e-6;
+    const cosT = hasTurn ? Math.cos(-dHeading) : 1;
+    const sinT = hasTurn ? Math.sin(-dHeading) : 0;
+
+    const motionMul = reducedMotion ? 0.15 : 1.0;
+    const flowZ = (0.35 + speedRatio * 3.15 + (physics.boosting ? 2.4 : 0)) * dt * motionMul;
+    const posAttr = mesh.geometry.getAttribute('position');
+    const arr = posAttr.array;
+    const altFt = physics.altitudeFt;
+    const doubleSpan = span * 2;
+
+    for (let i = 0; i < puffs.length; i++) {
+      const pf = puffs[i];
+      let x = pf.x + pf.driftX * dt * motionMul;
+      let z = pf.z + flowZ + pf.driftZ * dt * motionMul;
+      if (hasTurn) {
+        const rx = x * cosT - z * sinT;
+        const rz = x * sinT + z * cosT;
+        x = rx;
+        z = rz;
+      }
+      if (x > span) x -= doubleSpan;
+      else if (x < -span) x += doubleSpan;
+      if (z > span) z -= doubleSpan;
+      else if (z < -span) z += doubleSpan;
+      pf.x = x;
+      pf.z = z;
+
+      const y = (pf.altFt - altFt) * ftToWorld;
+      const base = i * 12;
+      arr[base + 0] = x; arr[base + 1] = y; arr[base + 2] = z;
+      arr[base + 3] = x; arr[base + 4] = y; arr[base + 5] = z;
+      arr[base + 6] = x; arr[base + 7] = y; arr[base + 8] = z;
+      arr[base + 9] = x; arr[base + 10] = y; arr[base + 11] = z;
+    }
+    posAttr.needsUpdate = true;
   }
 
   function buildWindStreaks() {
@@ -2031,10 +2446,15 @@ export function createAzerothFlightSim({
 
     // Flying mounts get ZERO jet cones and ZERO floating white glow orbs!
     // Only Ashes of Al'ar receives delicate circular phoenix ember sparkles tightly trailing its tail.
+    const spanZ = (Number.isFinite(modelBounds?.minZ) && Number.isFinite(modelBounds?.maxZ))
+      ? Math.max(0.18, modelBounds.maxZ - modelBounds.minZ)
+      : 0.52;
+    const fxScale = clamp(spanZ / 1.15, 0.28, 1.0);
+
     if (vehicle.kind === 'mount') {
       if (vehicle.id === 'ashes-of-alar' && THREE.Points && THREE.PointsMaterial) {
         contrailGroup = new THREE.Group();
-        const sternZ = Number.isFinite(modelBounds?.maxZ) ? modelBounds.maxZ - 0.04 : 0.62;
+        const sternZ = Number.isFinite(modelBounds?.maxZ) ? modelBounds.maxZ - 0.02 * fxScale : 0.22;
         const midY = Number.isFinite(modelBounds?.minY) && Number.isFinite(modelBounds?.maxY)
           ? (modelBounds.minY + modelBounds.maxY) * 0.5
           : 0.0;
@@ -2042,12 +2462,12 @@ export function createAzerothFlightSim({
         const pos = new Float32Array(count * 3);
         const seeds = new Float32Array(count * 3);
         for (let i = 0; i < count; i++) {
-          seeds[i * 3 + 0] = (Math.random() - 0.5) * 0.14;
-          seeds[i * 3 + 1] = (Math.random() - 0.5) * 0.12;
+          seeds[i * 3 + 0] = (Math.random() - 0.5) * 0.14 * fxScale;
+          seeds[i * 3 + 1] = (Math.random() - 0.5) * 0.12 * fxScale;
           seeds[i * 3 + 2] = Math.random();
           pos[i * 3 + 0] = seeds[i * 3 + 0];
           pos[i * 3 + 1] = midY + seeds[i * 3 + 1];
-          pos[i * 3 + 2] = sternZ + seeds[i * 3 + 2] * 1.1;
+          pos[i * 3 + 2] = sternZ + seeds[i * 3 + 2] * 0.95 * fxScale;
         }
         const geom = new THREE.BufferGeometry();
         geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -2055,14 +2475,14 @@ export function createAzerothFlightSim({
           color: new THREE.Color('#fb7185'),
           map: softTex || null,
           alphaTest: 0.01,
-          size: 0.11,
+          size: 0.10 * fxScale,
           transparent: true,
           opacity: 0.72,
           blending: THREE.AdditiveBlending ?? undefined,
           depthWrite: false,
         });
         const pts = new THREE.Points(geom, mat);
-        pts.userData = { anchors: [[0, midY, sternZ]], seeds, maxLen: 1.15 };
+        pts.userData = { anchors: [[0, midY, sternZ]], seeds, maxLen: 0.95 * fxScale };
         contrailGroup.add(pts);
         exhaustParticles = pts;
         vehiclePivot.add(contrailGroup);
@@ -2077,8 +2497,8 @@ export function createAzerothFlightSim({
     contrailGroup = new THREE.Group();
     const thrustColor = new THREE.Color(vehicle.thrustColor || vehicle.accent || '#38bdf8');
     const isTwin = anchors.length > 1;
-    const coneRadius = isTwin ? 0.072 : 0.105;
-    const coneLen = isTwin ? 0.56 : 0.70;
+    const coneRadius = (isTwin ? 0.068 : 0.098) * fxScale;
+    const coneLen = (isTwin ? 0.52 : 0.64) * fxScale;
 
     if (THREE.ConeGeometry && THREE.ShaderMaterial) {
       const coneGeom = new THREE.ConeGeometry(coneRadius, coneLen, 20, 1, true);
@@ -2129,7 +2549,7 @@ export function createAzerothFlightSim({
           `,
         });
         const cone = new THREE.Mesh(coneGeom, plumeMat);
-        cone.position.set(ax, ay, az - 0.22);
+        cone.position.set(ax, ay, az - coneLen * 0.34);
         contrailGroup.add(cone);
         thrusterCones.push(cone);
       }
@@ -2148,7 +2568,7 @@ export function createAzerothFlightSim({
         seeds[i * 3 + 2] = Math.random();
         pos[i * 3 + 0] = ax + seeds[i * 3 + 0];
         pos[i * 3 + 1] = ay + seeds[i * 3 + 1];
-        pos[i * 3 + 2] = az + 0.04 + seeds[i * 3 + 2] * 0.85;
+        pos[i * 3 + 2] = az + 0.02 * fxScale + seeds[i * 3 + 2] * 0.85 * fxScale;
       }
       const geom = new THREE.BufferGeometry();
       geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -2156,14 +2576,14 @@ export function createAzerothFlightSim({
         color: thrustColor,
         map: softTex || null,
         alphaTest: 0.01,
-        size: isTwin ? 0.12 : 0.16,
+        size: (isTwin ? 0.11 : 0.15) * fxScale,
         transparent: true,
         opacity: 0.62,
         blending: THREE.AdditiveBlending ?? undefined,
         depthWrite: false,
       });
       const pts = new THREE.Points(geom, mat);
-      pts.userData = { anchors, seeds, maxLen: isTwin ? 0.92 : 1.12 };
+      pts.userData = { anchors, seeds, maxLen: (isTwin ? 0.88 : 1.08) * fxScale };
       contrailGroup.add(pts);
       exhaustParticles = pts;
     }
@@ -2296,9 +2716,9 @@ export function createAzerothFlightSim({
       box.getSize(size);
       box.getCenter(center);
       const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-      // Heroic scale: ~1.45x larger for mounts (1.98) and ~1.35x for starships (1.84) so craft fills ~14-18% screen height
-      const baseSpan = vehicle.kind === 'mount' ? 1.98 : 1.84;
-      const targetSpan = baseSpan * (vehicle.scaleFactor || 1);
+      // Epic realistic world-space scale hierarchy (~3x-4.7x sleeker against Azeroth & 3D cloud banks!)
+      const scaleSpec = getVehicleWorldScaleSpec(vehicle);
+      const targetSpan = scaleSpec.worldSpan;
       const normScale = targetSpan / maxDim;
 
       const wrapper = new THREE.Group();
@@ -2335,8 +2755,9 @@ export function createAzerothFlightSim({
         }
       }
     } else {
+      const scaleSpec = getVehicleWorldScaleSpec(vehicle);
       const fallback = buildProceduralFallbackMesh(vehicle);
-      fallback.scale.setScalar(0.56);
+      fallback.scale.setScalar(scaleSpec.worldSpan * 0.36);
       fallback.updateMatrixWorld(true);
       const fbBox = new THREE.Box3().setFromObject(fallback);
       modelBounds = {
@@ -2350,6 +2771,7 @@ export function createAzerothFlightSim({
       currentModelRoot = fallback;
     }
 
+    currentModelBounds = modelBounds;
     vehiclePivot.add(currentModelRoot);
     buildVehicleEffects(vehicle, modelBounds);
 
@@ -2416,14 +2838,41 @@ export function createAzerothFlightSim({
     if (poseNow?.projection) physics.worldProjection = poseNow.projection;
     stepFlightPhysics(physics, input, dt, selectedVehicle);
 
-    // Drive the live 3D world beneath the aircraft/mount
+    // Smooth spring-damped camera orbit around the steadily flying ship!
+    const steerActive = Math.abs((input.steerRight || 0) - (input.steerLeft || 0)) > 0.1;
+    if (!orbitOffset.dragging) {
+      orbitOffset.idleTime += dt;
+      // Gently ease camera back behind the tail if the pilot actively banks/steers after inspecting
+      if (steerActive && orbitOffset.idleTime > 3.2) {
+        const retK = clamp(dt * 0.9, 0, 1);
+        orbitOffset.targetYaw = normalizeYaw(orbitOffset.targetYaw + normalizeYaw(-orbitOffset.targetYaw) * retK);
+        orbitOffset.targetPitch = lerp(orbitOffset.targetPitch, 0, retK);
+      }
+    }
+    const orbitLerp = clamp(dt * (orbitOffset.dragging ? 16 : 9.5), 0, 1);
+    orbitOffset.yaw = normalizeYaw(orbitOffset.yaw + normalizeYaw(orbitOffset.targetYaw - orbitOffset.yaw) * orbitLerp);
+    orbitOffset.pitch = lerp(orbitOffset.pitch, orbitOffset.targetPitch, orbitLerp);
+
+    const mode = FLIGHT_CAMERA_MODES[cameraModeIndex]?.id || 'chase';
+    const baseYaw = mode === 'hero' ? 2.45 : 0;
+    const camYaw = mode === 'nose' ? 0 : normalizeYaw(baseYaw + orbitOffset.yaw);
+
+    // Drive the live 3D world beneath the aircraft/mount — coupled 1:1 with chase camera orbit yaw & pitch
+    // so dragging orbits the camera around the flying ship instead of spinning the ship over a static map!
     const globeScale = altitudeToGlobeScale(physics.altitudeFt);
     const globeTilt = altitudeToGlobeTilt(physics.altitudeFt);
+    const globeCameraPose = computeFlightCameraGlobePose({
+      heading: physics.heading,
+      globeTilt,
+      camYaw,
+      orbitPitch: orbitOffset.pitch,
+      mode,
+    });
     globe?.setFlightPose?.({
       yaw: physics.yaw,
       pitch: physics.pitch,
-      bearing: physics.heading,
-      tilt: globeTilt,
+      bearing: globeCameraPose.bearing,
+      tilt: globeCameraPose.tilt,
       scale: globeScale,
     });
 
@@ -2434,12 +2883,14 @@ export function createAzerothFlightSim({
     }
 
     const speedRatio = clamp(physics.speedKts / Math.max(100, selectedVehicle?.cruiseSpeedKts || 260), 0, 1.8);
+    const scaleSpec = getVehicleWorldScaleSpec(selectedVehicle);
     if (vehiclePivot) {
       const isMount = selectedVehicle?.kind === 'mount';
       const isDiving = physics.pitchDeg < -10 && !physics.boosting;
-      const bobAmp = reducedMotion ? 0 : (isMount ? (isDiving ? 0.015 : 0.055) : 0.025);
+      const bobScale = clamp(scaleSpec.worldSpan / 1.4, 0.28, 0.85);
+      const bobAmp = reducedMotion ? 0 : (isMount ? (isDiving ? 0.012 : 0.042) : 0.020) * bobScale;
       const bobY = Math.sin(physics.wingPhase) * bobAmp;
-      vehiclePivot.position.set(0, -0.08 + bobY, 0);
+      vehiclePivot.position.set(0, -0.04 * bobScale + bobY, 0);
       // Roll into turn (-rollDeg around Z since nose faces -Z), pitch nose up/down (+pitchDeg around X)
       vehiclePivot.rotation.set(
         physics.pitchDeg * DEG_TO_RAD * 0.78 + (physics.boosting ? 0.04 : 0),
@@ -2447,6 +2898,9 @@ export function createAzerothFlightSim({
         -physics.rollDeg * DEG_TO_RAD * 0.92,
       );
     }
+
+    // Update multi-layered 3D atmospheric sky clouds around the aircraft
+    updateSkyClouds(dt, speedRatio);
 
     // Update volumetric GLSL thruster plasma cones & tight stern exhaust particles
     const plumePower = clamp(0.3 + physics.throttle * 0.65 + (physics.boosting ? 0.45 : 0), 0.3, 1.4);
@@ -2520,51 +2974,50 @@ export function createAzerothFlightSim({
       }
     }
 
-    // Update Three.js camera framing — proud hero framing (~14-18% screen height) & full wingtips in frame even at max bank
+    // Update Three.js camera framing — tight low wide-FOV chase camera so the sleek craft looks crisp & heroic
+    // while Azeroth's continents, coastlines, and sunlit 3D cloud banks feel genuinely massive!
     if (camera) {
-      const mode = FLIGHT_CAMERA_MODES[cameraModeIndex]?.id || 'chase';
-      let baseDist = 4.15;
-      let baseHeight = 0.88;
-      let baseYaw = 0;
-      let targetFov = 48;
+      let baseDist = scaleSpec.chaseDist;
+      let baseHeight = scaleSpec.chaseHeight;
+      let targetFov = scaleSpec.fov;
       if (mode === 'low') {
-        baseDist = 3.5;
-        baseHeight = 0.34;
-        targetFov = 54;
-      } else if (mode === 'hero') {
-        baseDist = 3.75;
-        baseHeight = 0.68;
-        baseYaw = 2.45;
-        targetFov = 45;
-      } else if (mode === 'nose') {
-        baseDist = 0.4;
-        baseHeight = 0.26;
+        baseDist = scaleSpec.chaseDist * 0.84;
+        baseHeight = scaleSpec.chaseHeight * 0.42;
         targetFov = 62;
+      } else if (mode === 'hero') {
+        baseDist = scaleSpec.chaseDist * 0.94;
+        baseHeight = scaleSpec.chaseHeight * 0.85;
+        targetFov = 55;
+      } else if (mode === 'nose') {
+        baseDist = 0.25;
+        baseHeight = 0.10;
+        targetFov = 66;
       }
 
-      if (physics.boosting) targetFov = 60;
-      else targetFov += clamp(speedRatio * 3.5, 0, 5);
+      if (physics.boosting) targetFov = Math.min(70, targetFov + 8);
+      else targetFov += clamp(speedRatio * 2.8, 0, 4);
 
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = lerp(camera.fov, targetFov, clamp(dt * 5.2, 0, 1));
         camera.updateProjectionMatrix();
       }
 
-      // Smooth chase-camera roll follow (~25% into banks)
-      const camBankRad = mode === 'hero' ? 0 : -physics.rollDeg * DEG_TO_RAD * 0.25;
+      // Smooth chase-camera roll follow (~22% into banks, level during free orbit inspection)
+      const orbitActiveFactor = clamp(1 - Math.abs(orbitOffset.yaw) * 0.9, 0, 1);
+      const camBankRad = mode === 'hero' ? 0 : -physics.rollDeg * DEG_TO_RAD * 0.22 * orbitActiveFactor;
       camera.up.set(Math.sin(camBankRad), Math.cos(camBankRad), 0);
 
       if (mode === 'nose') {
-        camera.position.set(0, 0.22, -0.85);
+        const noseZ = (currentModelBounds?.minZ ?? -0.32) - 0.12;
+        camera.position.set(0, 0.08, noseZ);
         camera.lookAt(0, 0.02 + Math.sin(physics.pitchDeg * DEG_TO_RAD) * 4, -12);
       } else {
-        const camYaw = baseYaw + orbitOffset.yaw;
-        const camPitch = clamp(0.18 + orbitOffset.pitch - physics.pitchDeg * DEG_TO_RAD * 0.16, -0.32, 1.08);
+        const camPitch = clamp(0.15 + orbitOffset.pitch - physics.pitchDeg * DEG_TO_RAD * 0.14, -0.34, 1.02);
         const cx = Math.sin(camYaw) * Math.cos(camPitch) * baseDist;
         const cy = baseHeight + Math.sin(camPitch) * baseDist * 0.62;
         const cz = Math.cos(camYaw) * Math.cos(camPitch) * baseDist;
         camera.position.set(cx, cy, cz);
-        camera.lookAt(0, -0.02, -0.75);
+        camera.lookAt(0, 0.01, -scaleSpec.worldSpan * 0.36 * orbitActiveFactor);
       }
     }
 
@@ -2688,6 +3141,14 @@ export function createAzerothFlightSim({
       maxSpeedKts: selectedVehicle.maxSpeedKts,
     });
     physics.worldProjection = currentPose.projection || (preset.worldId === 'outland' || preset.worldId === 'mardum' ? 'plane' : preset.worldId === 'argus' ? 'argus' : 'sphere');
+    prevHeadingRad = physics.heading;
+    orbitOffset.yaw = 0;
+    orbitOffset.pitch = 0;
+    orbitOffset.targetYaw = 0;
+    orbitOffset.targetPitch = 0;
+    orbitOffset.dragging = false;
+    orbitOffset.pointerId = null;
+    orbitOffset.idleTime = 0;
     syncTouchThrottleSlider();
 
     // Automatically engage 3D tilted view + satellite minimap basemap when supported
@@ -2780,6 +3241,26 @@ export function createAzerothFlightSim({
     stop({ restoreView: false });
     clearTimeout(searchDebounce);
     clearCurrentVehicleModel();
+    if (cloudField) {
+      scene?.remove?.(cloudField.mesh);
+      cloudField.mesh?.geometry?.dispose?.();
+      cloudField.mesh?.material?.dispose?.();
+      cloudField = null;
+    }
+    if (cloudPuffTexture) {
+      cloudPuffTexture.dispose?.();
+      cloudPuffTexture = null;
+    }
+    if (softExhaustTexture) {
+      softExhaustTexture.dispose?.();
+      softExhaustTexture = null;
+    }
+    if (windParticles) {
+      scene?.remove?.(windParticles);
+      windParticles.geometry?.dispose?.();
+      windParticles.material?.dispose?.();
+      windParticles = null;
+    }
     resizeObserver?.disconnect?.();
     resizeObserver = null;
     audio.dispose();

@@ -186,12 +186,12 @@
   transition: color 180ms ease, background-color 180ms ease;
 }
 
-.site-nav-menu a:not(.site-nav-atlas-cta):is(:hover, :focus-visible) {
+.site-nav-menu a:not(.site-nav-atlas-cta, .site-nav-dropdown-link):is(:hover, :focus-visible) {
   background: #2b2240;
   color: var(--nav-gold-bright);
 }
 
-.site-nav-menu a:not(.site-nav-atlas-cta)[aria-current="page"] {
+.site-nav-menu a:not(.site-nav-atlas-cta, .site-nav-dropdown-link)[aria-current="page"] {
   background: #2b2240;
   border-inline-start: 3px solid var(--nav-gold);
   padding-inline-start: 9px;
@@ -347,10 +347,10 @@
 .site-nav-dropdown-list {
   list-style: none;
   margin: 4px 0 6px;
-  padding: 4px 0 4px 12px;
+  padding: 6px 0 6px 10px;
   border-inline-start: 2px solid #59477580;
   display: grid;
-  gap: 3px;
+  gap: 6px;
 }
 
 .site-nav-dropdown-list[hidden] {
@@ -360,30 +360,118 @@
 .site-nav-dropdown-list > li {
   margin: 0;
   padding: 0;
+  min-inline-size: 0;
 }
 
 .site-nav-menu a.site-nav-dropdown-link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  min-block-size: 46px;
-  padding: 8px 11px;
-  border-radius: 8px;
+  --game-accent: #c9a6ff;
+  --game-glow: #9b68d444;
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-block-size: 58px;
+  padding: 8px 10px;
+  border: 1px solid #79678f3a;
+  border-radius: 10px;
+  background: linear-gradient(155deg, #211a34cc, #151024e6);
   white-space: normal;
+  overflow: hidden;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 
-.site-nav-game-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  inline-size: 100%;
+.site-nav-menu a.site-nav-dropdown-link[data-game-accent="violet"] {
+  --game-accent: #c88cff;
+  --game-glow: #9b59ff4a;
+}
+
+.site-nav-menu a.site-nav-dropdown-link[data-game-accent="gold"] {
+  --game-accent: #ffd97a;
+  --game-glow: #f5b94245;
+}
+
+.site-nav-menu a.site-nav-dropdown-link[data-game-accent="crimson"] {
+  --game-accent: #ff6b6b;
+  --game-glow: #ff3c4e4a;
+}
+
+.site-nav-menu a.site-nav-dropdown-link[data-game-accent="cyan"] {
+  --game-accent: #5ee7ff;
+  --game-glow: #22c3ff48;
+}
+
+.site-nav-menu a.site-nav-dropdown-link:is(:hover, :focus-visible, [aria-current="page"]) {
+  border-color: color-mix(in srgb, var(--game-accent) 72%, #ffffff 28%);
+  background: linear-gradient(155deg, #2a2045ee, #18132cf5);
+  box-shadow: 0 8px 20px -10px var(--game-glow);
+}
+
+.site-nav-game-logo-wrap {
+  display: grid;
+  place-items: center;
+  inline-size: 64px;
+  block-size: 46px;
+  padding: 2px;
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 50%, var(--game-glow), transparent 76%);
+}
+
+.site-nav-item-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--game-accent) 34%, #79678f55);
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--game-accent) 26%, transparent), transparent 72%),
+    #171128;
+  color: var(--game-accent);
+  box-shadow: inset 0 1px 0 #ffffff14;
+  transition: transform 200ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.site-nav-dropdown-list[data-dropdown-layout="list"] a.site-nav-dropdown-link {
+  grid-template-columns: 40px minmax(0, 1fr);
+  min-block-size: 54px;
+  padding: 9px 11px;
+  gap: 11px;
+}
+
+.site-nav-dropdown-list[data-dropdown-layout="list"] a.site-nav-dropdown-link:is(:hover, :focus-visible, [aria-current="page"]) .site-nav-item-icon {
+  border-color: color-mix(in srgb, var(--game-accent) 82%, #ffffff 18%);
+  color: #fff6e5;
+  box-shadow: 0 0 16px -4px var(--game-glow), inset 0 1px 0 #ffffff24;
+  transform: scale(1.05);
+}
+
+.site-nav-game-logo {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px #05030be6);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+}
+
+.site-nav-game-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  padding-inline-end: 42px;
 }
 
 .site-nav-game-title {
   color: var(--nav-text);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -394,33 +482,36 @@
 
 .site-nav-game-desc {
   color: var(--nav-muted);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 400;
   line-height: 1.3;
 }
 
 .site-nav-game-badge {
-  margin-inline-start: auto;
-  padding: 2px 6px;
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 7px;
+  z-index: 2;
+  padding: 2px 7px;
   border-radius: 999px;
-  border: 1px solid #79678f66;
-  background: #2b2240;
-  color: var(--nav-gold);
-  font-size: 10px;
+  border: 1px solid color-mix(in srgb, var(--game-accent) 45%, #79678f66);
+  background: #140f24e6;
+  color: var(--game-accent);
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .site-nav-game-badge--new {
-  border-color: #f6c44599;
-  background: linear-gradient(135deg, #c72038, #e64a19);
+  border-color: #ffd56bcc;
+  background: linear-gradient(135deg, #d91c3c, #f05a1a);
   color: #fff8dc;
-  box-shadow: 0 0 10px #e64a1966;
+  box-shadow: 0 0 12px #ff3c4e88;
 }
 
-/* Wide layout: Games dropdown becomes a floating anchored top-layer popover */
+/* Wide layout: Games dropdown becomes a 2x2 AAA Game Launcher Mega-Popover */
 .site-masthead.is-wide .site-nav-dropdown-trigger {
   display: inline-flex;
   justify-content: center;
@@ -463,24 +554,28 @@
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] {
   position: absolute;
-  position-area: block-end span-inline-end;
-  position-try-fallbacks: flip-block, flip-inline;
+  position-area: block-end center;
+  position-try-fallbacks: flip-block, block-end span-inline-start, block-end span-inline-end;
   inset: auto;
   height: auto;
-  inline-size: max-content;
-  min-inline-size: 276px;
-  max-inline-size: min(90dvw, 330px);
+  inline-size: min(94dvw, 680px);
+  max-inline-size: calc(100dvw - 24px);
   margin: 0;
-  margin-block-start: 8px;
-  padding: 8px;
+  margin-block-start: 10px;
+  padding: 14px;
   overflow: visible;
-  border: 1px solid #79678f66;
-  border-radius: 12px;
-  background: #181326f7;
+  border: 1px solid #967cb875;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, #6b40a838, transparent 65%),
+    linear-gradient(170deg, #1a142cf7 0%, #100c1df9 100%);
   color: var(--nav-text);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 24px 52px -12px #04030af0, inset 0 1px #ffffff16;
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow:
+    0 32px 72px -12px #020108fa,
+    0 0 0 1px #ffffff12 inset,
+    0 1px 0 #ffe5b826 inset;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover]::before {
@@ -488,37 +583,182 @@
   position: absolute;
   inset-inline: 0;
   inset-block-end: 100%;
-  block-size: 10px;
+  block-size: 14px;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover]:is(:popover-open, .\:popover-open) {
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Wide layout: Lore & Tools dropdowns render as crisp vertical icon-card lists */
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] {
+  position-area: block-end span-inline-end;
+  position-try-fallbacks: flip-block, flip-inline, block-end span-inline-start;
+  inline-size: min(92dvw, 356px);
+  padding: 10px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover]:is(:popover-open, .\:popover-open) {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] a.site-nav-dropdown-link {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  justify-content: flex-start;
+  text-align: start;
+  gap: 12px;
+  min-block-size: 62px;
+  padding: 10px 12px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] a.site-nav-dropdown-link::before {
+  inset-inline: 0;
+  inset-block: 12px;
+  inline-size: 2.5px;
+  block-size: auto;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, transparent, var(--game-accent), transparent);
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] .site-nav-item-icon {
+  inline-size: 42px;
+  block-size: 42px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] .site-nav-game-copy {
+  align-items: flex-start;
+  gap: 2px;
+  padding-inline-end: 42px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] .site-nav-game-title {
+  font-family: var(--nav-body);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] .site-nav-game-desc {
+  max-inline-size: none;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] a.site-nav-dropdown-link:is(:hover, :focus-visible) {
+  transform: translateX(2px);
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  gap: 10px;
   inline-size: 100%;
-  min-block-size: 48px;
-  padding: 9px 12px;
-  border-radius: 8px;
+  block-size: 100%;
+  min-block-size: 176px;
+  padding: 16px 14px 14px;
+  border: 1px solid #79678f48;
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 28%, var(--game-glow), transparent 72%),
+    linear-gradient(165deg, #221a38e0 0%, #130f22f2 100%);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 10px 24px -12px #04030ad9;
   white-space: normal;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link::before {
+  content: '';
+  position: absolute;
+  inset-inline: 18px;
+  inset-block-start: 0;
+  block-size: 2px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, transparent, var(--game-accent), transparent);
+  opacity: 0.72;
+  transition: opacity 200ms ease, inset-inline 200ms ease;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link::after {
   display: none;
 }
 
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-logo-wrap {
+  inline-size: 100%;
+  block-size: 92px;
+  padding: 4px 8px;
+  background: transparent;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-logo {
+  max-inline-size: 94%;
+  max-block-size: 88px;
+  filter: drop-shadow(0 8px 18px #04020be8);
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-copy {
+  align-items: center;
+  gap: 4px;
+  padding-inline-end: 0;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-title {
+  font-family: Cinzel, Georgia, serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff8ec;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-desc {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #ccc1dc;
+  max-inline-size: 28ch;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-badge {
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
 .site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link:is(:hover, :focus-visible) {
-  background: #2b2240;
+  border-color: color-mix(in srgb, var(--game-accent) 78%, #ffffff 22%);
+  background:
+    radial-gradient(ellipse 95% 75% at 50% 26%, color-mix(in srgb, var(--game-accent) 28%, transparent), transparent 72%),
+    linear-gradient(165deg, #2b2147f2 0%, #17122af8 100%);
+  box-shadow:
+    0 18px 34px -12px #030208f0,
+    0 0 28px -8px var(--game-glow),
+    inset 0 1px 0 #ffffff24;
+  transform: translateY(-2px);
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  inset-inline: 8px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link:is(:hover, :focus-visible) .site-nav-game-logo {
+  transform: translateY(-3px) scale(1.06);
+  filter: drop-shadow(0 12px 22px #04020bf5) drop-shadow(0 0 14px var(--game-glow));
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link[aria-current="page"] {
-  background: #352552;
-  border-inline-start: 3px solid var(--nav-gold);
-  padding-inline-start: 9px;
+  border-color: var(--game-accent);
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 25%, color-mix(in srgb, var(--game-accent) 24%, transparent), transparent 72%),
+    linear-gradient(165deg, #322452f0 0%, #19132cf8 100%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-accent) 55%, transparent) inset;
 }
 
 @supports not (position-area: block-end) {

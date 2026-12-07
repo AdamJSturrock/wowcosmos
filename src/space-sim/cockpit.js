@@ -105,7 +105,8 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   let shipFaction = 'lightforged';
 
   // Camera rig state
-  const chasePos = new THREE.Vector3(0, 8, 22);
+  let shipRadius = 5.2;
+  const chasePos = new THREE.Vector3(0, 3.2, 13);
   const chaseLook = new THREE.Vector3();
   const desiredPos = new THREE.Vector3();
   const desiredLook = new THREE.Vector3();
@@ -701,7 +702,7 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
       if (Array.isArray(state.planets)) {
         for (const p of state.planets) {
           if (!p?.position) continue;
-          tmpVec.copy(p.position).sub(shipPos).multiplyScalar(0.28).add(shipPos);
+          tmpVec.copy(p.position).sub(shipPos).multiplyScalar(0.15).add(shipPos);
           plotContact(tmpVec, p.color || '#68b8ff', 'planet', 9, false);
         }
       }
@@ -1004,12 +1005,20 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     }
   }
 
+  function setShipRadius(r) {
+    if (Number.isFinite(r) && r > 0.5) {
+      shipRadius = THREE.MathUtils.clamp(r, 2.8, 12.0);
+    }
+  }
+
   function snapToShip(shipPos, shipQuat) {
     if (!shipPos || !shipQuat) return;
     tmpForward.set(0, 0, -1).applyQuaternion(shipQuat);
     tmpUp.set(0, 1, 0).applyQuaternion(shipQuat);
-    chasePos.copy(shipPos).addScaledVector(tmpForward, -19.5).addScaledVector(tmpUp, 5.4);
-    chaseLook.copy(shipPos).addScaledVector(tmpForward, 32).addScaledVector(tmpUp, 1.0);
+    const dist = shipRadius * 2.45;
+    const height = shipRadius * 0.54;
+    chasePos.copy(shipPos).addScaledVector(tmpForward, -dist).addScaledVector(tmpUp, height);
+    chaseLook.copy(shipPos).addScaledVector(tmpForward, 32).addScaledVector(tmpUp, 0.7);
     camera.position.copy(chasePos);
     camera.up.copy(tmpUp);
     camera.lookAt(chaseLook);
@@ -1034,10 +1043,10 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     weaponFlash = Math.max(0, weaponFlash - safeDt * 9.5);
     explosionFlash = Math.max(0, explosionFlash - safeDt * 3.2);
 
-    // Dynamic FOV widening on afterburner boost
+    // Dynamic FOV widening on afterburner boost (cinematic 64° chase so colossal planets loom huge!)
     const targetFov = mode === 'first'
       ? (boosting ? 76 : 66)
-      : (boosting ? 75 : 62);
+      : (boosting ? 76 : 64);
     if (Math.abs(camera.fov - targetFov) > 0.04) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-6.5 * safeDt));
       camera.updateProjectionMatrix();
@@ -1167,29 +1176,31 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
         const isOrbiting = orbitActive || orbitHoldTimer > 0.05 || Math.abs(orbitYaw) > 0.04;
         const isPortrait = camera.aspect < 0.85;
         const portraitScale = isPortrait ? 1.25 : 1.0;
-        const baseDist = (boosting ? 23.5 : 19.5) * orbitDistanceScale * portraitScale;
-        const baseHeight = 5.4 * orbitDistanceScale;
+        const baseDist = shipRadius * (boosting ? 2.95 : 2.45) * orbitDistanceScale * portraitScale;
+        const baseHeight = shipRadius * 0.54 * orbitDistanceScale;
 
-        // Apply tactical orbit offset in ship's local frame (frames full ship + engine plumes in lower-center third!)
+        // Apply tactical orbit offset + subtle Everspace-style turn lead so sleek ship carves cleanly against colossal worlds!
         const sinY = Math.sin(orbitYaw);
         const cosY = Math.cos(orbitYaw);
         const cosP = Math.cos(orbitPitch);
         const sinP = Math.sin(orbitPitch);
 
+        const leadScale = shipRadius / 7.8;
         tmpOffset.set(
-          sinY * cosP * baseDist - rollIn * 1.8,
-          sinP * baseDist + baseHeight * (isPortrait ? 0.42 : 0.24) - pitchIn * 0.9,
+          sinY * cosP * baseDist + yawIn * 2.1 * leadScale - rollIn * 1.4 * leadScale,
+          sinP * baseDist + baseHeight * (isPortrait ? 0.42 : 0.24) - pitchIn * 1.35 * leadScale,
           cosY * cosP * baseDist,
         );
         tmpOffset.applyQuaternion(shipQuat);
         desiredPos.copy(shipPos).add(tmpOffset);
 
         desiredLook.copy(shipPos)
-          .addScaledVector(tmpForward, isOrbiting ? 1.5 : 32.0)
-          .addScaledVector(tmpUp, isOrbiting ? 0.6 : (isPortrait ? 2.2 : 1.0));
+          .addScaledVector(tmpForward, isOrbiting ? 1.2 : 34.0)
+          .addScaledVector(tmpRight, isOrbiting ? 0 : -yawIn * 2.0 * leadScale)
+          .addScaledVector(tmpUp, isOrbiting ? 0.45 : ((isPortrait ? 1.7 : 0.78) + pitchIn * 1.3 * leadScale));
 
-        const kPos = 1 - Math.exp(-(orbitActive ? 15 : 8.5) * safeDt);
-        const kLook = 1 - Math.exp(-13.5 * safeDt);
+        const kPos = 1 - Math.exp(-(orbitActive ? 15 : 10.5) * safeDt);
+        const kLook = 1 - Math.exp(-14.5 * safeDt);
         chasePos.lerp(desiredPos, kPos);
         chaseLook.lerp(desiredLook, kLook);
 
@@ -1219,6 +1230,7 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     triggerExplosionFlash,
     handleOrbitPointer,
     handleOrbitZoom,
+    setShipRadius,
     snapToShip,
     update,
   };

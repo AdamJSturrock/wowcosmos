@@ -3854,6 +3854,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   function setFlightPose({ yaw, pitch, lon, lat, bearing, tilt, scale } = {}) {
     cameraMotion = null;
+    if (pointers.size || orbitDrag) {
+      pointers.clear();
+      orbitDrag = null;
+      dragged = false;
+      element.classList.remove('dragging');
+    }
     const region = currentRegion();
     const plane = region?.projection === 'plane';
     const nextYaw = Number.isFinite(yaw) ? yaw : lon;

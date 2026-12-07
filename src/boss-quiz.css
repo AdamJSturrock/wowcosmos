@@ -26,6 +26,10 @@
   --bq-font-display: "Cinzel", Georgia, serif;
 }
 
+html {
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
 .bq-body {
   margin: 0;
   min-block-size: 100dvh;
@@ -36,7 +40,30 @@
   color: var(--bq-text);
   font-family: var(--bq-font-body);
   line-height: 1.5;
-  overflow-x: hidden;
+  overflow-wrap: break-word;
+}
+
+.bq-body h1,
+.bq-body h2,
+.bq-body h3,
+.bq-body h4 {
+  text-wrap: balance;
+}
+
+.bq-body p {
+  text-wrap: pretty;
+}
+
+.bq-body img {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+@media (pointer: coarse) {
+  .bq-body :where(button, input, a.bq-link-btn) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
 }
 
 .bq-body *,
@@ -82,8 +109,19 @@
   padding-block: clamp(14px, 2.2vw, 28px) clamp(40px, 5vw, 72px);
 }
 
-.bq-screen[hidden] {
+.bq-screen[hidden],
+.bq-shell [hidden] {
   display: none !important;
+}
+
+.bq-lobby-content > *,
+.bq-arena > *,
+.bq-summary > *,
+.bq-summary-grid > *,
+.bq-reveal-dock-grid > *,
+.bq-panel,
+.bq-lb-table-wrap {
+  min-inline-size: 0;
 }
 
 .bq-body :focus-visible {
@@ -1104,12 +1142,47 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-  min-block-size: clamp(360px, 46vw, 510px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "model callout"
+    "model timer";
+  min-block-size: clamp(360px, 44vw, 495px);
   border: 4px solid var(--bq-ink);
   border-radius: 18px;
   overflow: hidden;
   background: #0b0814;
   box-shadow: 8px 8px 0 var(--bq-ink), 0 28px 64px rgba(0, 0, 0, 0.62);
+}
+
+.bq-stage[data-phase="reveal"] {
+  grid-template-areas:
+    "model callout"
+    "model callout";
+}
+
+.bq-model-lane {
+  grid-area: model;
+}
+
+.bq-callout-lane {
+  grid-area: callout;
+}
+
+.bq-stage-timer-dock {
+  grid-area: timer;
+  position: relative;
+  z-index: 6;
+  padding: 0 clamp(18px, 3vw, 36px) clamp(16px, 2.4vw, 26px);
+  display: flex;
+  justify-content: center;
+}
+
+.bq-stage-timer-dock[hidden] {
+  display: none !important;
+}
+
+.bq-stage-timer-dock .bq-timer-wrap {
+  max-inline-size: 400px;
 }
 
 /* Comic corner corner-rivets / accent frame */
@@ -2338,7 +2411,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   RESPONSIVE BREAKPOINTS
+   RESPONSIVE BREAKPOINTS (MOBILE SINGLE-SCREEN ARENA & COMPACT LOBBY)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @media (max-width: 1020px) {
@@ -2353,60 +2426,575 @@
 }
 
 @media (max-width: 820px) {
+  /* Tighten site masthead & outer padding when actively playing so the full quiz fits on 1 screen */
+  .bq-body[data-bq-view="play"] .site-masthead {
+    --nav-height: 48px;
+  }
+
+  .bq-body[data-bq-view="play"] .site-masthead-inner {
+    min-block-size: 48px;
+  }
+
+  .bq-body[data-bq-view="play"] .site-brand img {
+    inline-size: 92px;
+  }
+
+  .bq-body[data-bq-view="play"] .bq-shell {
+    inline-size: calc(100% - 16px);
+    padding-block: 6px max(10px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .bq-shell {
+    inline-size: calc(100% - 20px);
+    padding-block: 10px max(28px, env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ── MOBILE LOBBY COMPACTNESS ─────────────────────────────────────────── */
+  .bq-lobby-banner {
+    margin-block-end: 12px;
+    border-width: 3px;
+    border-radius: 14px;
+    box-shadow: 4px 4px 0 var(--bq-ink);
+  }
+
   .bq-hero-inner {
     grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px 14px 16px;
     text-align: center;
   }
-  .bq-hero-title {
-    align-items: center;
-    transform-origin: center;
+
+  .bq-hero-mashup-logo {
+    inline-size: min(82%, 285px);
   }
-  .bq-hero-lead {
-    margin-inline: auto;
-  }
-  .bq-mode-grid {
-    grid-template-columns: 1fr;
-  }
-  .bq-stage {
-    grid-template-columns: 1fr;
-    min-block-size: auto;
-  }
-  .bq-split-cyan {
-    clip-path: polygon(0 0, 100% 0, 100% 56%, 0 49%);
-  }
-  .bq-split-red {
-    clip-path: polygon(0 49%, 100% 56%, 100% 100%, 0 100%);
-  }
-  .bq-slash-seam {
+
+  .bq-qmark-3d--hero {
     display: none;
   }
+
+  .bq-hero-pill {
+    font-size: 11px;
+    padding: 4px 10px;
+    margin-block-end: 0;
+  }
+
+  .bq-hero-lead {
+    margin: 0 auto;
+    padding: 8px 11px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .bq-hero-badge-strip {
+    gap: 5px;
+  }
+
+  .bq-hero-badge-strip span {
+    font-size: 11px;
+    padding: 3px 7px;
+  }
+
+  .bq-lobby-content {
+    gap: 12px;
+  }
+
+  .bq-panel {
+    padding: 12px;
+    border-radius: 13px;
+    box-shadow: 4px 4px 0 var(--bq-ink);
+  }
+
+  .bq-panel-head {
+    margin-block-end: 10px;
+    gap: 8px;
+  }
+
+  .bq-panel-title {
+    font-size: 18px;
+  }
+
+  .bq-panel-note {
+    font-size: 12px;
+  }
+
+  .bq-variant-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .bq-variant-card {
+    padding: 10px 8px;
+    gap: 6px;
+    border-radius: 11px;
+  }
+
+  .bq-variant-logo-wrap {
+    block-size: 74px;
+  }
+
+  .bq-variant-logo {
+    max-block-size: 72px;
+  }
+
+  .bq-variant-count {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+
+  .bq-variant-desc {
+    display: none;
+  }
+
+  .bq-mode-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .bq-mode-card {
+    padding: 10px 8px;
+    gap: 5px;
+    border-radius: 10px;
+  }
+
+  .bq-mode-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .bq-mode-title {
+    font-size: 15px;
+    line-height: 1.1;
+  }
+
+  .bq-mode-desc {
+    display: none;
+  }
+
+  .bq-mode-tags {
+    padding-block-start: 2px;
+    gap: 4px;
+  }
+
+  .bq-tag {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+
+  .bq-diff-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .bq-diff-card {
+    padding: 10px 10px 9px;
+    gap: 5px;
+    border-radius: 10px;
+  }
+
+  .bq-diff-name {
+    font-size: 22px;
+  }
+
+  .bq-diff-badge {
+    font-size: 9.5px;
+    padding: 2px 5px;
+  }
+
+  .bq-diff-desc {
+    display: none;
+  }
+
+  .bq-diff-meta span {
+    font-size: 10.5px;
+    padding: 2px 5px;
+  }
+
+  .bq-diff-best {
+    font-size: 11px;
+  }
+
+  .bq-launch-bar {
+    gap: 8px;
+  }
+
+  .bq-btn--launch {
+    flex: 1 1 auto;
+    min-block-size: 50px;
+    padding: 10px 18px;
+    font-size: 20px;
+  }
+
+  .bq-btn--sfx {
+    min-block-size: 50px;
+    padding: 8px 12px;
+  }
+
+  /* ── SINGLE-SCREEN MOBILE ARENA (ZERO-SCROLL MYSTERY PHASE!) ──────────── */
+  .bq-arena {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-block-size: calc(100dvh - 64px);
+  }
+
+  .bq-arena:has(.bq-stage[data-phase="mystery"]) {
+    block-size: calc(100dvh - 64px);
+    max-block-size: calc(100dvh - 64px);
+  }
+
+  /* Single-row ultra-clean HUD bar */
+  .bq-hud {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 5px 8px;
+    border-width: 2.5px;
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 var(--bq-ink);
+  }
+
+  .bq-hud-left,
+  .bq-hud-right {
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-inline-size: 0;
+  }
+
+  .bq-hud-quit {
+    min-block-size: 34px;
+    padding: 4px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .bq-hud-pill {
+    padding: 3px 6px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  /* Keep the HUD strictly one line on compact screens by hiding redundant mode/variant pills */
+  .bq-hud-pill--variant,
+  .bq-hud-pill--mode {
+    display: none;
+  }
+
+  .bq-hud-streak {
+    padding: 3px 7px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .bq-hud-score {
+    padding: 3px 8px;
+    gap: 4px;
+  }
+
+  .bq-hud-score small {
+    display: none;
+  }
+
+  .bq-hud-score strong {
+    font-size: 19px;
+  }
+
+  .bq-hud-icon-btn {
+    min-inline-size: 34px;
+    min-block-size: 34px;
+    padding: 0;
+  }
+
+  /* Mystery Stage: Side-by-side Pokémon Split + Bottom Full-Width Timer! */
+  .bq-stage {
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "model callout"
+      "timer timer";
+    min-block-size: 190px;
+    max-block-size: none;
+    border-width: 3px;
+    border-radius: 14px;
+    box-shadow: 4px 4px 0 var(--bq-ink);
+  }
+
+  /* Keep iconic diagonal Pokémon split on mobile mystery phase! */
+  .bq-split-cyan {
+    clip-path: polygon(0 0, 64% 0, 52% 100%, 0 100%);
+  }
+
+  .bq-split-red {
+    clip-path: polygon(61% 0, 100% 0, 100% 100%, 49% 100%);
+  }
+
+  .bq-slash-seam {
+    display: block;
+    clip-path: polygon(
+      62.8% 0%, 64.5% 0%, 58% 35%, 60.5% 36%,
+      53.5% 68%, 56% 69%, 50.8% 100%, 48.8% 100%,
+      54% 70%, 51.5% 69%, 57.8% 37%, 55.2% 36%
+    );
+  }
+
   .bq-model-lane,
   .bq-model-host {
-    min-block-size: 300px;
-    block-size: 320px;
+    min-block-size: 170px;
+    block-size: 100%;
   }
+
+  .bq-callout-lane {
+    padding: 8px 8px 4px;
+  }
+
+  .bq-mystery-lockup {
+    gap: 5px;
+    max-inline-size: 100%;
+  }
+
+  .bq-qmark-3d--stage {
+    font-size: clamp(42px, 11vw, 60px);
+    -webkit-text-stroke: 2.5px var(--bq-cobalt);
+    text-shadow:
+      2px 2px 0 var(--bq-cobalt),
+      4px 4px 0 #0d2b82,
+      6px 6px 0 var(--bq-ink);
+  }
+
+  .bq-stage-mashup-logo {
+    inline-size: min(100%, 145px);
+    margin-block: -4px 0;
+  }
+
+  .bq-mystery-chips {
+    gap: 4px;
+  }
+
+  .bq-era-hint,
+  .bq-twist-badge {
+    padding: 2px 7px;
+    font-size: 10px;
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--bq-ink);
+  }
+
+  .bq-lifeline-btn {
+    padding: 4px 8px;
+    min-block-size: 36px;
+    gap: 4px;
+    font-size: 12.5px;
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--bq-ink);
+  }
+
+  .bq-lifeline-btn small {
+    display: none;
+  }
+
+  .bq-stage-timer-dock {
+    padding: 0 8px 8px;
+  }
+
+  .bq-stage-timer-dock .bq-timer-wrap {
+    max-inline-size: none;
+    padding: 5px 10px 6px;
+    border-width: 2px;
+    border-radius: 9px;
+    box-shadow: 2px 2px 0 var(--bq-ink);
+  }
+
+  .bq-timer-head {
+    margin-block-end: 4px;
+    font-size: 11px;
+  }
+
+  .bq-timer-head strong {
+    font-size: 14px;
+  }
+
+  .bq-timer-track {
+    block-size: 8px;
+  }
+
+  /* Reveal Phase on Mobile: Stacked Showcase so 3D Boss + Borderlands Title both shine! */
+  .bq-stage[data-phase="reveal"] {
+    flex: none;
+    max-block-size: none;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "model"
+      "callout";
+  }
+
+  .bq-stage[data-phase="reveal"] .bq-model-lane,
+  .bq-stage[data-phase="reveal"] .bq-model-host {
+    min-block-size: 215px;
+    block-size: 230px;
+  }
+
+  .bq-stage[data-phase="reveal"] .bq-callout-lane {
+    padding: 10px 14px 16px;
+  }
+
   .bq-reveal-lockup {
     align-items: center;
     text-align: center;
+    gap: 7px;
   }
+
+  .bq-result-stamp {
+    font-size: 18px;
+    padding: 4px 11px;
+  }
+
+  .bq-its-kicker {
+    font-size: 18px;
+    margin: 0 0 -5px;
+  }
+
   .bq-reveal-name {
+    font-size: clamp(26px, 8vw, 40px);
+    -webkit-text-stroke: 2.5px var(--bq-ink);
     transform-origin: center;
   }
+
+  .bq-reveal-raid-bar {
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+
+  .bq-reveal-tagline {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+
+  .bq-stat-chip {
+    font-size: 12px;
+    padding: 3px 8px;
+  }
+
+  .bq-stage-tools {
+    inset-block-end: 8px;
+    inset-inline-start: 8px;
+  }
+
+  .bq-drag-hint {
+    display: none;
+  }
+
+  /* 2x2 Thumb-Friendly Comic Answer Buttons — ALWAYS fits right below the stage! */
   .bq-choices {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .bq-choice-btn {
+    min-block-size: 58px;
+    padding: 8px 9px;
+    gap: 8px;
+    border-width: 2.5px;
+    border-radius: 11px;
+    box-shadow: 3px 3px 0 var(--bq-ink);
+  }
+
+  .bq-choice-letter {
+    inline-size: 28px;
+    block-size: 28px;
+    font-size: 17px;
+    border-width: 2px;
+    border-radius: 7px;
+  }
+
+  .bq-choice-name {
+    font-size: clamp(13.5px, 3.8vw, 16px);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .bq-choice-sub {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+
+  .bq-choice-mark {
+    font-size: 18px;
+  }
+
+  /* Sticky Next Boss Bar on Reveal so you never have to scroll to advance */
+  .bq-reveal-dock {
+    gap: 12px;
+    padding-block-end: 72px;
+  }
+
+  .bq-dossier-card,
+  .bq-books-card {
+    padding: 14px;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 var(--bq-ink);
+  }
+
+  .bq-dossier-lore {
+    font-size: 13.5px;
+  }
+
+  .bq-next-bar {
+    position: fixed;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: 45;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(180deg, rgba(12, 10, 20, 0) 0%, rgba(12, 10, 20, 0.94) 26%, #0c0a14 100%);
+    justify-content: center;
+  }
+
+  .bq-btn--next {
+    inline-size: min(100%, 440px);
+    min-block-size: 50px;
+    font-size: 21px;
+  }
+
+  /* Compact Summary Screen on Mobile */
+  .bq-summary-hero-inner {
+    padding: 18px 14px;
+  }
+
+  .bq-summary-logo {
+    inline-size: min(68%, 210px);
+  }
+
+  .bq-summary-actions {
+    gap: 8px;
+  }
+
+  .bq-summary-actions .bq-btn {
+    flex: 1 1 calc(50% - 8px);
+    min-block-size: 44px;
+    padding: 8px 12px;
+    font-size: 14px;
   }
 }
 
-@media (max-width: 560px) {
-  .bq-variant-grid,
-  .bq-diff-grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 420px) {
   .bq-breakdown-card {
     grid-template-columns: 1fr;
   }
   .bq-breakdown-thumb {
-    inline-size: 68px;
-    block-size: 68px;
+    inline-size: 64px;
+    block-size: 64px;
+  }
+  .bq-hud-quit {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .bq-choice-btn {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+  .bq-choice-letter {
+    inline-size: 24px;
+    block-size: 24px;
+    font-size: 15px;
   }
 }

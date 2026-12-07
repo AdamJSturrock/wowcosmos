@@ -29,7 +29,10 @@ function positionSubmenuFallback(trigger, submenu) {
     top = triggerRect.top - subRect.height - gap;
   }
   const maxLeft = Math.max(12, window.innerWidth - subRect.width - 12);
-  const left = Math.max(12, Math.min(triggerRect.left, maxLeft));
+  const preferredLeft = submenu.dataset.dropdownLayout === 'list'
+    ? triggerRect.left
+    : triggerRect.left + triggerRect.width / 2 - subRect.width / 2;
+  const left = Math.max(12, Math.min(preferredLeft, maxLeft));
   submenu.style.top = `${Math.round(top)}px`;
   submenu.style.left = `${Math.round(left)}px`;
 }

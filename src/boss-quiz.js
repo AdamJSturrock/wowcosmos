@@ -259,6 +259,7 @@ function initBossQuiz() {
     stageLogo: qs('[data-stage-logo]'),
     eraHint: qs('[data-era-hint]'),
     twistBadge: qs('[data-twist-badge]'),
+    stageTimerDock: qs('[data-stage-timer-dock]'),
     timerWrap: qs('[data-timer-wrap]'),
     timerSec: qs('[data-timer-sec]'),
     timerBarWrap: qs('[data-timer-bar-wrap]'),
@@ -467,6 +468,7 @@ function initBossQuiz() {
   function switchView(nextView) {
     state.view = nextView;
     shell.dataset.view = nextView;
+    document.body.dataset.bqView = nextView;
     if (els.lobbyScreen) els.lobbyScreen.hidden = nextView !== 'lobby';
     if (els.playScreen) els.playScreen.hidden = nextView !== 'play';
     if (els.summaryScreen) els.summaryScreen.hidden = nextView !== 'summary';
@@ -475,6 +477,7 @@ function initBossQuiz() {
       stage3D?.setSuspended(true);
     } else {
       stage3D?.setSuspended(false);
+      requestAnimationFrame(() => stage3D?.resize());
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -860,11 +863,13 @@ function initBossQuiz() {
 
     if (els.stage) els.stage.dataset.phase = 'mystery';
     if (els.mysteryLockup) els.mysteryLockup.hidden = false;
+    if (els.stageTimerDock) els.stageTimerDock.hidden = false;
     if (els.revealLockup) els.revealLockup.hidden = true;
     if (els.revealDock) els.revealDock.hidden = true;
     if (els.stageTools) els.stageTools.hidden = true;
     if (els.modelLoader) els.modelLoader.hidden = false;
     if (els.fallbackImg) els.fallbackImg.hidden = true;
+    requestAnimationFrame(() => stage3D?.resize());
 
     if (els.eraHint) {
       els.eraHint.hidden = !diff.showExpansionHint;
@@ -1095,8 +1100,10 @@ function initBossQuiz() {
 
     if (els.stage) els.stage.dataset.phase = 'reveal';
     if (els.mysteryLockup) els.mysteryLockup.hidden = true;
+    if (els.stageTimerDock) els.stageTimerDock.hidden = true;
     if (els.revealLockup) els.revealLockup.hidden = false;
     if (els.stageTools) els.stageTools.hidden = !stage3D;
+    requestAnimationFrame(() => stage3D?.resize());
 
     if (stage3D) {
       const framing = pres?.framing || {};
@@ -1648,6 +1655,9 @@ function initBossQuiz() {
 
   syncSfxButtons();
   syncLobbyUI();
+  window.addEventListener('resize', () => {
+    if (state.view === 'play') stage3D?.resize();
+  });
   if (state.variant === 'world-boss' || state.variant === 'battle-pet') {
     ensureVariantPool(state.variant).then(() => syncLobbyUI());
   }

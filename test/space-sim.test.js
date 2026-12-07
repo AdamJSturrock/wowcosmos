@@ -15,18 +15,21 @@ import { SYSTEM_MUSIC_TRACKS } from '../src/space-sim/audio.js';
 import { renderSpacePage } from '../scripts/space-page.js';
 import * as THREE from '../src/vendor/space-3d-engine.min.js';
 
-test('Space Sim catalog defines 8 playable ships, 7 star systems, 35+ worlds, and valid local assets', () => {
+test('Space Sim catalog defines 8 playable ships, 7+ star systems, 35+ worlds, and valid local assets', () => {
   assert.ok(PLAYABLE_SHIPS.length >= 8);
-  assert.equal(STAR_SYSTEMS.length, 7);
+  assert.ok(STAR_SYSTEMS.length >= 7, `Expected 7+ star systems, got ${STAR_SYSTEMS.length}`);
   const bodies = getAllBodies();
   assert.ok(bodies.length >= 35, `Expected 35+ celestial bodies, got ${bodies.length}`);
   assert.ok(MISSIONS.length >= 6);
 
-  // Required signature ships
+  // Required signature ships & exact Xenedar forward-axis alignment (+PI/2 maps +X prow -> -Z forward)
   assert.ok(getShipById('the-vindicaar'));
   assert.ok(getShipById('the-fel-hammer'));
   assert.ok(getShipById('immortal-squadron-fighter'));
   assert.ok(getShipById('micronax'));
+  const xenedar = getShipById('the-xenedar');
+  assert.ok(xenedar);
+  assert.ok(Math.abs(xenedar.modelRotationY - Math.PI / 2) < 1e-9, 'The Xenedar must rotate by +PI/2 so its +X prow faces -Z forward');
 
   // Azeroth + twin moons exist in starting system
   const az = getSystemById('azeroth-system');

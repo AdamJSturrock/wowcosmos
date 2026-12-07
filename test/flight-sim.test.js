@@ -8,6 +8,7 @@ import {
   FLIGHT_STARSHIPS,
   FLIGHT_HERO_MOUNTS,
   FLIGHT_START_LOCATIONS,
+  FLIGHT_CLOUD_LAYERS,
   CURATED_FLYING_MOUNTS_FALLBACK,
   MIN_ALTITUDE_FT,
   MAX_ALTITUDE_FT,
@@ -21,6 +22,8 @@ import {
   resolveVehicleModelUrls,
   filterFlyingCatalogMounts,
   getThrusterAnchorOffsets,
+  getVehicleWorldScaleSpec,
+  computeFlightCameraGlobePose,
   formatFlightLocationLine,
 } from '../src/flight-sim.js';
 
@@ -238,12 +241,76 @@ test('selectFlightAnimationClip prioritizes FlyStand / FlyForward / FlyFast and 
     'Ready',
   );
 
-  // Minimal clip set
+  // Minimal clip set — Shift boost MUST NEVER trigger Attack/combat/death clips!
   assert.equal(
     selectFlightAnimationClip(['Stand', 'Attack'], { speedRatio: 0.8, isHovering: false }),
     'Stand',
   );
+  assert.equal(
+    selectFlightAnimationClip(['Stand', 'Attack'], { speedRatio: 1.5, isHovering: false, isBoosting: true }),
+    'Stand',
+    'Shift boost must stay on smooth Stand/Fly clip and NEVER trigger Attack',
+  );
+  assert.equal(
+    selectFlightAnimationClip(['Stand', 'Attack', 'Cast', 'Roar', 'Death'], { speedRatio: 1.6, isHovering: false, isBoosting: true }),
+    'Stand',
+    'Shift boost must never trigger Attack/Cast/Roar/Death on starships or catalog mounts',
+  );
+  assert.equal(
+    selectFlightAnimationClip(['Attack', 'Death'], { speedRatio: 1.4, isHovering: false, isBoosting: true }),
+    null,
+    'Combat-only clip sets must return null rather than triggering Attack on Shift boost',
+  );
   assert.equal(selectFlightAnimationClip([], { speedRatio: 1 }), null);
+});
+
+test('The Xenedar faces dead forward (+PI/2 yaw offset) and all vehicles use realistic world-space scale hierarchy', () => {
+  const xenedar = FLIGHT_STARSHIPS.find(s => s.id === 'the-xenedar');
+  const vindicaar = FLIGHT_STARSHIPS.find(s => s.id === 'the-vindicaar');
+  const fighter = FLIGHT_STARSHIPS.find(s => s.id === 'immortal-squadron-fighter');
+  const gunship = FLIGHT_STARSHIPS.find(s => s.id === 'the-skybreaker');
+  const gryphon = FLIGHT_HERO_MOUNTS.find(m => m.id === 'golden-gryphon');
+
+  assert.ok(xenedar && Math.abs(xenedar.modelYawOffset - Math.PI / 2) < 1e-9, 'The Xenedar GLB prow (+X) must rotate by +PI/2 to face -Z forward');
+  assert.ok(vindicaar && Math.abs(vindicaar.modelYawOffset - Math.PI) < 1e-9, 'The Vindicaar GLB prow (+Z) rotates by PI to face -Z forward');
+
+  const mountSpec = getVehicleWorldScaleSpec(gryphon);
+  const fighterSpec = getVehicleWorldScaleSpec(fighter);
+  const airshipSpec = getVehicleWorldScaleSpec(gunship);
+  const capitalSpec = getVehicleWorldScaleSpec(xenedar);
+
+  assert.ok(mountSpec.worldSpan < fighterSpec.worldSpan, 'mounts are smaller than fighters');
+  assert.ok(fighterSpec.worldSpan < airshipSpec.worldSpan, 'fighters are smaller than airships/gunships');
+  assert.ok(airshipSpec.worldSpan < capitalSpec.worldSpan, 'airships are smaller than capital dimensional starships');
+  assert.ok(capitalSpec.worldSpan <= 0.85, `capital ships stay sleek vs Azeroth continents, got ${capitalSpec.worldSpan}`);
+  assert.ok(mountSpec.fov >= 55 && mountSpec.fov <= 62, `wide cinematic FOV expected in [55, 62], got ${mountSpec.fov}`);
+});
+
+test('computeFlightCameraGlobePose couples globe bearing & tilt 1:1 with camera orbit without altering ship heading', () => {
+  const centered = computeFlightCameraGlobePose({ heading: 0, globeTilt: 0.92, camYaw: 0, orbitPitch: 0, mode: 'chase' });
+  assert.ok(Math.abs(centered.bearing) < 1e-9);
+  assert.ok(Math.abs(centered.tilt - 0.92) < 1e-9);
+
+  // Orbiting camera +90 deg starboard rotates globe bearing -90 deg so ground & ship stay world-locked
+  const starboard = computeFlightCameraGlobePose({ heading: 0, globeTilt: 0.92, camYaw: Math.PI / 2, orbitPitch: 0.4, mode: 'chase' });
+  assert.ok(Math.abs(starboard.bearing - (-Math.PI / 2)) < 1e-6);
+  assert.ok(starboard.tilt < 0.92 && starboard.tilt >= 0.12, 'pitching camera higher tilts globe smoothly toward top-down');
+
+  // Nose/cockpit mode stays locked to forward heading
+  const nose = computeFlightCameraGlobePose({ heading: 1.0, globeTilt: 0.9, camYaw: 1.2, orbitPitch: 0.5, mode: 'nose' });
+  assert.ok(Math.abs(nose.bearing - 1.0) < 1e-6);
+});
+
+test('FLIGHT_CLOUD_LAYERS defines multi-altitude atmospheric cloud banks (low mist, mid cumulus, high cirrus)', () => {
+  assert.ok(FLIGHT_CLOUD_LAYERS.length >= 3, 'at least 3 altitude cloud bands');
+  const [low, mid, high] = FLIGHT_CLOUD_LAYERS;
+  assert.ok(low.minAltFt >= 800 && low.maxAltFt < mid.minAltFt, 'low mist sits below mid cumulus deck');
+  assert.ok(mid.maxAltFt < high.minAltFt, 'mid cumulus deck sits below high cirrus veil');
+  assert.ok(high.maxAltFt <= MAX_ALTITUDE_FT, 'high cirrus stays below orbital ceiling');
+  const js = read('src/flight-sim.js');
+  assert.match(js, /createCloudPuffTexture/);
+  assert.match(js, /buildSkyClouds/);
+  assert.match(js, /updateSkyClouds/);
 });
 
 test('computeAnimationTimeScale modulates hover (1.0x), cruise (~1.35x), boost (1.85x), and dive glide (0.25x)', () => {

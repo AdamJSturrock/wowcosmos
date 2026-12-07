@@ -369,7 +369,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <button type="button" class="bq-lb-tab" role="tab" aria-selected="false" data-lb-filter="battle-pet">${escape(tr('Battle Pet', locale))}</button>
             </div>
           </div>
-          <div class="bq-lb-table-wrap">
+          <div class="bq-lb-table-wrap" tabindex="0" role="region" aria-label="${escape(tr('Ranked leaderboard table', locale))}">
             <table class="bq-lb-table">
               <caption class="bq-sr-only">${escape(tr("Who's That Raid Boss?! Ranked Leaderboard", locale))}</caption>
               <thead>
@@ -460,18 +460,9 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <span class="bq-era-hint" data-era-hint hidden></span>
               <span class="bq-twist-badge" data-twist-badge hidden>${escape(tr('ROTATED SILHOUETTE', locale))}</span>
             </div>
-            <div class="bq-timer-wrap" data-timer-wrap>
-              <div class="bq-timer-head">
-                <span>${escape(tr('TIME REMAINING', locale))}</span>
-                <strong data-timer-sec>20.0s</strong>
-              </div>
-              <div class="bq-timer-track" role="progressbar" aria-label="${escape(tr('Time remaining', locale))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-timer-bar-wrap>
-                <div class="bq-timer-fill" data-timer-fill></div>
-              </div>
-            </div>
             <button type="button" class="bq-lifeline-btn" data-lifeline-5050 hidden>
               <span>⚡ 50/50</span>
-              <small>${escape(tr('Eliminate 2 wrong choices (0.75x pts)', locale))}</small>
+              <small>${escape(tr('Cut 2 wrong (0.75x)', locale))}</small>
             </button>
           </div>
 
@@ -486,6 +477,19 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             </div>
             <p class="bq-reveal-tagline" data-reveal-tagline>"YOU ARE NOT PREPARED."</p>
             <div class="bq-reveal-stats" data-reveal-stats></div>
+          </div>
+        </div>
+
+        <!-- Countdown Timer Dock (sits under right lane on desktop, spans full bottom edge on mobile) -->
+        <div class="bq-stage-timer-dock" data-stage-timer-dock>
+          <div class="bq-timer-wrap" data-timer-wrap>
+            <div class="bq-timer-head">
+              <span>${escape(tr('TIME', locale))}</span>
+              <strong data-timer-sec>20.0s</strong>
+            </div>
+            <div class="bq-timer-track" role="progressbar" aria-label="${escape(tr('Time remaining', locale))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-timer-bar-wrap>
+              <div class="bq-timer-fill" data-timer-fill></div>
+            </div>
           </div>
         </div>
       </div>

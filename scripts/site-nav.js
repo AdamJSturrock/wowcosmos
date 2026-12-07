@@ -7,6 +7,7 @@ import {
   communityPath,
   galleryPath,
   libraryPath,
+  modelsEmbedDocsPath,
   modelsPath,
   playPath,
   shipHuntPath,
@@ -16,46 +17,124 @@ import {
   videosPath,
 } from '../src/library-paths.js';
 
+const NAV_DROPDOWN_ICONS = {
+  headphones: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11a6.5 6.5 0 0 1 13 0"/><rect x="2.5" y="11" width="3.2" height="5.5" rx="1.2"/><rect x="14.3" y="11" width="3.2" height="5.5" rx="1.2"/></svg>',
+  book: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h5.2A2.8 2.8 0 0 1 10 5.3v11a2.4 2.4 0 0 0-1.8-.8H3V4.5Z"/><path d="M17 4.5h-5.2A2.8 2.8 0 0 0 10 5.3v11a2.4 2.4 0 0 1 1.8-.8H17V4.5Z"/></svg>',
+  video: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.25" width="15" height="11.5" rx="2.2"/><path d="m8.25 7.4 4.75 2.6-4.75 2.6V7.4Z" fill="currentColor" stroke="none"/></svg>',
+  gallery: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2"/><circle cx="7.2" cy="7.8" r="1.35"/><path d="m3.5 14 3.8-3.6 2.9 2.7 2.4-2.2 3.9 3.6"/></svg>',
+  cube: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5 16.5 6.2v7.6L10 17.5 3.5 13.8V6.2L10 2.5Z"/><path d="M10 10v7.5M10 10 16.5 6.2M10 10 3.5 6.2"/></svg>',
+  code: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6.5-3.75 3.5L7 13.5M13 6.5l3.75 3.5L13 13.5M11.2 4.75l-2.4 10.5"/></svg>',
+  addon: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.25a1.75 1.75 0 1 1 3 0H14a1.5 1.5 0 0 1 1.5 1.5v2.5a1.75 1.75 0 1 1 0 3v4a1.5 1.5 0 0 1-1.5 1.5h-4a1.75 1.75 0 1 0-3 0H4.5A1.5 1.5 0 0 1 3 14.25v-4a1.75 1.75 0 1 0 0-3v-2.5a1.5 1.5 0 0 1 1.5-1.5h4Z"/></svg>',
+};
+
+export const SITE_LORE_ITEMS = [
+  {
+    key: 'Audio Tours',
+    label: 'Audio Tours',
+    desc: '106 narrated lore journeys & boss-by-boss raid tours',
+    path: toursPath,
+    icon: 'headphones',
+    accent: 'gold',
+  },
+  {
+    key: 'Library',
+    label: 'Library',
+    desc: 'Warcraft novels, Chronicles & canonical reading order',
+    path: libraryPath,
+    icon: 'book',
+    accent: 'violet',
+  },
+  {
+    key: 'Videos',
+    label: 'Videos',
+    desc: 'Official cinematics, Harbingers & Warbringers shorts',
+    path: videosPath,
+    icon: 'video',
+    accent: 'crimson',
+  },
+  {
+    key: 'Gallery',
+    label: 'Gallery',
+    desc: 'Blizzard concept art & WoWCosmos illustration archive',
+    path: galleryPath,
+    icon: 'gallery',
+    accent: 'cyan',
+  },
+];
+
 export const SITE_GAMES_ITEMS = [
   {
     key: 'Ship Hunt',
     label: 'Draenei Ship Hunt',
-    desc: 'Hunt hidden starships across the cosmos',
+    desc: 'Hunt hidden starships & secrets across the cosmos',
     path: shipHuntPath,
     badge: 'Atlas',
+    logo: '/src/ship-hunt-logo.webp',
+    accent: 'violet',
   },
   {
     key: 'Play',
     label: 'WoWGuesser',
-    desc: '360° Azeroth geography challenge',
+    desc: '360° Azeroth geography duels & daily streaks',
     path: playPath,
     badge: 'Daily',
+    logo: '/src/wowguesser-logo.webp',
+    accent: 'gold',
   },
   {
     key: 'Boss Quiz',
     label: "Who's That Raid Boss?!",
-    desc: '3D silhouette & Borderlands reveal quiz',
+    desc: '3D boss silhouettes, Heroes, World Bosses & Pets',
     path: bossQuizPath,
     badge: 'New',
+    logo: '/src/quiz-logo-raid-boss.webp',
+    accent: 'crimson',
   },
   {
     key: 'Space Sim',
     label: 'Great Dark Beyond',
-    desc: '3D Warcraft space flight simulator',
+    desc: 'Pilot 8 iconic starships through 7 star systems',
     path: spacePath,
-    badge: '3D',
+    badge: '3D Sim',
+    logo: '/src/space-sim-logo.webp',
+    accent: 'cyan',
+  },
+];
+
+export const SITE_TOOLS_ITEMS = [
+  {
+    key: '3D Models',
+    label: '3D Model Viewer',
+    desc: 'Inspect 5,000+ live 3D raid bosses, heroes, mounts & pets',
+    path: modelsPath,
+    icon: 'cube',
+    accent: 'cyan',
+  },
+  {
+    key: '3D Model Embed',
+    label: '3D Model Embeds',
+    desc: 'Embed live 3D Warcraft models on websites, wikis & guides',
+    path: modelsEmbedDocsPath,
+    icon: 'code',
+    badge: 'Docs',
+    accent: 'violet',
+  },
+  {
+    key: 'WoW Addon',
+    label: 'WoW Addons',
+    desc: 'In-game Atlas, Audio Tours & Who’s That Raid Boss?!',
+    path: addonPath,
+    icon: 'addon',
+    badge: 'New',
+    accent: 'gold',
   },
 ];
 
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
-  { key: 'Audio Tours', label: 'Audio Tours', path: toursPath },
-  { key: '3D Models', label: '3D Models', path: modelsPath },
-  { key: 'WoW Addon', label: 'WoW Addon', path: addonPath },
-  { key: 'Library', label: 'Library', path: libraryPath },
-  { key: 'Videos', label: 'Videos', path: videosPath },
-  { key: 'Gallery', label: 'Gallery', path: galleryPath },
-  { key: 'Games', label: 'Games', id: 'site-games-menu', children: SITE_GAMES_ITEMS },
+  { key: 'Lore', label: 'Lore', id: 'site-lore-menu', layout: 'list', children: SITE_LORE_ITEMS },
+  { key: 'Games', label: 'Games', id: 'site-games-menu', layout: 'games', children: SITE_GAMES_ITEMS },
+  { key: 'Tools', label: 'Tools', id: 'site-tools-menu', layout: 'list', children: SITE_TOOLS_ITEMS },
   { key: 'Community', label: 'Community', path: communityPath },
   { key: 'Store', label: 'Store', path: storePath },
 ];
@@ -65,20 +144,28 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
   const itemsHtml = SITE_NAV_ITEMS.map((item) => {
     if (Array.isArray(item.children)) {
       const submenuId = item.id || 'site-games-menu';
+      const layout = item.layout || 'games';
       const hasCurrent = item.children.some((child) => child.key === page);
       const childrenHtml = item.children.map((child) => {
         const href = localizePath(child.path, locale);
         const currentAttr = page === child.key ? ' aria-current="page"' : '';
+        const accentAttr = child.accent ? ` data-game-accent="${escape(child.accent)}"` : '';
         const badgeHtml = child.badge
           ? `<span class="site-nav-game-badge${child.badge === 'New' ? ' site-nav-game-badge--new' : ''}">${escape(tr(child.badge, locale))}</span>`
           : '';
+        const mediaHtml = child.logo
+          ? `<span class="site-nav-game-logo-wrap" aria-hidden="true"><img class="site-nav-game-logo" src="${escape(child.logo)}" alt="" width="220" height="120" loading="lazy" decoding="async"></span>`
+          : (child.icon && NAV_DROPDOWN_ICONS[child.icon]
+            ? `<span class="site-nav-item-icon" aria-hidden="true">${NAV_DROPDOWN_ICONS[child.icon]}</span>`
+            : '');
         return `<li>
-              <a class="site-nav-dropdown-link" href="${escape(href)}"${currentAttr}>
-                <span class="site-nav-game-row">
+              <a class="site-nav-dropdown-link" href="${escape(href)}"${currentAttr}${accentAttr}>
+                ${badgeHtml}
+                ${mediaHtml}
+                <span class="site-nav-game-copy">
                   <span class="site-nav-game-title">${escape(tr(child.label, locale))}</span>
-                  ${badgeHtml}
+                  ${child.desc ? `<span class="site-nav-game-desc">${escape(tr(child.desc, locale))}</span>` : ''}
                 </span>
-                ${child.desc ? `<span class="site-nav-game-desc">${escape(tr(child.desc, locale))}</span>` : ''}
               </a>
             </li>`;
       }).join('\n            ');
@@ -96,7 +183,7 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
                 <path d="M2.5 4.25 6 7.75l3.5-3.5"/>
               </svg>
             </button>
-            <ul id="${escape(submenuId)}" class="site-nav-dropdown-list">
+            <ul id="${escape(submenuId)}" class="site-nav-dropdown-list" data-dropdown-layout="${escape(layout)}">
               ${childrenHtml}
             </ul>
           </li>`;

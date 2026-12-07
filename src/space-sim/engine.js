@@ -406,8 +406,13 @@ function buildFallbackPlayerShip(THREE, ship) {
   crystal.position.set(0, 0.9, -1.2);
   group.add(crystal);
 
+  group.scale.setScalar(0.56);
   return group;
 }
+
+// Monumental planetary world-scale factor so Azeroth, Argus, Outland, and Draenor feel truly colossal
+// relative to player starships (~250-300x diameter-to-ship ratio).
+const COSMOS_WORLD_SCALE = 1.65;
 
 export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
@@ -434,7 +439,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   viewport.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, 1, 0.08, 42000);
+  const camera = new THREE.PerspectiveCamera(64, 1, 0.08, 120000);
   scene.add(camera);
 
   // EffectComposer + UnrealBloomPass + OutputPass
@@ -577,7 +582,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   // Hangar preview orbit state (framed tight & dramatic around the hero ship!)
   let hangarYaw = 0.62;
   let hangarPitch = 0.18;
-  let hangarDist = 15.5;
+  let hangarDist = 11.5;
   let hangarDragging = false;
 
   // Star System State
@@ -699,25 +704,25 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
     // Compute stern exhaust nozzles strictly from the actual normalized hull bounding box!
     let offsets;
-    let plumeRadius = 0.68;
-    let plumeLength = 4.8;
+    let plumeRadius = 0.44;
+    let plumeLength = 3.2;
     if (normBox && !normBox.isEmpty()) {
       const size = new THREE.Vector3();
       normBox.getSize(size);
       const sternZ = normBox.max.z * 0.88;
-      const spreadX = Math.max(1.1, Math.min(size.x * 0.21, 3.6));
+      const spreadX = Math.max(0.55, Math.min(size.x * 0.21, 2.2));
       const midY = (normBox.min.y + normBox.max.y) * 0.5;
-      plumeRadius = Math.max(0.45, Math.min(1.05, size.y * 0.18));
-      plumeLength = Math.max(3.6, Math.min(7.2, size.z * 0.34));
+      plumeRadius = Math.max(0.26, Math.min(0.76, size.y * 0.17));
+      plumeLength = Math.max(2.2, Math.min(5.2, size.z * 0.34));
       offsets = [
         [-spreadX, midY, sternZ],
         [spreadX, midY, sternZ],
       ];
       if ((ship.engineOffsets?.length || 0) >= 3) {
-        offsets.push([0, midY + size.y * 0.06, sternZ + 0.35]);
+        offsets.push([0, midY + size.y * 0.06, sternZ + 0.22]);
       }
     } else {
-      offsets = [[-1.5, 0, 5.2], [1.5, 0, 5.2]];
+      offsets = [[-0.95, 0, 3.2], [0.95, 0, 3.2]];
     }
 
     const plumeGeo = new THREE.ConeGeometry(plumeRadius, plumeLength, 12, 1, true);
@@ -795,7 +800,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       rawBox.getSize(rawSize);
       rawBox.getCenter(rawCenter);
       const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
-      const targetLen = Math.max(15, (ship.baseLength || 16) * (ship.modelScale || 1.0) * 1.08);
+      // Sleek realistic starship world length (~6.2-15.6 units) so planets/moons tower overwhelmingly!
+      const targetLen = THREE.MathUtils.clamp((ship.baseLength || 16) * (ship.modelScale || 1.0) * 0.56, 6.2, 15.6);
       const scaleFactor = targetLen / maxDim;
 
       model.position.sub(rawCenter);
@@ -821,13 +827,15 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
       playerVisualHolder.add(pivot);
 
-      // Align stern thruster plumes & hangar camera tightly to true centered local GLB bounds!
+      // Align stern thruster plumes, shield bubble, chase camera & hangar orbit tightly to true local GLB bounds!
       rebuildPlayerPlumes(ship, centeredBox);
       const normSize = new THREE.Vector3();
       centeredBox.getSize(normSize);
-      const normRadius = Math.max(5.5, normSize.length() * 0.46);
-      const halfFovRad = THREE.MathUtils.degToRad((camera.fov || 62) * 0.5);
-      hangarDist = THREE.MathUtils.clamp((normRadius / Math.sin(halfFovRad)) * 0.88, 12.5, 22.5);
+      const normRadius = Math.max(3.2, normSize.length() * 0.46);
+      playerShieldMesh.scale.setScalar(Math.max(0.38, (normRadius * 1.24) / 11.5));
+      cockpit.setShipRadius?.(normRadius);
+      const halfFovRad = THREE.MathUtils.degToRad((camera.fov || 64) * 0.5);
+      hangarDist = THREE.MathUtils.clamp((normRadius / Math.sin(halfFovRad)) * 0.92, 6.5, 16.5);
 
       // Wire authentic WoW glTF animations (Stand, Attack, Cast, Roar, Death)!
       if (gltf.animations && gltf.animations.length > 0) {
@@ -858,20 +866,25 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     skybox.setTheme(sys.skyboxTheme || 'azeroth', true);
     audio.setSystemMusic(sys.id, sys.musicTrack);
 
-    // Build System Sun
+    // Build System Sun (scaled to monumental cosmic proportions)
     if (sys.sun) {
       const sunGroup = new THREE.Group();
-      sunGroup.position.set(sys.sun.pos[0], sys.sun.pos[1], sys.sun.pos[2]);
+      sunGroup.position.set(
+        sys.sun.pos[0] * COSMOS_WORLD_SCALE,
+        sys.sun.pos[1] * COSMOS_WORLD_SCALE,
+        sys.sun.pos[2] * COSMOS_WORLD_SCALE,
+      );
+      const sunRadius = (sys.sun.radius || 850) * COSMOS_WORLD_SCALE;
       const sunMat = createSunCoronaMaterial(THREE, sys.sun.color || '#fff0c2');
       const sunSphere = new THREE.Mesh(
-        new THREE.SphereGeometry(sys.sun.radius || 850, 32, 24),
+        new THREE.SphereGeometry(sunRadius, 32, 24),
         sunMat,
       );
       sunGroup.add(sunSphere);
 
       const flareMat = createSunFlareMaterial(THREE, sys.sun.color || '#fff0c2');
       const flare = new THREE.Mesh(
-        new THREE.PlaneGeometry((sys.sun.radius || 850) * 5.2, (sys.sun.radius || 850) * 5.2),
+        new THREE.PlaneGeometry(sunRadius * 5.2, sunRadius * 5.2),
         flareMat,
       );
       sunGroup.add(flare);
@@ -885,8 +898,19 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     const sunDir = sunLight.position.clone().normalize();
     const bodyMap = new Map();
 
-    // Build Celestial Bodies (Planets, Moons, Orbital Stations)
-    for (const cfg of sys.bodies || []) {
+    // Build Celestial Bodies (Planets, Moons, Orbital Stations) at epic monumental scale
+    for (const rawCfg of sys.bodies || []) {
+      const bodyRadiusScale = rawCfg.type === 'station' ? 1.15 : COSMOS_WORLD_SCALE;
+      const cfg = {
+        ...rawCfg,
+        radius: (rawCfg.radius || 120) * bodyRadiusScale,
+        pos: [
+          rawCfg.pos[0] * COSMOS_WORLD_SCALE,
+          rawCfg.pos[1] * COSMOS_WORLD_SCALE,
+          rawCfg.pos[2] * COSMOS_WORLD_SCALE,
+        ],
+        orbitRadius: rawCfg.orbitRadius ? rawCfg.orbitRadius * COSMOS_WORLD_SCALE : rawCfg.orbitRadius,
+      };
       const holder = new THREE.Group();
       holder.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
 
@@ -1089,15 +1113,17 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       const dummy = new THREE.Object3D();
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2 + Math.random() * 0.25;
-        const r = belt.innerRadius + Math.random() * (belt.outerRadius - belt.innerRadius);
-        const y = (Math.random() - 0.5) * 180;
+        const innerR = belt.innerRadius * COSMOS_WORLD_SCALE;
+        const outerR = belt.outerRadius * COSMOS_WORLD_SCALE;
+        const r = innerR + Math.random() * (outerR - innerR);
+        const y = (Math.random() - 0.5) * 260;
         dummy.position.set(
-          (belt.center?.[0] || 0) + Math.cos(angle) * r,
-          (belt.center?.[1] || 0) + y,
-          (belt.center?.[2] || 0) + Math.sin(angle) * r,
+          (belt.center?.[0] || 0) * COSMOS_WORLD_SCALE + Math.cos(angle) * r,
+          (belt.center?.[1] || 0) * COSMOS_WORLD_SCALE + y,
+          (belt.center?.[2] || 0) * COSMOS_WORLD_SCALE + Math.sin(angle) * r,
         );
         dummy.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-        const s = 4 + Math.random() * 18;
+        const s = 5 + Math.random() * 22;
         dummy.scale.set(s * (0.7 + Math.random() * 0.6), s * (0.6 + Math.random() * 0.5), s);
         dummy.updateMatrix();
         inst.setMatrixAt(i, dummy.matrix);
@@ -1108,8 +1134,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       activeAsteroids.push(inst);
     }
 
-    // Position player vessel cleanly facing Azeroth / primary body
-    const sp = sys.spawnPos || [0, 140, 1480];
+    // Position player vessel cleanly facing Azeroth / primary colossal world with dramatic orbital vista
+    const rawSp = sys.spawnPos || [0, 210, 1980];
+    const sp = [rawSp[0] * 1.45, rawSp[1] * 1.45, rawSp[2] * 1.45];
     const primaryBody = activeBodies[0];
     flight.reset(sp, primaryBody ? primaryBody.position : [0, 0, 0]);
     playerRoot.position.copy(flight.state.position);
@@ -1119,7 +1146,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     // Spawn system enemy waves
     if (spawnEnemies && Array.isArray(sys.enemyWaves)) {
       for (const wave of sys.enemyWaves) {
-        const wPos = new THREE.Vector3(wave.pos[0], wave.pos[1], wave.pos[2]);
+        const wPos = new THREE.Vector3(
+          wave.pos[0] * COSMOS_WORLD_SCALE,
+          wave.pos[1] * COSMOS_WORLD_SCALE,
+          wave.pos[2] * COSMOS_WORLD_SCALE,
+        );
         combat.spawnWave({
           center: wPos,
           count: wave.count || 3,
@@ -1177,8 +1208,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     if (phase !== 'cinematic') return;
     if (!cinematicWaveSpawned) {
       cinematicWaveSpawned = true;
+      const fwd = flight.getForward();
       combat.spawnWave({
-        center: new THREE.Vector3(0, 175, 1080),
+        center: flight.state.position.clone().addScaledVector(fwd, 380),
         count: 3,
         includeBattleship: true,
         includeCorvette: true,
@@ -1462,11 +1494,14 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       playerRoot.visible = true;
       cinematicTimer += dt;
 
-      // 0.6s: Burning Legion Warp Rings tear open & enemy fleet arrives!
+      // 0.6s: Burning Legion Warp Rings tear open & enemy fleet arrives ahead of player!
+      const sp = flight.state.position;
+      const fwd = flight.getForward();
+      const waveAnchor = sp.clone().addScaledVector(fwd, 380);
       if (!cinematicWaveSpawned && cinematicTimer >= 0.6) {
         cinematicWaveSpawned = true;
         combat.spawnWave({
-          center: new THREE.Vector3(0, 180, 1080),
+          center: waveAnchor,
           count: 3,
           includeBattleship: true,
           includeCorvette: true,
@@ -1476,11 +1511,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       if (cinematicTimer < 3.4) {
         const t = cinematicTimer / 3.4;
         camera.position.set(
-          -180 + t * 240,
-          230 - t * 40,
-          1220 - t * 180,
+          waveAnchor.x - 160 + t * 220,
+          waveAnchor.y + 70 - t * 35,
+          waveAnchor.z + 180 - t * 140,
         );
-        camera.lookAt(0, 160, 1050);
+        camera.lookAt(waveAnchor);
       } else if (cinematicTimer < 6.4) {
         if (!cinematicRoared) {
           cinematicRoared = true;
@@ -1491,18 +1526,15 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
           );
         }
         const t = (cinematicTimer - 3.4) / 3.0;
-        const sp = flight.state.position;
         camera.position.set(
-          sp.x + Math.cos(t * 2.2) * 34,
-          sp.y + 10 - t * 4,
-          sp.z + Math.sin(t * 2.2) * 34,
+          sp.x + Math.cos(t * 2.2) * 19,
+          sp.y + 5.5 - t * 2.2,
+          sp.z + Math.sin(t * 2.2) * 19,
         );
         camera.lookAt(sp);
       } else {
         const t = Math.min(1, (cinematicTimer - 6.4) / 2.6);
-        const sp = flight.state.position;
-        const fwd = flight.getForward();
-        const chaseTarget = sp.clone().addScaledVector(fwd, -22).add(new THREE.Vector3(0, 6, 0));
+        const chaseTarget = sp.clone().addScaledVector(fwd, -13.5).add(new THREE.Vector3(0, 3.2, 0));
         camera.position.lerp(chaseTarget, Math.min(1, dt * 4.5));
         camera.lookAt(sp.clone().addScaledVector(fwd, 25));
         if (t >= 1) {
@@ -1644,7 +1676,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       combat.update(dt, {
         playerPos: flight.state.position,
         playerQuat: flight.state.quaternion,
-        playerRadius: (selectedShip.baseLength || 16) * 0.52,
+        playerRadius: (selectedShip.baseLength || 16) * 0.34,
         paused: false,
       });
     }
@@ -1802,7 +1834,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
     },
     handleHangarZoom(deltaY) {
-      hangarDist = THREE.MathUtils.clamp(hangarDist + deltaY * 0.015, 9, 34);
+      hangarDist = THREE.MathUtils.clamp(hangarDist + deltaY * 0.012, 5.5, 24);
     },
     spawnWave(opts = {}) {
       const fwd = flight.getForward();

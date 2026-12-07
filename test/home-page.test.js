@@ -154,7 +154,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/tours/', '/models/', '/addon/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/play/', '/boss-quiz/', '/space/', '/community/', '/store/'],
+      ['/atlas/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/play/', '/boss-quiz/', '/space/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {
