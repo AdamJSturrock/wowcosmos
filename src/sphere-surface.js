@@ -253,10 +253,8 @@ const fragmentSource = `
       float c3 = grain(cPos * 4.65 - vec3(1.5, 2.8, -0.9));
       float cField = c1 * 0.53 + c2 * 0.31 + c3 * 0.16;
       if (cField > 0.38) {
-        float vd = length((uv - whirlpool.xy) / max(whirlpool.zw * 1.15, vec2(0.001)));
-        float vortexClear = smoothstep(0.28, 0.95, vd);
         float fogDamp = 1.0 - unexploredMask * 0.42;
-        float mask = vortexClear * fogDamp * orbitalClouds.x;
+        float mask = fogDamp * orbitalClouds.x;
         vec3 shPos = cPos + vec3(0.14, -0.15, -0.06);
         float shField = grain(shPos) * 0.62
                       + grain(shPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55) * 0.38;
@@ -1323,8 +1321,7 @@ function softwareSurface(canvas) {
               const cField = .5 + .26 * Math.sin(twist * 4 + lat * 6 + Math.sin(twist * 2 - lat * 4) * 1.1)
                 + .15 * Math.cos(twist * 9 - lat * 12)
                 + .09 * Math.sin(twist * 17 + lat * 21);
-              const vd = Math.hypot((u - vortexX) / (radiusX * 1.15), (v - vortexY) / (radiusY * 1.15));
-              const wisp = smoothStep(.52, .78, cField) * smoothStep(.28, .95, vd) * (1 - fogCoverage * .42) * orbitalMix;
+              const wisp = smoothStep(.52, .78, cField) * (1 - fogCoverage * .42) * orbitalMix;
               if (wisp > .002) {
                 const opacity = wisp * .54;
                 red += (238 - red) * opacity;

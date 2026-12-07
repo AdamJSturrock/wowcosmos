@@ -209,7 +209,7 @@ function greatSeaLabel(project, width, height, arc, globe, fits) {
     </text>`;
 }
 
-export function drawSeaIllustrations(project, width, height, scale, edition, seas, globe, chartAt, intersectsLand, labelSize) {
+export function drawSeaIllustrations(project, width, height, scale, edition, seas, globe, chartAt, intersectsLand, labelSize, { showDecorations = true } = {}) {
   const fade = Math.max(0, Math.min(1, (6.3 - scale) / 2));
   if (!fade) return '';
   const retail = edition === 'retail';
@@ -225,7 +225,9 @@ export function drawSeaIllustrations(project, width, height, scale, edition, sea
   const forbidding = seas?.forbiddingBand ?
     cloudSeaName('forbidding-sea', 'THE FORBIDDING SEA', project, width, height, fits, seas.forbiddingBand, .53) : '';
   const veiled = cloudSeaName('veiled-sea', 'THE VEILED SEA', project, width, height, fits, seas?.veiledBand);
-  const engravings = (seas?.decorationPlacements || []).map(item => decorationImage(item, project, width, height)).join('');
+  const engravings = showDecorations
+    ? (seas?.decorationPlacements || []).map(item => decorationImage(item, project, width, height)).join('')
+    : '';
   const regionalSeas = azerothSeaNames.map(({ name, anchors, cartographic, historical }) => {
     const placements = !retail ? historical : seas?.catalog?.layout === 'cartographic' ? cartographic : anchors;
     const visible = openLabel(placements.map(point => project(...chartPoint(worldChart, ...point))), name, labelSize, fits);

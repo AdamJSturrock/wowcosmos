@@ -552,6 +552,12 @@ html[data-atlas-mobile="true"] .index:not(.open) {
   pointer-events: none;
 }
 [data-labels="off"] .globe-overlay :is(.region-label-pin, .region-pin-hit) { visibility: visible; }
+[data-hubs="off"] .globe-overlay .region-label-pin,
+[data-hubs="off"] .globe-overlay .zone-dot,
+[data-hubs="off"] .globe-overlay .sea-island-marker:not(.layout-handle) [data-island-pin] {
+  visibility: hidden;
+  pointer-events: none;
+}
 
 .globe-hover-label {
   position: absolute;

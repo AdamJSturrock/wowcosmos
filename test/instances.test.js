@@ -388,6 +388,63 @@ test('raid and dungeon lore modal renders AAA Boss Encounter Spotlight, floor fi
   assert.match(indexHtml, /id="boss-render-lightbox" class="boss-render-lightbox" closedby="any"/);
 });
 
+test('split and companion instance charts resolve full lore boss rosters, 3D models, floor spotlight, and map pins', async () => {
+  const { boss3DManifest } = await import('../src/boss-3d-manifest.js');
+  const { videosForPlace } = await import('../src/lore-videos.js');
+  const { deepLoreById } = await import('../src/lore/index.js');
+  const { socialEntries } = await import('../src/social-catalog.js');
+
+  const cases = [
+    { route: '#retail/era/cataclysm/firelands/firelands-raid', expectedKind: 'raid', loreBosses: 7, mapBosses: 5, initialBossId: 192, expectVideos: true },
+    { route: '#retail/era/cataclysm/firelands/anvil-of-conflagration', expectedKind: 'raid', loreBosses: 7, mapBosses: 0, initialBossId: 192, expectVideos: true },
+    { route: '#retail/era/cataclysm/firelands/sulfuron-keep', expectedKind: 'raid', loreBosses: 7, mapBosses: 2, initialBossId: 197, expectVideos: true },
+    { route: '#retail/era/cataclysm/throne-of-neptulon', expectedKind: 'dungeon', loreBosses: 4, mapBosses: 2, initialBossId: 101, expectVideos: true },
+    { route: '#retail/era/legion/elunaria', expectedKind: 'raid', loreBosses: 11, mapBosses: 0, initialBossId: 2025, expectVideos: false },
+    { route: '#retail/era/legion/elarian-sanctuary', expectedKind: 'raid', loreBosses: 11, mapBosses: 1, initialBossId: 2025, expectVideos: false },
+    { route: '#retail/era/legion/seat-of-the-pantheon', expectedKind: 'raid', loreBosses: 11, mapBosses: 1, initialBossId: 2031, expectVideos: true },
+    { route: '#retail/era/battle-for-azeroth/the-maelstrom/the-motherlode', expectedKind: 'dungeon', loreBosses: 4, mapBosses: 4, initialBossId: 2109, expectVideos: false },
+  ];
+
+  for (const item of cases) {
+    const dest = socialDestination(item.route);
+    const lore = locationLore(dest, 'en');
+    assert.equal(lore.instanceMeta?.kind, item.expectedKind, item.route);
+    assert.equal(lore.bosses.length, item.loreBosses, item.route);
+    assert.equal(lore.instanceMeta?.initialBossId, item.initialBossId, item.route);
+    assert.ok(lore.bosses.every(b => b.models?.length >= 1 && boss3DManifest[String(b.id)]), `3D/2D model gap in ${item.route}`);
+
+    const html = renderLocationLore(lore, 'en');
+    assert.match(html, /class="instance-meta-strip"/, item.route);
+    assert.match(html, /class="lore-boss-roster"/, item.route);
+    assert.match(html, new RegExp(`data-spotlight-boss-id="${item.initialBossId}"`), item.route);
+
+    const place = dest.placeKind === 'region'
+      ? editions.retail.regionById.get(dest.placeId)
+      : editions.retail.zoneById.get(dest.placeId);
+    assert.equal(place?.instanceBosses?.length ?? 0, item.mapBosses, `map pins mismatch for ${item.route}`);
+    assert.equal(place?.instanceBossKind, item.expectedKind, `map pin kind mismatch for ${item.route}`);
+
+    if (item.expectVideos) {
+      assert.ok(videosForPlace(dest.placeId, 3, { edition: dest.edition, expansion: dest.expansion }).length > 0, `Missing videos for ${item.route}`);
+    }
+  }
+
+  // Zero bosses across all 213 instances fall back to generic placeholder encounter text
+  for (const inst of instanceCatalog) {
+    const dest = socialDestination(`#retail/${inst.id}`);
+    const lore = locationLore(dest, 'en');
+    for (const boss of lore.bosses) {
+      assert.ok(!boss.summary.includes('confronts challengers within'), `Generic boss summary fallback for ${inst.id}/${boss.id} (${boss.name})`);
+    }
+  }
+
+  // Every unique placeId in socialEntries has a deep lore dossier
+  const uniqueIds = new Set(socialEntries().map(e => e.placeId).filter(Boolean));
+  for (const id of uniqueIds) {
+    assert.ok(deepLoreById[id]?.sections?.length > 0, `Missing deepLoreById entry for ${id}`);
+  }
+});
+
 test('all 66 raids place every boss icon on its verified map floor with accurate Classic/TBC coordinates', () => {
   const midnight = retailState('midnight');
   const classic = classicState();

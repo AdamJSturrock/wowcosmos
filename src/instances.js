@@ -132,7 +132,77 @@ export const foreverInstanceCharts = instanceCatalog
   .filter(instance => instance.expansion === 'classic' && !instance.isExistingAtlasChart)
   .map(instance => buildInstanceRegion(instance, { classicMode: true, foreverMode: true }));
 
+/**
+ * Split or companion atlas charts that depict a specific floor (or full map) of
+ * a canonical dungeon/raid in `instanceCatalog`. Resolving these through one
+ * registry keeps maps, lore windows, 3D viewers, music, videos, books, and
+ * cinematic mode in sync without duplicating entries in Finder or counts.
+ */
+export const instanceChartAliases = {
+  'firelands-raid': { instanceId: 'firelands', floor: 1 },
+  'anvil-of-conflagration': { instanceId: 'firelands', floor: 2 },
+  'sulfuron-keep': { instanceId: 'firelands', floor: 3 },
+  'throne-of-neptulon': { instanceId: 'throne-of-the-tides', floor: 2 },
+  elunaria: { instanceId: 'antorus', floor: 4, spotlightFloor: 5 },
+  'elarian-sanctuary': { instanceId: 'antorus', floor: 5 },
+  'seat-of-the-pantheon': { instanceId: 'antorus', floor: 10 },
+  'the-motherlode': { instanceId: 'the-motherlode-dungeon', floor: 1 },
+};
+
+const splitChartByInstanceFloor = new Map(
+  Object.entries(instanceChartAliases).map(([chartId, { instanceId, floor }]) => [
+    `${instanceId}:${floor}`,
+    chartId,
+  ]),
+);
+
+export function instanceAliasFor(placeId) {
+  if (!placeId || !Object.hasOwn(instanceChartAliases, placeId)) return null;
+  return instanceChartAliases[placeId];
+}
+
+export function resolveInstanceForPlace(placeId) {
+  if (!placeId) return undefined;
+  const direct = instanceById.get(placeId);
+  if (direct) return direct;
+  const alias = instanceAliasFor(placeId);
+  return alias ? instanceById.get(alias.instanceId) : undefined;
+}
+
+export function splitChartForInstanceFloor(instanceId, floorNumber) {
+  if (!instanceId) return null;
+  const floor = Number(floorNumber);
+  if (!Number.isFinite(floor)) return null;
+  return splitChartByInstanceFloor.get(`${instanceId}:${floor}`) || null;
+}
+
+function enrichFixedFloorChart(place, instance, fixedFloor) {
+  const primaryImage = place.image || resolveInstanceFloorImage(instance.floors?.[0]?.image);
+  const bosses = (instance.bosses || [])
+    .filter(boss => (boss.floor ?? 1) === fixedFloor)
+    .map(boss => ({ ...boss, floor: 1 }));
+  return {
+    ...place,
+    instanceBossKind: instance.kind,
+    instanceParentId: instance.id,
+    instanceFixedFloor: fixedFloor,
+    instanceJournalId: instance.journalId ?? null,
+    instanceFloors: [{ floor: 1, name: place.name, image: primaryImage, local: true }],
+    instanceBosses: bosses,
+    instanceHubId: effectiveHubId(instance),
+    expansion: place.expansion || instance.expansion,
+    maxExpansion: instance.maxExpansion,
+    canonicalId: instance.canonicalId,
+    instanceNames: instance.names,
+  };
+}
+
 export function enrichInstanceRegion(region) {
+  const alias = instanceAliasFor(region.id);
+  if (alias) {
+    const aliased = instanceById.get(alias.instanceId);
+    if (aliased) return enrichFixedFloorChart(region, aliased, alias.floor);
+  }
   const instance = instanceById.get(region.id);
   if (!instance || !instance.isExistingAtlasChart) return region;
   const primaryImage = region.image || resolveInstanceFloorImage(instance.floors?.[0]?.image);
@@ -151,26 +221,21 @@ export function enrichInstanceRegion(region) {
   };
 }
 
-const firelandsZoneFloor = {
-  'firelands-raid': 1,
-  'anvil-of-conflagration': 2,
-  'sulfuron-keep': 3,
-};
-
 export function enrichInstanceZone(zone) {
-  const fixedFloor = firelandsZoneFloor[zone.id];
-  const instance = instanceById.get(fixedFloor ? 'firelands' : zone.id);
+  const alias = instanceAliasFor(zone.id);
+  if (alias) {
+    const aliased = instanceById.get(alias.instanceId);
+    if (aliased) return enrichFixedFloorChart(zone, aliased, alias.floor);
+  }
+  const instance = instanceById.get(zone.id);
   if (!instance || !instance.isExistingAtlasChart) return zone;
   const primaryImage = zone.image || resolveInstanceFloorImage(instance.floors?.[0]?.image);
-  const bosses = fixedFloor
-    ? (instance.bosses || []).filter(boss => (boss.floor ?? 1) === fixedFloor).map(boss => ({ ...boss, floor: 1 }))
-    : (instance.bosses || []);
   return {
     ...zone,
-    ...(fixedFloor ? {} : { instanceKind: instance.kind }),
+    instanceKind: instance.kind,
     instanceJournalId: instance.journalId ?? null,
-    instanceFloors: fixedFloor ? [{ floor: 1, name: zone.name, image: primaryImage, local: true }] : normalizeFloors(instance.floors, primaryImage),
-    instanceBosses: bosses,
+    instanceFloors: normalizeFloors(instance.floors, primaryImage),
+    instanceBosses: instance.bosses || [],
     instanceHubId: effectiveHubId(instance),
     expansion: zone.expansion || instance.expansion,
     maxExpansion: instance.maxExpansion,

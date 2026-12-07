@@ -4,13 +4,17 @@ import test from 'node:test';
 import { centeredView, projectSphere, unprojectSphere } from '../src/sphere.js';
 import {
   buildProceduralDemCanvas,
+  calibrateCascRegionRect,
   computeElevationScale,
   createTerrain3DRenderer,
   DEFAULT_3D_TILT_RAD,
   DEM_MANIFEST_URL,
   ELEVATION_CDN_BASE,
   MAX_TILT_RAD,
+  MINIMAP_ARTIFACT_CUTOUTS,
   projectTiltedPoint,
+  rankCameraRegions,
+  sanitizeMinimapImage,
   unprojectTiltedPoint,
 } from '../src/terrain-3d.js';
 import { createEarthControls, createStatusAnnouncer } from '../src/map-earth-controls.js';
@@ -147,7 +151,7 @@ function createMockDom() {
 }
 
 // ── Minimal WebGL1 state-tracking mock ──────────────────────────────────
-function createMockGl() {
+function createMockGl({ maxTextureUnits = 8, maxTextureSize = 2048 } = {}) {
   let activeProgram = { id: 'sphere-program' };
   let activeTexture = 0x84C0;
   let arrayBuffer = { id: 'sphere-quad' };
@@ -161,6 +165,9 @@ function createMockGl() {
     deletedBuffers: [],
     deletedPrograms: [],
     deletedTextures: [],
+    uniform1i: new Map(),
+    uniform1f: new Map(),
+    uniform4f: new Map(),
   };
 
   const gl = {
@@ -201,6 +208,8 @@ function createMockGl() {
     VIEWPORT: 0x0BA2,
     DEPTH_WRITEMASK: 0x0B72,
     TEXTURE_BINDING_2D: 0x8069,
+    MAX_TEXTURE_SIZE: 0x0D33,
+    MAX_TEXTURE_IMAGE_UNITS: 0x8872,
     MAX_VERTEX_TEXTURE_IMAGE_UNITS: 0x8B4C,
 
     createShader: type => ({ type }),
@@ -233,12 +242,12 @@ function createMockGl() {
     texParameteri: () => {},
     pixelStorei: () => {},
     texImage2D: () => {},
-    uniform1i: () => {},
-    uniform1f: () => {},
+    uniform1i: (loc, v) => { calls.uniform1i.set(loc, v); },
+    uniform1f: (loc, v) => { calls.uniform1f.set(loc, v); },
     uniform2f: () => {},
     uniform3f: () => {},
     uniform3fv: () => {},
-    uniform4f: () => {},
+    uniform4f: (loc, x, y, z, w) => { calls.uniform4f.set(loc, [x, y, z, w]); },
     viewport: (x, y, w, h) => { viewport = new Int32Array([x, y, w, h]); },
     clearColor: () => {},
     clear: () => {},
@@ -260,6 +269,8 @@ function createMockGl() {
       if (pname === gl.VIEWPORT) return new Int32Array(viewport);
       if (pname === gl.DEPTH_WRITEMASK) return depthMask;
       if (pname === gl.TEXTURE_BINDING_2D) return boundTextures.get(activeTexture) ?? null;
+      if (pname === gl.MAX_TEXTURE_SIZE) return maxTextureSize;
+      if (pname === gl.MAX_TEXTURE_IMAGE_UNITS) return maxTextureUnits;
       if (pname === gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) return 16;
       return null;
     },
@@ -650,4 +661,369 @@ test('map-earth-controls.css enforces WoWCosmos tokens, accessible target sizing
   assert.match(css, /data-mobile-layers="open"/);
   assert.match(css, /data-mobile-era="expanded"/);
   assert.match(css, /data-mobile-clean="true"/);
+});
+
+// ── 3. Satellite Maelstrom VFX & Minimap Artifact Sanitization Tests ────
+test('sanitizeMinimapImage strips Zandalar placeholder cutouts and leaves other regions or non-2D mocks untouched', () => {
+  assert.ok(Array.isArray(MINIMAP_ARTIFACT_CUTOUTS.zandalar));
+  assert.equal(MINIMAP_ARTIFACT_CUTOUTS.zandalar.length, 2);
+
+  const img = { naturalWidth: 1000, naturalHeight: 1000 };
+  // Non-Zandalar region returns original image untouched.
+  assert.equal(sanitizeMinimapImage('kalimdor', img), img);
+
+  const prevDoc = globalThis.document;
+  try {
+    // Mock DOM with canvas 2D context verifies drawImage + clearRect bounds.
+    const drawn = [];
+    const cleared = [];
+    globalThis.document = {
+      createElement(tag) {
+        assert.equal(tag, 'canvas');
+        return {
+          width: 0,
+          height: 0,
+          getContext(type) {
+            if (type !== '2d') return null;
+            return {
+              drawImage: (...args) => drawn.push(args),
+              clearRect: (...args) => cleared.push(args),
+            };
+          },
+        };
+      },
+    };
+    const out = sanitizeMinimapImage('zandalar', img);
+    assert.notEqual(out, img);
+    assert.equal(out.width, 1000);
+    assert.equal(out.height, 1000);
+    assert.equal(drawn.length, 1);
+    assert.deepEqual(cleared, [
+      [0, 540, 80, 250],
+      [840, 180, 160, 150],
+    ]);
+
+    // Graceful fallback when canvas.getContext('2d') returns null (mock DOM).
+    globalThis.document = {
+      createElement: () => ({ width: 0, height: 0, getContext: () => null }),
+    };
+    assert.equal(sanitizeMinimapImage('zandalar', img), img);
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test('createTerrain3DRenderer gates uMaelstrom strictly on active satellite minimapMix', async () => {
+  const gl = createMockGl();
+  const renderer = createTerrain3DRenderer(gl, { mobile: false });
+  const baseArgs = {
+    width: 1280,
+    height: 720,
+    center: [640, 360],
+    radius: 520,
+    view: centeredView(600, 416, 2),
+    tilt: 0,
+    bearing: 0,
+    pixelRatio: 1,
+    maelstrom: { active: true, time: 12.4, rift: 1, zoom: 0.6 },
+  };
+
+  // 1. Artwork mode: uMaelstrom.x must be 0 even if maelstrom.active is true.
+  renderer.draw({ ...baseArgs, basemap: 'artwork' });
+  assert.deepEqual(gl._calls.uniform4f.get('uMaelstrom'), [0, 12.4, 1, 0.6]);
+
+  // 2. Minimap mode before any minimap texture is loaded (minimapMix == 0): uMaelstrom.x must be 0.
+  renderer.draw({ ...baseArgs, basemap: 'minimap' });
+  assert.deepEqual(gl._calls.uniform4f.get('uMaelstrom'), [0, 12.4, 1, 0.6]);
+
+  // 3. Minimap mode with a loaded minimap texture (minimapMix == 1): uMaelstrom activates.
+  const prevDoc = globalThis.document;
+  const prevFetch = globalThis.fetch;
+  const prevImage = globalThis.Image;
+  try {
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        regions: {
+          kalimdor: { minimap: { file: 'kalimdor-minimap.webp', width: 64, height: 64 } },
+        },
+      }),
+    });
+    globalThis.Image = class MockImage {
+      constructor() {
+        this.naturalWidth = 64;
+        this.naturalHeight = 64;
+      }
+      set src(v) {
+        this._src = v;
+        this.onload?.();
+      }
+    };
+    globalThis.document = {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          clearRect: () => {},
+          save: () => {},
+          beginPath: () => {},
+          rect: () => {},
+          clip: () => {},
+          drawImage: () => {},
+          restore: () => {},
+        }),
+      }),
+    };
+    await renderer.loadManifest();
+    const fakeRegions = [{ regionId: 'kalimdor', rect: [0.05, 0.1, 0.3, 0.6] }];
+    // First draw triggers synchronous mock Image load & uploads minimap texture; second draw uses ready composite.
+    renderer.draw({ ...baseArgs, basemap: 'minimap', worldMinimapRegions: fakeRegions });
+
+    // Retail (Cataclysm+): rift === 1.
+    renderer.draw({
+      ...baseArgs,
+      basemap: 'minimap',
+      worldMinimapRegions: fakeRegions,
+      maelstrom: { active: true, time: 18.5, rift: 1, zoom: 0.8 },
+    });
+    assert.deepEqual(gl._calls.uniform4f.get('uMaelstrom'), [1, 18.5, 1, 0.8]);
+
+    // Classic era: rift === 0.
+    renderer.draw({
+      ...baseArgs,
+      basemap: 'minimap',
+      worldMinimapRegions: fakeRegions,
+      maelstrom: { active: true, time: 12.4, rift: 0, zoom: 0.25 },
+    });
+    assert.deepEqual(gl._calls.uniform4f.get('uMaelstrom'), [1, 12.4, 0, 0.25]);
+
+    // Non-Azeroth world (maelstrom.active === false): uMaelstrom.x === 0.
+    renderer.draw({
+      ...baseArgs,
+      basemap: 'minimap',
+      worldMinimapRegions: fakeRegions,
+      maelstrom: { active: false, time: 12.4, rift: 1, zoom: 0.5 },
+    });
+    assert.deepEqual(gl._calls.uniform4f.get('uMaelstrom'), [0, 12.4, 1, 0.5]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.fetch = prevFetch;
+    globalThis.Image = prevImage;
+  }
+
+  renderer.dispose();
+});
+
+test('satellite Maelstrom shader maintains GLSL ES 1.00 safety and world/era gating invariants', () => {
+  const terrainSrc = read('src/terrain-3d.js');
+  const globeSrc = read('src/globe.js');
+
+  assert.match(terrainSrc, /uniform vec4 uMaelstrom;/);
+  assert.match(terrainSrc, /uniform vec2 uBearingTrig;/);
+  // Ensure no WebGL1 pow(negative, y) Gaussian pattern exists in shaders.
+  assert.doesNotMatch(terrainSrc, /exp\(-pow\(/);
+  // Ensure tilted 3D artwork regional inlays receive swirled artUv.
+  assert.match(terrainSrc, /inlayArt\(art, uRegionalMap, uRegionalRect, artUv/);
+  assert.match(terrainSrc, /inlayArt\(art, uLocalMap, uLocalRect, artUv/);
+  assert.match(terrainSrc, /inlayArt\(art, uUpperMap, uUpperRect, artUv/);
+  // Ensure globe strictly gates satellite Maelstrom to Azeroth & pauses phase cleanly.
+  assert.match(globeSrc, /maelstromActive = onAzeroth && !region\?\.standaloneChart/);
+  assert.match(globeSrc, /lastMaelstromTime/);
+});
+
+// ── 4. Orbital Clouds Over Maelstrom & Satellite Pan Quality Tests ──────
+test('orbital clouds render over the Maelstrom in both artwork and satellite shaders and veil deferred Maelstrom terms', () => {
+  const sphereSrc = read('src/sphere-surface.js');
+  const terrainSrc = read('src/terrain-3d.js');
+
+  assert.doesNotMatch(sphereSrc, /\bvortexClear\b/);
+  assert.doesNotMatch(sphereSrc, /smoothStep\(\.28,\s*\.95,\s*vd\)/);
+  assert.doesNotMatch(terrainSrc, /\bvortexClear\b/);
+
+  // Terrain shader veils Maelstrom glow, slope, wall specular, and ocean specular under clouds.
+  assert.match(terrainSrc, /maelstromWallSpec\s*\*=\s*\(1\.0\s*-\s*shWisp\s*\*\s*0\.25\);/);
+  assert.match(terrainSrc, /float cloudAlpha = wisp \* 0\.58;/);
+  assert.match(terrainSrc, /float cloudTransmit = 1\.0 - cloudAlpha;/);
+  assert.match(terrainSrc, /fireEmit \*= cloudTransmit;/);
+  assert.match(terrainSrc, /maelstromSlope \*= cloudTransmit;/);
+  assert.match(terrainSrc, /maelstromWallSpec \*= cloudTransmit;/);
+  assert.match(terrainSrc, /orbitalCloudTransmit/);
+});
+
+test('rankCameraRegions ranks continents by viewport proximity, prefers smaller sub-continents, and skips assetless regions', () => {
+  const viewAtUv = (u, v) => ({
+    yaw: (u - 0.5) * Math.PI * 2,
+    pitch: Math.asin(Math.tanh((0.5 - v) * Math.PI)),
+    scale: 2.2,
+  });
+
+  const candidates = [
+    { regionId: 'northrend', rect: [0.36, 0.08, 0.24, 0.22] },
+    { regionId: 'eastern-kingdoms', rect: [0.56, 0.22, 0.28, 0.56] },
+    { regionId: 'quelthalas', rect: [0.64, 0.23, 0.10, 0.14] },
+    { regionId: 'kalimdor', rect: [0.12, 0.22, 0.28, 0.56] },
+    { regionId: 'the-maelstrom', rect: [0.46, 0.42, 0.08, 0.10] }, // no CASC minimap subrect
+  ];
+
+  // 1. Panned over Eastern Kingdoms core (south of Quel'Thalas): EK wins, Quel'Thalas or Northrend is 2nd.
+  const ekCal = calibrateCascRegionRect('eastern-kingdoms', candidates[1].rect);
+  const ekCenterView = viewAtUv(ekCal[0] + ekCal[2] * 0.5, ekCal[1] + ekCal[3] * 0.65);
+  const ekRanked = rankCameraRegions(ekCenterView, candidates);
+  assert.equal(ekRanked[0].regionId, 'eastern-kingdoms');
+  assert.equal(ekRanked[0].dist, 0);
+  assert.ok(!ekRanked.some(r => r.regionId === 'the-maelstrom'), 'skips regions without minimaps');
+  assert.equal(ekRanked[1].regionId, 'quelthalas', '2nd closest continent returned as ranked[1]');
+
+  // 2. Panned over Quel'Thalas (inside both Quel'Thalas and Eastern Kingdoms): smaller area Quel'Thalas wins, EK is 2nd.
+  const qtCal = calibrateCascRegionRect('quelthalas', candidates[2].rect);
+  const qtCenterView = viewAtUv(qtCal[0] + qtCal[2] * 0.5, qtCal[1] + qtCal[3] * 0.5);
+  const qtRanked = rankCameraRegions(qtCenterView, candidates);
+  assert.equal(qtRanked[0].regionId, 'quelthalas');
+  assert.equal(qtRanked[0].dist, 0);
+  assert.equal(qtRanked[1].regionId, 'eastern-kingdoms');
+  assert.equal(qtRanked[1].dist, 0);
+  assert.ok(qtRanked[0].area < qtRanked[1].area);
+
+  // 3. Custom hasAsset filter skips disabled regions cleanly.
+  const filtered = rankCameraRegions(qtCenterView, candidates, id => id !== 'quelthalas' && id !== 'the-maelstrom');
+  assert.equal(filtered[0].regionId, 'eastern-kingdoms');
+  assert.equal(filtered[1].regionId, 'northrend');
+
+  // 4. Antimeridian wrap: camera at u=0.98 is closest to a region near u=0.02 across the seam.
+  const seamCandidates = [
+    { regionId: 'kalimdor', rect: [0.00, 0.35, 0.14, 0.30] },
+    { regionId: 'eastern-kingdoms', rect: [0.40, 0.35, 0.14, 0.30] },
+  ];
+  const seamRanked = rankCameraRegions(viewAtUv(0.98, 0.5), seamCandidates);
+  assert.equal(seamRanked[0].regionId, 'kalimdor');
+  assert.ok(seamRanked[0].dist < seamRanked[1].dist);
+});
+
+test('TERRAIN_FS composites dual high-res minimap slots (uMinimapMap2 then uMinimapMap) and ensureWorldMinimap scales to 4096', async () => {
+  const terrainSrc = read('src/terrain-3d.js');
+  assert.match(terrainSrc, /uniform sampler2D uMinimapMap2;/);
+  assert.match(terrainSrc, /uniform vec4 uMinimapRect2;/);
+  assert.match(terrainSrc, /uniform float uRegion2Mix;/);
+  // Secondary minimap composites before primary minimap so primary wins in overlaps.
+  const idx2 = terrainSrc.indexOf('texture2D(uMinimapMap2');
+  const idx1 = terrainSrc.indexOf('texture2D(uMinimapMap,');
+  assert.ok(idx2 > 0 && idx1 > idx2, 'uMinimapMap2 must be sampled before uMinimapMap');
+
+  const viewAtUv = (u, v, scale = 2.2) => ({
+    yaw: (u - 0.5) * Math.PI * 2,
+    pitch: Math.asin(Math.tanh((0.5 - v) * Math.PI)),
+    scale,
+  });
+
+  const regions = [
+    { regionId: 'northrend', rect: [0.36, 0.08, 0.24, 0.22] },
+    { regionId: 'eastern-kingdoms', rect: [0.56, 0.22, 0.28, 0.56] },
+    { regionId: 'quelthalas', rect: [0.64, 0.23, 0.10, 0.14] },
+  ];
+
+  const prevDoc = globalThis.document;
+  const prevFetch = globalThis.fetch;
+  const prevImage = globalThis.Image;
+  const createdCanvases = [];
+  try {
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        regions: {
+          northrend: { minimap: { file: 'northrend-minimap.webp', width: 64, height: 64 } },
+          'eastern-kingdoms': { minimap: { file: 'eastern-kingdoms-minimap.webp', width: 64, height: 64 } },
+          quelthalas: { minimap: { file: 'quelthalas-minimap.webp', width: 64, height: 64 } },
+        },
+      }),
+    });
+    globalThis.Image = class MockImage {
+      constructor() {
+        this.naturalWidth = 64;
+        this.naturalHeight = 64;
+      }
+      set src(v) {
+        this._src = v;
+        this.onload?.();
+      }
+    };
+    globalThis.document = {
+      createElement: () => {
+        const c = {
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            clearRect: () => {},
+            save: () => {},
+            beginPath: () => {},
+            rect: () => {},
+            clip: () => {},
+            drawImage: () => {},
+            restore: () => {},
+          }),
+        };
+        createdCanvases.push(c);
+        return c;
+      },
+    };
+
+    // High-spec GPU (16 texture units, 4096 max texture size): 4096x2048 world composite + dual continent slots.
+    const gl16 = createMockGl({ maxTextureUnits: 16, maxTextureSize: 4096 });
+    const renderer16 = createTerrain3DRenderer(gl16, { mobile: false });
+    await renderer16.loadManifest();
+
+    const ekCal = calibrateCascRegionRect('eastern-kingdoms', regions[1].rect);
+    const qtCal = calibrateCascRegionRect('quelthalas', regions[2].rect);
+    const ekView = viewAtUv(ekCal[0] + ekCal[2] * 0.5, ekCal[1] + ekCal[3] * 0.65, 2.2);
+
+    // First draw loads minimaps synchronously via MockImage; second draw composites with ready textures.
+    const drawOpts = {
+      width: 1280,
+      height: 720,
+      center: [640, 360],
+      radius: 520,
+      view: ekView,
+      tilt: 0,
+      bearing: 0,
+      pixelRatio: 1,
+      basemap: 'minimap',
+      regionId: 'northrend', // Selected zone is still Northrend, while camera panned to EK!
+      regionRect: regions[0].rect,
+      worldMinimapRegions: regions,
+    };
+    renderer16.draw(drawOpts);
+    renderer16.draw(drawOpts);
+
+    assert.ok(createdCanvases.some(c => c.width === 4096 && c.height === 2048), 'world composite scales to 4096x2048');
+    assert.deepEqual(gl16._calls.uniform4f.get('uMinimapRect'), ekCal);
+    assert.deepEqual(gl16._calls.uniform4f.get('uMinimapRect2'), qtCal);
+    assert.equal(gl16._calls.uniform1f.get('uRegionMix'), 1);
+    assert.equal(gl16._calls.uniform1f.get('uRegion2Mix'), 1);
+    assert.equal(gl16._calls.uniform1f.get('uWorldMix'), 1);
+    assert.equal(gl16._calls.uniform1i.get('uMinimapMap2'), 9);
+    assert.equal(gl16._calls.uniform1i.get('uWorldMinimapMap'), 8);
+    renderer16.dispose();
+
+    // 8-texture-unit GPU (2048 max texture size): 2048x1024 composite, zoom threshold at 1.35, no unit 9.
+    createdCanvases.length = 0;
+    const gl8 = createMockGl({ maxTextureUnits: 8, maxTextureSize: 2048 });
+    const renderer8 = createTerrain3DRenderer(gl8, { mobile: false });
+    await renderer8.loadManifest();
+
+    const orbitOpts = { ...drawOpts, view: viewAtUv(ekCal[0] + ekCal[2] * 0.5, ekCal[1] + ekCal[3] * 0.65, 1.1) };
+    renderer8.draw(orbitOpts);
+    renderer8.draw(orbitOpts);
+    assert.ok(createdCanvases.some(c => c.width === 2048 && c.height === 1024), 'world composite falls back to 2048x1024');
+    assert.deepEqual(gl8._calls.uniform4f.get('uMinimapRect'), [0, 0, 1, 1], 'zoomed-out 8-unit GPU uses world composite');
+    assert.equal(gl8._calls.uniform1f.get('uRegion2Mix'), 0);
+    assert.equal(gl8._calls.uniform1i.get('uMinimapMap2'), 6);
+
+    const zoomInOpts = { ...drawOpts, view: viewAtUv(ekCal[0] + ekCal[2] * 0.5, ekCal[1] + ekCal[3] * 0.65, 1.6) };
+    renderer8.draw(zoomInOpts);
+    assert.deepEqual(gl8._calls.uniform4f.get('uMinimapRect'), ekCal, 'zoomed-in 8-unit GPU promotes camera continent');
+    renderer8.dispose();
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.fetch = prevFetch;
+    globalThis.Image = prevImage;
+  }
 });

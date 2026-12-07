@@ -19,7 +19,7 @@ import { drawPaintedOverlays } from './globe-overlays.js';
 import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
-import { CASC_REGION_ART_SUBRECTS, DEFAULT_3D_TILT_RAD, MAX_TILT_RAD, calibrateCascRegionRect, computeElevationScale, effectiveTiltForScale, loadRegionMinimapImage, projectTiltedPoint, unprojectTiltedPoint } from './terrain-3d.js';
+import { CASC_REGION_ART_SUBRECTS, DEFAULT_3D_TILT_RAD, MAX_TILT_RAD, calibrateCascRegionRect, computeElevationScale, effectiveTiltForScale, loadRegionMinimapImage, projectTiltedPoint, rankCameraRegions, unprojectTiltedPoint } from './terrain-3d.js';
 import { azerothOrbitalCloudMix, createSpherePreviewRenderer, createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
 import { capitalMaskBounds, capitalMaskRings } from './capital-masks.js';
@@ -354,7 +354,7 @@ function artOverlay(state, project, width, height, scale, coastClips, detailed, 
         ? marker('zone', id, place.name, x, y + 15, '', false, undefined, false, 'place') : '';
     }).join('') : '';
   const southSeasLandmark = state.edition === 'retail' && onWorldMap
-    ? seaIslandMarker(catalog.telAbim || telAbim, project, width, height, scale, catalog.layout) : '';
+    ? seaIslandMarker(catalog.telAbim || telAbim, project, width, height, scale, catalog.layout, undefined, false, satelliteMode) : '';
   if (onWorldMap && scale < 1.23) {
     return catalog.regions.filter(region => isAzeroth(region) && availableAtExpansion(state.expansion, region.id)).map(regionMarker).join('') + goblinLabels + southSeasLandmark;
   }
@@ -946,6 +946,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let orbitDrag = null;
   let suppressNextContextMenu = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let lastMaelstromTime = 12.4;
   let wanderingStarted = performance.now();
   let wanderingPaused;
   let editWanderingTime;
@@ -1022,6 +1023,28 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let interactingUntil = 0;
   let settleTimer;
   let monumentFocus = null;
+  let activeCameraRegionId = null;
+
+  const toAtlasRect = r => {
+    const c = regionChart(r);
+    return [
+      (c[0] - textureBounds[0]) / textureBounds[2],
+      (c[1] - textureBounds[1]) / textureBounds[3],
+      c[2] / textureBounds[2],
+      c[3] / textureBounds[3],
+    ];
+  };
+  const sharedAzerothRegionEntries = () => (state.catalog?.regions
+    ? state.catalog.regions
+        .filter(r => isAzeroth(r) && r.projection !== 'plane' && !r.standaloneChart && !r.diagram && availableAtExpansion(state.expansion, r.id))
+        .map(r => ({ regionId: r.id, rect: toAtlasRect(r) }))
+    : []);
+  const elevationRegionId = (region = currentRegion()) => {
+    if (!region || (isAzeroth(region) && !region.standaloneChart && !region.diagram && !standaloneZone())) {
+      return activeCameraRegionId || region?.id || null;
+    }
+    return region.id || null;
+  };
 
   const userInteracting = () => pointers.size > 0 || performance.now() < interactingUntil;
   function markInteracting(ms = 140) {
@@ -1060,7 +1083,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (flatTransform) return flatSurface?.project(x, y, ...flatTransform) || [0, 0, -1];
     if (has3DPose()) {
       const tiltVal = activeTilt();
-      const regionId = currentRegion()?.id || null;
+      const regionId = elevationRegionId();
       const u = (x - textureBounds[0]) / textureBounds[2];
       const v = (y - textureBounds[1]) / textureBounds[3];
       const elev = surface?.sampleElevation?.(regionId, u, v) || 0;
@@ -1338,6 +1361,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       ensureArgusSurface();
     }
     const onAzeroth = (!region || isAzeroth(region) && !region.diagram) && !standaloneZone();
+    const textureView = handoffFrame ? { ...view, scale: Math.max(1, view.scale) } : view;
+    const sharedAzerothGlobe = !plane && !brokenWorld && onAzeroth && !region?.standaloneChart && !standaloneZone();
+    const globeRegionEntries = sharedAzerothGlobe ? sharedAzerothRegionEntries() : [];
+    const cameraEntry = sharedAzerothGlobe ? (rankCameraRegions(textureView, globeRegionEntries)[0] || null) : null;
+    activeCameraRegionId = sharedAzerothGlobe ? (cameraEntry?.regionId || region?.id || null) : (region?.id || null);
     const orbitalCloudWeight = !plane && !brokenWorld && onAzeroth && !state.layoutEditing
       ? azerothOrbitalCloudMix(handoffFrame ? Math.max(1, view.scale) : view.scale) : 0;
     const clouds = !plane && (state.edition !== 'retail' || state.region === 'draenor' || region?.id === emeraldDreamEcho.id ||
@@ -1345,8 +1373,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       !reducedMotion.matches && !document.hidden;
     const vortex = state.edition === 'retail' ? retailVortex : whirlpoolWorld;
     const [vortexX, vortexY, vortexDepth] = project(...vortex);
-    const vortexPad = Math.max(120, radius * .18);
-    const vortexVisible = vortexDepth > -.18 && vortexX > -vortexPad && vortexX < width + vortexPad &&
+    const vortexPad = Math.max(180, radius * .42);
+    const vortexVisible = vortexDepth > -.35 && vortexX > -vortexPad && vortexX < width + vortexPad &&
       vortexY > -vortexPad && vortexY < height + vortexPad;
     const fire = !plane && !brokenWorld && onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
       ? teldrassilFireSite(state.catalog, state.expansion, state.zone, state.city) : undefined;
@@ -1383,7 +1411,15 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       : '';
     const key = [width, height, ...center, ...camera, view.scale, basemap, state.factions, state.flights, state.routes, state.hubs, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.worldBosses, launchEvKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     const nextBossKey = `${key}|${bossTick}|${hoveredBossKey}`;
-    if (state.cinematic) {
+    if (state.flightSim) {
+      if (overlayKey !== 'flight-sim') {
+        overlayKey = 'flight-sim';
+        overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        overlay.innerHTML = '';
+        wanderingMarker = null;
+        clearTimeout(wanderingTimer);
+      }
+    } else if (state.cinematic) {
       const cinematicIslands = onAzeroth && state.edition === 'retail' && !plane && !brokenWorld && basemap !== 'minimap'
         ? state.catalog.regions.filter(item => item.seaIsland && item.anchor && availableAtExpansion(state.expansion, item.id))
         : [];
@@ -1452,7 +1488,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           return seaLayerIndexes.get(layer)(...box);
         }));
       const seaLabels = azeroth && !state.layoutEditing && drawSeaIllustrations(project, width, height, view.scale, state.edition, base,
-        [...center, radius], chartAt, intersectsLand, Math.max(11, Math.min(16, window.innerWidth * .0105)));
+        [...center, radius], chartAt, intersectsLand, Math.max(11, Math.min(16, window.innerWidth * .0105)), { showDecorations: basemap !== 'minimap' });
       if (!state.layoutEditing) editWanderingTime = undefined;
       const standaloneJourney = characterJourneyStandaloneOverlay(state, width, height);
       const activeInst = activeInstanceChart(state);
@@ -1523,7 +1559,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
                     radius,
                     height,
                     elevation: surface?.sampleElevation?.(
-                      region?.id || null,
+                      elevationRegionId(region),
                       (item.site[0] - textureBounds[0]) / textureBounds[2],
                       (item.site[1] - textureBounds[1]) / textureBounds[3],
                     ) || 0,
@@ -1714,6 +1750,35 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             if (miniImg) {
               minimapOverlay = { image: miniImg, rect: calibrateCascRegionRect(region.id, regionChart(region)) };
             }
+          } else if (region.id === 'shadowlands') {
+            const slHubIds = new Set(['bastion', 'maldraxxus', 'ardenweald', 'revendreth', 'the-maw']);
+            const slZones = [];
+            for (const z of state.catalog?.zones || []) {
+              if (z.region !== 'shadowlands' || !z.bounds || !slHubIds.has(z.id) || !CASC_REGION_ART_SUBRECTS[z.id]) continue;
+              const miniImg = loadRegionMinimapImage(z.id, () => { lastFrame = -Infinity; schedule(); });
+              if (miniImg) {
+                const zChart = localZoneChart(region, z);
+                slZones.push({
+                  image: miniImg,
+                  rect: calibrateCascRegionRect(z.id, zChart),
+                  clipRect: zChart,
+                  ellipseClip: activeZoneObj?.id !== z.id,
+                });
+              }
+            }
+            if (activeZoneObj?.id && !slHubIds.has(activeZoneObj.id) && CASC_REGION_ART_SUBRECTS[activeZoneObj.id] && activeZoneObj.bounds) {
+              const miniImg = loadRegionMinimapImage(activeZoneObj.id, () => { lastFrame = -Infinity; schedule(); });
+              if (miniImg) {
+                const zChart = localZoneChart(region, activeZoneObj);
+                slZones.push({
+                  image: miniImg,
+                  rect: calibrateCascRegionRect(activeZoneObj.id, zChart),
+                  clipRect: zChart,
+                  ellipseClip: false,
+                });
+              }
+            }
+            if (slZones.length) minimapOverlay = { zones: slZones };
           } else if (activeZoneObj?.id && CASC_REGION_ART_SUBRECTS[activeZoneObj.id] && activeZoneObj.bounds) {
             const miniImg = loadRegionMinimapImage(activeZoneObj.id, () => { lastFrame = -Infinity; schedule(); });
             if (miniImg) {
@@ -1725,18 +1790,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
                 keepBase: true,
               };
             }
-          } else if (region.id === 'shadowlands') {
-            const slHubIds = new Set(['bastion', 'maldraxxus', 'ardenweald', 'revendreth', 'the-maw']);
-            const slZones = [];
-            for (const z of state.catalog?.zones || []) {
-              if (z.region !== 'shadowlands' || !z.bounds || !slHubIds.has(z.id) || !CASC_REGION_ART_SUBRECTS[z.id]) continue;
-              const miniImg = loadRegionMinimapImage(z.id, () => { lastFrame = -Infinity; schedule(); });
-              if (miniImg) {
-                const zChart = localZoneChart(region, z);
-                slZones.push({ image: miniImg, rect: calibrateCascRegionRect(z.id, zChart), clipRect: zChart, ellipseClip: true });
-              }
-            }
-            if (slZones.length) minimapOverlay = { zones: slZones };
           }
         }
         const res = flatSurface?.draw(width, height, center, flatFocus, flatTransform[2], { ...flatPose, scale: view.scale }, effectTime, activeWorldMonuments, monumentOptions, minimapOverlay);
@@ -1762,36 +1815,30 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       } else {
         const chartProgress = handoffFrame?.chartProgress ?? 1;
         const phase = animated && chartProgress > .5 ? now % 9200 / 9200 * 2 * Math.PI : -1;
-        const textureView = handoffFrame ? { ...view, scale: Math.max(1, view.scale) } : view;
         const sword = onAzeroth && !state.layoutEditing && element.dataset.texture === 'game'
           ? silithusSwordSite(state.catalog, state.expansion, state.zone) : undefined;
         const fireTime = fireAnimated ? (now % 3600000) / 1000 : 0;
         const orbitalClouds = orbitalCloudWeight > 0 ? [orbitalCloudWeight, clouds ? (now % 3600000) / 1000 : 0] : null;
-        const toAtlasRect = r => {
-          const c = regionChart(r);
-          return [
-            (c[0] - textureBounds[0]) / textureBounds[2],
-            (c[1] - textureBounds[1]) / textureBounds[3],
-            c[2] / textureBounds[2],
-            c[3] / textureBounds[3],
-          ];
-        };
-        const activeGlobeWorld = region?.world || state.world || 'azeroth';
-        const worldMinimapRegions = (basemap === 'minimap' && state.catalog?.regions)
-          ? state.catalog.regions
-              .filter(r => (r.world || 'azeroth') === activeGlobeWorld && r.projection !== 'plane')
-              .map(r => ({ regionId: r.id, rect: toAtlasRect(r) }))
+        const worldMinimapRegions = (basemap === 'minimap' && sharedAzerothGlobe)
+          ? globeRegionEntries
           : null;
+        const resolvedRegionId = sharedAzerothGlobe
+          ? (cameraEntry?.regionId || region?.id || null)
+          : (region?.id || null);
+        const resolvedRegionRect = sharedAzerothGlobe
+          ? (cameraEntry?.rect || (region ? toAtlasRect(region) : null))
+          : (region ? toAtlasRect(region) : null);
         const tiltNow = activeTilt();
-        const maelstromActive = onAzeroth && element.dataset.texture === 'game';
+        const maelstromActive = onAzeroth && !region?.standaloneChart && !standaloneZone() && element.dataset.texture === 'game';
         const maelstromRiftActive = state.edition === 'retail' && availableAtExpansion(state.expansion, 'the-maelstrom');
-        const maelstromTime = animated ? (now % 3600000) / 1000 : 12.4;
+        if (animated) lastMaelstromTime = (now % 3600000) / 1000;
+        const maelstromTime = reducedMotion.matches ? 12.4 : lastMaelstromTime;
         const earth3d = (Math.abs(tiltNow) > 0.001 || Math.abs(view.bearing || 0) > 0.001 || basemap === 'minimap')
           ? {
               tilt: tiltNow,
               bearing: view.bearing || 0,
-              regionId: region?.id || null,
-              regionRect: region ? toAtlasRect(region) : null,
+              regionId: resolvedRegionId,
+              regionRect: resolvedRegionRect,
               worldMinimapRegions,
               basemap,
               maelstrom: maelstromActive ? {
@@ -3426,7 +3473,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   });
 
   element.addEventListener('pointerdown', event => {
-    if (state.audioTour?.tour) return;
+    if (state.audioTour?.tour || state.flightSim) return;
     if (event.target.closest('button')) return;
     const rightOrModOrbit = !state.layoutEditing && event.pointerType !== 'touch' &&
       (event.button === 2 || (event.button === 0 && (event.shiftKey || event.ctrlKey)));
@@ -3500,7 +3547,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   });
 
   element.addEventListener('pointermove', event => {
-    if (state.cinematic || state.audioTour?.tour) {
+    if (state.cinematic || state.audioTour?.tour || state.flightSim) {
       element.classList.remove('over-land');
       clearHoverLabel();
       return;
@@ -3563,7 +3610,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   window.addEventListener('pointercancel', finish);
 
   element.addEventListener('click', event => {
-    if (state.audioTour?.tour || state.layoutEditing || placementClick) return;
+    if (state.audioTour?.tour || state.flightSim || state.layoutEditing || placementClick) return;
     const hit = event.target.closest('[data-action]') || (event.detail ? lastAction : null);
     lastAction = null;
     if (dragged && event.detail && !event.target.closest('button')) return;
@@ -3578,7 +3625,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   element.addEventListener('wheel', event => {
     event.preventDefault();
-    if (state.audioTour?.tour) return;
+    if (state.audioTour?.tour || state.flightSim) return;
     clearHoverLabel();
     markInteracting(140);
     if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
@@ -3591,7 +3638,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }, { passive: false });
 
   element.addEventListener('keydown', event => {
-    if (state.audioTour?.tour) return;
+    if (state.audioTour?.tour || state.flightSim) return;
     const handle = event.target.closest('[data-layout-region]');
     const nudge = handle && { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (nudge) {
@@ -3752,6 +3799,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       || (state.zone && CASC_REGION_ART_SUBRECTS[state.zone])
     );
     return {
+      yaw: view.yaw,
+      pitch: view.pitch,
       tilt: view.tilt || 0,
       bearing: view.bearing || 0,
       scale: view.scale,
@@ -3764,6 +3813,39 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       regionId: region?.id || null,
       basemap,
     };
+  }
+
+  function setFlightPose({ yaw, pitch, lon, lat, bearing, tilt, scale } = {}) {
+    if (flatTransform || isArgus()) return false;
+    cameraMotion = null;
+    const nextYaw = Number.isFinite(yaw) ? yaw : lon;
+    const nextPitch = Number.isFinite(pitch) ? pitch : lat;
+    if (Number.isFinite(nextYaw)) view.yaw = normalizeYaw(nextYaw);
+    if (Number.isFinite(nextPitch)) view.pitch = Math.max(-1.42, Math.min(1.42, nextPitch));
+    if (Number.isFinite(bearing)) view.bearing = normalizeYaw(bearing);
+    if (Number.isFinite(tilt)) view.tilt = Math.max(0, Math.min(MAX_TILT_RAD, tilt));
+    if (Number.isFinite(scale)) view.scale = Math.max(0.75, Math.min(18, scale));
+    schedule();
+    return true;
+  }
+
+  function getFlightLocation() {
+    if (flatTransform || isArgus()) return { region: currentRegion()?.name || '', zone: '' };
+    const coords = unprojectSphere(0, 0, view);
+    if (!coords) return { region: 'The Great Sea', zone: '' };
+    const place = visibleZoneAt(coords, false);
+    if (place) {
+      const reg = state.catalog?.regionById?.get(place.region);
+      return {
+        zone: place.name || '',
+        region: reg?.name || '',
+      };
+    }
+    const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
+    const regions = state.catalog?.regions?.filter(r => isAzeroth(r) && !r.diagram && !r.standaloneChart && availableAtExpansion(state.expansion, r.id)) || [];
+    const matched = base?.regions && [...regions].reverse().find(r => artworkContains(base.regions.get(r.id), coords));
+    if (matched) return { region: matched.name || '', zone: '' };
+    return { region: 'The Great Sea', zone: '' };
   }
 
   function projectWorldPoint(wx, wy) {
@@ -3853,5 +3935,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     startTourOrbit, pauseTourOrbit, stopTourOrbit, captureView, restoreView,
     focusMonument, clearMonumentFocus, focusChartPoint,
     setTilt, toggle3D, setBasemap, getBasemap, setBearing, orbitBy, resetNorth, getEarthPose,
+    setFlightPose, getFlightLocation,
     projectWorldPoint, projectWorldUv, diveToWorldUv, subscribeFrame };
 }

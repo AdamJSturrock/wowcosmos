@@ -49,7 +49,7 @@ import { portalDestination, portalLinksFor } from './world-portals.js';
 import { landmarkChartPoint, resolveWorldLandmark } from './world-landmarks.js';
 import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-map.js';
 import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation } from './launch-events.js';
-import { activeInstanceChart, hubVisibleMembers, instanceById, instanceFloorFor, instanceHubById } from './instances.js';
+import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById, resolveInstanceForPlace, splitChartForInstanceFloor } from './instances.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
 import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog } from './streetview-data.js';
@@ -855,6 +855,7 @@ const loreFooter = lorePanel.querySelector('.place-lore-footer');
 const loreGallery = createLoreGallery(lorePanel.querySelector('.place-lore-media'));
 const loreReferences = lorePanel.querySelector('.place-lore-references');
 const capitalsPreference = 'atlas-surface-capitals';
+const hubsToggle = document.querySelector('#hubs-toggle');
 const capitalToggle = document.querySelector('#capitals-toggle');
 const placementTools = document.querySelector('.placement-tools');
 const placementToggle = document.querySelector('#placement-toggle');
@@ -977,7 +978,7 @@ async function openInspect3DOverlay(descriptor) {
     if (descriptor.bossId != null) {
       const manifest = await ui.getBoss3DManifestMap?.();
       const entries = manifest?.entries || {};
-      const instance = descriptor.instance || (descriptor.instanceId ? instanceById.get(descriptor.instanceId) : null);
+      const instance = descriptor.instance || (descriptor.instanceId ? resolveInstanceForPlace(descriptor.instanceId) : null);
       const boss = descriptor.boss
         || instance?.bosses?.find(b => String(b.id) === String(descriptor.bossId))
         || { id: descriptor.bossId, name: descriptor.title || descriptor.name || 'Boss' };
@@ -2420,6 +2421,8 @@ function renderPage(reset = false, cinematicCut = false) {
   mapShell.dataset.worlds = state.worlds;
   celestialSightings.showFleet(huntAvailable(state.edition, state.expansion) && !state.worlds && !state.region && !state.cinematic && !state.audioTour?.tour);
   renderLabels();
+  mapShell.dataset.hubs = state.hubs ? 'on' : 'off';
+  hubsToggle?.setAttribute('aria-pressed', String(state.hubs));
   renderMurlocBanner();
   document.querySelector('.map-tools').hidden = state.worlds;
   renderInstancesFilter();
@@ -2732,10 +2735,22 @@ function focusBossInLore(bossId) {
 }
 
 locationLoreElement.addEventListener('wowcosmos:locate-boss', event => {
-  const { bossId, floor } = event.detail || {};
+  const { instanceId, bossId, floor } = event.detail || {};
   if (bossId == null) return;
   const targetFloor = Number(floor);
-  if (Number.isFinite(targetFloor) && targetFloor !== state.instanceFloor) {
+  let chart = activeInstanceChart(state);
+  const currentHasBoss = Boolean(chart?.instanceBosses?.some(b => String(b.id) === String(bossId)));
+  if (!currentHasBoss && instanceId) {
+    const splitId = Number.isFinite(targetFloor) ? splitChartForInstanceFloor(instanceId, targetFloor) : null;
+    const targetId = splitId || instanceId;
+    if (state.catalog.zoneById.has(targetId)) {
+      go('zone', targetId);
+    } else if (state.catalog.regionById.has(targetId)) {
+      go('region', targetId);
+    }
+    chart = activeInstanceChart(state);
+  }
+  if (chart?.instanceFloors?.length > 1 && Number.isFinite(targetFloor) && targetFloor !== state.instanceFloor) {
     state.instanceFloor = targetFloor;
     renderInstanceFloorBar();
   }
@@ -3111,7 +3126,8 @@ for (const key of ['faction', 'hubs', 'capitals', 'routes', 'flights']) {
   const property = key === 'faction' ? 'factions' : key;
   control.addEventListener('click', () => {
     state[property] = !state[property];
-    control.setAttribute('aria-pressed', state[property]);
+    control.setAttribute('aria-pressed', String(state[property]));
+    if (key === 'hubs') mapShell.dataset.hubs = state.hubs ? 'on' : 'off';
     if (key === 'capitals') writeStorage(capitalsPreference, state.capitals ? 'on' : 'off');
     if (key === 'routes' && !state.routes) state.route = null;
     renderPage();
@@ -3666,11 +3682,69 @@ const streetViewViewer = createStreetViewViewer({
 });
 
 let pegmanController = null;
+let flightSimInstance = null;
+let flightSimModulePromise = null;
+let flightSimRestoreIndex = false;
+
+async function openFlightSimulator() {
+  // Ensure we are on the spherical Azeroth globe before opening Flight Simulator.
+  const activeRegion = state.catalog?.regionById?.get(state.region);
+  const onNonAzeroth = Boolean(
+    state.worlds
+    || (activeRegion && (activeRegion.projection === 'plane' || (activeRegion.world && activeRegion.world !== 'azeroth') || activeRegion.standaloneChart))
+    || state.region === 'argus'
+  );
+  if (onNonAzeroth) {
+    activate('world', 'azeroth');
+  }
+
+  if (!flightSimInstance) {
+    flightSimModulePromise ??= import('./flight-sim.js');
+    const mod = await flightSimModulePromise;
+    flightSimInstance = mod.createAzerothFlightSim({
+      globe,
+      hostElement: globeElement,
+      onLaunchSpaceSim: vehicle => {
+        const shipQuery = vehicle?.kind === 'starship' && vehicle?.id ? `?ship=${encodeURIComponent(vehicle.id)}` : '';
+        location.href = localizePath('/space/', activeLocale) + shipQuery;
+      },
+      onActiveChange: isActive => {
+        state.flightSim = Boolean(isActive);
+        earthControls?.update({ flightSimActive: Boolean(isActive) });
+        if (isActive) {
+          flightSimRestoreIndex = !index.hidden && !indexOverlay.matches;
+          setPlaceLore(false, false);
+          if (!index.hidden) setIndex(false, false);
+          workspace.dataset.flightSim = 'true';
+        } else {
+          delete workspace.dataset.flightSim;
+          if (flightSimRestoreIndex) {
+            flightSimRestoreIndex = false;
+            setIndex(true, false);
+          }
+          globe.refresh(false);
+        }
+      },
+    });
+  }
+
+  if (flightSimInstance.isActive()) {
+    flightSimInstance.openHangar();
+  } else {
+    flightSimInstance.open();
+  }
+}
+
 const earthControls = earthControlsHost ? createEarthControls({
   container: earthControlsHost,
   statusEl: earthControlsStatus,
   onPlayGuesser: () => {
     location.href = localizePath('/play/', activeLocale);
+  },
+  onFlightSim: () => {
+    openFlightSimulator().catch(() => {
+      earthControls?.update({ flightSimActive: false });
+    });
   },
   onPegmanPointerDown: event => {
     ensureStreetViewCatalog().then(() => pegmanController?.renderCoverage?.());
@@ -3784,9 +3858,12 @@ if (typeof requestIdleCallback === 'function') {
 window.addEventListener('keydown', event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
-  if (document.querySelector('dialog[open]') || state.worlds || state.cinematic || state.audioTour?.tour) return;
+  if (document.querySelector('dialog[open]') || state.worlds || state.cinematic || state.audioTour?.tour || state.flightSim) return;
   const step = event.shiftKey ? 0.26 : 0.09;
-  if (event.key === 'n' || event.key === 'N') {
+  if (event.key === 'f' || event.key === 'F') {
+    event.preventDefault();
+    openFlightSimulator().catch(() => {});
+  } else if (event.key === 'n' || event.key === 'N') {
     globe.resetNorth(false);
   } else if (event.key === 'q' || event.key === 'Q') {
     globe.orbitBy(-step, 0);

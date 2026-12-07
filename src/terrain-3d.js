@@ -144,6 +144,45 @@ export function calibrateCascRegionRect(regionId, regionRect) {
   ];
 }
 
+/**
+ * Ranks world continent/region candidates by distance from the current camera center `(view.yaw, view.pitch)`,
+ * placing containing regions first (smallest calibrated area first so sub-continents like Quel'Thalas win
+ * over Eastern Kingdoms), followed by nearest non-containing regions.
+ */
+export function rankCameraRegions(view, candidates, hasAsset = id => Boolean(CASC_REGION_ART_SUBRECTS[id])) {
+  if (!Array.isArray(candidates) || !candidates.length) return [];
+  const yaw = Number(view?.yaw) || 0;
+  const pitch = Number(view?.pitch) || 0;
+  const camU = (((yaw / (Math.PI * 2) + 0.5) % 1) + 1) % 1;
+  const north = Math.max(-0.9999999, Math.min(0.9999999, Math.sin(pitch)));
+  const camV = 0.5 - Math.atanh(north) / Math.PI;
+
+  const ranked = [];
+  for (const item of candidates) {
+    if (!item?.regionId || !Array.isArray(item.rect) || item.rect.length !== 4) continue;
+    if (hasAsset && !hasAsset(item.regionId)) continue;
+    const cal = calibrateCascRegionRect(item.regionId, item.rect);
+    if (!Array.isArray(cal) || cal.length !== 4) continue;
+    const [rx, ry, rw, rh] = cal;
+    if (!(rw > 0 && rh > 0)) continue;
+    const localU = camU + Math.floor(rx + rw * 0.5 - camU + 0.5);
+    const dx = Math.max(0, Math.abs(localU - (rx + rw * 0.5)) - rw * 0.5);
+    const dy = Math.max(0, Math.abs(camV - (ry + rh * 0.5)) - rh * 0.5);
+    const dist = Math.hypot(dx, dy);
+    const area = rw * rh;
+    ranked.push({ regionId: item.regionId, rect: item.rect, dist, area });
+  }
+
+  ranked.sort((a, b) => {
+    const aIn = a.dist === 0 ? 0 : 1;
+    const bIn = b.dist === 0 ? 0 : 1;
+    if (aIn !== bIn) return aIn - bIn;
+    if (a.dist !== b.dist) return a.dist - b.dist;
+    return a.area - b.area;
+  });
+  return ranked;
+}
+
 const TAU = Math.PI * 2;
 const LONGITUDE_SCALE = TAU / textureBounds[2];
 const LATITUDE_SCALE = Math.PI / textureBounds[3];
@@ -157,6 +196,7 @@ const COLOR_TEX_UNIT = 0;
 const DEM_TEX_UNIT = 7;
 const MINIMAP_TEX_UNIT = 6;
 const WORLD_MINIMAP_TEX_UNIT = 8; // all-continent composite; used only when the GPU exposes >= 9 texture units
+const MINIMAP2_TEX_UNIT = 9; // secondary high-res continent slot; used only when the GPU exposes >= 10 texture units
 
 const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
 const smoothstep = (edge0, edge1, x) => {
@@ -725,15 +765,18 @@ const TERRAIN_FS = `
   uniform vec2 uBearingTrig;
   uniform vec4 uDemRect;
   uniform vec4 uMinimapRect;
+  uniform vec4 uMinimapRect2;
   uniform sampler2D uRegionalMap;
   uniform sampler2D uLocalMap;
   uniform sampler2D uUpperMap;
   uniform sampler2D uNativeMap;
   uniform sampler2D uCityMap;
   uniform sampler2D uMinimapMap;
+  uniform sampler2D uMinimapMap2;
   uniform sampler2D uWorldMinimapMap;
   uniform float uMinimapMix;
   uniform float uRegionMix;
+  uniform float uRegion2Mix;
   uniform float uWorldMix;
   uniform vec4 uRegionalRect;
   uniform vec4 uLocalRect;
@@ -824,6 +867,11 @@ const TERRAIN_FS = `
     vec2 miniBorder = min(miniUv, 1.0 - miniUv);
     float minimapMask = smoothstep(0.0, 0.02, min(miniBorder.x, miniBorder.y));
 
+    float localU2 = atlasUv.x + floor(uMinimapRect2.x + uMinimapRect2.z * 0.5 - atlasUv.x + 0.5);
+    vec2 miniUv2 = (vec2(localU2, atlasUv.y) - uMinimapRect2.xy) / max(uMinimapRect2.zw, vec2(0.0001));
+    vec2 miniBorder2 = min(miniUv2, 1.0 - miniUv2);
+    float minimapMask2 = smoothstep(0.0, 0.02, min(miniBorder2.x, miniBorder2.y));
+
     vec2 artUv = atlasUv;
     float artworkFoam = 0.0;
     if (uMinimapMix < 0.01 && uWhirlpoolPhase >= 0.0) {
@@ -854,11 +902,16 @@ const TERRAIN_FS = `
     art = wrappedInlay(art, uCityMap, uCityRect, atlasUv, uCityMix);
     float satLandAlpha = 0.0;
     if (uMinimapMix > 0.0) {
-      // Satellite basemap: the all-continent composite is the base layer; the full-resolution minimap of
-      // the focused continent is laid over it so every continent/zone switches together.
+      // Satellite basemap: the all-continent composite is the base layer, overlaid by the secondary
+      // and primary full-resolution camera-focused continent minimaps so panning stays razor-sharp.
       vec4 mini = vec4(0.0);
       float uvY = clamp(atlasUv.y, 0.0, 1.0);
       if (uWorldMix > 0.0) mini = texture2D(uWorldMinimapMap, vec2(atlasUv.x, uvY));
+      if (uRegion2Mix > 0.0 && minimapMask2 > 0.001) {
+        vec4 regional2 = texture2D(uMinimapMap2, clamp(miniUv2, 0.0, 1.0));
+        float region2Weight = smoothstep(0.02, 0.96, regional2.a) * minimapMask2;
+        mini = vec4(mix(mini.rgb, regional2.rgb, region2Weight), max(mini.a, region2Weight));
+      }
       float regionWeight = 0.0;
       if (uRegionMix > 0.0 && minimapMask > 0.001) {
         // Ocean-feathered CASC minimap squares align 1:1 to UiMapAssignment continent & zone charts.
@@ -871,7 +924,7 @@ const TERRAIN_FS = `
 
       // Replace the stylized painted parchment world/continent base with a clean deep Azeroth ocean
       // + coastal turquoise shallows hugging every real CASC shoreline (zero parchment ghosting).
-      if ((uWorldMix > 0.0 || uRegionMix > 0.0) && miniWeight < 0.999) {
+      if ((uWorldMix > 0.0 || uRegionMix > 0.0 || uRegion2Mix > 0.0) && miniWeight < 0.999) {
         float near = 0.0;
         float far = 0.0;
         if (uWorldMix > 0.0) {
@@ -897,7 +950,7 @@ const TERRAIN_FS = `
       art = mix(art, mini.rgb, miniWeight);
     }
 
-    // ── AAA Procedural Satellite Maelstrom Vortex, Basalt Crags & Deepholm Rift VFX ──
+    // ── AAA Procedural Satellite Maelstrom Vortex, Abyssal Precipice Crags & Deepholm Rift VFX ──
     vec3 fireEmit = vec3(0.0);
     vec2 maelstromSlope = vec2(0.0);
     float maelstromWallSpec = 0.0;
@@ -906,229 +959,243 @@ const TERRAIN_FS = `
       float mdy = atlasUv.y - uWhirlpool.y;
       vec2 mp = vec2(mdx / max(uWhirlpool.z, 0.001), mdy / max(uWhirlpool.w, 0.001));
       float mr = length(mp);
-      if (mr < 1.38) {
+      if (mr < 1.36) {
         float mStrength = uMaelstrom.x * uMinimapMix;
         float mt = uMaelstrom.y;
         float mRift = uMaelstrom.z;
         float mZoom = uMaelstrom.w;
         float mSafeR = max(mr, 0.0006);
         float mAng = mr > 0.0006 ? atan(mp.y, mp.x) : 0.0;
-        vec2 mRadDir = mp / mSafeR;
+        vec2 mRadDir = mr > 0.0006 ? (mp / mSafeR) : vec2(1.0, 0.0);
 
-        // Avoid painting over real continent minimap landmasses near the outer edge.
-        float mLandClear = 1.0;
-        if (uWorldMix > 0.0) {
-          float wAlpha = texture2D(uWorldMinimapMap, vec2(atlasUv.x, clamp(atlasUv.y, 0.0, 1.0))).a;
-          mLandClear = 1.0 - smoothstep(0.08, 0.65, wAlpha);
-        }
-        float outerEnv = (1.0 - smoothstep(0.76, 1.34, mr)) * mStrength * mLandClear;
-        float bodyEnv = (1.0 - smoothstep(0.66, 1.12, mr)) * mStrength * mLandClear;
+        // Reuse already-sampled minimap alpha (zero extra texture fetch & works on 8-unit GPUs).
+        float mLandClear = 1.0 - smoothstep(0.08, 0.65, satLandAlpha);
 
-        if (outerEnv > 0.001) {
+        if (mStrength * mLandClear > 0.001) {
           // 1. Seamless angle-periodic logarithmic spiral coordinates (zero +/-pi polar seam).
           //    Clockwise inward spiral matches official Azeroth map art & sphere-surface.js.
-          float logR = log(mr + 0.085);
-          float armA = mAng + 3.05 * logR - mt * 0.68;
-          float armB = mAng * 2.0 + 5.70 * logR - mt * 1.12;
-          float ringR = 1.28 + mr * 1.48;
+          float logR = log(mr + 0.075);
+          float armA = mAng + 3.25 * logR - mt * 0.66;
+          float armB = mAng * 2.0 + 6.10 * logR - mt * 1.08;
+          float ringR = 1.32 + mr * 1.56;
 
           // Domain-warped fluid eddies pulling water parcels inward down the abyssal funnel.
-          vec3 spWarp = vec3(cos(armA) * ringR, sin(armA) * ringR, logR * 2.35 + mt * 0.44);
-          float warp1 = grain(spWarp * 1.30) - 0.5;
-          float warp2 = grain(spWarp * 2.65 + vec3(3.7, -2.1, 1.4)) - 0.5;
-          float wArm = armA + warp1 * 0.96 + warp2 * 0.44;
-          float wArm2 = armB + warp1 * 1.35 - warp2 * 0.58;
+          vec3 spWarp = vec3(cos(armA) * ringR, sin(armA) * ringR, logR * 2.40 + mt * 0.42);
+          float warp1 = grain(spWarp * 1.35) - 0.5;
+          float warp2 = grain(spWarp * 2.85 + vec3(3.7, -2.1, 1.4)) - 0.5;
+          float wArm = armA + warp1 * 1.08 + warp2 * 0.48;
+          float wArm2 = armB + warp1 * 1.48 - warp2 * 0.62;
 
-          vec3 fCoord1 = vec3(cos(wArm) * ringR, sin(wArm) * ringR, logR * 3.05 + mt * 0.56);
-          vec3 fCoord2 = vec3(cos(wArm2) * (1.55 + mr * 2.15), sin(wArm2) * (1.55 + mr * 2.15), logR * 5.20 + mt * 0.88);
+          vec3 fCoord1 = vec3(cos(wArm) * ringR, sin(wArm) * ringR, logR * 3.15 + mt * 0.54);
+          vec3 fCoord2 = vec3(cos(wArm2) * (1.65 + mr * 2.35), sin(wArm2) * (1.65 + mr * 2.35), logR * 5.60 + mt * 0.86);
           float n1 = grain(fCoord1);
           float n2 = grain(fCoord2);
-          float n3 = grain(fCoord1 * 2.40 + vec3(4.2, 1.9, -2.7));
-          float n4 = grain(fCoord2 * 2.35 - vec3(2.3, 4.1, 1.8));
-          float turb = n1 * 0.42 + n2 * 0.30 + n3 * 0.18 + n4 * 0.10;
+          float n3 = grain(fCoord1 * 2.55 + vec3(4.2, 1.9, -2.7));
+          float n4 = grain(fCoord2 * 2.65 - vec3(2.3, 4.1, 1.8));
+          float turb = n1 * 0.40 + n2 * 0.30 + n3 * 0.18 + n4 * 0.12;
 
-          // Macro logarithmic spiral arms so silhouette reads crisply from orbit AND breaks into rapids up close.
-          float macroArm = 0.5 + 0.5 * sin(wArm * 4.0 + n1 * 1.65);
-          float subArm = 0.5 + 0.5 * sin(wArm2 * 3.0 + n2 * 2.10);
-          float spiralFlow = macroArm * 0.62 + subArm * 0.38;
+          // Macro logarithmic spiral arms + fine rapids that stay organic at both orbit & Rift zoom.
+          float macroArm = 0.5 + 0.5 * sin(wArm * 4.0 + n1 * 1.85);
+          float subArm = 0.5 + 0.5 * sin(wArm2 * 3.0 + n2 * 2.25);
+          float spiralFlow = macroArm * 0.58 + subArm * 0.42;
 
-          // 2. Concave abyssal bathymetry & directional upper-left sunlit funnel wall shading.
-          float abyssDepth = 1.0 - smoothstep(0.06, 0.44, mr);
-          float wallBand = smoothstep(0.10, 0.34, mr) * (1.0 - smoothstep(0.68, 1.14, mr));
-          vec2 sun2D = normalize(vec2(-0.62, -0.78));
-          // Inside a concave bowl, the southeast inner wall faces the upper-left sun.
-          float wallSun = clamp(dot(-mRadDir, sun2D) * 0.5 + 0.5, 0.0, 1.0);
-          float wallLight = mix(0.62, 1.32, wallSun * wallBand + (1.0 - wallBand) * 0.5);
+          // Organic ragged spiral envelope so the vortex dissolves invisibly into the Great Sea (zero circular ring).
+          float mrWarp = mr + (spiralFlow - 0.5) * 0.20 + (n1 - 0.5) * 0.15;
+          float outerEnv = (1.0 - smoothstep(0.76, 1.30, mrWarp)) * mStrength * mLandClear;
+          float bodyEnv = (1.0 - smoothstep(0.56, 1.06, mrWarp)) * mStrength * mLandClear;
 
-          vec3 abyssCol = vec3(0.009, 0.028, 0.052);
-          vec3 troughCol = vec3(0.022, 0.098, 0.165);
-          vec3 currentCol = vec3(0.065, 0.245, 0.330);
-          vec3 crestCol = vec3(0.145, 0.425, 0.485);
+          if (outerEnv > 0.001) {
+            // 2. Concave abyssal bathymetry & bearing-accurate directional sunlit funnel wall shading.
+            float abyssDepth = 1.0 - smoothstep(0.08, 0.36, mr + (n1 - 0.5) * 0.04);
+            float wallBand = smoothstep(0.11, 0.30, mr) * (1.0 - smoothstep(0.66, 1.10, mrWarp));
+            // Derive 2D geographic sun vector from uSunDirection rotated by inverse bearing (UV +y is South).
+            vec2 rawSun2D = vec2(uSunDirection.x, -uSunDirection.y);
+            vec2 sunGeo = vec2(
+              rawSun2D.x * uBearingTrig.x - rawSun2D.y * uBearingTrig.y,
+              rawSun2D.x * uBearingTrig.y + rawSun2D.y * uBearingTrig.x
+            );
+            float sun2Len = length(sunGeo);
+            vec2 sun2D = sun2Len > 0.001 ? (sunGeo / sun2Len) : normalize(vec2(-0.62, -0.78));
+            // Inside a concave bowl, the wall opposite the sun faces into the sunlight.
+            float wallSun = clamp(dot(-mRadDir, sun2D) * 0.5 + 0.5, 0.0, 1.0);
+            float wallLight = mix(0.60, 1.34, wallSun * wallBand + (1.0 - wallBand) * 0.48);
 
-          vec3 vortexWater = mix(troughCol, currentCol, smoothstep(0.24, 0.78, spiralFlow * 0.62 + turb * 0.52));
-          vortexWater = mix(vortexWater, crestCol, smoothstep(0.56, 0.90, spiralFlow * 0.55 + n2 * 0.50) * wallBand);
-          vortexWater *= wallLight;
-          vortexWater = mix(vortexWater, abyssCol, abyssDepth * 0.92);
+            // Deep photorealistic satellite oceanography palette matched to surrounding Great Sea water.
+            vec3 abyssCol = vec3(0.004, 0.012, 0.026);
+            vec3 troughCol = vec3(0.014, 0.058, 0.112);
+            vec3 currentCol = vec3(0.030, 0.145, 0.228);
+            vec3 tealSwellCol = vec3(0.072, 0.290, 0.368);
+            vec3 aeratedCol = vec3(0.140, 0.425, 0.478);
 
-          // Subtle dark inflow currents extending seamlessly into surrounding Great Sea water.
-          float outerPull = smoothstep(0.32, 0.82, spiralFlow) * (1.0 - smoothstep(0.75, 1.34, mr));
-          vec3 seaPull = mix(art * (0.76 + 0.34 * outerPull), vortexWater, bodyEnv);
-          art = mix(art, seaPull, outerEnv);
+            float swellBand = smoothstep(0.32, 0.80, spiralFlow * 0.56 + turb * 0.54);
+            float crestBand = smoothstep(0.58, 0.90, spiralFlow * 0.52 + n2 * 0.54) * wallBand;
+            float sunlitBand = smoothstep(0.68, 0.94, spiralFlow * 0.45 + n3 * 0.58) * wallBand * (0.45 + 0.55 * wallSun);
 
-          // 3. Multi-scale breaking seafoam streaks, whitecap filaments & inner abyss spray collar.
-          float ridgeA = 1.0 - abs(n2 * 2.0 - 1.0);
-          float ridgeB = 1.0 - abs(n4 * 2.0 - 1.0);
-          float fineStreak = pow(max(0.0, ridgeA), 2.5) * 0.58 + pow(max(0.0, ridgeB), 2.9) * 0.42;
-          float foamBand = smoothstep(0.14, 0.30, mr) * (1.0 - smoothstep(0.64, 1.12, mr));
-          float armCrest = smoothstep(0.42, 0.88, spiralFlow * 0.72 + fineStreak * 0.62);
-          float foamMask = armCrest * (0.36 + 0.64 * fineStreak) * foamBand;
+            vec3 vortexWater = mix(troughCol, currentCol, swellBand);
+            vortexWater = mix(vortexWater, tealSwellCol, crestBand * 0.82);
+            vortexWater = mix(vortexWater, aeratedCol, sunlitBand * 0.58);
+            vortexWater *= wallLight;
+            vortexWater = mix(vortexWater, abyssCol, abyssDepth * 0.95);
 
-          // Churning white sea-spray collar right at the precipice lip of the abyss.
-          float sprayRing = exp(-pow((mr - 0.31) / 0.135, 2.0));
-          float sprayNoise = n1 * 0.48 + n3 * 0.34 + ridgeA * 0.18;
-          float sprayCollar = smoothstep(0.36, 0.78, sprayNoise + sprayRing * 0.22) * sprayRing * (0.48 + 0.22 * mZoom);
+            // Seamless inflow currents blending smoothly into surrounding satellite ocean (no dark outer halo).
+            float inflowTint = smoothstep(0.42, 0.86, spiralFlow * 0.7 + n2 * 0.35) * (1.0 - smoothstep(0.68, 1.28, mrWarp));
+            vec3 outerCurrent = mix(art, mix(art, currentCol * 1.15, 0.36), inflowTint * 0.65);
+            vec3 seaMerged = mix(outerCurrent, vortexWater, bodyEnv);
+            art = mix(art, seaMerged, outerEnv);
 
-          // Outer delicate current foam wisps fading gracefully to zero.
-          float outerWisp = pow(max(0.0, ridgeA), 3.4) * smoothstep(0.58, 0.92, spiralFlow)
-                          * smoothstep(0.62, 0.85, mr) * (1.0 - smoothstep(0.88, 1.26, mr)) * 0.38;
+            // 3. Crisp, lacy multi-scale breaking seafoam ribbons & inner abyssal waterfall collar.
+            //    Pure multiplication chains (zero pow(0, y) / pow(neg, y) WebGL1 hazards).
+            float ridgeA = max(0.0, 1.0 - abs(n2 * 2.0 - 1.0));
+            float ridgeB = max(0.0, 1.0 - abs(n4 * 2.0 - 1.0));
+            float ridgeC = max(0.0, 1.0 - abs(n3 * 2.0 - 1.0));
+            float rA2 = ridgeA * ridgeA;
+            float rA3 = rA2 * ridgeA;
+            float rB2 = ridgeB * ridgeB;
+            float rB4 = rB2 * rB2;
+            float rC2 = ridgeC * ridgeC;
+            float fineStreak = rA3 * 0.48 + rB4 * 0.34 + rC2 * ridgeC * 0.18;
+            // Cellular lacy breakup keeps deep sapphire/turquoise ocean clearly visible between foam filaments.
+            float laceBreak = smoothstep(0.28, 0.74, n3 * 0.55 + n4 * 0.45);
 
-          float totalFoam = clamp((foamMask * (0.72 + 0.18 * mZoom) + sprayCollar + outerWisp) * outerEnv, 0.0, 0.92);
-          vec3 foamShade = mix(vec3(0.46, 0.74, 0.82), vec3(0.90, 0.97, 0.99), clamp(wallSun * 0.65 + fineStreak * 0.45, 0.0, 1.0));
-          art = mix(art, foamShade, totalFoam);
+            float foamBand = smoothstep(0.15, 0.27, mr) * (1.0 - smoothstep(0.56, 1.04, mrWarp));
+            float armCrest = smoothstep(0.54, 0.90, spiralFlow * 0.66 + fineStreak * 0.72);
+            float foamMask = armCrest * (0.24 + 0.76 * fineStreak) * (0.48 + 0.52 * laceBreak) * foamBand;
 
-          // 4. Stationary jagged volcanic basalt crags jutting from the vortex rim + cascading waterfalls.
-          //    Five world-anchored rock shards matching official Maelstrom Rift & world map art.
-          if (mr > 0.30 && mr < 0.86) {
-            float rockAccum = 0.0;
-            float rockLitAccum = 0.0;
-            float rockWakeAccum = 0.0;
-            for (int ri = 0; ri < 5; ri++) {
-              vec2 rPos = vec2(-0.04, -0.50);
-              float rRad = 0.105;
-              if (ri == 1) { rPos = vec2(-0.56, -0.18); rRad = 0.115; }
-              else if (ri == 2) { rPos = vec2(0.54, 0.14); rRad = 0.102; }
-              else if (ri == 3) { rPos = vec2(0.08, 0.56); rRad = 0.118; }
-              else if (ri == 4) { rPos = vec2(0.42, -0.40); rRad = 0.072; }
+            // Violent foaming waterfall cascade collar right at the plunging chasm precipice.
+            float sd = (mr - 0.255) / 0.088;
+            float sprayRing = exp(-sd * sd);
+            float sprayNoise = n1 * 0.38 + n3 * 0.34 + ridgeA * 0.28;
+            float sprayCollar = smoothstep(0.36, 0.78, sprayNoise + sprayRing * 0.24) * sprayRing * (0.56 + 0.22 * mZoom);
 
-              vec2 dp = mp - rPos;
-              float distC = length(dp);
-              if (distC < rRad * 2.1) {
-                float cragN = grain(vec3(dp * 16.0 + vec2(float(ri) * 5.3, 1.7), 2.1)) * 0.62
-                            + grain(vec3(dp * 34.0 - vec2(1.4, float(ri) * 3.9), 4.7)) * 0.38;
-                // Elongate slightly tangentially along the rim with jagged triangular cliff silhouette.
-                float angDiff = atan(dp.y, dp.x);
-                float jag = 0.74 + 0.34 * sin(angDiff * 3.0 + float(ri) * 2.1) + (cragN - 0.5) * 0.62;
-                float rockShape = 1.0 - smoothstep(rRad * 0.62 * jag, rRad * 1.02 * jag, distC);
-                // Sunlit basalt ridge vs shadowed cliff face.
-                float ridgeLit = clamp(dot(normalize(dp + vec2(0.001)), sun2D) * 0.55 + cragN * 0.65, 0.0, 1.0);
-                rockAccum = max(rockAccum, rockShape);
-                rockLitAccum = max(rockLitAccum, rockShape * ridgeLit);
+            // Delicate outer current foam wisps dissolving naturally into open sea.
+            float rA4 = rA2 * rA2;
+            float outerWisp = rA4 * smoothstep(0.62, 0.92, spiralFlow)
+                            * smoothstep(0.56, 0.78, mrWarp) * (1.0 - smoothstep(0.84, 1.24, mrWarp)) * 0.36;
 
-                // Turbulent white waterfall & spray wake pouring inward & clockwise off each crag.
-                vec2 inward = -normalize(rPos);
-                vec2 tang = vec2(-inward.y, inward.x);
-                float wakeIn = dot(dp, inward);
-                float wakeTang = dot(dp, tang);
-                float wakeEnv = smoothstep(-rRad * 0.35, rRad * 0.45, wakeIn)
-                              * (1.0 - smoothstep(rRad * 0.45, rRad * 1.65, wakeIn))
-                              * (1.0 - smoothstep(rRad * 0.25, rRad * 1.15, abs(wakeTang - wakeIn * 0.42)));
-                float wakeFoam = wakeEnv * smoothstep(0.32, 0.74, grain(vec3(dp * 22.0 - inward * mt * 1.8, mt * 0.9 + float(ri))));
-                rockWakeAccum = max(rockWakeAccum, wakeFoam * (1.0 - rockShape));
+            float totalFoam = clamp((foamMask * (0.76 + 0.16 * mZoom) + sprayCollar + outerWisp) * outerEnv, 0.0, 0.88);
+            vec3 foamShade = mix(vec3(0.42, 0.72, 0.80), vec3(0.92, 0.98, 1.00), clamp(wallSun * 0.58 + fineStreak * 0.52, 0.0, 1.0));
+            art = mix(art, foamShade, totalFoam);
+
+            // 4. Cataclysm+ Abyssal Throat Obsidian Rim & Plunging Waterfall Curtains.
+            //    Jagged dark volcanic ledges recessed strictly inside the chasm drop (mr < 0.215) so the outer
+            //    churning whitecap collar stays pure photorealistic ocean & spray (zero floating blobs, zero rocks in Classic).
+            float throatObsidian = 0.0;
+            if (mRift > 0.01 && mr > 0.09 && mr < 0.24) {
+              float tAng = mAng + 1.45 * logR;
+              vec3 tCoord = vec3(cos(tAng) * (2.2 + mr * 7.5), sin(tAng) * (2.2 + mr * 7.5), mr * 16.0);
+              float tN1 = grain(tCoord * 1.8);
+              float tN2 = grain(tCoord * 4.2 + vec3(2.7, -1.9, 3.1));
+              float tRidge = max(0.0, 1.0 - abs(tN2 * 2.0 - 1.0));
+              float ledgeBand = smoothstep(0.115, 0.155, mr + (tN1 - 0.5) * 0.025)
+                              * (1.0 - smoothstep(0.175, 0.215, mr + (tN1 - 0.5) * 0.032));
+              throatObsidian = smoothstep(0.36, 0.68, tN1 * 0.55 + tRidge * 0.45) * ledgeBand * mRift * bodyEnv * mix(0.28, 0.82, mZoom);
+              if (throatObsidian > 0.01) {
+                vec3 basaltCol = mix(vec3(0.016, 0.020, 0.026), vec3(0.095, 0.105, 0.115), tRidge * (0.45 + 0.55 * wallSun));
+                art = mix(art, basaltCol, throatObsidian);
               }
             }
-            float cragScale = mix(0.76, 1.0, mZoom) * bodyEnv;
-            if (rockWakeAccum > 0.005) {
-              art = mix(art, vec3(0.84, 0.95, 0.98), clamp(rockWakeAccum * 0.85 * cragScale, 0.0, 0.88));
+
+            // 5. Era-accurate Abyssal Eye: Cataclysm Deepholm Molten Rift vs Pre-Cataclysm Arcane Abyss.
+            vec3 maelstromEmit = vec3(0.0);
+            if (mr < 0.44) {
+              if (mRift > 0.01) {
+                // Deep ragged volcanic chasm throat (broken incandescent magma fissures, NOT a flat smooth spiral).
+                float riftLogR = log(mr + 0.024);
+                float riftAng = mAng + 4.40 * riftLogR - mt * 0.88;
+                vec3 rCoord = vec3(cos(riftAng) * (1.45 + mr * 4.4), sin(riftAng) * (1.45 + mr * 4.4), riftLogR * 3.8 + mt * 0.65);
+                float rn1 = grain(rCoord);
+                float rn2 = grain(rCoord * 2.55 + vec3(2.9, -1.8, 0.7));
+                float rn3 = grain(rCoord * 5.20 - vec3(1.4, 3.3, -2.1));
+                float rRidge1 = max(0.0, 1.0 - abs(rn1 * 2.0 - 1.0));
+                float rRidge2 = max(0.0, 1.0 - abs(rn2 * 2.0 - 1.0));
+                float crackA = rRidge1 * rRidge1;
+                float crackB = rRidge2 * rRidge2 * rRidge2;
+
+                // Irregular fbm-warped chasm lip so the throat reads as a shattered elemental tear.
+                float raggedR = mr + (rn1 - 0.5) * 0.055 + (rn2 - 0.5) * 0.026;
+                float chasmCore = 1.0 - smoothstep(0.03, 0.205, raggedR);
+                float deepPit = 1.0 - smoothstep(0.0, 0.145, raggedR);
+                // Dark volcanic soot & obsidian chasm recess behind the incandescent vents.
+                art = mix(art, vec3(0.018, 0.008, 0.006), deepPit * 0.86 * mRift * bodyEnv);
+
+                // Fractured glowing magma fissures + churning central vent.
+                float fissureField = crackA * 0.52 + crackB * 0.34 + rn3 * 0.14;
+                float moltenVeins = smoothstep(0.28, 0.80, fissureField + deepPit * 0.38 - 0.08) * chasmCore;
+                float hotHeart = smoothstep(0.56, 0.90, fissureField + (1.0 - smoothstep(0.0, 0.095, raggedR)) * 0.42) * chasmCore;
+
+                // Translucent backlit sea-mist & fiery steam drifting OVER the recessed core for true vertical depth.
+                float mistAng = mAng + 2.6 * logR - mt * 0.52;
+                float mistDrift = grain(vec3(cos(mistAng) * (1.3 + mr * 3.2), sin(mistAng) * (1.3 + mr * 3.2), mt * 0.48 + 2.1));
+                float coreVeil = smoothstep(0.42, 0.84, mistDrift) * (1.0 - smoothstep(0.04, 0.28, mr));
+                float mistOcclude = 1.0 - clamp(sprayCollar * 0.36 + coreVeil * 0.34, 0.0, 0.62);
+
+                float pulse = 0.88 + 0.12 * sin(mt * 1.35 + rn2 * 3.2);
+                float orbitTighten = mix(0.76, 1.04, mZoom);
+                vec3 riftCol = vec3(0.54, 0.07, 0.008) * chasmCore * 0.68
+                             + vec3(1.00, 0.34, 0.025) * moltenVeins * 0.98
+                             + vec3(1.00, 0.84, 0.44) * hotHeart * 0.82;
+                maelstromEmit += riftCol * pulse * mistOcclude * orbitTighten * mRift * bodyEnv;
+
+                // Warm amber-orange backlit steam & subsurface bounce on the inner cascading waterfalls.
+                float rd = (mr - 0.22) / 0.115;
+                float rimBounce = exp(-rd * rd) * (0.28 + 0.72 * clamp(sprayCollar + coreVeil * 0.6, 0.0, 1.0));
+                maelstromEmit += vec3(0.90, 0.28, 0.04) * rimBounce * (1.0 - throatObsidian * 0.72) * 0.46 * orbitTighten * mRift * bodyEnv;
+              } else {
+                // Pre-Cataclysm (Classic / TBC / Wrath): haunting deep Well-of-Eternity arcane-aqua abyss.
+                float wellEnv = 1.0 - smoothstep(0.02, 0.23, mr + (n1 - 0.5) * 0.03);
+                float wellPulse = 0.84 + 0.16 * sin(mt * 1.12 + n1 * 3.4);
+                float wellVeins = smoothstep(0.44, 0.86, spiralFlow * 0.52 + ridgeA * 0.54) * wellEnv;
+                maelstromEmit += (vec3(0.03, 0.26, 0.40) * wellEnv * 0.42 + vec3(0.22, 0.76, 0.88) * wellVeins * 0.54)
+                               * wellPulse * bodyEnv;
+              }
             }
-            if (rockAccum > 0.005) {
-              vec3 darkBasalt = vec3(0.09, 0.10, 0.11);
-              vec3 litBasalt = vec3(0.30, 0.30, 0.29);
-              vec3 cragCol = mix(darkBasalt, litBasalt, rockLitAccum);
-              // Subtle warm ember rim bounce on inward cliff edge when Cataclysm rift is active.
-              float innerFace = smoothstep(0.64, 0.36, mr) * mRift;
-              cragCol += vec3(0.36, 0.12, 0.03) * innerFace * (1.0 - rockLitAccum * 0.6);
-              art = mix(art, cragCol, rockAccum * cragScale);
+
+            // 6. Gossamer cyclonic storm wisps & restrained slow elemental lightning arcs around outer rim.
+            if (mr > 0.34 && mr < 1.28) {
+              float stormAng = mAng + 1.85 * log(mr + 0.16) - mt * 0.32;
+              vec3 stCoord = vec3(cos(stormAng) * (1.2 + mr * 1.3), sin(stormAng) * (1.2 + mr * 1.3), logR * 1.8 + mt * 0.20);
+              float st1 = grain(stCoord * 1.48);
+              float st2 = grain(stCoord * 3.15 + vec3(1.9, -3.2, 2.1));
+              float stField = st1 * 0.62 + st2 * 0.38;
+              float stormRing = smoothstep(0.38, 0.68, mr) * (1.0 - smoothstep(0.82, 1.26, mrWarp));
+              float stormAlpha = smoothstep(0.50, 0.84, stField) * stormRing * mix(0.42, 0.16, mZoom) * outerEnv;
+
+              art *= (1.0 - stormAlpha * 0.22);
+              if (stormAlpha > 0.004) {
+                float stLit = clamp((stField - grain(stCoord * 1.48 + vec3(-0.18, 0.18, 0.06))) * 2.4 + 0.52, 0.0, 1.0);
+                vec3 stormCol = mix(vec3(0.20, 0.28, 0.36), vec3(0.74, 0.82, 0.88), stLit);
+                art = mix(art, stormCol, stormAlpha);
+              }
+
+              // Restrained, slow-drifting elemental lightning filaments (< 0.4 Hz, WCAG-safe, zero pow() UB).
+              float ad = (mr - 0.44) / 0.14;
+              float arcRing = exp(-ad * ad);
+              if (arcRing > 0.05) {
+                float arcPhase = mAng * 3.0 + logR * 5.0 - mt * 0.82;
+                float arcN = grain(vec3(cos(arcPhase) * 2.4, sin(arcPhase) * 2.4, mt * 0.38));
+                float aBase = max(0.0, 1.0 - abs(arcN * 2.0 - 1.0));
+                float a2 = aBase * aBase;
+                float a4 = a2 * a2;
+                float a8 = a4 * a4;
+                float arcBolt = a8 * a4 * a2;
+                float arcGate = smoothstep(0.68, 0.96, sin(mt * 1.25 + mAng * 2.0) * 0.5 + 0.5);
+                maelstromEmit += vec3(0.56, 0.88, 1.00) * arcBolt * arcGate * arcRing * 0.58 * bodyEnv;
+              }
             }
+
+            // Filmic rolloff keeps molten rift & lightning luminous without neon clipping.
+            fireEmit += maelstromEmit / (vec3(1.0) + maelstromEmit * 0.62);
+
+            // 7. Bearing-aligned concave funnel wall slope for 2D & 3D hillshade & water specular sheen.
+            float slopeEnv = smoothstep(0.08, 0.25, mr) * (1.0 - smoothstep(0.58, 1.00, mrWarp)) * bodyEnv;
+            vec2 geoSlope = -mRadDir * slopeEnv * (1.28 + 0.44 * spiralFlow);
+            // Rotate geographic (East, South) slope into bearing-aligned view tangent space.
+            maelstromSlope = vec2(
+              geoSlope.x * uBearingTrig.x + geoSlope.y * uBearingTrig.y,
+              -geoSlope.x * uBearingTrig.y + geoSlope.y * uBearingTrig.x
+            );
+            maelstromWallSpec = slopeEnv * (1.0 - totalFoam * 0.76);
           }
-
-          // 5. Era-accurate Abyssal Eye: Cataclysm Deepholm Molten Rift vs Pre-Cataclysm Arcane Abyss.
-          vec3 maelstromEmit = vec3(0.0);
-          if (mr < 0.48) {
-            if (mRift > 0.01) {
-              // Tightly coiled incandescent magma spiral buried deep inside the chasm eye.
-              float riftLogR = log(mr + 0.028);
-              float riftAng = mAng + 4.90 * riftLogR - mt * 0.98;
-              vec3 rCoord = vec3(cos(riftAng) * (1.35 + mr * 3.8), sin(riftAng) * (1.35 + mr * 3.8), riftLogR * 3.6 + mt * 0.72);
-              float rn1 = grain(rCoord);
-              float rn2 = grain(rCoord * 2.35 + vec3(2.9, -1.8, 0.7));
-              float rRidge = 1.0 - abs(rn1 * 2.0 - 1.0);
-              float magmaSpiral = 0.5 + 0.5 * sin(riftAng * 2.0 + rn1 * 2.4);
-              float magmaField = magmaSpiral * 0.56 + rRidge * 0.28 + rn2 * 0.16;
-
-              float coreEnv = 1.0 - smoothstep(0.05, 0.25, mr + (rn1 - 0.5) * 0.045);
-              float eyeHot = 1.0 - smoothstep(0.0, 0.115, mr);
-              float magmaRibbons = smoothstep(0.30, 0.84, magmaField + coreEnv * 0.35 - 0.12) * coreEnv;
-              float hotVeins = smoothstep(0.56, 0.92, magmaField + eyeHot * 0.36) * coreEnv;
-
-              // Swirling semi-translucent mist partially veils the recessed magma for true chasm depth.
-              float mistVeil = 1.0 - sprayCollar * 0.34;
-              float pulse = 0.88 + 0.12 * sin(mt * 1.45 + rn2 * 3.0);
-
-              vec3 riftCol = vec3(0.68, 0.10, 0.01) * coreEnv * 0.72
-                           + vec3(1.00, 0.42, 0.04) * magmaRibbons * 0.95
-                           + vec3(1.00, 0.86, 0.46) * (hotVeins * 0.78 + eyeHot * 0.48);
-              maelstromEmit += riftCol * pulse * mistVeil * mRift * bodyEnv;
-
-              // Warm amber-orange subsurface bounce lighting the inner mist/spray rim (like official Maelstrom art).
-              float rimBounce = exp(-pow((mr - 0.24) / 0.13, 2.0)) * (0.35 + 0.65 * sprayCollar);
-              maelstromEmit += vec3(0.88, 0.30, 0.05) * rimBounce * 0.40 * mRift * bodyEnv;
-            } else {
-              // Pre-Cataclysm (Classic / TBC / Wrath): haunting deep arcane-aqua Well-of-Eternity abyssal glow.
-              float wellEnv = 1.0 - smoothstep(0.02, 0.24, mr);
-              float wellPulse = 0.82 + 0.18 * sin(mt * 1.15 + n1 * 3.5);
-              float wellVeins = smoothstep(0.40, 0.85, spiralFlow * 0.55 + n2 * 0.55) * wellEnv;
-              maelstromEmit += (vec3(0.05, 0.32, 0.46) * wellEnv * 0.46 + vec3(0.24, 0.78, 0.90) * wellVeins * 0.52)
-                             * wellPulse * bodyEnv;
-            }
-          }
-
-          // 6. Brooding cyclonic storm wisps & restrained slow elemental lightning arcs around outer rim.
-          if (mr > 0.28 && mr < 1.28) {
-            float stormAng = mAng + 1.85 * log(mr + 0.16) - mt * 0.34;
-            vec3 stCoord = vec3(cos(stormAng) * (1.2 + mr * 1.3), sin(stormAng) * (1.2 + mr * 1.3), logR * 1.8 + mt * 0.22);
-            float st1 = grain(stCoord * 1.45);
-            float st2 = grain(stCoord * 3.10 + vec3(1.9, -3.2, 2.1));
-            float stField = st1 * 0.62 + st2 * 0.38;
-            float stormRing = smoothstep(0.32, 0.64, mr) * (1.0 - smoothstep(0.82, 1.26, mr));
-            float stormAlpha = smoothstep(0.48, 0.82, stField) * stormRing * mix(0.46, 0.22, mZoom) * outerEnv;
-
-            // Soft storm shadow cast slightly down-right on the sea below.
-            art *= (1.0 - stormAlpha * 0.26);
-            if (stormAlpha > 0.004) {
-              float stLit = clamp((stField - grain(stCoord * 1.45 + vec3(-0.18, 0.18, 0.06))) * 2.4 + 0.52, 0.0, 1.0);
-              vec3 stormCol = mix(vec3(0.18, 0.25, 0.32), vec3(0.68, 0.77, 0.83), stLit);
-              art = mix(art, stormCol, stormAlpha);
-            }
-
-            // Restrained, slow-drifting elemental lightning filaments (well below 3 Hz WCAG flash limit).
-            float arcRing = exp(-pow((mr - 0.42) / 0.14, 2.0));
-            if (arcRing > 0.05) {
-              float arcPhase = mAng * 3.0 + logR * 5.0 - mt * 0.85;
-              float arcN = grain(vec3(cos(arcPhase) * 2.4, sin(arcPhase) * 2.4, mt * 0.42));
-              float arcBolt = pow(max(0.0, 1.0 - abs(arcN * 2.0 - 1.0)), 14.0);
-              float arcGate = smoothstep(0.66, 0.96, sin(mt * 1.35 + mAng * 2.0) * 0.5 + 0.5);
-              vec3 arcCol = mix(vec3(0.46, 0.84, 1.00), vec3(0.74, 0.92, 1.00), 0.5);
-              maelstromEmit += arcCol * arcBolt * arcGate * arcRing * 0.62 * bodyEnv;
-            }
-          }
-
-          // Filmic rolloff keeps molten rift & lightning luminous without neon clipping.
-          fireEmit += maelstromEmit / (vec3(1.0) + maelstromEmit * 0.58);
-
-          // 7. Concave funnel wall normal slope for 3D tilt hillshade & water specular sheen.
-          float slopeEnv = smoothstep(0.06, 0.26, mr) * (1.0 - smoothstep(0.62, 1.02, mr)) * bodyEnv;
-          maelstromSlope = -mRadDir * slopeEnv * (1.35 + 0.45 * spiralFlow);
-          maelstromWallSpec = slopeEnv * (1.0 - totalFoam * 0.72);
         }
       }
     }
@@ -1179,6 +1246,7 @@ const TERRAIN_FS = `
         art = mix(art, fogColor, shroud * 0.78);
       }
     }
+    float orbitalCloudTransmit = 1.0;
     if (uOrbitalClouds.x > 0.001 && !dream && uCloudMode > 1.5) {
       float wind = -uOrbitalClouds.y * 0.022;
       float cw = cos(wind);
@@ -1199,22 +1267,27 @@ const TERRAIN_FS = `
       float c3 = grain(cPos * 4.65 - vec3(1.5, 2.8, -0.9));
       float cField = c1 * 0.53 + c2 * 0.31 + c3 * 0.16;
       if (cField > 0.38) {
-        float vd = length((atlasUv - uWhirlpool.xy) / max(uWhirlpool.zw * 1.15, vec2(0.001)));
-        float vortexClear = smoothstep(0.28, 0.95, vd);
         float fogDamp = 1.0 - unexploredMask * 0.42;
-        float mask = vortexClear * fogDamp * uOrbitalClouds.x;
+        float mask = fogDamp * uOrbitalClouds.x;
         vec3 shPos = cPos + vec3(0.14, -0.15, -0.06);
         float shField = grain(shPos) * 0.62
                       + grain(shPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55) * 0.38;
         float shWisp = smoothstep(0.51, 0.77, shField) * mask;
         art *= (1.0 - shWisp * 0.15);
+        maelstromWallSpec *= (1.0 - shWisp * 0.25);
         float wisp = smoothstep(0.50, 0.76, cField) * mask;
         if (wisp > 0.002) {
           float cLit = grain(cPos + vec3(-0.16, 0.18, 0.09)) * 0.62
                      + grain(cPos * 2.18 + vec3(2.4, -1.7, 1.3) + cWarp * 0.55 + vec3(-0.11, 0.12, 0.06)) * 0.38;
           float cRelief = clamp((cField - cLit) * 2.6 + 0.56, 0.0, 1.0);
           vec3 cloudCol = mix(vec3(0.73, 0.80, 0.85), vec3(0.96, 0.97, 0.95), cRelief);
-          art = mix(art, cloudCol, wisp * 0.58);
+          float cloudAlpha = wisp * 0.58;
+          art = mix(art, cloudCol, cloudAlpha);
+          float cloudTransmit = 1.0 - cloudAlpha;
+          orbitalCloudTransmit = cloudTransmit;
+          fireEmit *= cloudTransmit;
+          maelstromSlope *= cloudTransmit;
+          maelstromWallSpec *= cloudTransmit;
         }
       }
     }
@@ -1387,8 +1460,10 @@ const TERRAIN_FS = `
     float ndotl = max(0.0, dot(surfaceNormal, sunDir));
     float macroLight = max(0.0, dot(normalize(vNormalView), sunDir));
 
-    // Flat 2D globe lighting matches sphere-surface.js cleanly when 3D relief is off.
-    vec3 flatLit = art * (0.49 + 0.62 * macroLight);
+    // Flat 2D globe lighting matches sphere-surface.js cleanly when 3D relief is off,
+    // while keeping subtle concave wall shading on the Satellite Maelstrom funnel.
+    float flatShade = mix(macroLight, ndotl, clamp(maelstromWallSpec * 0.55, 0.0, 0.55));
+    vec3 flatLit = art * (0.49 + 0.62 * flatShade);
 
     // Directional golden-hour hillshade + cool obsidian ambient fill when 3D relief is active.
     vec3 warmKey = vec3(1.08, 0.99, 0.88) * ndotl * 0.66;
@@ -1396,17 +1471,24 @@ const TERRAIN_FS = `
     float ridgeAo = mix(0.90, 1.08, smoothstep(0.02, 0.72, h));
     vec3 reliefLit = art * (coolFill + warmKey) * ridgeAo;
 
-    // Subtle water specular sheen at sea level when tilted in 3D (and plunging Maelstrom walls).
-    float waterMask = max((1.0 - smoothstep(0.015, 0.04, h)) * reliefMix, maelstromWallSpec * mix(0.28, 0.92, reliefMix));
+    vec3 lit = mix(flatLit, reliefLit, reliefMix);
+
+    // Subtle water specular sheen at sea level when tilted in 3D, plus sunlit plunging Maelstrom walls in 2D & 3D.
+    float waterMask = max((1.0 - smoothstep(0.015, 0.04, h)) * reliefMix * orbitalCloudTransmit, maelstromWallSpec * mix(0.32, 0.94, reliefMix));
     if (waterMask > 0.001) {
       vec3 viewDir = vec3(0.0, 0.0, 1.0);
       vec3 halfVec = normalize(sunDir + viewDir);
       vec3 specN = maelstromWallSpec > 0.01 ? surfaceNormal : normalize(vNormalView);
-      float spec = pow(max(0.0, dot(specN, halfVec)), mix(40.0, 26.0, maelstromWallSpec));
-      reliefLit += vec3(0.74, 0.88, 0.98) * spec * waterMask * 0.28;
+      float specDot = max(0.0, dot(specN, halfVec));
+      float s2 = specDot * specDot;
+      float s4 = s2 * s2;
+      float s8 = s4 * s4;
+      float s16 = s8 * s8;
+      float spec = mix(s16 * s16 * s8, s16 * s8, clamp(maelstromWallSpec, 0.0, 1.0));
+      lit += vec3(0.74, 0.90, 0.98) * spec * waterMask * 0.30;
     }
 
-    vec3 lit = mix(flatLit, reliefLit, reliefMix) + fireEmit;
+    lit += fireEmit;
 
     // Subtle spherical rim matching flat globe in 2D, expanding to atmospheric horizon glow in 3D.
     float limb = pow(1.0 - clamp(vViewDepth, 0.0, 1.0), mix(3.0, 2.4, reliefMix));
@@ -1527,15 +1609,15 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
 
   const aGrid = gl.getAttribLocation(program, 'aGrid');
   const u = Object.fromEntries([
-    'uDemMap', 'uColorMap', 'uUseVertexDem', 'uDemRect', 'uMinimapRect',
+    'uDemMap', 'uColorMap', 'uUseVertexDem', 'uDemRect', 'uMinimapRect', 'uMinimapRect2',
     'uViewport', 'uCenter', 'uRadius', 'uCapAngle',
     'uYaw', 'uPitch', 'uBearingTrig', 'uTiltTrig',
     'uPerspK', 'uElevationScale', 'uDemTexel',
     'uSunDirection', 'uNormalStrength', 'uTiltFactor', 'uSkyColor',
     'uRegionalMap', 'uLocalMap', 'uUpperMap', 'uNativeMap', 'uCityMap',
     'uRegionalRect', 'uLocalRect', 'uUpperRect', 'uNativeRect', 'uCityRect',
-    'uLayers', 'uTrimmed', 'uNativeMix', 'uCityMix', 'uMinimapMap', 'uMinimapMix',
-    'uWorldMinimapMap', 'uRegionMix', 'uWorldMix',
+    'uLayers', 'uTrimmed', 'uNativeMix', 'uCityMix', 'uMinimapMap', 'uMinimapMap2', 'uMinimapMix',
+    'uWorldMinimapMap', 'uRegionMix', 'uRegion2Mix', 'uWorldMix',
     'uCloudMode', 'uCloudTime', 'uFogBand', 'uOrbitalClouds', 'uWhirlpool',
     'uWhirlpoolPhase', 'uMaelstrom',
     'uTeldrassilFire', 'uTeldrassilGlow',
@@ -1568,7 +1650,9 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
   const inflightDem = new Map();
   const minimapCache = new Map(); // regionId -> { tex, img, width, height } | 'pending' | 'failed'
   const manifestMeta = new Map();
-  const hasWorldMinimapUnit = (gl.getParameter?.(gl.MAX_TEXTURE_IMAGE_UNITS) ?? 8) > WORLD_MINIMAP_TEX_UNIT;
+  const maxTexUnits = gl.getParameter?.(gl.MAX_TEXTURE_IMAGE_UNITS) ?? 8;
+  const hasWorldMinimapUnit = maxTexUnits > WORLD_MINIMAP_TEX_UNIT;
+  const hasSecondMinimapUnit = maxTexUnits > MINIMAP2_TEX_UNIT;
   let worldMinimapTex = null;
   let worldMinimapSig = '';
   let manifestPromise = null;
@@ -1785,8 +1869,9 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     const sig = ready.map(r => `${r.regionId}:${r.rect.map(n => n.toFixed(4)).join(',')}`).join('|');
     if (worldMinimapTex && sig === worldMinimapSig) return worldMinimapTex;
 
-    const cw = 2048;
-    const ch = 1024;
+    const maxSize = gl.getParameter?.(gl.MAX_TEXTURE_SIZE) ?? 2048;
+    const cw = maxSize >= 4096 ? 4096 : 2048;
+    const ch = cw >> 1;
     const canvas = document.createElement('canvas');
     canvas.width = cw;
     canvas.height = ch;
@@ -1861,16 +1946,36 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       fireTime = 0,
     } = options;
 
+    // Track the continent(s) currently under the camera viewport so panning in Satellite/3D mode
+    // dynamically promotes the visible continent(s) to full-resolution minimap & DEM slots.
+    let effectiveRegionId = regionId;
+    let effectiveRegionRect = regionRect;
+    let secondaryRegion = null;
+    if (Array.isArray(worldMinimapRegions) && worldMinimapRegions.length > 1) {
+      const ranked = rankCameraRegions(
+        view,
+        worldMinimapRegions,
+        id => Boolean(manifestMeta.get(id)?.minimap || CASC_REGION_ART_SUBRECTS[id]),
+      );
+      if (ranked[0]) {
+        effectiveRegionId = ranked[0].regionId;
+        effectiveRegionRect = ranked[0].rect;
+      }
+      if (ranked[1]) {
+        secondaryRegion = ranked[1];
+      }
+    }
+
     if (colorImage) {
       setColorImage(colorImage);
-      if (!demTexture && (!regionId || !demCache.has(regionId)) && !demCache.has('__procedural__')) {
+      if (!demTexture && (!effectiveRegionId || !demCache.has(effectiveRegionId)) && !demCache.has('__procedural__')) {
         setProceduralDem(colorImage, '__procedural__');
       }
     }
 
     let activeDem = null;
-    if (regionId) {
-      activeDem = requestDem(regionId);
+    if (effectiveRegionId) {
+      activeDem = requestDem(effectiveRegionId);
     }
     if (!activeDem) activeDem = demCache.get('__procedural__') || null;
 
@@ -1901,6 +2006,11 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     if (hasWorldMinimapUnit) {
       gl.activeTexture(gl.TEXTURE0 + WORLD_MINIMAP_TEX_UNIT);
       prevWorldMiniTex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
+    }
+    let prevMini2Tex = null;
+    if (hasSecondMinimapUnit) {
+      gl.activeTexture(gl.TEXTURE0 + MINIMAP2_TEX_UNIT);
+      prevMini2Tex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
     }
 
     gl.viewport(0, 0, pixelWidth, pixelHeight);
@@ -1939,7 +2049,9 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.uniform1i(u.uDemMap, DEM_TEX_UNIT);
 
     // Real CASC elevation & minimaps share exact Blizzard UiMapAssignment calibration inside regionRect.
-    const calibratedRegionRect = regionId && regionRect ? calibrateCascRegionRect(regionId, regionRect) : regionRect;
+    const calibratedRegionRect = effectiveRegionId && effectiveRegionRect
+      ? calibrateCascRegionRect(effectiveRegionId, effectiveRegionRect)
+      : effectiveRegionRect;
     const rect = demRect || (activeDem?.source === 'casc' && calibratedRegionRect && !activeDem.hasOwnRect ? calibratedRegionRect : activeDem?.rect) || [0, 0, 1, 1];
     const demW = activeDem?.width || 256;
     const demH = activeDem?.height || 128;
@@ -1979,14 +2091,6 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.uniform2f(u.uOrbitalClouds, orbitalClouds ? orbitalClouds[0] : 0, orbitalClouds ? orbitalClouds[1] : 0);
     gl.uniform4f(u.uWhirlpool, whirlpool?.[0] ?? 0.5, whirlpool?.[1] ?? 0.5, whirlpool?.[2] ?? 0.04, whirlpool?.[3] ?? 0.06);
     gl.uniform1f(u.uWhirlpoolPhase, Number.isFinite(whirlpoolPhase) ? whirlpoolPhase : -1);
-    const maelActive = maelstrom?.active && basemap === 'minimap' ? 1.0 : 0.0;
-    gl.uniform4f(
-      u.uMaelstrom,
-      maelActive,
-      Number(maelstrom?.time) || 0,
-      clamp(Number(maelstrom?.rift) || 0, 0, 1),
-      clamp(Number(maelstrom?.zoom) || 0, 0, 1),
-    );
     gl.uniform4f(u.uTeldrassilFire, fire ? fire.u : 0, fire ? fire.v : 0, fire ? fire.rx : 0, fire ? fire.ry : 0);
     gl.uniform2f(u.uTeldrassilGlow, fire ? fire.intensity : 0, Number(fireTime) || 0);
 
@@ -2013,22 +2117,26 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     // (full-res per-continent WebP) and on Azeroth World view (composite across all continents).
     let minimapMix = 0;
     let regionMix = 0;
+    let region2Mix = 0;
     let worldMix = 0;
     let miniRect = calibratedRegionRect || rect;
+    let miniRect2 = [0, 0, 1, 1];
     if (basemap === 'minimap') {
       const worldTex = (Array.isArray(worldMinimapRegions) && worldMinimapRegions.length)
         ? ensureWorldMinimap(worldMinimapRegions)
         : null;
+      const viewScale = Number(view?.scale) || 1;
       if (hasWorldMinimapUnit) {
-        // Composite of every continent is always the base layer, whichever continent has focus.
+        // Composite of every continent is always the base layer, overlaid by the 2nd and 1st
+        // closest camera-focused continents at full native resolution.
         if (worldTex) {
           gl.activeTexture(gl.TEXTURE0 + WORLD_MINIMAP_TEX_UNIT);
           gl.bindTexture(gl.TEXTURE_2D, worldTex);
           worldMix = 1;
           minimapMix = 1;
         }
-        if (regionId) {
-          const mini = ensureMinimap(regionId);
+        if (effectiveRegionId) {
+          const mini = ensureMinimap(effectiveRegionId);
           if (mini?.tex) {
             gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
             gl.bindTexture(gl.TEXTURE_2D, mini.tex);
@@ -2036,8 +2144,26 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
             minimapMix = 1;
           }
         }
-      } else if (regionId) {
-        const mini = ensureMinimap(regionId);
+        if (hasSecondMinimapUnit && secondaryRegion?.regionId && secondaryRegion.regionId !== effectiveRegionId) {
+          const mini2 = ensureMinimap(secondaryRegion.regionId);
+          if (mini2?.tex) {
+            gl.activeTexture(gl.TEXTURE0 + MINIMAP2_TEX_UNIT);
+            gl.bindTexture(gl.TEXTURE_2D, mini2.tex);
+            miniRect2 = calibrateCascRegionRect(secondaryRegion.regionId, secondaryRegion.rect) || secondaryRegion.rect;
+            region2Mix = 1;
+            minimapMix = 1;
+          }
+        }
+      } else if (worldTex && viewScale < 1.35) {
+        // On 8-texture-unit GPUs, keep all continents visible from orbit via the world composite.
+        gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, worldTex);
+        miniRect = [0, 0, 1, 1];
+        regionMix = 1;
+        minimapMix = 1;
+      } else if (effectiveRegionId) {
+        // When zoomed in on 8-texture-unit GPUs, promote the camera-focused continent to full-res.
+        const mini = ensureMinimap(effectiveRegionId);
         if (mini?.tex) {
           gl.activeTexture(gl.TEXTURE0 + MINIMAP_TEX_UNIT);
           gl.bindTexture(gl.TEXTURE_2D, mini.tex);
@@ -2058,12 +2184,27 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
         minimapMix = 1;
       }
     }
+    if (hasSecondMinimapUnit && region2Mix === 0) {
+      gl.activeTexture(gl.TEXTURE0 + MINIMAP2_TEX_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, flatDemTex);
+    }
     gl.uniform4f(u.uMinimapRect, miniRect[0], miniRect[1], miniRect[2], miniRect[3]);
+    gl.uniform4f(u.uMinimapRect2, miniRect2[0], miniRect2[1], miniRect2[2], miniRect2[3]);
     gl.uniform1i(u.uMinimapMap, MINIMAP_TEX_UNIT);
+    gl.uniform1i(u.uMinimapMap2, hasSecondMinimapUnit ? MINIMAP2_TEX_UNIT : MINIMAP_TEX_UNIT);
     gl.uniform1f(u.uMinimapMix, minimapMix);
     gl.uniform1f(u.uRegionMix, regionMix);
+    gl.uniform1f(u.uRegion2Mix, region2Mix);
     gl.uniform1f(u.uWorldMix, worldMix);
     gl.uniform1i(u.uWorldMinimapMap, hasWorldMinimapUnit ? WORLD_MINIMAP_TEX_UNIT : MINIMAP_TEX_UNIT);
+    const maelActive = (maelstrom?.active && minimapMix > 0) ? 1.0 : 0.0;
+    gl.uniform4f(
+      u.uMaelstrom,
+      maelActive,
+      Number(maelstrom?.time) || 0,
+      clamp(Number(maelstrom?.rift) || 0, 0, 1),
+      clamp(Number(maelstrom?.zoom) || 0, 0, 1),
+    );
 
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.enableVertexAttribArray(aGrid);
@@ -2073,6 +2214,10 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
 
     // Restore GL state cleanly.
     gl.disableVertexAttribArray(aGrid);
+    if (hasSecondMinimapUnit) {
+      gl.activeTexture(gl.TEXTURE0 + MINIMAP2_TEX_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, prevMini2Tex);
+    }
     if (hasWorldMinimapUnit) {
       gl.activeTexture(gl.TEXTURE0 + WORLD_MINIMAP_TEX_UNIT);
       gl.bindTexture(gl.TEXTURE_2D, prevWorldMiniTex);
