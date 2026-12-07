@@ -355,9 +355,9 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <span class="bq-launch-label" data-start-label>${escape(tr('START DAILY CHALLENGE', locale))}</span>
             <span aria-hidden="true">→</span>
           </button>
-          <button type="button" class="bq-btn bq-btn--sfx" data-sfx-toggle aria-pressed="true" title="${escape(tr('Toggle game show sound effects', locale))}">
+          <button type="button" class="bq-btn bq-btn--sfx" data-sfx-toggle aria-pressed="true">
             <span data-sfx-icon aria-hidden="true">🔊</span>
-            <span data-sfx-label>${escape(tr('SFX On', locale))}</span>
+            <span data-sfx-label>${escape(tr('Audio On', locale))}</span>
           </button>
         </div>
 
@@ -417,7 +417,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <small>${escape(tr('SCORE', locale))}</small>
             <strong data-hud-score>0</strong>
           </span>
-          <button type="button" class="bq-hud-icon-btn" data-sfx-toggle aria-pressed="true" aria-label="${escape(tr('Toggle sound effects', locale))}">
+          <button type="button" class="bq-hud-icon-btn" data-sfx-toggle aria-pressed="true" aria-label="${escape(tr('Quiz audio', locale))}">
             <span data-sfx-icon aria-hidden="true">🔊</span>
           </button>
         </div>
@@ -448,6 +448,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <div class="bq-stage-tools" data-stage-tools hidden>
             <button type="button" class="bq-mini-pill" data-toggle-comic aria-pressed="true">${escape(tr('Comic Ink', locale))}</button>
             <button type="button" class="bq-mini-pill" data-replay-roar>${escape(tr('Roar!', locale))}</button>
+            <button type="button" class="bq-mini-pill bq-mini-pill--voice" data-replay-voice hidden><span aria-hidden="true">🔊</span> ${escape(tr('Say It!', locale))}</button>
             <span class="bq-drag-hint">${escape(tr('Drag to spin 3D', locale))}</span>
           </div>
         </div>

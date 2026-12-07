@@ -29,6 +29,23 @@ import {
   simulateRivalsRound,
 } from '../src/boss-quiz-logic.js';
 import { buildSocialShareLinks, createStatusReporter } from '../src/game-social-share.js';
+import {
+  QUIZ_SHARED_AUDIO_LINES,
+  cleanQuizSpokenName,
+  createQuizVoiceAnnouncer,
+  hasRecordedQuizNameAudio,
+  quizAudioSlugForName,
+  resolveQuizNameAudioUrl,
+  resolveSharedQuizAudioUrl,
+  sharedQuizAudioKeyForVariant,
+  trimAudioBufferBounds,
+} from '../src/boss-quiz-audio.js';
+import {
+  QUIZ_AUDIO_BASE_URL,
+  QUIZ_AUDIO_NAME_SLUGS,
+  QUIZ_AUDIO_SHARED_FILES,
+  QUIZ_AUDIO_VOICE,
+} from '../src/boss-quiz-audio-manifest.js';
 import { renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { renderPlayPage } from '../scripts/play-page.js';
 import { encodeChallengeUrl as encodeWgChallengeUrl } from '../src/wowguesser-scoring.js';
@@ -450,4 +467,87 @@ test('Cloudflare worker dynamically rewrites OG/Twitter metadata for shared boss
 
   // Plain /boss-quiz/ without params returns untouched static metadata
   assert.equal(resolveGameShareOgMeta('https://wowcosmos.com/boss-quiz/', 'https://wowcosmos.com'), null);
+});
+
+test('Pokémon-style ElevenLabs announcer manifest, slug normalization, silence trimming, and mute controls work end-to-end', async () => {
+  // Slug & spoken name cleanup strips parenthetical catalog notes cleanly
+  assert.equal(cleanQuizSpokenName('Illidan Stormrage (Kaldorei Sorcerer)'), 'Illidan Stormrage');
+  assert.equal(cleanQuizSpokenName('Ysondre (Dragon of Nightmare)'), 'Ysondre');
+  assert.equal(quizAudioSlugForName("C'Thun"), 'cthun');
+  assert.equal(quizAudioSlugForName("Kel'Thuzad"), 'kelthuzad');
+  assert.equal(quizAudioSlugForName('Illidan Stormrage (Demon Form)'), 'illidan-stormrage');
+
+  // Manifest voice metadata & all 12 shared announcer stings
+  assert.equal(QUIZ_AUDIO_VOICE.id, 'S0ypc51SmsvcKXTWvjqJ');
+  assert.equal(QUIZ_AUDIO_VOICE.modelId, 'eleven_v4');
+  assert.match(QUIZ_AUDIO_BASE_URL, /^https:\/\/models\.wowcosmos\.com\/quiz-audio$/);
+
+  for (const key of Object.keys(QUIZ_SHARED_AUDIO_LINES)) {
+    assert.ok(QUIZ_AUDIO_SHARED_FILES[key], `shared audio clip "${key}" is present in manifest`);
+    const url = resolveSharedQuizAudioUrl(key);
+    assert.equal(url, `${QUIZ_AUDIO_BASE_URL}/shared/${key}.mp3`);
+  }
+
+  for (const variant of QUIZ_VARIANT_LIST) {
+    const qKey = sharedQuizAudioKeyForVariant(variant.id);
+    assert.ok(resolveSharedQuizAudioUrl(qKey), `variant "${variant.id}" resolves a "Who's that ...?!" audio URL`);
+  }
+
+  // 100% coverage for Raid Bosses, World Bosses, Heroes, and Tier 1-2 (Easy/Medium) Battle Pets
+  const wbJson = JSON.parse(await readFile(new URL('../data/catalog-shards/world-bosses.json', import.meta.url), 'utf8'));
+  const wbPool = buildWorldBossPool(wbJson.entries);
+  const petsJson = JSON.parse(await readFile(new URL('../data/catalog-shards/pets.json', import.meta.url), 'utf8'));
+  const petsT1T2 = buildBattlePetPool(petsJson.entries).filter((p) => p.tier <= 2);
+  assert.ok(QUIZ_AUDIO_NAME_SLUGS.length >= 880, `expected 880+ recorded name clips, got ${QUIZ_AUDIO_NAME_SLUGS.length}`);
+
+  for (const [label, pool] of [
+    ['raid-boss', ALL_RAID_BOSSES],
+    ['world-boss', wbPool],
+    ['hero', ALL_HEROES],
+    ['battle-pet-t1-t2', petsT1T2],
+  ]) {
+    for (const item of pool) {
+      assert.ok(
+        hasRecordedQuizNameAudio(item.name),
+        `${label} "${item.name}" (slug: ${quizAudioSlugForName(item.name)}) has recorded announcer audio`,
+      );
+      const url = resolveQuizNameAudioUrl(item.name);
+      assert.match(url, /^https:\/\/models\.wowcosmos\.com\/quiz-audio\/names\/[a-z0-9-]+\.mp3$/);
+    }
+  }
+
+  // Unrecorded obscure names gracefully return null (no 404 fetches)
+  assert.equal(resolveQuizNameAudioUrl('Nonexistent Obscure Critter 9999'), null);
+
+  // Silence-trimming bounds helper removes leading/trailing quiet padding
+  const sampleRate = 1000;
+  const samples = new Float32Array(1000);
+  for (let i = 200; i < 700; i++) samples[i] = 0.5;
+  const fakeBuffer = {
+    numberOfChannels: 1,
+    length: samples.length,
+    sampleRate,
+    duration: 1.0,
+    getChannelData: () => samples,
+  };
+  const trimmed = trimAudioBufferBounds(fakeBuffer, { threshold: 0.05, padStartSec: 0.01, padEndSec: 0.02 });
+  assert.ok(Math.abs(trimmed.offset - 0.19) < 0.005, `expected trimmed start ~0.19s, got ${trimmed.offset}`);
+  assert.ok(Math.abs(trimmed.duration - 0.53) < 0.005, `expected trimmed duration ~0.53s, got ${trimmed.duration}`);
+
+  // Voice announcer strictly respects mute state
+  let muted = true;
+  const announcer = createQuizVoiceAnnouncer({
+    getAudioContext: () => null,
+    isEnabled: () => !muted,
+  });
+  assert.equal(await announcer.announceQuestion('raid-boss'), false);
+  assert.equal(await announcer.announceReveal('Ragnaros'), false);
+  assert.equal(await announcer.announceVictory({ variantId: 'raid-boss', accuracy: 100, isNewBest: true }), false);
+
+  // Rendered HTML includes unified Audio mute controls + Say It! replay pill
+  const bqHtml = renderBossQuizPage('https://wowcosmos.com', 'en');
+  assert.match(bqHtml, /data-sfx-toggle[^>]*aria-pressed="true"/);
+  assert.match(bqHtml, /Audio On/);
+  assert.match(bqHtml, /aria-label="Quiz audio"/);
+  assert.match(bqHtml, /data-replay-voice/);
 });

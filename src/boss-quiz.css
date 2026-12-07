@@ -971,6 +971,12 @@ html {
   font-size: 15px;
 }
 
+.bq-btn--sfx.is-muted {
+  background: #171225;
+  color: rgba(238, 230, 255, 0.65);
+  border-color: rgba(255, 77, 109, 0.55);
+}
+
 /* Ranked Leaderboard Table */
 .bq-lb-tabs {
   display: flex;
@@ -1187,6 +1193,18 @@ html {
   background: #241d3c;
   color: var(--bq-text);
   cursor: pointer;
+}
+
+.bq-hud-icon-btn.is-muted {
+  background: #181227;
+  color: rgba(244, 238, 255, 0.58);
+  border-color: rgba(255, 77, 109, 0.6);
+}
+
+.bq-hud-icon-btn:focus-visible,
+.bq-mini-pill:focus-visible {
+  outline: 3px solid var(--bq-gold);
+  outline-offset: 2px;
 }
 
 /* ── MAIN 16:9 STAGE ─────────────────────────────────────────────────────── */

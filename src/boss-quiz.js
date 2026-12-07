@@ -65,6 +65,7 @@ import {
   submitGlobalScore,
 } from './leaderboard-client.js';
 import { unlockGameAchievement } from './achievement-toast.js';
+import { createQuizVoiceAnnouncer } from './boss-quiz-audio.js';
 
 const STORAGE_KEY = 'wowcosmos-boss-quiz-v1';
 const DOSSIER_URL = '/models-dossier.json';
@@ -106,14 +107,15 @@ function createQuizSfx() {
 
   return {
     isEnabled: () => enabled,
+    getAudioContext: ensureCtx,
     setEnabled(val) {
       enabled = Boolean(val);
     },
     playQuestionSting() {
-      tone(330, 0.0, 0.14, { type: 'sawtooth', gain: 0.08 });
-      tone(392, 0.11, 0.14, { type: 'sawtooth', gain: 0.08 });
-      tone(494, 0.22, 0.22, { type: 'sawtooth', gain: 0.1 });
-      tone(587.33, 0.36, 0.34, { type: 'triangle', gain: 0.12 });
+      tone(330, 0.0, 0.12, { type: 'sawtooth', gain: 0.055 });
+      tone(392, 0.09, 0.12, { type: 'sawtooth', gain: 0.055 });
+      tone(494, 0.18, 0.18, { type: 'sawtooth', gain: 0.065 });
+      tone(587.33, 0.28, 0.26, { type: 'triangle', gain: 0.08 });
     },
     playTick(urgent = false) {
       tone(urgent ? 880 : 620, 0, 0.055, { type: 'square', gain: urgent ? 0.065 : 0.03 });
@@ -276,6 +278,7 @@ function initBossQuiz() {
     stageTools: qs('[data-stage-tools]'),
     toggleComicBtn: qs('[data-toggle-comic]'),
     replayRoarBtn: qs('[data-replay-roar]'),
+    replayVoiceBtn: qs('[data-replay-voice]'),
 
     mysteryLockup: qs('[data-mystery-lockup]'),
     stageLogo: qs('[data-stage-logo]'),
@@ -338,6 +341,10 @@ function initBossQuiz() {
   };
 
   const sfx = createQuizSfx();
+  const voice = createQuizVoiceAnnouncer({
+    getAudioContext: sfx.getAudioContext,
+    isEnabled: sfx.isEnabled,
+  });
   const store = loadStore();
   const sharedCallsign = getSavedCallsign();
   if (sharedCallsign && (!store.callsign || store.callsign === 'Champion')) {
@@ -495,11 +502,22 @@ function initBossQuiz() {
     const on = sfx.isEnabled();
     qsa('[data-sfx-toggle]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(on));
+      btn.classList.toggle('is-muted', !on);
       const icon = btn.querySelector('[data-sfx-icon]');
       const label = btn.querySelector('[data-sfx-label]');
       if (icon) icon.textContent = on ? '🔊' : '🔇';
-      if (label) label.textContent = on ? 'SFX On' : 'SFX Off';
+      if (label) label.textContent = on ? 'Audio On' : 'Audio Muted';
     });
+  }
+
+  function toggleAudioMuted() {
+    const next = !sfx.isEnabled();
+    sfx.setEnabled(next);
+    if (!next) voice.stop();
+    store.sfx = next;
+    saveStore(store);
+    syncSfxButtons();
+    announce(next ? 'Quiz audio enabled.' : 'Quiz audio muted.');
   }
 
   function switchView(nextView) {
@@ -509,6 +527,9 @@ function initBossQuiz() {
     if (els.lobbyScreen) els.lobbyScreen.hidden = nextView !== 'lobby';
     if (els.playScreen) els.playScreen.hidden = nextView !== 'play';
     if (els.summaryScreen) els.summaryScreen.hidden = nextView !== 'summary';
+    if (nextView === 'lobby') {
+      voice.stop();
+    }
     if (nextView !== 'play') {
       stopTimer();
       stage3D?.setSuspended(true);
@@ -803,6 +824,7 @@ function initBossQuiz() {
   function prefetchNextModel() {
     const nextItem = state.items[state.roundIndex + 1];
     if (!nextItem) return;
+    voice.preloadName(nextItem.name);
     resolveItem3D(nextItem).then((resolved) => {
       if (!resolved?.url || state.prefetchedUrls.has(resolved.url)) return;
       state.prefetchedUrls.add(resolved.url);
@@ -869,6 +891,8 @@ function initBossQuiz() {
     ensureSplashFonts().catch(() => {});
     ensureDossier().catch(() => {});
     ensureLibraryIndex().catch(() => {});
+    voice.preloadShared(state.variant);
+    if (state.items[0]?.name) voice.preloadName(state.items[0].name);
 
     updateHud();
     await loadCurrentRound();
@@ -962,6 +986,7 @@ function initBossQuiz() {
 
   async function loadCurrentRound() {
     stopTimer();
+    voice.stop();
     const seq = ++state.loadSequence;
     const fullPool = variantPools[state.variant] || ALL_RAID_BOSSES;
     const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
@@ -987,6 +1012,7 @@ function initBossQuiz() {
     state.currentItem = item;
     state.lifelineUsedRound = false;
     state.currentChoices = buildQuestionChoices(item, state.difficulty, state.seed + state.roundIndex * 31, fullPool);
+    voice.preloadName(item.name);
     const diff = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
 
     if (els.stage) els.stage.dataset.phase = 'mystery';
@@ -1090,6 +1116,7 @@ function initBossQuiz() {
       btn.disabled = false;
     });
     sfx.playQuestionSting();
+    voice.announceQuestion(state.variant);
     startTimer();
     prefetchNextModel();
   }
@@ -1208,6 +1235,7 @@ function initBossQuiz() {
 
     if (correct) sfx.playCorrect(state.streak);
     else sfx.playWrong();
+    voice.announceReveal(item.name, { timedOut });
 
     if (els.impactFlash) {
       els.impactFlash.classList.remove('is-flashing');
@@ -1233,7 +1261,8 @@ function initBossQuiz() {
     if (els.mysteryLockup) els.mysteryLockup.hidden = true;
     if (els.stageTimerDock) els.stageTimerDock.hidden = true;
     if (els.revealLockup) els.revealLockup.hidden = false;
-    if (els.stageTools) els.stageTools.hidden = !stage3D;
+    if (els.stageTools) els.stageTools.hidden = !stage3D && !voice.hasNameAudio(item.name);
+    if (els.replayVoiceBtn) els.replayVoiceBtn.hidden = !voice.hasNameAudio(item.name);
 
     if (stage3D) {
       // Force layout flush so the Reveal stage's fresh aspect ratio is measured immediately
@@ -1632,6 +1661,11 @@ function initBossQuiz() {
     }
 
     sfx.playVictory();
+    voice.announceVictory({
+      variantId: state.variant,
+      accuracy,
+      isNewBest: isNewPb,
+    });
     switchView('summary');
     syncSummaryShareHub({
       variant: state.variant,
@@ -1833,12 +1867,7 @@ function initBossQuiz() {
   });
 
   qsa('[data-sfx-toggle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      sfx.setEnabled(!sfx.isEnabled());
-      store.sfx = sfx.isEnabled();
-      saveStore(store);
-      syncSfxButtons();
-    });
+    btn.addEventListener('click', toggleAudioMuted);
   });
 
   els.startBtns.forEach((btn) => {
@@ -1882,6 +1911,15 @@ function initBossQuiz() {
 
   els.replayRoarBtn?.addEventListener('click', () => {
     stage3D?.playClip('Roar');
+  });
+
+  els.replayVoiceBtn?.addEventListener('click', () => {
+    if (!state.currentItem) return;
+    if (!sfx.isEnabled()) {
+      announce('Quiz audio is muted. Toggle Audio On or press M to hear the announcer.');
+      return;
+    }
+    voice.announceReveal(state.currentItem.name, { timedOut: false });
   });
 
   els.playAgainBtn?.addEventListener('click', () => {
@@ -1981,10 +2019,16 @@ function initBossQuiz() {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (state.view !== 'play') return;
     if (event.target?.matches('input, textarea, select')) return;
 
     const key = event.key.toLowerCase();
+    if (key === 'm' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      toggleAudioMuted();
+      return;
+    }
+
+    if (state.view !== 'play') return;
     if (state.phase === 'mystery') {
       const idxMap = { a: 0, '1': 0, b: 1, '2': 1, c: 2, '3': 2, d: 3, '4': 3 };
       if (Object.hasOwn(idxMap, key)) {
