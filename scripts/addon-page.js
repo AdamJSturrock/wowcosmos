@@ -19,7 +19,7 @@ const TOTAL_TOURS = 106;
 const TOTAL_STOPS = 619;
 const RAID_TOURS = 64;
 const CHRONICLE_TOURS = TOTAL_TOURS - RAID_TOURS;
-const TOTAL_LORE_ENTRIES = 540;
+const TOTAL_LORE_ENTRIES = 541;
 const WTRB_TOTAL_MODELS = 3550;
 
 const PACKS = [
@@ -71,19 +71,19 @@ const SHOWCASE_SHOTS = [
   {
     src: '/src/addon/screenshot-01-audio-tours.webp',
     alt: 'Illustrated WoWCosmos tour library with character covers and the Arthas Menethil chapter player',
-    title: 'Illustrated Audio Tour Library',
+    title: 'Audio Tours',
     caption: `Browse all ${TOTAL_TOURS} narrated Warcraft tours by category or search, follow live timing-synced subtitles, and auto-advance across chapters.`,
   },
   {
     src: '/src/addon/screenshot-02-world-map-lore.webp',
     alt: 'WoWCosmos World Map lore drawer with an illustration and lore for Eversong Woods',
-    title: 'Native World Map Lore Side Drawer',
+    title: 'World Map Lore',
     caption: 'Select any continent or zone on Blizzard’s World Map to read origins, era changes, Warcraft Lore Library citations, and start matching tours.',
   },
   {
     src: '/src/addon/screenshot-03-raid-chronicles.webp',
     alt: 'WoWCosmos raid entry prompt with Icecrown Citadel artwork and a button to play its audio tour',
-    title: 'Location-Aware Zone & Raid Entry Prompts',
+    title: 'Raid Lore',
     caption: `Enter a covered zone or one of the ${RAID_TOURS} featured raids to see a prompt for its tour.`,
   },
   {
