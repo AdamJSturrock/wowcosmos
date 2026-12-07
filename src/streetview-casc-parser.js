@@ -233,6 +233,17 @@ function parseMH2O(bytes, dv, chunkStart, chunkSize) {
   return result;
 }
 
+const MAGMA_LIQUID_TYPES = new Set([3, 6, 7, 19, 141, 412]);
+const SLIME_LIQUID_TYPES = new Set([4, 8, 15, 20, 21, 356]);
+const OCEAN_LIQUID_TYPES = new Set([2, 14, 100, 947]);
+
+export function classifyLiquidType(liquidType) {
+  if (MAGMA_LIQUID_TYPES.has(liquidType)) return 'magma';
+  if (SLIME_LIQUID_TYPES.has(liquidType)) return 'slime';
+  if (OCEAN_LIQUID_TYPES.has(liquidType)) return 'ocean';
+  return 'water';
+}
+
 export function parseADTRoot(input) {
   const bytes = toBytes(input);
   if (bytes.length < 32) throw new Error('ADT buffer too small');
@@ -355,16 +366,20 @@ export function parseADTRoot(input) {
 
   const heightGrid129 = new Float32Array(129 * 129);
   heightGrid129.fill(NaN);
+  const normalGrid129 = new Float32Array(129 * 129 * 3);
+  for (let i = 0; i < 129 * 129; i++) normalGrid129[i * 3 + 1] = 1;
   const colorGrid129 = new Uint8Array(129 * 129 * 3);
   colorGrid129.fill(127);
   const waterGrid129 = new Uint8Array(129 * 129);
   const waterHeightGrid129 = new Float32Array(129 * 129);
   waterHeightGrid129.fill(-99999);
+  const liquidTypeGrid129 = new Uint16Array(129 * 129);
   const holesGrid128 = new Uint8Array(128 * 128);
   let hasHoles = false;
   let minZ = Infinity;
   let maxZ = -Infinity;
   let validChunks = 0;
+  let normalChunks = 0;
   let waterChunks = 0;
 
   for (let cy = 0; cy < 16; cy++) {
@@ -372,6 +387,7 @@ export function parseADTRoot(input) {
       const ch = chunks[cy * 16 + cx];
       if (!ch || !ch.outer9x9) continue;
       validChunks++;
+      if (ch.outerNormals9x9) normalChunks++;
 
       for (let vy = 0; vy < 9; vy++) {
         const gy = cy * 8 + vy;
@@ -384,6 +400,24 @@ export function parseADTRoot(input) {
             heightGrid129[gi] = h;
             if (h < minZ) minZ = h;
             if (h > maxZ) maxZ = h;
+          }
+          if (ch.outerNormals9x9) {
+            const b0 = ch.outerNormals9x9[li * 3];
+            const b1 = ch.outerNormals9x9[li * 3 + 1];
+            const b2 = ch.outerNormals9x9[li * 3 + 2];
+            const nx = -b1;
+            const ny = b2;
+            const nz = -b0;
+            const len = Math.hypot(nx, ny, nz);
+            if (len > 0) {
+              normalGrid129[gi * 3] = nx / len;
+              normalGrid129[gi * 3 + 1] = ny / len;
+              normalGrid129[gi * 3 + 2] = nz / len;
+            } else {
+              normalGrid129[gi * 3] = 0;
+              normalGrid129[gi * 3 + 1] = 1;
+              normalGrid129[gi * 3 + 2] = 0;
+            }
           }
           if (ch.outerColors9x9) {
             colorGrid129[gi * 3] = ch.outerColors9x9[li * 3];
@@ -435,6 +469,9 @@ export function parseADTRoot(input) {
                   const gx = Math.min(128, wx0 + dx);
                   const gi = gy * 129 + gx;
                   waterGrid129[gi] = 255;
+                  if (layer.avgHeight >= waterHeightGrid129[gi] || liquidTypeGrid129[gi] === 0) {
+                    liquidTypeGrid129[gi] = layer.liquidType;
+                  }
                   if (layer.avgHeight > waterHeightGrid129[gi]) {
                     waterHeightGrid129[gi] = layer.avgHeight;
                   }
@@ -451,6 +488,7 @@ export function parseADTRoot(input) {
             if (heightGrid129[gi] <= ch.mclqWaterHeight + 0.5) {
               waterGrid129[gi] = 255;
               waterHeightGrid129[gi] = ch.mclqWaterHeight;
+              if (liquidTypeGrid129[gi] === 0) liquidTypeGrid129[gi] = 1;
             }
           }
         }
@@ -462,9 +500,12 @@ export function parseADTRoot(input) {
     version,
     chunks,
     heightGrid129,
+    normalGrid129,
+    hasNormals: Boolean(normalChunks > 0),
     colorGrid129,
     waterGrid129,
     waterHeightGrid129,
+    liquidTypeGrid129,
     holesGrid128,
     hasHoles,
     validChunks,
@@ -783,6 +824,12 @@ export function parseWMORoot(input) {
         const diffuseTexFid = (shader === 22 || shader === 23)
           ? (tex2 || tex3 || tex1 || 0)
           : (tex1 || tex2 || tex3 || 0);
+        let overlayTexFid = 0;
+        if (shader === 23) {
+          overlayTexFid = (tex3 && tex3 !== diffuseTexFid) ? tex3 : 0;
+        } else if (shader === 6 || shader === 7 || shader === 13 || shader === 18) {
+          overlayTexFid = (tex2 && tex2 !== diffuseTexFid) ? tex2 : 0;
+        }
         materials.push({
           flags,
           shader,
@@ -791,7 +838,10 @@ export function parseWMORoot(input) {
           tex2,
           tex3,
           diffuseTexFid,
-          unlit: (flags & 0x01) !== 0,
+          overlayTexFid,
+          isTwoLayer: Boolean(overlayTexFid > 0),
+          emissiveStrength: shader === 9 ? 0.65 : 0,
+          unlit: (flags & 0x01) !== 0 || shader === 9,
           twoSided: (flags & 0x04) !== 0,
           clampS: (flags & 0x40) !== 0,
           clampT: (flags & 0x80) !== 0,
@@ -881,18 +931,18 @@ export function parseWMOGroup(input) {
   const groupFlags = dv.getUint32(mogp.dataOffset + 8, true);
   let movt = null;
   let monr = null;
-  let motv = null;
+  const motvs = [];
   let movi = null;
   let moba = null;
-  let mocv = null;
+  const mocvs = [];
 
   for (const sub of iterateIFFChunks(bytes, mogp.dataOffset + 68, mogp.nextOffset)) {
     if (sub.tag === 'MOVT' && !movt) movt = sub;
     else if (sub.tag === 'MONR' && !monr) monr = sub;
-    else if (sub.tag === 'MOTV' && !motv) motv = sub;
+    else if (sub.tag === 'MOTV') motvs.push(sub);
     else if (sub.tag === 'MOVI' && !movi) movi = sub;
     else if (sub.tag === 'MOBA' && !moba) moba = sub;
-    else if (sub.tag === 'MOCV' && !mocv) mocv = sub;
+    else if (sub.tag === 'MOCV') mocvs.push(sub);
   }
 
   if (!movt || !movi || !moba) return null;
@@ -921,25 +971,59 @@ export function parseWMOGroup(input) {
   }
 
   const uvs = new Float32Array(vertCount * 2);
-  if (motv && motv.size >= vertCount * 8) {
+  const motv0 = motvs[0] || null;
+  if (motv0 && motv0.size >= vertCount * 8) {
     for (let i = 0; i < vertCount; i++) {
-      const o = motv.dataOffset + i * 8;
+      const o = motv0.dataOffset + i * 8;
       uvs[i * 2] = dv.getFloat32(o, true);
       uvs[i * 2 + 1] = dv.getFloat32(o + 4, true);
     }
   }
 
-  let colors = null;
-  if (mocv && mocv.size >= vertCount * 4) {
-    colors = new Float32Array(vertCount * 3);
+  let uvs2 = null;
+  const motv1 = motvs[1] || null;
+  if (motv1 && motv1.size >= vertCount * 8) {
+    uvs2 = new Float32Array(vertCount * 2);
     for (let i = 0; i < vertCount; i++) {
-      const o = mocv.dataOffset + i * 4;
-      const b = bytes[o] / 255;
-      const g = bytes[o + 1] / 255;
-      const r = bytes[o + 2] / 255;
-      colors[i * 3] = 0.45 + 0.55 * Math.min(1.0, r * 1.35);
-      colors[i * 3 + 1] = 0.45 + 0.55 * Math.min(1.0, g * 1.35);
-      colors[i * 3 + 2] = 0.45 + 0.55 * Math.min(1.0, b * 1.35);
+      const o = motv1.dataOffset + i * 8;
+      uvs2[i * 2] = dv.getFloat32(o, true);
+      uvs2[i * 2 + 1] = dv.getFloat32(o + 4, true);
+    }
+  }
+
+  let colors = null;
+  const mocv0 = mocvs[0] || null;
+  if ((groupFlags & 0x04) !== 0 && mocv0 && mocv0.size >= vertCount * 4) {
+    let hasNonZeroRgb = false;
+    for (let i = 0; i < vertCount; i++) {
+      const o = mocv0.dataOffset + i * 4;
+      if (bytes[o] > 0 || bytes[o + 1] > 0 || bytes[o + 2] > 0) {
+        hasNonZeroRgb = true;
+        break;
+      }
+    }
+    if (hasNonZeroRgb) {
+      colors = new Float32Array(vertCount * 3);
+      for (let i = 0; i < vertCount; i++) {
+        const o = mocv0.dataOffset + i * 4;
+        const b = bytes[o] / 255;
+        const g = bytes[o + 1] / 255;
+        const r = bytes[o + 2] / 255;
+        colors[i * 3] = 0.45 + 0.55 * Math.min(1.0, r * 1.35);
+        colors[i * 3 + 1] = 0.45 + 0.55 * Math.min(1.0, g * 1.35);
+        colors[i * 3 + 2] = 0.45 + 0.55 * Math.min(1.0, b * 1.35);
+      }
+    }
+  }
+
+  let blendAlphas = null;
+  const alphaMocv = (mocvs.length >= 2 && mocvs[1].size >= vertCount * 4)
+    ? mocvs[1]
+    : (mocv0 && mocv0.size >= vertCount * 4 ? mocv0 : null);
+  if (alphaMocv) {
+    blendAlphas = new Float32Array(vertCount);
+    for (let i = 0; i < vertCount; i++) {
+      blendAlphas[i] = bytes[alphaMocv.dataOffset + i * 4 + 3] / 255;
     }
   }
 
@@ -953,14 +1037,15 @@ export function parseWMOGroup(input) {
   for (let i = 0; i < batchCount; i++) {
     const o = moba.dataOffset + i * 24;
     const flags = bytes[o + 22];
-    const matId = (flags & 0x02) ? dv.getUint16(o + 10, true) : bytes[o + 23];
+    const isLargeMat = (flags & 0x02) !== 0;
+    const matId = isLargeMat ? dv.getUint16(o + 10, true) : bytes[o + 23];
     const startIndex = dv.getUint32(o + 12, true);
     const count = dv.getUint16(o + 16, true);
-    if (matId === 0xff || count < 3 || startIndex + count > indexCount) continue;
+    if ((!isLargeMat && matId === 0xff) || (isLargeMat && matId === 0xffff) || count < 3 || startIndex + count > indexCount) continue;
     batches.push({ matId, startIndex, count });
   }
 
-  return { groupFlags, vertCount, positions, normals, uvs, colors, indices, batches };
+  return { groupFlags, vertCount, positions, normals, uvs, uvs2, colors, blendAlphas, indices, batches };
 }
 
 // ---------------------------------------------------------------------------
@@ -1090,6 +1175,7 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     batches.push({
       skinSectionIndex: sdv.getUint16(o + 4, true),
       materialIndex: sdv.getUint16(o + 10, true),
+      textureCount: sdv.getUint16(o + 14, true),
       textureComboIndex: sdv.getUint16(o + 16, true),
     });
   }
@@ -1130,13 +1216,22 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     const mat = m2.materials[batch.materialIndex];
     const blendMode = mat ? mat.blendingMode : 0;
     const matFlags = mat ? mat.flags : 0;
-    if (blendMode >= 3) continue;
+    if (blendMode > 6) continue;
 
-    const texSlot = m2.textureCombos[batch.textureComboIndex];
-    if (texSlot === undefined || texSlot >= m2.textures.length) continue;
+    let texSlot = m2.textureCombos[batch.textureComboIndex];
+    let texFid = (texSlot !== undefined && texSlot < m2.textures.length) ? (m2.txid[texSlot] || 0) : 0;
+    if (!texFid && batch.textureCount > 1) {
+      for (let t = 1; t < batch.textureCount; t++) {
+        const altSlot = m2.textureCombos[batch.textureComboIndex + t];
+        if (altSlot !== undefined && altSlot < m2.textures.length && m2.txid[altSlot]) {
+          texSlot = altSlot;
+          texFid = m2.txid[altSlot];
+          break;
+        }
+      }
+    }
+    if (!texFid || texSlot === undefined || texSlot >= m2.textures.length) continue;
     const texDef = m2.textures[texSlot];
-    const texFid = m2.txid[texSlot] || 0;
-    if (!texFid) continue;
 
     const twoSided = (matFlags & 0x04) !== 0 || blendMode === 1;
     const unlit = (matFlags & 0x01) !== 0;
@@ -1169,6 +1264,7 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     totalTris += triCount;
   }
 
+  const modelMinY = Number.isFinite(minY) ? minY : 0;
   const submeshes = [];
   for (const acc of grouped.values()) {
     if (acc.indices.length < 3) continue;
@@ -1179,13 +1275,14 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
       unlit: acc.unlit,
       clampS: acc.clampS,
       clampT: acc.clampT,
+      minY: modelMinY,
       positions: new Float32Array(acc.positions),
       normals: new Float32Array(acc.normals),
       uvs: new Float32Array(acc.uvs),
       indices: acc.vertCursor > 65535 ? new Uint32Array(acc.indices) : new Uint16Array(acc.indices),
     });
   }
-  return submeshes.length > 0 ? { height: maxY - minY, totalTriangles: totalTris, submeshes } : null;
+  return submeshes.length > 0 ? { height: maxY - minY, minY: modelMinY, totalTriangles: totalTris, submeshes } : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -1258,7 +1355,7 @@ export function decodeBLP2(input, { maxDim = 512 } = {}) {
 
   const mipOff = dv.getUint32(20 + mipIdx * 4, true);
   const mipSize = dv.getUint32(84 + mipIdx * 4, true);
-  if (width === 0 || height === 0 || mipOff + mipSize > bytes.length) {
+  if (width === 0 || height === 0 || mipOff === 0 || mipSize === 0 || mipOff + mipSize > bytes.length) {
     throw new Error('Invalid BLP2 mip dimensions');
   }
 

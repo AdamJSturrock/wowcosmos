@@ -8,12 +8,16 @@ import { CASC_API_RE, handleCascProxyRequest } from '../server/casc-proxy.js';
 import {
   MAP_HALF,
   TILE_SIZE,
+  buildStaticM2Submeshes,
   buildTileAlphaSplatRGBA,
+  classifyLiquidType,
   decodeBLP2,
   parseADTObj0,
   parseADTRoot,
   parseADTTex0,
+  parseM2Header,
   parseWDT,
+  parseWMOGroup,
   parseWMORoot,
   sampleTileHeight,
   tileToWorld,
@@ -318,4 +322,176 @@ test('parseWMORoot resolves modern Retail shader 22/23 primary diffuse from tex2
   assert.equal(legacy.pitchDeg, 0);
   assert.equal(legacy.worldZ, null);
   assert.equal(legacy.navMode, null);
+});
+
+test('Parser & coords upgrades: MCNR normals, MH2O magma/slime, dual-MOCV/uvs2/16-bit MOBA, M2 additive blendMode 4, and spawnHintZ/Silvermoon routing', async () => {
+  // 1. Liquid classification (water, ocean, magma, slime)
+  assert.equal(classifyLiquidType(1), 'water');
+  assert.equal(classifyLiquidType(5), 'water');
+  assert.equal(classifyLiquidType(2), 'ocean');
+  assert.equal(classifyLiquidType(947), 'ocean');
+  assert.equal(classifyLiquidType(7), 'magma');
+  assert.equal(classifyLiquidType(3), 'magma');
+  assert.equal(classifyLiquidType(4), 'slime');
+  assert.equal(classifyLiquidType(20), 'slime');
+
+  // 2. ADT MCNR normalGrid129 (-b1, +b2, -b0) + MH2O liquidTypeGrid129
+  const mver = new Uint8Array(4);
+  new DataView(mver.buffer).setUint32(0, 18, true);
+  const mcnkHeader = new Uint8Array(128);
+  new DataView(mcnkHeader.buffer).setFloat32(112, 10.0, true);
+  const mcvt = new Uint8Array(145 * 4);
+  const mcnr = new Uint8Array(145 * 3);
+  const mcnrDv = new DataView(mcnr.buffer);
+  for (let i = 0; i < 145; i++) {
+    mcnrDv.setInt8(i * 3, 0);     // b0
+    mcnrDv.setInt8(i * 3 + 1, -60); // b1 -> nx = +60
+    mcnrDv.setInt8(i * 3 + 2, 110); // b2 -> ny = +110
+  }
+  // MH2O chunk with 1 magma layer (liquidType = 7) on chunk 0
+  const mh2o = new Uint8Array(256 * 12 + 24);
+  const mh2oDv = new DataView(mh2o.buffer);
+  mh2oDv.setUint32(0, 256 * 12, true); // offsetInstances
+  mh2oDv.setUint32(4, 1, true);        // layerCount
+  const instOff = 256 * 12;
+  mh2oDv.setUint16(instOff, 7, true);      // liquidType = 7 (Magma)
+  mh2oDv.setFloat32(instOff + 4, 12, true);
+  mh2oDv.setFloat32(instOff + 8, 12, true);
+  mh2o[instOff + 12] = 0; mh2o[instOff + 13] = 0;
+  mh2o[instOff + 14] = 8; mh2o[instOff + 15] = 8;
+  const adt = parseADTRoot(concatBytes([
+    makeIffChunk('MVER', mver),
+    makeIffChunk('MH2O', mh2o),
+    makeIffChunk('MCNK', concatBytes([mcnkHeader, makeIffChunk('MCVT', mcvt), makeIffChunk('MCNR', mcnr)])),
+  ]));
+  assert.equal(adt.hasNormals, true);
+  assert.ok(adt.normalGrid129[0] > 0.45 && adt.normalGrid129[1] > 0.85, 'MCNR (-b1, +b2, -b0) should produce +X, +Y normal');
+  assert.equal(adt.liquidTypeGrid129[0], 7);
+
+  // 3. WMO root 2-layer overlayTexFid + emissive shader 9
+  const mohd = new Uint8Array(64);
+  new DataView(mohd.buffer).setUint32(0, 3, true);
+  const momt = new Uint8Array(64 * 3);
+  const momtDv = new DataView(momt.buffer);
+  // Mat 0: shader 23 -> diffuse=tex2, overlay=tex3
+  momtDv.setUint32(4, 23, true);
+  momtDv.setUint32(12, 111, true);
+  momtDv.setUint32(24, 222, true);
+  momtDv.setUint32(36, 333, true);
+  // Mat 1: shader 13 -> diffuse=tex1, overlay=tex2
+  momtDv.setUint32(64 + 4, 13, true);
+  momtDv.setUint32(64 + 12, 444, true);
+  momtDv.setUint32(64 + 24, 555, true);
+  // Mat 2: shader 9 -> emissive glow
+  momtDv.setUint32(128 + 4, 9, true);
+  momtDv.setUint32(128 + 12, 666, true);
+  const wmoRoot = parseWMORoot(concatBytes([makeIffChunk('MOHD', mohd), makeIffChunk('MOMT', momt)]));
+  assert.equal(wmoRoot.materials[0].isTwoLayer, true);
+  assert.equal(wmoRoot.materials[0].overlayTexFid, 333);
+  assert.equal(wmoRoot.materials[1].isTwoLayer, true);
+  assert.equal(wmoRoot.materials[1].overlayTexFid, 555);
+  assert.equal(wmoRoot.materials[2].unlit, true);
+  assert.ok(wmoRoot.materials[2].emissiveStrength > 0);
+
+  // 4. WMO group dual-MOCV, all-zero RGB MOCV guard, 2nd MOTV (uvs2), and 16-bit MOBA matId=255
+  const mogpHdr = new Uint8Array(68);
+  new DataView(mogpHdr.buffer).setUint32(8, 0x04, true); // HAS_VERTEX_COLORS
+  const movt = new Uint8Array(3 * 12);
+  const movi = new Uint8Array(3 * 2);
+  const moviDv = new DataView(movi.buffer);
+  moviDv.setUint16(0, 0, true); moviDv.setUint16(2, 1, true); moviDv.setUint16(4, 2, true);
+  const motv1 = new Uint8Array(3 * 8);
+  const motv2 = new Uint8Array(3 * 8);
+  new DataView(motv2.buffer).setFloat32(0, 0.75, true);
+  // MOCV[0]: all-zero RGB (blend-alpha-only chunk -> colors must stay null so walls aren't darkened!)
+  const mocv0 = new Uint8Array(3 * 4);
+  mocv0[3] = 255; mocv0[7] = 255; mocv0[11] = 255;
+  // MOCV[1]: blend alpha = 128 (~0.5)
+  const mocv1 = new Uint8Array(3 * 4);
+  mocv1[3] = 128; mocv1[7] = 64; mocv1[11] = 0;
+  // MOBA with 16-bit matId = 255 (flags & 0x02) -> MUST NOT be skipped!
+  const moba = new Uint8Array(24);
+  const mobaDv = new DataView(moba.buffer);
+  mobaDv.setUint16(10, 255, true); // large matId = 255
+  mobaDv.setUint32(12, 0, true);   // startIndex
+  mobaDv.setUint16(16, 3, true);   // count
+  moba[22] = 0x02;                 // flag_use_material_id_large
+  const wmoGrp = parseWMOGroup(makeIffChunk('MOGP', concatBytes([
+    mogpHdr,
+    makeIffChunk('MOVT', movt),
+    makeIffChunk('MOVI', movi),
+    makeIffChunk('MOTV', motv1),
+    makeIffChunk('MOTV', motv2),
+    makeIffChunk('MOCV', mocv0),
+    makeIffChunk('MOCV', mocv1),
+    makeIffChunk('MOBA', moba),
+  ])));
+  assert.ok(wmoGrp);
+  assert.equal(wmoGrp.colors, null, 'All-zero RGB MOCV must not darken WMO geometry');
+  assert.ok(wmoGrp.uvs2 && Math.abs(wmoGrp.uvs2[0] - 0.75) < 1e-5, '2nd MOTV chunk should decode into uvs2');
+  assert.ok(wmoGrp.blendAlphas && Math.abs(wmoGrp.blendAlphas[0] - 128 / 255) < 1e-3, '2nd MOCV alpha should populate blendAlphas');
+  assert.equal(wmoGrp.batches.length, 1);
+  assert.equal(wmoGrp.batches[0].matId, 255, '16-bit MOBA matId=255 must be preserved');
+
+  // 5. M2 additive blendMode 4 preservation + minY
+  const md20 = new Uint8Array(0x100 + 3 * 48 + 16 + 4 + 2);
+  md20[0] = 0x4d; md20[1] = 0x44; md20[2] = 0x32; md20[3] = 0x30; // 'MD20'
+  const m2dv = new DataView(md20.buffer);
+  const vOff = 0x100;
+  const tOff = vOff + 3 * 48;
+  const mOff = tOff + 16;
+  const cOff = mOff + 4;
+  m2dv.setUint32(0x3c, 3, true); m2dv.setUint32(0x40, vOff, true);
+  m2dv.setUint32(0x50, 1, true); m2dv.setUint32(0x54, tOff, true);
+  m2dv.setUint32(0x70, 1, true); m2dv.setUint32(0x74, mOff, true);
+  m2dv.setUint32(0x80, 1, true); m2dv.setUint32(0x84, cOff, true);
+  // Vertex Z = 2.5, 4.0, 5.5 -> minY = 2.5
+  m2dv.setFloat32(vOff + 8, 2.5, true);
+  m2dv.setFloat32(vOff + 48 + 8, 4.0, true);
+  m2dv.setFloat32(vOff + 96 + 8, 5.5, true);
+  m2dv.setUint16(mOff + 2, 4, true); // blendMode = 4 (AddAlpha)
+  m2dv.setUint16(cOff, 0, true);
+  // Wrap in MD21 + TXID
+  const md21 = new Uint8Array(8 + md20.length + 8 + 4);
+  md21.set([0x4d, 0x44, 0x32, 0x31], 0);
+  const md21dv = new DataView(md21.buffer);
+  md21dv.setUint32(4, md20.length, true);
+  md21.set(md20, 8);
+  const txidPos = 8 + md20.length;
+  md21.set([0x54, 0x58, 0x49, 0x44], txidPos);
+  md21dv.setUint32(txidPos + 4, 4, true);
+  md21dv.setUint32(txidPos + 8, 987654, true);
+  const m2Hdr = parseM2Header(md21);
+  assert.ok(m2Hdr);
+  const skin = new Uint8Array(48 + 6 + 6 + 48 + 24);
+  skin.set([0x53, 0x4b, 0x49, 0x4e], 0); // 'SKIN'
+  const sdv = new DataView(skin.buffer);
+  sdv.setUint32(4, 3, true); sdv.setUint32(8, 48, true);
+  sdv.setUint32(12, 3, true); sdv.setUint32(16, 54, true);
+  sdv.setUint32(28, 1, true); sdv.setUint32(32, 60, true);
+  sdv.setUint32(36, 1, true); sdv.setUint32(40, 108, true);
+  sdv.setUint16(48, 0, true); sdv.setUint16(50, 1, true); sdv.setUint16(52, 2, true);
+  sdv.setUint16(54, 0, true); sdv.setUint16(56, 1, true); sdv.setUint16(58, 2, true);
+  sdv.setUint16(60 + 10, 3, true); // submesh indexCount = 3
+  sdv.setUint16(108 + 14, 1, true); // textureCount = 1
+  const builtM2 = buildStaticM2Submeshes(m2Hdr, skin);
+  assert.ok(builtM2 && builtM2.submeshes.length === 1);
+  assert.equal(builtM2.submeshes[0].blendMode, 4);
+  assert.equal(builtM2.minY, 2.5);
+
+  // 6. spawnHintZ + Silvermoon mapId: 530 & ?sv3d= expansion01 routing
+  const smMeta = resolveNodeCascMeta({ id: 'ek-silvermoon-bazaar', regionId: 'eastern-kingdoms', mapId: 530, worldPos: [9664, -7189, 14] });
+  assert.equal(smMeta.wdtFid, 828395);
+  assert.equal(smMeta.mapDir, 'expansion01');
+  assert.equal(smMeta.spawnHintZ, 14);
+  const dropMeta = resolveNodeCascMeta({ regionId: 'eastern-kingdoms', worldX: -9462, worldY: 46 });
+  assert.equal(dropMeta.spawnHintZ, null, 'Arbitrary drop without worldPos[2] must not fabricate spawnHintZ=0');
+  const smDecoded = decodeStreetView3DParam('eastern-kingdoms,9664,-7189,15,0,19.4,70,walk');
+  assert.equal(smDecoded?.reg?.wdtFid, 828395);
+
+  // 7. 3D world engine wiring for GPU instancing, self-healing M2 pool, & elevated city floor snapping
+  const worldSrc = await fs.readFile(path.join(ROOT, 'src/streetview-3d-world.js'), 'utf8');
+  assert.ok(worldSrc.includes('InstancedMesh') && worldSrc.includes('USE_INSTANCING'), '3D world should use GPU InstancedMesh for dense trees/props');
+  assert.ok(worldSrc.includes('ensureM2PartTexturesBound'), '3D world should self-heal pooled M2 textures');
+  assert.ok(worldSrc.includes('findSpawnFloorZ') && worldSrc.includes('containsCam2D'), '3D world should support elevated/underground city street walking');
 });

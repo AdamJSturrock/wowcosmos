@@ -721,11 +721,27 @@ export function resolveNodeCascMeta(node) {
     worldY = westY + cu * (eastY - westY);
   }
 
-  // Handle Quel'Thalas nodes: if worldX/Y matches legacy expansion01 Quel'Thalas coords (>6000, <-4000)
-  // use expansion01 WDT unless mapDir explicitly says 'azeroth'.
+  const hasExplicitWorldPosZ = Array.isArray(node.worldPos)
+    && node.worldPos.length >= 3
+    && node.worldPos[2] != null
+    && node.worldPos[2] !== ''
+    && Number.isFinite(Number(node.worldPos[2]))
+    && !(node.isLive3dDrop && Number(node.worldPos[2]) === 0 && !Number.isFinite(node.fixedEyeZ));
+  const spawnHintZ = Number.isFinite(node.spawnHintZ)
+    ? Number(node.spawnHintZ)
+    : (hasExplicitWorldPosZ ? Number(node.worldPos[2]) : null);
+
+  // Handle Quel'Thalas nodes: mapId 530 (Outland/TBC Quel'Thalas), regionId 'quelthalas',
+  // or legacy expansion01 Quel'Thalas coords (>6500, <-5000) where Retail EK WDT 775971 is empty ocean.
   let mapDir = node.mapDir || reg.mapDir;
   let wdtFid = node.wdtFid || reg.wdtFid;
-  if (regionId === 'quelthalas' && !node.wdtFid) {
+  if (
+    !node.wdtFid && (
+      regionId === 'quelthalas'
+      || Number(node.mapId) === 530
+      || (regionId === 'eastern-kingdoms' && !node.mapDir && worldX > 6500 && worldY < -5000)
+    )
+  ) {
     mapDir = 'expansion01';
     wdtFid = 828395;
   }
@@ -739,6 +755,7 @@ export function resolveNodeCascMeta(node) {
     wdtFid,
     worldX,
     worldY,
+    spawnHintZ,
     fixedEyeZ: Number.isFinite(node.fixedEyeZ) ? node.fixedEyeZ : null,
     headingDeg: Number.isFinite(node.defaultYawDeg) ? node.defaultYawDeg : (Number.isFinite(node.heading) ? node.heading : 0),
     pitchDeg: Number.isFinite(node.pitchDeg) ? node.pitchDeg : (Number.isFinite(node.pitch) ? node.pitch : 0),
@@ -807,9 +824,13 @@ export function decodeStreetView3DParam(raw) {
   const fovNum = parts.length >= 7 && parts[6] !== '' ? Number(parts[6]) : null;
   const rawMode = parts.length >= 8 ? parts[7]?.trim() : '';
 
+  const resolvedReg = regionId === 'eastern-kingdoms' && worldX > 6500 && worldY < -5000
+    ? { ...reg, mapDir: 'expansion01', wdtFid: 828395 }
+    : reg;
+
   return {
     regionId,
-    reg,
+    reg: resolvedReg,
     worldX,
     worldY,
     yawDeg: Number.isFinite(yawNum) ? (((yawNum % 360) + 360) % 360) : 0,

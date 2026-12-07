@@ -5,7 +5,8 @@
 export const CASC_API_RE = /^\/api\/casc\/(\d{1,8})\/?$/;
 
 const UPSTREAM_BASE = 'https://wago.tools/api/casc';
-const CACHE_TTL_SEC = 86400; // 24 hours edge + browser cache for immutable CASC blobs
+const CACHE_TTL_SEC = 2592000; // 30 days browser + edge cache for immutable CASC blobs
+const NOT_FOUND_TTL_SEC = 86400; // 24 hours edge cache for missing FileDataIDs
 const MAX_CASC_BYTES = 24 * 1024 * 1024;
 
 function parseFid(pathname) {
@@ -18,7 +19,7 @@ function parseFid(pathname) {
 function makeBinaryHeaders(byteLength, source = 'upstream') {
   const headers = new Headers({
     'Content-Type': 'application/octet-stream',
-    'Cache-Control': `public, max-age=${CACHE_TTL_SEC}, stale-while-revalidate=604800`,
+    'Cache-Control': `public, max-age=${CACHE_TTL_SEC}, s-maxage=${CACHE_TTL_SEC}, immutable`,
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
     'X-CASC-Source': source,
@@ -99,7 +100,16 @@ export async function handleCascProxyRequest(request, { ctx = null, fetchImpl = 
       });
       if (upstreamRes && (upstreamRes.ok || upstreamRes.status === 404)) break;
       if (upstreamRes && (upstreamRes.status === 429 || upstreamRes.status >= 500) && attempt < 2) {
-        const delayMs = 180 * (attempt + 1);
+        let delayMs = upstreamRes.status === 429 ? 350 * (attempt + 1) : 180 * (attempt + 1);
+        if (upstreamRes.status === 429) {
+          const retryAfter = upstreamRes.headers?.get?.('Retry-After');
+          if (retryAfter != null && /^\d+(\.\d+)?$/.test(String(retryAfter).trim())) {
+            const parsedMs = Math.round(Number(retryAfter) * 1000);
+            if (Number.isFinite(parsedMs) && parsedMs > 0) {
+              delayMs = Math.min(2500, parsedMs);
+            }
+          }
+        }
         await new Promise(r => setTimeout(r, delayMs));
         continue;
       }
@@ -117,14 +127,23 @@ export async function handleCascProxyRequest(request, { ctx = null, fetchImpl = 
   }
 
   if (!upstreamRes || !upstreamRes.ok) {
-    const status = upstreamRes?.status === 404 ? 404 : 502;
-    return new Response(status === 404 ? 'CASC file not found' : 'Upstream CASC error', {
+    const status = upstreamRes?.status === 404
+      ? 404
+      : (upstreamRes?.status === 429 ? 429 : 502);
+    const body = status === 404
+      ? 'CASC file not found'
+      : (status === 429 ? 'Upstream CASC rate limited' : 'Upstream CASC error');
+    const errRes = new Response(body, {
       status,
       headers: {
         'Access-Control-Allow-Origin': '*',
-        'Cache-Control': status === 404 ? 'public, max-age=3600' : 'no-store',
+        'Cache-Control': status === 404 ? `public, max-age=${NOT_FOUND_TTL_SEC}, s-maxage=${NOT_FOUND_TTL_SEC}` : 'no-store',
       },
     });
+    if (status === 404 && edgeCache && cacheKey) {
+      ctx?.waitUntil?.(edgeCache.put(cacheKey, errRes.clone()));
+    }
+    return errRes;
   }
 
   const bytes = new Uint8Array(await upstreamRes.arrayBuffer());
