@@ -894,11 +894,11 @@ export default {
     },
     privacy: {
       title: 'Politique de confidentialité',
-      description: 'Comment WoWCosmos utilise le stockage du navigateur, l’hébergement et l’analyse d’audience sans cookies.',
+      description: 'Comment WoWCosmos utilise le stockage du navigateur, l’hébergement et l’analyse d’audience.',
       content: `
     <p>Adam Sturrock exploite WoWCosmos. Pour toute question relative à la confidentialité ou toute demande concernant vos données, <a href="" target="_blank" rel="noopener noreferrer">contactez Adam Sturrock sur LinkedIn</a>.</p>
     <h2 id="analytics">Analyse d’audience</h2>
-    <p>L’atlas interactif charge Google Analytics 4 afin de mesurer quelles pages de l’atlas sont consultées et d’améliorer le site. Il fonctionne par défaut en mode sans cookies. Le stockage analytique, le stockage publicitaire, les signaux Google et la personnalisation des annonces sont désactivés.</p>
+    <p>L’atlas interactif charge Google Analytics 4 afin de mesurer quelles pages de l’atlas sont consultées et d’améliorer le site. Le stockage analytique de première partie est activé pour compter les visites et les pages vues, tandis que le stockage publicitaire, les signaux Google et la personnalisation des annonces restent désactivés.</p>
     <p>Google reçoit des informations sur les pages vues, telles que la page de l’atlas, son titre et le site référent, ainsi que des informations sur le navigateur et le réseau telles que votre adresse IP et le type de navigateur. WoWCosmos omet les paramètres de requête des pages vues transmises. Google Analytics applique les paramètres de conservation des données de la propriété aux événements enregistrés. Consultez <a href="" target="_blank" rel="noopener noreferrer">comment Google utilise les données des sites utilisant ses services</a>.</p>
     <div class="policy-preference">
       <label><input type="checkbox" id="analytics-opt-out" aria-describedby="analytics-status" disabled> Désactiver l’analyse d’audience dans ce navigateur</label>

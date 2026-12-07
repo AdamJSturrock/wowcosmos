@@ -914,11 +914,11 @@ export default {
     },
     privacy: {
       title: 'Política de privacidad',
-      description: 'Cómo utiliza WoWCosmos el almacenamiento del navegador, el alojamiento y la analítica sin cookies.',
+      description: 'Cómo utiliza WoWCosmos el almacenamiento del navegador, el alojamiento y la analítica.',
       content: `
     <p>Adam Sturrock gestiona WoWCosmos. Para consultas sobre privacidad o solicitudes relacionadas con tus datos, ${contact}.</p>
     <h2 id="analytics">Analítica</h2>
-    <p>El atlas interactivo carga Google Analytics 4 para medir qué páginas del atlas se utilizan y mejorar el sitio. Funciona por defecto en modo sin cookies. El almacenamiento de analítica, el almacenamiento publicitario, las señales de Google y la personalización de anuncios están desactivados.</p>
+    <p>El atlas interactivo carga Google Analytics 4 para medir qué páginas del atlas se utilizan y mejorar el sitio. El almacenamiento de analítica propio está activado para contabilizar visitas y páginas vistas, mientras que el almacenamiento publicitario, las señales de Google y la personalización de anuncios permanecen desactivados.</p>
     <p>Google recibe información sobre las páginas vistas, como la página del atlas, el título y el sitio de referencia, junto con datos del navegador y de la red como tu dirección IP y el tipo de navegador. WoWCosmos omite las cadenas de consulta de las páginas vistas que envía. Google Analytics aplica la configuración de retención de datos de la propiedad a los datos de eventos almacenados. Consulta <a href="" target="_blank" rel="noopener noreferrer">cómo utiliza Google los datos de los sitios que usan sus servicios</a>.</p>
     <div class="policy-preference">
       <label><input type="checkbox" id="analytics-opt-out" aria-describedby="analytics-status" disabled> Desactivar la analítica en este navegador</label>

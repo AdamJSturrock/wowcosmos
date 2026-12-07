@@ -4,22 +4,22 @@ const analyticsUi = {
   fr: {
     'This browser couldn’t save your preference.': 'Ce navigateur n’a pas pu enregistrer votre préférence.',
     'Analytics is off in this browser.': 'Les statistiques sont désactivées dans ce navigateur.',
-    'Cookieless analytics is on in this browser.': 'Les statistiques sans cookie sont activées dans ce navigateur.',
+    'Analytics is on in this browser.': 'Les statistiques sont activées dans ce navigateur.',
   },
   es: {
     'This browser couldn’t save your preference.': 'Este navegador no pudo guardar tu preferencia.',
     'Analytics is off in this browser.': 'La analítica está desactivada en este navegador.',
-    'Cookieless analytics is on in this browser.': 'La analítica sin cookies está activa en este navegador.',
+    'Analytics is on in this browser.': 'La analítica está activa en este navegador.',
   },
   de: {
     'This browser couldn’t save your preference.': 'Dieser Browser konnte deine Einstellung nicht speichern.',
     'Analytics is off in this browser.': 'Analyse ist in diesem Browser deaktiviert.',
-    'Cookieless analytics is on in this browser.': 'Cookielose Analyse ist in diesem Browser aktiv.',
+    'Analytics is on in this browser.': 'Analyse ist in diesem Browser aktiv.',
   },
   it: {
     'This browser couldn’t save your preference.': 'Questo browser non ha potuto salvare la tua preferenza.',
     'Analytics is off in this browser.': 'Le statistiche sono disattivate in questo browser.',
-    'Cookieless analytics is on in this browser.': 'Le statistiche senza cookie sono attive in questo browser.',
+    'Analytics is on in this browser.': 'Le statistiche sono attive in questo browser.',
   },
 };
 
@@ -36,7 +36,9 @@ function analyticsMessage(primary, secondary, locale) {
 
 const measurementId = 'G-W2Y72CX8DX';
 const preferenceKey = 'wowcosmos.analytics';
-const onProduction = location.origin === 'https://wowcosmos.com';
+const productionOrigin = 'https://wowcosmos.com';
+const productionOrigins = new Set([productionOrigin, 'https://www.wowcosmos.com']);
+const onProduction = productionOrigins.has(location.origin);
 const disableKey = `ga-disable-${measurementId}`;
 const campaignParams = new Set([
   'utm_source',
@@ -46,8 +48,8 @@ const campaignParams = new Set([
   'utm_content',
   'gclid',
 ]);
-const denied = {
-  analytics_storage: 'denied',
+const defaultConsent = {
+  analytics_storage: 'granted',
   ad_storage: 'denied',
   ad_user_data: 'denied',
   ad_personalization: 'denied',
@@ -57,7 +59,13 @@ let configured = false;
 let lastLocation;
 let currentView;
 let optedOut = readOptOut();
-const entryReferrer = document.referrer ? new URL(document.referrer).origin : '';
+const entryReferrer = (() => {
+  try {
+    return document.referrer ? new URL(document.referrer).origin : '';
+  } catch {
+    return '';
+  }
+})();
 
 function readOptOut() {
   try { return localStorage.getItem(preferenceKey) === 'declined'; } catch { return false; }
@@ -75,6 +83,12 @@ function inferPageType(pathname) {
   if (normalized === '/tours' || normalized.startsWith('/tours/')) return 'tours';
   if (normalized === '/videos' || normalized.startsWith('/videos/')) return 'videos';
   if (normalized === '/community' || normalized.startsWith('/community/')) return 'community';
+  if (normalized === '/wowguesser' || normalized.startsWith('/wowguesser/')) return 'wowguesser';
+  if (normalized === '/boss-quiz' || normalized.startsWith('/boss-quiz/')) return 'boss_quiz';
+  if (normalized === '/space' || normalized.startsWith('/space/')) return 'space';
+  if (normalized === '/models' || normalized.startsWith('/models/')) return 'models';
+  if (normalized === '/gallery' || normalized.startsWith('/gallery/')) return 'gallery';
+  if (normalized === '/addon' || normalized.startsWith('/addon/')) return 'addon';
   if (normalized === '/privacy' || normalized.startsWith('/privacy/')) return 'privacy';
   if (normalized === '/terms' || normalized.startsWith('/terms/')) return 'terms';
   if (normalized === '/store/digital' || normalized.startsWith('/store/digital/')) return 'digital';
@@ -96,6 +110,10 @@ function inferPageType(pathname) {
 
 function sanitizeLocation(rawPath) {
   const view = new URL(rawPath, location.origin);
+  if (onProduction && view.origin !== productionOrigin) {
+    view.protocol = 'https:';
+    view.host = 'wowcosmos.com';
+  }
   const kept = new URLSearchParams();
   for (const [key, value] of new URLSearchParams(location.search)) {
     const lower = key.toLowerCase();
@@ -118,7 +136,8 @@ function configureAnalytics() {
   if (configured) return;
   configured = true;
   window.dataLayer ||= [];
-  tag('consent', 'default', denied);
+  window.gtag ||= tag;
+  tag('consent', 'default', defaultConsent);
   tag('set', 'ads_data_redaction', true);
   tag('js', new Date());
   tag('config', measurementId, {
@@ -221,6 +240,11 @@ function applyPreference(disabled) {
   optedOut = disabled;
   if (!onProduction) return;
   window[disableKey] = disabled;
+  if (configured) {
+    tag('consent', 'update', {
+      analytics_storage: disabled ? 'denied' : 'granted',
+    });
+  }
   if (disabled) lastLocation = undefined;
   else reportView();
 }
@@ -296,11 +320,12 @@ if (setting) {
       for (const name of ['_ga', `_ga_${measurementId.slice(2)}`]) {
         document.cookie = `${name}=; Max-Age=0; Path=/`;
         document.cookie = `${name}=; Max-Age=0; Path=/; Domain=wowcosmos.com`;
+        document.cookie = `${name}=; Max-Age=0; Path=/; Domain=.wowcosmos.com`;
       }
     }
     status.textContent = disabled
       ? analyticsMessage('Analytics is off in this browser.', 'Analytics is turned off in this browser.', locale)
-      : analyticsMessage('Cookieless analytics is on in this browser.', 'Analytics is active in cookieless mode in this browser.', locale);
+      : analyticsMessage('Analytics is on in this browser.', undefined, locale);
   });
 }
 

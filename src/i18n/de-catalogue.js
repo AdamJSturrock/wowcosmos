@@ -898,11 +898,11 @@ export default {
     },
     privacy: {
       title: 'Datenschutzerklärung',
-      description: 'Wie WoWCosmos Browser-Speicher, Hosting und Cookie-freie Analyse nutzt.',
+      description: 'Wie WoWCosmos Browser-Speicher, Hosting und Analyse nutzt.',
       content: `
     <p>Adam Sturrock betreibt WoWCosmos. Bei Fragen zum Datenschutz oder Anfragen zu deinen Daten kannst du ${contact}.</p>
     <h2 id="analytics">Analyse</h2>
-    <p>Der interaktive Atlas lädt Google Analytics 4, um zu messen, welche Atlas-Seiten genutzt werden, und die Website zu verbessern. Die Analyse läuft standardmäßig im Cookie-freien Modus. Analyse-Speicherung, Werbe-Speicherung, Google-Signale und Anzeigenpersonalisierung sind deaktiviert.</p>
+    <p>Der interaktive Atlas lädt Google Analytics 4, um zu messen, welche Atlas-Seiten genutzt werden, und die Website zu verbessern. Erstanbieter-Analyse-Speicherung ist aktiviert, um Besuche und Seitenaufrufe zu zählen, während Werbe-Speicherung, Google-Signale und Anzeigenpersonalisierung deaktiviert bleiben.</p>
     <p>Google erhält Seitenaufruf-Informationen wie die besuchte Atlas-Seite, den Seitentitel und die verweisende Website sowie Browser- und Netzwerkinformationen wie deine IP-Adresse und deinen Browsertyp. WoWCosmos lässt Query-Strings aus den gesendeten Seitenaufrufen weg. Google Analytics wendet die Aufbewahrungseinstellungen der Property auf gespeicherte Ereignisdaten an. Siehe <a href="" target="_blank" rel="noopener noreferrer">wie Google Daten von Websites verwendet, auf denen Google-Dienste genutzt werden</a>.</p>
     <div class="policy-preference">
       <label><input type="checkbox" id="analytics-opt-out" aria-describedby="analytics-status" disabled> Analyse in diesem Browser deaktivieren</label>

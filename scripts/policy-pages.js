@@ -32,12 +32,12 @@ const terms = {
 
 const privacy = {
   title: 'Privacy Policy',
-  description: 'Privacy policy for WoWCosmos: how our World of Warcraft atlas handles local browser storage, Cloudflare hosting, cookieless analytics, and affiliate links.',
-  keywords: 'WoWCosmos privacy policy, World of Warcraft atlas privacy, cookieless analytics, local browser storage, affiliate disclosure',
+  description: 'Privacy policy for WoWCosmos: how our World of Warcraft atlas handles local browser storage, Cloudflare hosting, analytics, and affiliate links.',
+  keywords: 'WoWCosmos privacy policy, World of Warcraft atlas privacy, analytics, local browser storage, affiliate disclosure',
   content: `
     <p>Adam Sturrock operates WoWCosmos. For privacy questions or requests about your data, ${contact}.</p>
     <h2 id="analytics">Analytics</h2>
-    <p>WoWCosmos loads Google Analytics 4 to measure which pages people use and improve the site. It runs by default in cookieless mode. Analytics storage, advertising storage, Google signals and ad personalisation are off.</p>
+    <p>WoWCosmos loads Google Analytics 4 to measure which pages people use and improve the site. First-party analytics storage is enabled so visits and page views are counted, while advertising storage, Google signals and ad personalisation remain off. You can opt out below at any time.</p>
     <p>Google receives page-view information such as the page, title and referring site, along with browser and network information such as your IP address and browser type. WoWCosmos strips non-campaign query parameters from the page views it sends. Google Analytics applies the property’s data retention settings to stored event data. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses data from sites that use its services</a>.</p>
     <div class="policy-preference">
       <label><input type="checkbox" id="analytics-opt-out" aria-describedby="analytics-status" disabled> Turn off analytics in this browser</label>

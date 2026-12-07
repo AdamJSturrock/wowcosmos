@@ -894,11 +894,11 @@ export default {
     },
     privacy: {
       title: 'Informativa sulla privacy',
-      description: 'Come WoWCosmos utilizza l’archiviazione del browser, l’hosting e l’analisi senza cookie.',
+      description: 'Come WoWCosmos utilizza l’archiviazione del browser, l’hosting e l’analisi.',
       content: `
     <p>Adam Sturrock gestisce WoWCosmos. Per domande sulla privacy o richieste relative ai tuoi dati, puoi <a href="" target="_blank" rel="noopener noreferrer">contattare Adam Sturrock su LinkedIn</a>.</p>
     <h2 id="analytics">Analisi dei dati</h2>
-    <p>L’atlante interattivo carica Google Analytics 4 per misurare quali pagine dell’atlante vengono consultate e migliorare il sito. Per impostazione predefinita opera in modalità senza cookie. L’archiviazione per l’analisi, l’archiviazione pubblicitaria, Google Signals e la personalizzazione degli annunci sono disattivati.</p>
+    <p>L’atlante interattivo carica Google Analytics 4 per misurare quali pagine dell’atlante vengono consultate e migliorare il sito. L’archiviazione analitica di prima parte è attivata per contare visite e visualizzazioni di pagina, mentre l’archiviazione pubblicitaria, Google Signals e la personalizzazione degli annunci restano disattivati.</p>
     <p>Google riceve informazioni sulle visualizzazioni di pagina quali la pagina dell’atlante, il titolo e il sito di provenienza, oltre a informazioni sul browser e sulla rete come l’indirizzo IP e il tipo di browser. WoWCosmos omette le query string dalle visualizzazioni di pagina inviate. Google Analytics applica le impostazioni di conservazione dei dati della proprietà ai dati degli eventi archiviati. Scopri <a href="" target="_blank" rel="noopener noreferrer">come Google utilizza i dati provenienti dai siti che usufruiscono dei suoi servizi</a>.</p>
     <div class="policy-preference">
       <label><input type="checkbox" id="analytics-opt-out" aria-describedby="analytics-status" disabled> Disattiva l’analisi in questo browser</label>
