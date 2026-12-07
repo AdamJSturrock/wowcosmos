@@ -1,0 +1,802 @@
+/* WoWCosmos Gathering Resources Overlay, Filter Popover & Node Inspector Card */
+
+/* Dedicated 2D Canvas layer sits above globe surface & below SVG labels */
+.globe-gathering {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Floating Resources pill sits cleanly beside .instances-filter on desktop (zero breadcrumb overlap) */
+.gathering-toggle {
+  position: fixed;
+  top: 66px;
+  right: 266px;
+  z-index: 14;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--chrome-edge, #79678f);
+  border-radius: 7px;
+  background: linear-gradient(var(--chrome-raised, #241b31), var(--chrome-panel, #171120eb));
+  box-shadow: inset 0 1px rgba(246, 233, 255, 0.06), 0 2px 5px rgba(8, 5, 14, 0.4);
+  color: var(--chrome-muted, #c8bed8);
+  font: 600 11.5px/1 "DM Sans", system-ui, sans-serif;
+  cursor: pointer;
+  anchor-name: --gathering-trigger;
+  transition: border-color 0.14s, color 0.14s, background 0.14s, box-shadow 0.14s;
+}
+
+.gathering-toggle:hover {
+  border-color: var(--chrome-accent, #e7c683);
+  color: #f8f1ff;
+}
+
+@media (max-width: 1050px) {
+  .gathering-toggle {
+    top: 100px;
+    right: 266px;
+  }
+}
+
+.gathering-toggle-ico {
+  display: inline-flex;
+  align-items: center;
+  color: #6ce58d;
+  margin-right: 0 !important;
+}
+
+.gathering-toggle.is-active {
+  border-color: var(--chrome-focus, #b89ee6) !important;
+  background: linear-gradient(180deg, rgba(48, 35, 68, 0.96), rgba(26, 19, 39, 0.96)) !important;
+  color: #f8f2ff !important;
+  box-shadow: 0 0 0 1px rgba(184, 158, 230, 0.28), 0 4px 14px rgba(6, 4, 14, 0.5);
+}
+
+.gathering-toggle-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 1px;
+  margin-right: 0 !important;
+}
+
+.gathering-toggle-dots[hidden] {
+  display: none;
+}
+
+.gathering-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot-color, #58df7c);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--dot-color, #58df7c) 75%, transparent);
+  margin-right: 0 !important;
+}
+
+/* Hide gathering pill & node card in immersive modes */
+.map-shell:has(.globe-view[data-monument-focus]) :is(.gathering-toggle, .gathering-node-card),
+[data-cinematic="true"] :is(.gathering-toggle, .gathering-node-card),
+[data-audio-tour="true"] :is(.gathering-toggle, .gathering-node-card),
+[data-flight-sim="true"] :is(.gathering-toggle, .gathering-node-card) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Tethered Filter Popover (Native Popover API + CSS Anchor Positioning) */
+@supports not selector(:popover-open) {
+  .gathering-panel[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.gathering-panel[popover] {
+  width: min(336px, calc(100vw - 24px));
+  max-height: min(565px, calc(100dvh - 120px));
+  padding: 0;
+  border: 1px solid var(--chrome-edge, #79678f);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(28, 20, 41, 0.97), rgba(16, 12, 26, 0.985));
+  color: var(--chrome-text, #f4eafa);
+  box-shadow:
+    0 20px 52px rgba(4, 2, 12, 0.84),
+    inset 0 1px 0 rgba(244, 228, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  font: 12px/1.4 "DM Sans", system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+.gathering-panel[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+}
+
+@supports (position-area: block-end) {
+  .gathering-panel[popover] {
+    position-anchor: --gathering-trigger;
+    inset: auto;
+    margin: 8px 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .gathering-panel[popover] {
+    position: fixed;
+    top: 104px;
+    right: 18px;
+    left: auto;
+    bottom: auto;
+    margin: 0;
+  }
+}
+
+.gath-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 13px 10px;
+  border-bottom: 1px solid rgba(212, 186, 245, 0.14);
+  background: rgba(192, 158, 240, 0.06);
+}
+
+.gath-head-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.gath-head-title h3 {
+  margin: 0;
+  font: 700 14px/1.15 "Cinzel", Georgia, serif;
+  color: #f3d796;
+  letter-spacing: 0.03em;
+}
+
+.gath-edition-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 198, 131, 0.38);
+  background: rgba(231, 198, 131, 0.12);
+  color: #f0d79e;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 132px;
+}
+
+.gath-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gath-power-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(188, 174, 214, 0.34);
+  background: rgba(255, 255, 255, 0.05);
+  color: #b7adc9;
+  font: 700 10.5px/1 "DM Sans", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.gath-power-btn.is-on {
+  border-color: rgba(88, 223, 124, 0.68);
+  background: rgba(88, 223, 124, 0.18);
+  color: #9bf2b2;
+}
+
+.gath-close-btn {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b2a7c4;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gath-close-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+
+.gath-scope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 13px 5px;
+  font-size: 11px;
+  color: #b2a8c4;
+}
+
+.gath-scope-place {
+  font-weight: 600;
+  color: #f0e7fb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gath-scope-count {
+  font-variant-numeric: tabular-nums;
+  color: #e7c683;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Profession category buttons */
+.gath-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px 13px 8px;
+}
+
+.gath-cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(182, 162, 214, 0.22);
+  background: rgba(255, 255, 255, 0.035);
+  color: #c2b7d4;
+  font: 600 11.5px/1 "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+
+.gath-cat-btn:hover {
+  border-color: color-mix(in srgb, var(--cat-color) 65%, transparent);
+  color: #f8f2ff;
+}
+
+.gath-cat-btn.is-on {
+  border-color: color-mix(in srgb, var(--cat-color) 75%, transparent);
+  background: color-mix(in srgb, var(--cat-bg) 78%, rgba(36, 26, 54, 0.45));
+  color: #faf5ff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat-color) 18%, transparent);
+}
+
+.gath-cat-ico {
+  display: inline-flex;
+  align-items: center;
+  color: var(--cat-color, #58df7c);
+  flex-shrink: 0;
+}
+
+.gath-cat-name {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gath-cat-count {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: #9e93b3;
+}
+
+.gath-cat-btn.is-on .gath-cat-count {
+  color: color-mix(in srgb, var(--cat-color) 85%, #ffffff);
+}
+
+/* Secondary toggles (Rare only + Farming Loop) */
+.gath-toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 13px 9px;
+}
+
+.gath-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(182, 162, 214, 0.22);
+  background: rgba(255, 255, 255, 0.035);
+  color: #beb3d1;
+  font: 600 11px/1 "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.gath-chip-toggle:hover {
+  border-color: rgba(242, 200, 108, 0.58);
+  color: #f8eac6;
+}
+
+.gath-chip-toggle.is-on {
+  border-color: rgba(242, 200, 108, 0.8);
+  background: rgba(242, 200, 108, 0.16);
+  color: #ffe8a3;
+}
+
+/* Skill cap slider (Forever / Classic / TBC / Wrath) */
+.gath-skill-row {
+  padding: 2px 13px 9px;
+  border-bottom: 1px solid rgba(212, 186, 245, 0.1);
+}
+
+.gath-skill-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #b4aac6;
+  margin-bottom: 4px;
+}
+
+.gath-skill-val {
+  color: #f0d088;
+  font-variant-numeric: tabular-nums;
+}
+
+.gath-skill-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gath-skill-range {
+  flex: 1;
+  accent-color: #e4bc68;
+  height: 4px;
+  cursor: pointer;
+}
+
+.gath-mini-reset {
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(228, 188, 104, 0.36);
+  background: rgba(228, 188, 104, 0.1);
+  color: #edd08c;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+/* Isolated single-node banner */
+.gath-isolated-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 13px 0;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--cat-color) 65%, transparent);
+  background: color-mix(in srgb, var(--cat-color) 14%, rgba(20, 14, 32, 0.92));
+  color: #f6efe0;
+  font-size: 11.5px;
+}
+
+.gath-isolated-chip strong {
+  color: #fff3cf;
+}
+
+.gath-isolated-chip button {
+  margin-left: auto;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Resource search & list */
+.gath-search-wrap {
+  padding: 8px 13px 6px;
+}
+
+.gath-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(182, 162, 214, 0.28);
+  background: rgba(10, 7, 18, 0.72);
+  color: #f4ecfc;
+  font: 12px/1.2 "DM Sans", sans-serif;
+  outline: none;
+}
+
+.gath-search::placeholder {
+  color: #887d9d;
+}
+
+.gath-search:focus {
+  border-color: #e2bd70;
+  box-shadow: 0 0 0 2px rgba(226, 189, 112, 0.18);
+}
+
+.gath-list {
+  flex: 1;
+  min-height: 84px;
+  max-height: 215px;
+  overflow-y: auto;
+  padding: 2px 9px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(206, 174, 240, 0.35) transparent;
+}
+
+.gath-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #e2daf0;
+  font: 500 11.5px/1.2 "DM Sans", sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.gath-item:hover {
+  background: rgba(206, 174, 248, 0.11);
+  color: #ffffff;
+}
+
+.gath-item.is-selected {
+  border-color: color-mix(in srgb, var(--cat-color) 65%, transparent);
+  background: color-mix(in srgb, var(--cat-color) 16%, rgba(28, 20, 44, 0.9));
+  color: #fff8e5;
+}
+
+.gath-item-dot {
+  display: inline-flex;
+  align-items: center;
+  color: var(--cat-color, #58df7c);
+  flex-shrink: 0;
+}
+
+.gath-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gath-rare-star {
+  color: #ffd86b;
+  margin-left: 4px;
+  font-size: 10.5px;
+}
+
+.gath-item-skill {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c2b6d6;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gath-item-count {
+  min-width: 24px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #e2c27e;
+}
+
+.gath-empty {
+  padding: 20px 10px;
+  text-align: center;
+  color: #9b90b0;
+  font-size: 11.5px;
+}
+
+/* Panel Footer */
+.gath-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 13px 11px;
+  border-top: 1px solid rgba(212, 186, 245, 0.14);
+  background: rgba(9, 6, 17, 0.65);
+}
+
+.gath-route-copy {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 193, 112, 0.55);
+  background: linear-gradient(180deg, rgba(226, 184, 96, 0.22), rgba(182, 140, 62, 0.14));
+  color: #f7e4b4;
+  font: 600 11.5px/1.15 "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.gath-route-copy:hover:not(:disabled) {
+  border-color: #f4d284;
+  background: linear-gradient(180deg, rgba(236, 195, 108, 0.32), rgba(192, 150, 72, 0.2));
+  color: #fff6dc;
+}
+
+.gath-route-copy:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.gath-route-copy.is-copied {
+  border-color: rgba(88, 223, 124, 0.78);
+  background: rgba(88, 223, 124, 0.22);
+  color: #b7fac8;
+}
+
+.gath-foot-hint {
+  text-align: center;
+  font-size: 10px;
+  color: #968bab;
+}
+
+/* ── Floating Node Inspector Card (on pin click) ──────────────────────────── */
+.gathering-node-card {
+  position: fixed;
+  z-index: 25;
+  width: min(282px, calc(100vw - 24px));
+  padding: 12px 13px 11px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--cat-color, #e4bc68) 65%, rgba(255, 255, 255, 0.15));
+  background: linear-gradient(180deg, rgba(28, 20, 42, 0.97), rgba(15, 11, 25, 0.985));
+  color: #f4ecfc;
+  box-shadow:
+    0 18px 44px rgba(3, 2, 11, 0.85),
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font: 12px/1.35 "DM Sans", system-ui, sans-serif;
+}
+
+.gathering-node-card[hidden] {
+  display: none;
+}
+
+.gath-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.gath-card-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--cat-bg, #10351f);
+  border: 1.5px solid var(--cat-color, #58df7c);
+  color: var(--cat-color, #58df7c);
+  flex-shrink: 0;
+}
+
+.gath-card-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.gath-card-titles h4 {
+  margin: 0;
+  font: 700 13.5px/1.2 "Cinzel", Georgia, serif;
+  color: #f6e7c4;
+}
+
+.gath-card-titles p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #aca1c0;
+}
+
+.gath-card-close {
+  border: 0;
+  background: transparent;
+  color: #a69ab9;
+  font-size: 17px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.gath-card-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.gath-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 9px;
+  font-size: 11px;
+  color: #b1a6c5;
+}
+
+.gath-card-meta strong {
+  color: #f6e9cc;
+  font-variant-numeric: tabular-nums;
+}
+
+.gath-card-way {
+  display: block;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(8, 5, 16, 0.78);
+  border: 1px solid rgba(212, 186, 245, 0.16);
+  color: #e6d6a6;
+  font: 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gath-card-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.gath-card-btn {
+  padding: 6px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(182, 162, 214, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e1d8f0;
+  font: 600 10.5px/1.1 "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: all 0.13s;
+}
+
+.gath-card-btn:hover {
+  border-color: rgba(240, 200, 114, 0.65);
+  color: #fff4d4;
+}
+
+.gath-card-btn.is-primary {
+  border-color: color-mix(in srgb, var(--cat-color, #e4bc68) 70%, transparent);
+  background: color-mix(in srgb, var(--cat-color, #e4bc68) 18%, rgba(28, 20, 44, 0.9));
+  color: #fff6dc;
+}
+
+/* ── Place Lore Drawer Resources Section ──────────────────────────────────── */
+.lore-gathering-box {
+  margin: 14px 0 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(202, 174, 236, 0.26);
+  background: rgba(24, 17, 36, 0.76);
+}
+
+.lore-gathering-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font: 700 12.5px/1.2 "Cinzel", Georgia, serif;
+  color: #ecd194;
+}
+
+.lore-gathering-summary::-webkit-details-marker {
+  display: none;
+}
+
+.lore-gathering-summary small {
+  font: 500 10.5px/1 "DM Sans", sans-serif;
+  color: #aca1c0;
+}
+
+.lore-gathering-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.lore-gath-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cat-color) 42%, transparent);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ebe4f7;
+  font: 500 11px/1.1 "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: all 0.13s;
+}
+
+.lore-gath-chip:hover {
+  border-color: var(--cat-color);
+  background: color-mix(in srgb, var(--cat-color) 18%, rgba(24, 17, 36, 0.92));
+  color: #fff;
+}
+
+.lore-gath-chip small {
+  color: #d6bc84;
+  font-variant-numeric: tabular-nums;
+}
+
+.lore-gath-show-all {
+  margin-top: 9px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(226, 186, 104, 0.42);
+  background: rgba(226, 186, 104, 0.12);
+  color: #f3dba2;
+  font: 600 11px/1.1 "DM Sans", sans-serif;
+  cursor: pointer;
+}
+
+.lore-gath-show-all:hover {
+  border-color: #f4d284;
+  background: rgba(226, 186, 104, 0.22);
+}
+
+/* Mobile sheet adaptation */
+@media (max-width: 780px) {
+  .map-tools > .gathering-toggle {
+    position: static;
+    height: auto;
+    min-height: 42px;
+  }
+
+  .gathering-panel[popover] {
+    position: fixed;
+    inset: auto 10px 12px 10px;
+    width: auto;
+    max-height: min(74dvh, 520px);
+    margin: 0;
+  }
+
+  .gathering-node-card {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 72px !important;
+    top: auto !important;
+    width: auto;
+  }
+}

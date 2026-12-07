@@ -20,6 +20,11 @@ export function expectedDistPaths() {
     '/favicon.ico',
     '/models-dossier.json',
     '/src/atlas-bundle.css',
+    '/src/gathering/catalog.json',
+    '/src/gathering/forever.json',
+    '/src/gathering/classic.json',
+    '/src/gathering/tbc-wrath.json',
+    '/src/gathering/retail.json',
     ...siteDiscovery.keys(),
   ];
 

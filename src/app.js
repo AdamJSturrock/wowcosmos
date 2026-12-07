@@ -52,6 +52,8 @@ import { landmarkChartPoint, resolveWorldLandmark } from './world-landmarks.js';
 import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-map.js';
 import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation } from './launch-events.js';
 import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById, resolveInstanceForPlace, splitChartForInstanceFloor } from './instances.js';
+import { defaultGatheringState, getCachedShard, shardForState } from './gathering.js';
+import { createGatheringController, loadSavedGatheringPrefs } from './gathering-ui.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
 import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog } from './streetview-data.js';
@@ -905,7 +907,8 @@ const state = { edition: 'forever', expansion: foreverExpansion, catalog: editio
   instanceFloor: 1,
   worldBosses: true,
   launchEvent: null,
-  tourBossFocus: null };
+  tourBossFocus: null,
+  gathering: loadSavedGatheringPrefs(defaultGatheringState()) };
 let currentDetail;
 let worldHandoff;
 let pendingJourneyFlight = null;
@@ -1616,7 +1619,41 @@ window.addEventListener('storage', event => {
     renderMapTourAction();
   }
 });
-const globe = createGlobe(globeElement, state, activate, showArtFailure, ascend, moveRetailRegion, selectPlacementRegion, celestialSightings);
+let gatheringDataStamp = 0;
+const gatheringToggleBtn = document.querySelector('#gathering-toggle');
+const gatheringPanelEl = document.querySelector('#gathering-panel');
+const gatheringNodeCardEl = document.querySelector('#gathering-node-card');
+let gatheringUI = null;
+const globe = createGlobe(
+  globeElement,
+  state,
+  activate,
+  showArtFailure,
+  ascend,
+  moveRetailRegion,
+  selectPlacementRegion,
+  celestialSightings,
+  {
+    onSelect: (hit, clientX, clientY) => gatheringUI?.onMapSelectNode(hit, clientX, clientY),
+    getSelectedKey: () => gatheringUI?.getSelectedNodeKey?.() || null,
+    getDataStamp: () => gatheringDataStamp,
+  },
+);
+gatheringUI = createGatheringController({
+  state,
+  toggleBtn: gatheringToggleBtn,
+  panelEl: gatheringPanelEl,
+  nodeCardEl: gatheringNodeCardEl,
+  onStateChange: () => {
+    gatheringDataStamp++;
+    globe.refresh();
+    mobileUx.sync();
+  },
+  onNavigateZone: zoneId => {
+    const kind = state.catalog.zoneById.has(zoneId) ? 'zone' : 'region';
+    go(kind, zoneId);
+  },
+});
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light, time, pitchOffset) => globe.renderPreview(canvas,
     edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : editions[edition], yawOffset, light, 'azeroth', time, pitchOffset),
@@ -2168,9 +2205,11 @@ function renderPlaceLore() {
   const landmarks = (place?.landmarks || place?.hubs || []).slice(0, 8);
   lorePanel.querySelector('.place-lore-context').textContent = label(region?.name || place?.subtitle || expansion.name);
   lorePanel.querySelector('#place-lore-title').textContent = label(place?.name || (state.worlds ? 'Great Dark Beyond' : 'Azeroth'));
+  const loreGatheringHtml = place?.id && !state.worlds ? (gatheringUI?.buildLoreResourcesHtml(place.id) || '') : '';
   lorePanel.querySelector('.place-lore-content').innerHTML = `
     ${lead ? `<p class="place-lore-lead">${escape(textLabel(lead))}</p>` : ''}
     ${note ? `<p>${escape(textLabel(note))}</p>` : ''}
+    ${loreGatheringHtml}
     ${landmarks.length ? `<section><h3>${escape(textLabel('On this map'))}</h3><ul>${landmarks.map(item =>
       `<li><strong>${escape(label(item.name))}</strong>${item.description ? `<p>${escape(textLabel(item.description))}</p>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${exploration}`;
@@ -2209,6 +2248,34 @@ mobileLore.addEventListener('click', () => {
 });
 loreClose.addEventListener('click', () => setPlaceLore(false));
 lorePanel.addEventListener('click', event => {
+  const gatherNodeBtn = event.target.closest('[data-lore-gather-node]');
+  if (gatherNodeBtn) {
+    state.gathering.enabled = true;
+    state.gathering.nodeId = Number(gatherNodeBtn.dataset.loreGatherNode);
+    gatheringUI?.ensureLoaded(true).then(() => {
+      gatheringDataStamp++;
+      gatheringUI?.renderToggle();
+      gatheringUI?.renderPanel();
+      globe.refresh();
+      mobileUx.sync();
+    });
+    return;
+  }
+  if (event.target.closest('[data-lore-gather-all]')) {
+    state.gathering.enabled = true;
+    state.gathering.nodeId = null;
+    state.gathering.categories.herb = true;
+    state.gathering.categories.mine = true;
+    state.gathering.categories.fish = true;
+    gatheringUI?.ensureLoaded(true).then(() => {
+      gatheringDataStamp++;
+      gatheringUI?.renderToggle();
+      gatheringUI?.renderPanel();
+      globe.refresh();
+      mobileUx.sync();
+    });
+    return;
+  }
   const musicToggle = event.target.closest('.lore-music-toggle');
   if (musicToggle) {
     toggleZoneMusic(musicToggle);
@@ -2612,6 +2679,13 @@ function renderInstancesFilter() {
   if (!instancesFilterEl) return;
   const inInstance = Boolean(activeInstanceChart(state));
   instancesFilterEl.hidden = state.worlds || inInstance || Boolean(state.cinematic) || Boolean(state.audioTour?.tour);
+  if (gatheringToggleBtn) {
+    gatheringToggleBtn.hidden = instancesFilterEl.hidden || Boolean(state.city);
+  }
+  if (instancesFilterEl.hidden || state.city) {
+    gatheringUI?.closeNodeCard();
+  }
+  gatheringUI?.sync();
   for (const btn of instancesFilterEl.querySelectorAll('[data-instances-filter]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.instancesFilter === state.instancesFilter));
   }

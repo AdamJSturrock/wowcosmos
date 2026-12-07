@@ -132,9 +132,10 @@ export function createMobileUx({
     const routesOn = document.querySelector('#routes-toggle')?.getAttribute('aria-pressed') === 'true';
     const flightsOn = document.querySelector('#flights-toggle')?.getAttribute('aria-pressed') === 'true';
     const capitalsOn = document.querySelector('#capitals-toggle')?.getAttribute('aria-pressed') === 'true';
+    const gatheringOn = document.querySelector('#gathering-toggle')?.getAttribute('aria-pressed') === 'true';
     const activeInst = document.querySelector('#instances-filter [aria-pressed="true"]')?.dataset?.instancesFilter;
     const customInst = activeInst && activeInst !== 'all';
-    layersDot.hidden = !(labelsOff || factionsOn || routesOn || flightsOn || capitalsOn || customInst);
+    layersDot.hidden = !(labelsOff || factionsOn || routesOn || flightsOn || capitalsOn || gatheringOn || customInst);
   }
 
   function syncEraSummary() {

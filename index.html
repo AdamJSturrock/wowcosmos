@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="/src/interface.css">
   <link rel="stylesheet" href="/src/finder.css">
   <link rel="stylesheet" href="/src/instances.css">
+  <link rel="stylesheet" href="/src/gathering.css">
   <link rel="stylesheet" href="/src/boss-viewer-3d.css">
   <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/map-earth-controls.css">
@@ -133,6 +134,11 @@
         <button id="labels-toggle" class="labels-toggle" type="button" aria-pressed="true">Labels</button>
         <button id="faction-toggle" type="button" aria-pressed="false"><span class="faction-icon" aria-hidden="true">◐</span> Factions</button>
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
+        <button id="gathering-toggle" class="gathering-toggle" type="button" popovertarget="gathering-panel" aria-pressed="false" title="Toggle herbalism, mining, fishing, and treasure nodes">
+          <span class="gathering-toggle-ico" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3.2 12.8C2.9 7.6 6.4 3.4 13 2.8c-.4 6.6-4.5 10.1-9.8 10Z"/></svg></span>
+          Resources
+          <span class="gathering-toggle-dots" aria-hidden="true" hidden></span>
+        </button>
         <div id="instances-filter" class="instances-filter" role="group" aria-label="Dungeons and raids">
           <span class="instances-filter-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 2.2A5.8 5.8 0 1 1 3 10.8A4.1 4.1 0 1 0 11.1 4.8"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/></svg></span>
           <button type="button" data-instances-filter="all" aria-pressed="true">All</button>
@@ -169,9 +175,12 @@
       <div id="worlds-scene" hidden tabindex="0" aria-label="Great Dark Beyond. Use arrow keys to orbit, plus or minus to zoom, and Home to reset."></div>
       <div id="globe-view" class="globe-view" role="group" tabindex="0" aria-label="3D globe of Azeroth. Drag or use arrow keys to rotate.">
         <canvas class="globe-surface" aria-hidden="true"></canvas>
+        <canvas class="globe-gathering" aria-hidden="true"></canvas>
         <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
         <button class="globe-inset" type="button" data-action="region" data-id="zephras-isle"><span aria-hidden="true">✦</span> Zephras Isle · Skywall</button>
       </div>
+      <div id="gathering-panel" class="gathering-panel" popover="auto" aria-label="Gathering resources"></div>
+      <div id="gathering-node-card" class="gathering-node-card" role="dialog" aria-label="Resource node details" hidden></div>
       <div id="atlas-cinematic-brand" class="atlas-cinematic-brand" aria-hidden="true">
         <img src="/src/brand-masthead.webp" width="138" height="46" alt="" decoding="async">
       </div>
