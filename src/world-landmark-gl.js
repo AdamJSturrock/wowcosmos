@@ -671,17 +671,19 @@ const MONUMENT_VS = `
     vec3 pos = aPosition;
     vec3 nrm = aNormal;
     if (uFlap.x > 0.0001) {
-      // Wing flap: each wing pivots about the body's spanwise hinge, with a slower downstroke feel
-      // from a second harmonic. The central body (|x| near 0) stays put.
+      // Blend out from the shoulders and above the legs so the body stays put.
       float side = aPosition.x >= 0.0 ? 1.0 : -1.0;
-      float reach = smoothstep(0.05, max(uFlap.w, 0.12), abs(aPosition.x));
+      float reach = smoothstep(0.14, max(uFlap.w, 0.15), abs(aPosition.x));
+      reach *= smoothstep(uFlap.z - 0.09, uFlap.z, aPosition.y);
       float stroke = sin(uFlap.y) + 0.24 * sin(2.0 * uFlap.y + 0.9);
       float ang = side * uFlap.x * reach * stroke;
       float ca = cos(ang);
       float sa = sin(ang);
+      float pivotX = side * 0.06;
+      float px = aPosition.x - pivotX;
       float py = aPosition.y - uFlap.z;
-      pos.x = aPosition.x * ca - py * sa;
-      pos.y = py * ca + aPosition.x * sa + uFlap.z;
+      pos.x = px * ca - py * sa + pivotX;
+      pos.y = py * ca + px * sa + uFlap.z;
       nrm.x = aNormal.x * ca - aNormal.y * sa;
       nrm.y = aNormal.y * ca + aNormal.x * sa;
     }

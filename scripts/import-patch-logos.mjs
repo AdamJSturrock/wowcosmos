@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Convert downloaded Logopedia patch logos into `src/patch-logo-<patch>.webp`.
+ * Convert downloaded patch logos into `src/patch-logo-<patch>.webp`.
  *
  * Usage: node scripts/import-patch-logos.mjs <folder-with-downloaded-images>
  *
@@ -24,7 +24,6 @@ export const MATCHERS = [
   ['1.9', /gates_of_ahn/],
   ['2.1', /black_temple/],
   ['2.4', /sunwell/],
-  ['3.0', /necropolis/],
   ['3.1', /ulduar/],
   ['3.2', /call_of_the_crusade/],
   ['3.3', /fall_of_the_lich_king/],
@@ -45,7 +44,12 @@ export const MATCHERS = [
   ['9.2', /eternity.?s_end/],
   ['10.1', /embers_of_neltharion/],
   ['10.2', /guardians_of_the_dream/],
+  ['11.1', /undermine\(d\)_logo_enus$/],
+  ['11.2', /ghosts_of_k_aresh_logo$/],
 ];
+
+// Logopedia's Shadow of the Necropolis is patch 1.11, and Rise of the Zandalari
+// is patch 4.1. Neither has a timeline stop. The 3.0 Scourge Invasion uses its era logo.
 
 function normalise(file) {
   return decodeURIComponent(file).replace(/\.[a-z0-9]+$/i, '').replace(/[’']/g, '').replace(/[\s]+/g, '_').toLowerCase();
@@ -61,7 +65,7 @@ export function matchPatch(file) {
 async function main() {
   const dirArg = process.argv[2] || join(homedir(), 'Downloads');
   const dir = resolve(dirArg.replace(/^~/, homedir()));
-  const files = readdirSync(dir).filter(f => /\.(png|jpe?g|webp)$/i.test(f) && /warcraft/i.test(f));
+  const files = readdirSync(dir).filter(f => /\.(png|jpe?g|webp)$/i.test(f) && /warcraft|^wow_the_war_within_/i.test(f));
   if (!files.length) {
     console.error(`No World_of_Warcraft_*.png files found in ${dir}`);
     process.exit(1);

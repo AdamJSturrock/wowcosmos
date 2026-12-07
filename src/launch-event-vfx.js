@@ -227,26 +227,31 @@ export function computeLaunchEventVfxSites(catalog, event, progress, nowMs = 0) 
     const [left, top, spanW, spanH] = textureBounds;
     const trail = mon.trailPoints;
     if (isDeathwing) {
-      // Wake pockets sit at fixed distances BEHIND Deathwing along his real flight path (not at fixed
-      // fractions of the trail), so they travel with him. Fire is hottest near the wings and the smoke
-      // plume of each pocket is blown directly backwards, opposite to his local direction of travel.
-      const pocketDistances = [5, 24, 52];
+      // Interpolate at fixed distances along the wake so pockets glide through the
+      // trail samples. The nearest pocket is hottest and the older smoke spreads out.
+      const pocketDistances = [14, 28, 46];
       const headIndex = trail.length - 1;
-      const head = trail[headIndex];
       let walked = 0;
       let cursor = headIndex;
       for (let r = 0; r < pocketDistances.length; r++) {
-        while (cursor > 0 && walked < pocketDistances[r]) {
-          walked += Math.hypot(trail[cursor][0] - trail[cursor - 1][0], trail[cursor][1] - trail[cursor - 1][1]);
-          cursor--;
+        const distance = pocketDistances[r];
+        let aheadPt;
+        let behindPt;
+        let length;
+        while (cursor > 0) {
+          aheadPt = cursor === headIndex ? mon.site : trail[cursor];
+          behindPt = trail[cursor - 1];
+          length = Math.hypot(aheadPt[0] - behindPt[0], aheadPt[1] - behindPt[1]);
+          if (walked + length >= distance && length > 0) break;
+          walked += length;
+          cursor -= 1;
         }
-        const pt = trail[cursor];
-        if (!pt) continue;
-        // Local travel direction at this pocket: trail points a little ahead of / behind it.
-        const aheadPt = trail[Math.min(headIndex, cursor + 2)] || head;
-        const behindPt = trail[Math.max(0, cursor - 2)] || pt;
-        const rx = 0.0095 + r * 0.003;
-        const ry = 0.0125 + r * 0.004;
+        if (cursor === 0) break;
+        const fraction = (distance - walked) / length;
+        const x = aheadPt[0] + (behindPt[0] - aheadPt[0]) * fraction;
+        const y = aheadPt[1] + (behindPt[1] - aheadPt[1]) * fraction;
+        const rx = 0.0085 + r * 0.003;
+        const ry = 0.0115 + r * 0.004;
         const du = (aheadPt[0] - behindPt[0]) / spanW;
         const dv = (aheadPt[1] - behindPt[1]) / spanH;
         // Wind blows opposite to travel; expressed in the shader's elliptical site space.
@@ -254,8 +259,8 @@ export function computeLaunchEventVfxSites(catalog, event, progress, nowMs = 0) 
         const wy = -dv / ry;
         const wl = Math.hypot(wx, wy);
         candidates.push({
-          u: (pt[0] - left) / spanW,
-          v: (pt[1] - top) / spanH,
+          u: (x - left) / spanW,
+          v: (y - top) / spanH,
           rx,
           ry,
           spread: 0.48 + r * 0.26,

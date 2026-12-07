@@ -35,6 +35,17 @@ test('Deathwing faces his direction of travel as projected on the globe, at ever
   }
 });
 
+test('the map routes and Deathwing pass the cinematic landmarks in the same order before Grim Batol', () => {
+  const kalimdor = cataclysm.routes.find(r => r.id === 'cata-deathwing-kal-flight');
+  const easternKingdoms = cataclysm.routes.find(r => r.id === 'cata-deathwing-ek-flight');
+  assert.deepEqual(kalimdor.to, easternKingdoms.from);
+  const stops = [kalimdor.from, ...kalimdor.waypoints, kalimdor.to, ...easternKingdoms.waypoints, easternKingdoms.to];
+  assert.deepEqual(cataclysm.movingMonuments[0].waypoints.map(({ t, ...location }) => location), stops);
+  assert.deepEqual(stops.map(s => s.zone).filter(Boolean), [
+    'northern-barrens', 'thousand-needles', 'darkshore', 'loch-modan', 'stormwind-city', 'twilight-highlands',
+  ]);
+});
+
 test('Deathwing flaps: wing parameters animate over time and are absent for static monuments', () => {
   const dw = deathwingAt(0.6);
   const view = centeredView(dw.site[0], dw.site[1], 1.3);

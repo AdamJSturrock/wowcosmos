@@ -28,6 +28,22 @@ function refs(ev) {
   return out;
 }
 
+test('launch event camera focuses use real map regions and zoom in on their targets', () => {
+  for (const ev of LAUNCH_EVENTS) {
+    const catalog = ev.expansionId === 'classic' ? editions.classic : editions.retail;
+    for (const phase of ev.phases) {
+      const focus = phase.cameraFocus;
+      const where = `${ev.id} ${phase.id}`;
+      assert.ok(catalog.regionById.has(focus?.region), `${where} camera region exists`);
+      if (focus.region !== 'the-maelstrom') {
+        assert.equal(catalog.zoneById.get(focus.zone)?.region, focus.region, `${where} camera zone belongs to its region`);
+        assert.ok(focus.scale >= 1.35, `${where} camera zooms in on the zone`);
+      }
+      assert.ok(resolveEventLocation(catalog, focus)?.every(Number.isFinite), `${where} camera resolves to a map point`);
+    }
+  }
+});
+
 test('every launch/patch event zone reference lands inside the zone shape the atlas actually draws', () => {
   for (const ev of [...LAUNCH_EVENTS, ...PATCH_EVENTS]) {
     const catalog = ev.expansionId === 'classic' ? editions.classic : editions.retail;
