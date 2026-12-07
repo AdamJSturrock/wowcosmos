@@ -11,7 +11,9 @@ import {
 } from './streetview-data.js';
 import {
   cascWorldToContinentUv,
+  continentUvToCascWorld,
   encodeStreetView3DParam,
+  resolveLiveZoneInfo,
   resolveNodeCascMeta,
 } from './streetview-world-coords.js';
 import { calibrateCascRegionRect } from './terrain-3d.js';
@@ -78,6 +80,39 @@ function formatWayCoords(node) {
   const x = (u * 100).toFixed(1);
   const y = (v * 100).toFixed(1);
   return `/way ${x} ${y} ${node?.name || 'Waypoint'}`;
+}
+
+const TIME_OF_DAY_ORDER = ['day', 'sunset', 'night', 'dawn'];
+
+const TIME_OF_DAY_UI = {
+  day: {
+    label: 'Noon',
+    toast: 'Time of Day: High Noon',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',
+  },
+  sunset: {
+    label: 'Sunset',
+    toast: 'Time of Day: Golden Hour',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17h18M7 17a5 5 0 0 1 10 0M12 6v3M5.6 10.6l2.1 2.1M18.4 10.6l-2.1 2.1"/></svg>',
+  },
+  night: {
+    label: 'Night',
+    toast: 'Time of Day: Starlit Night',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a7.5 7.5 0 1 0 10.5 10.5z"/></svg>',
+  },
+  dawn: {
+    label: 'Dawn',
+    toast: 'Time of Day: Rose Dawn',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18h18M8 18a4 4 0 0 1 8 0M12 4v4M9.5 6.5L12 4l2.5 2.5M5 13l2 1.2M19 13l-2 1.2"/></svg>',
+  },
+};
+
+function slugifyFilename(text) {
+  return String(text || 'azeroth')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48) || 'azeroth';
 }
 
 function prewarmUrl(url) {
@@ -695,6 +730,17 @@ export function createStandalonePanoStage(container, {
     return { yawDeg: wrapDeg(yawDeg), pitchDeg, fov };
   }
 
+  function captureSnapshot() {
+    if (!renderer || !scene || !camera || disposed) return null;
+    applyCameraLook();
+    renderer.render(scene, camera);
+    try {
+      return renderer.domElement.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Strict WebGL disposal + WEBGL_lose_context release so zero WebGL contexts leak.
    */
@@ -766,6 +812,7 @@ export function createStandalonePanoStage(container, {
     setFov,
     setGyroEnabled,
     getOrientation,
+    captureSnapshot,
     resize,
     dispose,
   };
@@ -794,6 +841,21 @@ export function createStreetViewViewer({
   let chevronEls = [];
   let minimapExpanded = typeof window !== 'undefined' ? window.innerWidth > 780 : true;
   let minimapDots = [];
+  let minimapViewport = null;
+  let timeOfDay = 'day';
+  let lastDiscoveredZone = '';
+  let liveZoneName = '';
+  let zoneBannerTimer = null;
+  let lastZoneResolveTs = 0;
+  let hudHidden = false;
+  let teleportOpen = false;
+  let teleportRegion = 'all';
+  let teleportQuery = '';
+  let joyPointerId = null;
+  let joyCenter = { x: 0, y: 0 };
+  let joyFwd = 0;
+  let joyRight = 0;
+  let touchVertical = 0;
   let gyroActive = false;
   let toastTimer = null;
   let pointerDownOnBackdrop = false;
@@ -807,10 +869,16 @@ export function createStreetViewViewer({
   let eraBadgeEl = null;
   let loreEl = null;
   let compassNeedleEl = null;
+  let todBtnEl = null;
+  let teleportBtnEl = null;
+  let snapshotBtnEl = null;
+  let hideHudBtnEl = null;
+  let hudRestoreBtnEl = null;
   let gyroBtnEl = null;
   let fullscreenBtnEl = null;
   let minimapCardEl = null;
   let minimapCanvasEl = null;
+  let minimapCoordsEl = null;
   let minimapToggleBtnEl = null;
   let modeLiveBtnEl = null;
   let modePanoBtnEl = null;
@@ -820,6 +888,18 @@ export function createStreetViewViewer({
   let liveStatusPillEl = null;
   let keyHintEl = null;
   let toastEl = null;
+  let zoneBannerEl = null;
+  let zoneBannerTitleEl = null;
+  let zoneBannerSubEl = null;
+  let teleportPanelEl = null;
+  let teleportSearchEl = null;
+  let teleportChipsEl = null;
+  let teleportListEl = null;
+  let touchControlsEl = null;
+  let joystickPadEl = null;
+  let joystickKnobEl = null;
+  let touchUpBtnEl = null;
+  let touchDownBtnEl = null;
 
   function activeStage() {
     return viewMode === 'live3d' ? liveStage : stage;
@@ -912,6 +992,11 @@ export function createStreetViewViewer({
         <div class="sv-stage-host"></div>
         <div class="sv-chevrons-layer" aria-label="Walkable directions"></div>
 
+        <div class="sv-zone-banner" data-sv-zone-banner aria-live="polite">
+          <span class="sv-zone-banner-title"></span>
+          <span class="sv-zone-banner-sub"></span>
+        </div>
+
         <header class="sv-header-card">
           <div class="sv-header-top">
             <span class="sv-kicker">Azeroth Street View</span>
@@ -935,6 +1020,13 @@ export function createStreetViewViewer({
             <button type="button" class="sv-seg-btn is-active" data-sv-nav="walk" title="Street View Ground Walk (F)" aria-pressed="true">Walk</button>
             <button type="button" class="sv-seg-btn" data-sv-nav="fly" title="Free Fly / Noclip Camera (F)" aria-pressed="false">Fly</button>
           </div>
+          <button type="button" class="sv-icon-btn sv-tod-btn" data-sv-action="time-of-day" data-tod="day" title="Cycle Time of Day (T)" aria-label="Cycle Time of Day">
+            ${TIME_OF_DAY_UI.day.icon}
+            <span>${TIME_OF_DAY_UI.day.label}</span>
+          </button>
+          <button type="button" class="sv-icon-btn sv-icon-btn--text" data-sv-action="teleport" title="Quick Teleport to Vistas (G)">
+            Vistas
+          </button>
           <button type="button" class="sv-icon-btn" data-sv-action="north" title="Face North (N)" aria-label="Face North">
             <svg class="sv-compass-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/>
@@ -953,6 +1045,18 @@ export function createStreetViewViewer({
               <path d="M14 11a5 5 0 0 0-7.54-.54l-2.92 2.92a5 5 0 0 0 7.07 7.07l1.67-1.67"/>
             </svg>
             <span>Copy Link</span>
+          </button>
+          <button type="button" class="sv-icon-btn" data-sv-action="snapshot" title="Save Postcard Snapshot (P)" aria-label="Save Postcard Snapshot">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </button>
+          <button type="button" class="sv-icon-btn" data-sv-action="hide-hud" title="Hide HUD / Photo Mode (H)" aria-label="Hide HUD" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
           </button>
           <button type="button" class="sv-icon-btn" data-sv-action="gyro" title="Toggle Gyroscope" aria-label="Toggle Gyroscope" aria-pressed="false">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
@@ -974,6 +1078,16 @@ export function createStreetViewViewer({
           </button>
         </div>
 
+        <section class="sv-teleport-panel" data-sv-teleport-panel aria-label="Quick teleport to iconic vistas" hidden>
+          <div class="sv-teleport-header">
+            <h3 class="sv-teleport-title">Iconic Vistas</h3>
+            <button type="button" class="sv-teleport-close" data-sv-action="close-teleport" aria-label="Close vistas drawer">×</button>
+          </div>
+          <input type="search" class="sv-teleport-search" data-sv-teleport-search placeholder="Search cities, zones, vistas…" aria-label="Search iconic vistas">
+          <div class="sv-teleport-filters" data-sv-teleport-chips role="group" aria-label="Filter by region"></div>
+          <div class="sv-teleport-list" data-sv-teleport-list role="list"></div>
+        </section>
+
         <aside class="sv-minimap-card" data-expanded="true" aria-label="Local coverage mini-map">
           <button type="button" class="sv-minimap-toggle" data-sv-action="toggle-minimap" aria-expanded="true">
             <span class="sv-minimap-toggle-dot" aria-hidden="true"></span>
@@ -981,34 +1095,56 @@ export function createStreetViewViewer({
           </button>
           <div class="sv-minimap-body">
             <canvas class="sv-minimap-canvas" width="220" height="156" aria-label="Clickable local Street View map"></canvas>
+            <div class="sv-minimap-coords" data-sv-minimap-coords></div>
           </div>
         </aside>
+
+        <div class="sv-touch-controls" data-sv-touch-controls hidden>
+          <div class="sv-joystick-pad" data-sv-joystick-pad aria-label="Virtual movement joystick">
+            <div class="sv-joystick-knob" data-sv-joystick-knob></div>
+          </div>
+          <div class="sv-touch-actions" data-sv-touch-actions>
+            <button type="button" class="sv-touch-btn sv-touch-btn--up" data-sv-touch-up aria-label="Jump" title="Jump / Ascend">▲</button>
+            <button type="button" class="sv-touch-btn sv-touch-btn--down" data-sv-touch-down aria-label="Descend" title="Descend" hidden>▼</button>
+          </div>
+        </div>
 
         <div class="sv-zoom-stack" aria-label="Zoom controls">
           <button type="button" class="sv-icon-btn" data-sv-action="zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
           <button type="button" class="sv-icon-btn" data-sv-action="zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
         </div>
 
+        <button type="button" class="sv-hud-restore-btn" data-sv-action="show-hud" hidden>Show HUD <kbd>H</kbd></button>
+
         <div class="sv-live-status" data-sv-live-status hidden>
           <span class="sv-live-status-dot" aria-hidden="true"></span>
           <span class="sv-live-status-text">Streaming Blizzard CASC…</span>
         </div>
-        <div class="sv-key-hint" data-sv-key-hint aria-hidden="true">Click ground to walk · Drag to look · WASD move · F Fly/Noclip · N North</div>
+        <div class="sv-key-hint" data-sv-key-hint aria-hidden="true">Click ground to walk · WASD move · Space Jump · F Fly · T Time · G Vistas · H Photo · P Snap</div>
         <div class="sv-toast" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>
     `;
 
     stageHostEl = dialogEl.querySelector('.sv-stage-host');
     chevronsLayerEl = dialogEl.querySelector('.sv-chevrons-layer');
+    zoneBannerEl = dialogEl.querySelector('[data-sv-zone-banner]');
+    zoneBannerTitleEl = zoneBannerEl?.querySelector('.sv-zone-banner-title') || null;
+    zoneBannerSubEl = zoneBannerEl?.querySelector('.sv-zone-banner-sub') || null;
     titleEl = dialogEl.querySelector('#streetview-title');
     subtitleEl = dialogEl.querySelector('[data-sv-subtitle]');
     eraBadgeEl = dialogEl.querySelector('[data-sv-era]');
     loreEl = dialogEl.querySelector('[data-sv-lore]');
     compassNeedleEl = dialogEl.querySelector('[data-sv-compass-needle]');
+    todBtnEl = dialogEl.querySelector('[data-sv-action="time-of-day"]');
+    teleportBtnEl = dialogEl.querySelector('[data-sv-action="teleport"]');
+    snapshotBtnEl = dialogEl.querySelector('[data-sv-action="snapshot"]');
+    hideHudBtnEl = dialogEl.querySelector('[data-sv-action="hide-hud"]');
+    hudRestoreBtnEl = dialogEl.querySelector('[data-sv-action="show-hud"]');
     gyroBtnEl = dialogEl.querySelector('[data-sv-action="gyro"]');
     fullscreenBtnEl = dialogEl.querySelector('[data-sv-action="fullscreen"]');
     minimapCardEl = dialogEl.querySelector('.sv-minimap-card');
     minimapCanvasEl = dialogEl.querySelector('.sv-minimap-canvas');
+    minimapCoordsEl = dialogEl.querySelector('[data-sv-minimap-coords]');
     minimapToggleBtnEl = dialogEl.querySelector('[data-sv-action="toggle-minimap"]');
     modeLiveBtnEl = dialogEl.querySelector('[data-sv-mode="live3d"]');
     modePanoBtnEl = dialogEl.querySelector('[data-sv-mode="pano"]');
@@ -1018,21 +1154,38 @@ export function createStreetViewViewer({
     liveStatusPillEl = dialogEl.querySelector('[data-sv-live-status]');
     keyHintEl = dialogEl.querySelector('[data-sv-key-hint]');
     toastEl = dialogEl.querySelector('.sv-toast');
+    teleportPanelEl = dialogEl.querySelector('[data-sv-teleport-panel]');
+    teleportSearchEl = dialogEl.querySelector('[data-sv-teleport-search]');
+    teleportChipsEl = dialogEl.querySelector('[data-sv-teleport-chips]');
+    teleportListEl = dialogEl.querySelector('[data-sv-teleport-list]');
+    touchControlsEl = dialogEl.querySelector('[data-sv-touch-controls]');
+    joystickPadEl = dialogEl.querySelector('[data-sv-joystick-pad]');
+    joystickKnobEl = dialogEl.querySelector('[data-sv-joystick-knob]');
+    touchUpBtnEl = dialogEl.querySelector('[data-sv-touch-up]');
+    touchDownBtnEl = dialogEl.querySelector('[data-sv-touch-down]');
 
     // Action bar handlers
     dialogEl.querySelector('[data-sv-action="close"]')?.addEventListener('click', () => close());
     dialogEl.querySelector('[data-sv-action="north"]')?.addEventListener('click', () => activeStage()?.faceNorth());
     dialogEl.querySelector('[data-sv-action="zoom-in"]')?.addEventListener('click', () => activeStage()?.zoomBy(-10));
     dialogEl.querySelector('[data-sv-action="zoom-out"]')?.addEventListener('click', () => activeStage()?.zoomBy(10));
+    todBtnEl?.addEventListener('click', () => cycleTimeOfDay());
+    teleportBtnEl?.addEventListener('click', () => setTeleportOpen(!teleportOpen));
+    dialogEl.querySelector('[data-sv-action="close-teleport"]')?.addEventListener('click', () => setTeleportOpen(false));
+    snapshotBtnEl?.addEventListener('click', () => { savePostcardSnapshot(); });
+    hideHudBtnEl?.addEventListener('click', () => toggleHudHidden());
+    hudRestoreBtnEl?.addEventListener('click', () => setHudHidden(false));
     modeLiveBtnEl?.addEventListener('click', () => switchViewMode('live3d'));
     modePanoBtnEl?.addEventListener('click', () => switchViewMode('pano'));
     navWalkBtnEl?.addEventListener('click', () => {
       liveNavMode = 'walk';
+      resetTouchControls();
       liveStage?.setNavMode('walk');
       syncModeUi();
     });
     navFlyBtnEl?.addEventListener('click', () => {
       liveNavMode = 'fly';
+      resetTouchControls();
       liveStage?.setNavMode('fly');
       syncModeUi();
     });
@@ -1044,7 +1197,7 @@ export function createStreetViewViewer({
       let way = formatWayCoords(currentNode);
       if (viewMode === 'live3d' && liveWorldPos) {
         const [cu, cv] = cascWorldToContinentUv(currentNode.regionId, liveWorldPos.worldX, liveWorldPos.worldY);
-        way = `/way ${(cu * 100).toFixed(1)} ${(cv * 100).toFixed(1)} ${currentNode.name} (X:${Math.round(liveWorldPos.worldX)} Y:${Math.round(liveWorldPos.worldY)})`;
+        way = `/way ${(cu * 100).toFixed(1)} ${(cv * 100).toFixed(1)} ${liveZoneName || currentNode.name} (X:${Math.round(liveWorldPos.worldX)} Y:${Math.round(liveWorldPos.worldY)})`;
       }
       copyToClipboard(way, `Copied ${way}`);
     });
@@ -1090,13 +1243,14 @@ export function createStreetViewViewer({
       }
     });
     gyroBtnEl?.addEventListener('click', async () => {
-      if (viewMode !== 'pano' || !stage) {
-        showToast('Gyroscope is available in 360° Pano mode');
+      const curStage = activeStage();
+      if (!curStage?.setGyroEnabled) {
+        showToast('Gyroscope unavailable');
         return;
       }
       const next = !gyroActive;
-      const ok = await stage.setGyroEnabled(next);
-      gyroActive = ok;
+      const ok = await curStage.setGyroEnabled(next);
+      gyroActive = Boolean(ok);
       gyroBtnEl.setAttribute('aria-pressed', gyroActive ? 'true' : 'false');
       showToast(gyroActive ? 'Gyroscope enabled' : 'Gyroscope off');
     });
@@ -1120,10 +1274,11 @@ export function createStreetViewViewer({
 
     minimapCanvasEl?.addEventListener('click', event => {
       const rect = minimapCanvasEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       const x = ((event.clientX - rect.left) / rect.width) * minimapCanvasEl.width;
       const y = ((event.clientY - rect.top) / rect.height) * minimapCanvasEl.height;
       let best = null;
-      let bestDist = 18;
+      let bestDist = 14;
       for (const dot of minimapDots) {
         const d = Math.hypot(dot.x - x, dot.y - y);
         if (d <= bestDist) {
@@ -1131,10 +1286,157 @@ export function createStreetViewViewer({
           best = dot.node;
         }
       }
-      if (best && best.id !== currentNode?.id) {
-        jumpToNode(best);
+      if (best) {
+        if (best.id !== currentNode?.id || viewMode === 'live3d') {
+          jumpToNode(best);
+        }
+        return;
+      }
+
+      // Click-anywhere teleport in Live 3D mode
+      if (viewMode === 'live3d' && liveStage?.teleportToWorld && minimapViewport) {
+        if (minimapViewport.mode === 'world') {
+          const { centerX, centerY, halfSpanX, halfSpanY, w, h } = minimapViewport;
+          const worldY = centerY - ((x / w) - 0.5) * (halfSpanY * 2);
+          const worldX = centerX - ((y / h) - 0.5) * (halfSpanX * 2);
+          if (Number.isFinite(worldX) && Number.isFinite(worldY)) {
+            liveStage.teleportToWorld(worldX, worldY);
+            showToast('Teleporting…');
+          }
+          return;
+        }
+        if (minimapViewport.calRect && currentNode?.regionId) {
+          const { minU, spanU, minV, spanV, padX, padY, w, h, calRect } = minimapViewport;
+          const innerW = Math.max(1, w - padX * 2);
+          const innerH = Math.max(1, h - padY * 2);
+          const nx = (x - padX) / innerW;
+          const ny = (y - padY) / innerH;
+          const u = minU + nx * spanU;
+          const v = minV + ny * spanV;
+          if (calRect[2] > 0 && calRect[3] > 0) {
+            const cu = clamp((u - calRect[0]) / calRect[2], 0, 1);
+            const cv = clamp((v - calRect[1]) / calRect[3], 0, 1);
+            const coord = typeof continentUvToCascWorld === 'function'
+              ? continentUvToCascWorld(currentNode.regionId, cu, cv)
+              : null;
+            const worldX = Array.isArray(coord) ? coord[0] : coord?.worldX;
+            const worldY = Array.isArray(coord) ? coord[1] : coord?.worldY;
+            if (Number.isFinite(worldX) && Number.isFinite(worldY)) {
+              liveStage.teleportToWorld(worldX, worldY);
+              showToast('Teleporting…');
+            }
+          }
+        }
       }
     });
+
+    // Quick-Teleport "Iconic Vistas" drawer listeners
+    teleportSearchEl?.addEventListener('input', () => {
+      teleportQuery = teleportSearchEl.value || '';
+      renderTeleportList();
+    });
+    teleportChipsEl?.addEventListener('click', event => {
+      const chip = event.target?.closest?.('[data-region]');
+      if (!chip) return;
+      teleportRegion = chip.dataset.region || 'all';
+      renderTeleportChips();
+      renderTeleportList();
+    });
+    teleportListEl?.addEventListener('click', event => {
+      const item = event.target?.closest?.('[data-node-id]');
+      if (!item) return;
+      const target = nodeById.get(item.dataset.nodeId);
+      if (!target) return;
+      setTeleportOpen(false);
+      jumpToNode(target);
+    });
+
+    // Mobile virtual thumbstick & touch jump/fly action listeners
+    const JOY_MAX_RADIUS = 36;
+    const updateJoystickFromPointer = (clientX, clientY) => {
+      let dx = clientX - joyCenter.x;
+      let dy = clientY - joyCenter.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_MAX_RADIUS) {
+        dx = (dx / dist) * JOY_MAX_RADIUS;
+        dy = (dy / dist) * JOY_MAX_RADIUS;
+      }
+      const nx = dx / JOY_MAX_RADIUS;
+      const ny = dy / JOY_MAX_RADIUS;
+      if (joystickKnobEl) {
+        joystickKnobEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      }
+      joyFwd = -ny;
+      joyRight = nx;
+      liveStage?.setVirtualMove?.(-ny, nx, touchVertical);
+    };
+
+    const releaseJoystick = event => {
+      if (joyPointerId === null || (event && event.pointerId !== joyPointerId)) return;
+      joyPointerId = null;
+      joyFwd = 0;
+      joyRight = 0;
+      joystickPadEl?.classList.remove('is-active');
+      if (joystickKnobEl) {
+        joystickKnobEl.style.transform = 'translate3d(0px, 0px, 0)';
+      }
+      liveStage?.setVirtualMove?.(0, 0, touchVertical);
+    };
+
+    joystickPadEl?.addEventListener('pointerdown', event => {
+      if (viewMode !== 'live3d') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (joyPointerId !== null) return;
+      joyPointerId = event.pointerId;
+      joystickPadEl.classList.add('is-active');
+      joystickPadEl.setPointerCapture?.(event.pointerId);
+      const rect = joystickPadEl.getBoundingClientRect();
+      joyCenter = { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.5 };
+      updateJoystickFromPointer(event.clientX, event.clientY);
+    });
+    joystickPadEl?.addEventListener('pointermove', event => {
+      if (event.pointerId !== joyPointerId) return;
+      event.preventDefault();
+      updateJoystickFromPointer(event.clientX, event.clientY);
+    });
+    joystickPadEl?.addEventListener('pointerup', releaseJoystick);
+    joystickPadEl?.addEventListener('pointercancel', releaseJoystick);
+    joystickPadEl?.addEventListener('lostpointercapture', releaseJoystick);
+
+    const releaseVertical = dir => () => {
+      if (touchVertical === dir) {
+        touchVertical = 0;
+        liveStage?.setVirtualMove?.(joyFwd, joyRight, 0);
+      }
+    };
+    touchUpBtnEl?.addEventListener('pointerdown', event => {
+      if (viewMode !== 'live3d') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (liveNavMode === 'fly') {
+        touchUpBtnEl.setPointerCapture?.(event.pointerId);
+        touchVertical = 1;
+        liveStage?.setVirtualMove?.(joyFwd, joyRight, 1);
+      } else {
+        liveStage?.triggerJump?.();
+      }
+    });
+    touchUpBtnEl?.addEventListener('pointerup', releaseVertical(1));
+    touchUpBtnEl?.addEventListener('pointercancel', releaseVertical(1));
+    touchUpBtnEl?.addEventListener('lostpointercapture', releaseVertical(1));
+
+    touchDownBtnEl?.addEventListener('pointerdown', event => {
+      if (viewMode !== 'live3d' || liveNavMode !== 'fly') return;
+      event.preventDefault();
+      event.stopPropagation();
+      touchDownBtnEl.setPointerCapture?.(event.pointerId);
+      touchVertical = -1;
+      liveStage?.setVirtualMove?.(joyFwd, joyRight, -1);
+    });
+    touchDownBtnEl?.addEventListener('pointerup', releaseVertical(-1));
+    touchDownBtnEl?.addEventListener('pointercancel', releaseVertical(-1));
+    touchDownBtnEl?.addEventListener('lostpointercapture', releaseVertical(-1));
 
     // Safari / older browser light-dismiss fallback for closedby="any"
     // Only closes if BOTH pointerdown and pointerup land directly on the <dialog> backdrop!
@@ -1148,6 +1450,12 @@ export function createStreetViewViewer({
       pointerDownOnBackdrop = false;
     });
 
+    dialogEl.addEventListener('cancel', event => {
+      if (teleportOpen) {
+        event.preventDefault();
+        setTeleportOpen(false);
+      }
+    });
     dialogEl.addEventListener('keydown', onDialogKeyDown);
     dialogEl.addEventListener('close', handleNativeDialogClose);
     if (typeof document !== 'undefined') {
@@ -1155,6 +1463,7 @@ export function createStreetViewViewer({
     }
 
     syncMinimapState();
+    syncTimeOfDayUi();
     return dialogEl;
   }
 
@@ -1167,6 +1476,260 @@ export function createStreetViewViewer({
     if (!minimapCardEl || !minimapToggleBtnEl) return;
     minimapCardEl.dataset.expanded = minimapExpanded ? 'true' : 'false';
     minimapToggleBtnEl.setAttribute('aria-expanded', minimapExpanded ? 'true' : 'false');
+  }
+
+  function syncTimeOfDayUi() {
+    if (!todBtnEl) return;
+    const cfg = TIME_OF_DAY_UI[timeOfDay] || TIME_OF_DAY_UI.day;
+    todBtnEl.dataset.tod = timeOfDay;
+    todBtnEl.setAttribute('aria-label', `Cycle Time of Day (${cfg.label})`);
+    todBtnEl.innerHTML = `${cfg.icon}<span>${cfg.label}</span>`;
+  }
+
+  function cycleTimeOfDay() {
+    if (viewMode !== 'live3d') return;
+    const idx = TIME_OF_DAY_ORDER.indexOf(timeOfDay);
+    const nextTod = TIME_OF_DAY_ORDER[(idx + 1) % TIME_OF_DAY_ORDER.length];
+    timeOfDay = nextTod;
+    liveStage?.setTimeOfDay?.(nextTod);
+    syncTimeOfDayUi();
+    showToast(TIME_OF_DAY_UI[nextTod]?.toast || `Time of Day: ${nextTod}`);
+  }
+
+  function resetTouchControls() {
+    joyPointerId = null;
+    joyFwd = 0;
+    joyRight = 0;
+    touchVertical = 0;
+    joystickPadEl?.classList.remove('is-active');
+    if (joystickKnobEl) {
+      joystickKnobEl.style.transform = 'translate3d(0px, 0px, 0)';
+    }
+    liveStage?.setVirtualMove?.(0, 0, 0);
+  }
+
+  function triggerZoneDiscoveryBanner(zoneName, subText) {
+    if (!zoneBannerEl || !zoneName) return;
+    if (zoneBannerTitleEl) zoneBannerTitleEl.textContent = zoneName;
+    if (zoneBannerSubEl) zoneBannerSubEl.textContent = subText || '';
+    zoneBannerEl.classList.remove('is-visible');
+    requestAnimationFrame(() => {
+      zoneBannerEl?.classList.add('is-visible');
+    });
+    if (zoneBannerTimer) clearTimeout(zoneBannerTimer);
+    zoneBannerTimer = setTimeout(() => {
+      zoneBannerEl?.classList.remove('is-visible');
+    }, 3200);
+  }
+
+  function updateLiveZoneHud(pos, { allowBanner = true } = {}) {
+    if (!pos) return;
+    if (minimapCoordsEl) {
+      const wx = Math.round(Number(pos.worldX) || 0);
+      const wy = Math.round(Number(pos.worldY) || 0);
+      const wz = Math.round(Number(pos.worldZ) || 0);
+      minimapCoordsEl.textContent = `X ${wx} · Y ${wy} · Elev ${wz}`;
+    }
+
+    const regId = pos.regionId || currentNode?.regionId || 'eastern-kingdoms';
+    const info = typeof resolveLiveZoneInfo === 'function'
+      ? resolveLiveZoneInfo(regId, pos.worldX, pos.worldY, allNodes)
+      : null;
+
+    if (!info) return;
+    const zoneLabel = info.zoneName || '';
+    const subLabel = info.subzoneName || info.subzone || '';
+    const regLabel = info.regionName || regionName(regId);
+
+    if (zoneLabel) {
+      liveZoneName = zoneLabel;
+    }
+
+    if (subtitleEl) {
+      const parts = [];
+      if (subLabel && subLabel !== zoneLabel && subLabel !== regLabel) parts.push(subLabel);
+      if (zoneLabel && zoneLabel !== regLabel) parts.push(zoneLabel);
+      if (regLabel) parts.push(regLabel);
+      if (parts.length) subtitleEl.textContent = parts.join(' · ');
+    }
+
+    if (zoneLabel) {
+      if (allowBanner && lastDiscoveredZone && lastDiscoveredZone !== zoneLabel) {
+        triggerZoneDiscoveryBanner(zoneLabel, subLabel && subLabel !== zoneLabel ? `${subLabel} · ${regLabel}` : regLabel);
+      }
+      lastDiscoveredZone = zoneLabel;
+    }
+  }
+
+  function setHudHidden(next) {
+    hudHidden = Boolean(next);
+    dialogEl?.classList.toggle('is-hud-hidden', hudHidden);
+    if (hudRestoreBtnEl) hudRestoreBtnEl.hidden = !hudHidden;
+    hideHudBtnEl?.setAttribute('aria-pressed', hudHidden ? 'true' : 'false');
+    if (hudHidden && teleportOpen) {
+      setTeleportOpen(false);
+    }
+  }
+
+  function toggleHudHidden() {
+    setHudHidden(!hudHidden);
+    showToast(hudHidden ? 'Photo Mode — Press H to restore HUD' : 'HUD restored');
+  }
+
+  async function savePostcardSnapshot() {
+    if (typeof document === 'undefined') return;
+    try {
+      let rawDataUrl = null;
+      if (viewMode === 'live3d') {
+        rawDataUrl = await liveStage?.captureSnapshot?.();
+      } else {
+        rawDataUrl = await stage?.captureSnapshot?.();
+      }
+      if (!rawDataUrl) {
+        rawDataUrl = stageHostEl?.querySelector('canvas')?.toDataURL?.('image/png') || null;
+      }
+      if (!rawDataUrl) {
+        showToast('Unable to capture snapshot');
+        return;
+      }
+
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Failed to decode snapshot'));
+        image.src = rawDataUrl;
+      });
+
+      const outW = img.naturalWidth || img.width || 1280;
+      const outH = img.naturalHeight || img.height || 720;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      const ctx = outCanvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.drawImage(img, 0, 0, outW, outH);
+
+      // Stamp subtle translucent bottom-right Azeroth Street View postcard badge
+      const placeLabel = liveZoneName || currentNode?.name || 'Azeroth';
+      const badgeText = `Azeroth Street View · ${placeLabel} · wowcosmos.com`;
+      const fontSize = Math.max(12, Math.min(20, Math.round(outW * 0.0125)));
+      ctx.font = `600 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, sans-serif`;
+      const metrics = ctx.measureText(badgeText);
+      const padX = Math.round(fontSize * 0.9);
+      const padY = Math.round(fontSize * 0.55);
+      const margin = Math.max(14, Math.round(outW * 0.016));
+      const boxW = Math.ceil(metrics.width + padX * 2);
+      const boxH = Math.ceil(fontSize + padY * 2);
+      const bx = Math.max(margin, outW - boxW - margin);
+      const by = Math.max(margin, outH - boxH - margin);
+      const radius = Math.min(12, Math.round(boxH * 0.45));
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(bx + radius, by);
+      ctx.lineTo(bx + boxW - radius, by);
+      ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + radius);
+      ctx.lineTo(bx + boxW, by + boxH - radius);
+      ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - radius, by + boxH);
+      ctx.lineTo(bx + radius, by + boxH);
+      ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - radius);
+      ctx.lineTo(bx, by + radius);
+      ctx.quadraticCurveTo(bx, by, bx + radius, by);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(11, 13, 24, 0.72)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(239, 201, 142, 0.48)';
+      ctx.lineWidth = Math.max(1, outW * 0.0009);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 246, 224, 0.94)';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badgeText, bx + padX, by + boxH * 0.52);
+      ctx.restore();
+
+      const finalUrl = outCanvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = finalUrl;
+      link.download = `azeroth-streetview-${slugifyFilename(placeLabel)}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast('Saved postcard snapshot!');
+    } catch {
+      showToast('Unable to capture snapshot');
+    }
+  }
+
+  function renderTeleportChips() {
+    if (!teleportChipsEl) return;
+    const present = new Set(allNodes.map(n => n.regionId).filter(Boolean));
+    const orderedIds = [
+      ...Object.keys(STREETVIEW_REGIONS).filter(id => present.has(id)),
+      ...[...present].filter(id => !STREETVIEW_REGIONS[id]),
+    ];
+    if (teleportRegion !== 'all' && !present.has(teleportRegion)) {
+      teleportRegion = 'all';
+    }
+    const chips = [
+      { id: 'all', label: 'All' },
+      ...orderedIds.map(id => ({ id, label: regionName(id) })),
+    ];
+    teleportChipsEl.innerHTML = chips.map(chip => {
+      const active = chip.id === teleportRegion;
+      return `<button type="button" class="sv-teleport-chip${active ? ' is-active' : ''}" data-region="${escapeHtml(chip.id)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(chip.label)}</button>`;
+    }).join('');
+  }
+
+  function renderTeleportList() {
+    if (!teleportListEl) return;
+    const q = teleportQuery.trim().toLowerCase();
+    const filtered = allNodes.filter(node => {
+      if (teleportRegion !== 'all' && node.regionId !== teleportRegion) return false;
+      if (!q) return true;
+      const haystack = [
+        node.name,
+        node.subzone,
+        node.zoneId,
+        regionName(node.regionId),
+        ...(Array.isArray(node.tags) ? node.tags : []),
+      ].filter(Boolean).join(' ').toLowerCase();
+      return haystack.includes(q);
+    });
+
+    if (!filtered.length) {
+      teleportListEl.innerHTML = '<p class="sv-teleport-empty">No iconic vistas match your search.</p>';
+      return;
+    }
+
+    teleportListEl.innerHTML = filtered.map(node => {
+      const isCurrent = node.id === currentNode?.id;
+      const meta = [node.subzone, regionName(node.regionId)].filter(Boolean).join(' · ');
+      return `
+        <button type="button" class="sv-teleport-item${isCurrent ? ' is-current' : ''}" data-node-id="${escapeHtml(node.id)}" role="listitem">
+          <strong class="sv-teleport-item-name">${escapeHtml(node.name)}</strong>
+          <span class="sv-teleport-item-sub">${escapeHtml(meta)}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function setTeleportOpen(next) {
+    teleportOpen = Boolean(next);
+    if (teleportOpen && hudHidden) {
+      setHudHidden(false);
+    }
+    if (teleportPanelEl) {
+      teleportPanelEl.hidden = !teleportOpen;
+    }
+    teleportBtnEl?.setAttribute('aria-pressed', teleportOpen ? 'true' : 'false');
+    if (teleportOpen) {
+      renderTeleportChips();
+      renderTeleportList();
+      requestAnimationFrame(() => {
+        teleportSearchEl?.focus?.();
+      });
+    }
   }
 
   function syncModeUi() {
@@ -1183,6 +1746,7 @@ export function createStreetViewViewer({
       modePanoBtnEl.hidden = !hasPano;
     }
     if (navSwitchEl) navSwitchEl.hidden = !isLive;
+    if (todBtnEl) todBtnEl.hidden = !isLive;
     if (navWalkBtnEl) {
       navWalkBtnEl.classList.toggle('is-active', liveNavMode === 'walk');
       navWalkBtnEl.setAttribute('aria-pressed', liveNavMode === 'walk' ? 'true' : 'false');
@@ -1191,14 +1755,19 @@ export function createStreetViewViewer({
       navFlyBtnEl.classList.toggle('is-active', liveNavMode === 'fly');
       navFlyBtnEl.setAttribute('aria-pressed', liveNavMode === 'fly' ? 'true' : 'false');
     }
+    if (touchControlsEl) touchControlsEl.hidden = !isLive;
+    if (touchDownBtnEl) touchDownBtnEl.hidden = liveNavMode !== 'fly';
+    if (touchUpBtnEl) {
+      touchUpBtnEl.setAttribute('aria-label', liveNavMode === 'fly' ? 'Ascend' : 'Jump');
+    }
     if (chevronsLayerEl) chevronsLayerEl.hidden = isLive;
     if (liveStatusPillEl && !isLive) liveStatusPillEl.hidden = true;
     if (keyHintEl) {
       keyHintEl.textContent = isLive
         ? (liveNavMode === 'fly'
-            ? 'Free Fly · Drag to look · WASD fly · Space/C up/down · Shift boost · F Walk · N North'
-            : 'Click ground to walk · Drag to look · WASD move · Shift sprint · F Free Fly · N North')
-        : 'Drag to look · Scroll to zoom · WASD / Arrows · N North';
+            ? 'Free Fly · WASD fly · Space/C up/down · Shift boost · F Walk · T Time · G Vistas · H Photo · P Snap'
+            : 'Click ground to walk · WASD move · Space Jump · F Fly · T Time · G Vistas · H Photo · P Snap')
+        : 'Drag to look · Scroll to zoom · WASD / Arrows · N North · G Vistas · H Photo · P Snap';
     }
   }
 
@@ -1227,11 +1796,17 @@ export function createStreetViewViewer({
     if (navMode === 'fly' || navMode === 'walk') {
       liveNavMode = navMode;
     }
+    gyroActive = false;
+    gyroBtnEl?.setAttribute('aria-pressed', 'false');
+    resetTouchControls();
     syncModeUi();
 
     if (targetMode === 'live3d') {
       stage?.dispose();
       stage = null;
+      lastDiscoveredZone = '';
+      liveZoneName = '';
+      lastZoneResolveTs = 0;
       if (!liveStage) {
         const mod = await loadLive3DModule();
         if (disposed || viewMode !== 'live3d') return;
@@ -1245,12 +1820,19 @@ export function createStreetViewViewer({
           onPositionChange: pos => {
             liveWorldPos = pos;
             drawMinimap();
+            const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            if (now - lastZoneResolveTs >= 400) {
+              lastZoneResolveTs = now;
+              updateLiveZoneHud(pos, { allowBanner: true });
+            }
           },
           onStatusChange: status => {
             updateLiveStatus(status);
+            drawMinimap();
           },
           onModeChange: m => {
             liveNavMode = m;
+            resetTouchControls();
             syncModeUi();
           },
         });
@@ -1270,12 +1852,27 @@ export function createStreetViewViewer({
         pitchDeg: cascMeta.pitchDeg,
       };
       await liveStage.loadLocation(cascMeta);
+      if (timeOfDay !== 'day') {
+        liveStage?.setTimeOfDay?.(timeOfDay);
+      }
+      syncTimeOfDayUi();
+      const settledPos = liveStage?.getWorldPosition?.() || liveWorldPos;
+      updateLiveZoneHud(settledPos, { allowBanner: false });
       liveStage?.resize();
       drawMinimap();
       recordStreetViewAchievements(node, 'live3d');
     } else {
       liveStage?.dispose();
       liveStage = null;
+      lastDiscoveredZone = '';
+      liveZoneName = '';
+      if (minimapCoordsEl) {
+        if (Array.isArray(node.worldPos) && node.worldPos.length >= 2) {
+          minimapCoordsEl.textContent = `X ${Math.round(node.worldPos[0])} · Y ${Math.round(node.worldPos[1])}`;
+        } else {
+          minimapCoordsEl.textContent = '';
+        }
+      }
       if (!stage) {
         stage = createStandalonePanoStage(stageHostEl, {
           interactive: true,
@@ -1406,15 +2003,107 @@ export function createStreetViewViewer({
       ctx.stroke();
     }
 
+    // In Live 3D mode, when real Blizzard CASC terrain tiles are available, render a
+    // zoomed local world-yard minimap centered on the player (like WoW's in-game Minimap!)
+    const cascTiles = (viewMode === 'live3d' && liveWorldPos && liveStage?.getMinimapTiles)
+      ? liveStage.getMinimapTiles()
+      : [];
+    if (Array.isArray(cascTiles) && cascTiles.length > 0 && Number.isFinite(liveWorldPos?.worldX) && Number.isFinite(liveWorldPos?.worldY)) {
+      const centerX = liveWorldPos.worldX;
+      const centerY = liveWorldPos.worldY;
+      const halfSpanY = 920; // 1,840 yd West-East window (~3.5 ADT tiles)
+      const halfSpanX = halfSpanY * (h / w); // preserves 1:1 aspect ratio
+      const worldToPt = (wx, wy) => ({
+        x: (0.5 + (centerY - wy) / (halfSpanY * 2)) * w,
+        y: (0.5 + (centerX - wx) / (halfSpanX * 2)) * h,
+      });
+
+      minimapViewport = { mode: 'world', centerX, centerY, halfSpanX, halfSpanY, w, h };
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.clip();
+      ctx.globalAlpha = 0.92;
+      for (const tile of cascTiles) {
+        if (!tile?.canvas) continue;
+        const nw = worldToPt(tile.worldNorthX, tile.worldWestY);
+        const se = worldToPt(tile.worldSouthX, tile.worldEastY);
+        const dx = Math.min(nw.x, se.x);
+        const dy = Math.min(nw.y, se.y);
+        const dw = Math.abs(se.x - nw.x);
+        const dh = Math.abs(se.y - nw.y);
+        if (dw >= 1 && dh >= 1) {
+          ctx.drawImage(tile.canvas, dx, dy, dw + 0.6, dh + 0.6);
+        }
+      }
+      ctx.restore();
+
+      // Subtle vignette for HUD contrast
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.25, w * 0.5, h * 0.5, w * 0.7);
+      vig.addColorStop(0, 'rgba(13, 17, 26, 0)');
+      vig.addColorStop(1, 'rgba(13, 17, 26, 0.42)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      // Nearby curated vista dots within the local window
+      minimapDots = [];
+      for (const n of allNodes) {
+        if (n.regionId !== currentNode.regionId || !Array.isArray(n.worldPos)) continue;
+        const pt = worldToPt(n.worldPos[0], n.worldPos[1]);
+        if (pt.x < -8 || pt.x > w + 8 || pt.y < -8 || pt.y > h + 8) continue;
+        minimapDots.push({ node: n, x: pt.x, y: pt.y });
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(10, 15, 24, 0.92)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Live rotating cyan FOV cone & Warcraft gold player marker at center
+      const curPt = { x: w * 0.5, y: h * 0.5 };
+      const curStage = activeStage();
+      if (curStage) {
+        const { yawDeg, fov } = curStage.getOrientation();
+        const centerAngle = ((yawDeg - 90) * Math.PI) / 180;
+        const halfCone = ((clamp(fov, 30, 95) * 0.52) * Math.PI) / 180;
+        const coneLen = 40;
+        const coneGrad = ctx.createRadialGradient(curPt.x, curPt.y, 2, curPt.x, curPt.y, coneLen);
+        coneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.78)');
+        coneGrad.addColorStop(1, 'rgba(56, 189, 248, 0.04)');
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(curPt.x, curPt.y);
+        ctx.arc(curPt.x, curPt.y, coneLen, centerAngle - halfCone, centerAngle + halfCone);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = '#efc98e';
+      ctx.beginPath();
+      ctx.arc(curPt.x, curPt.y, 5.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#10101a';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      return;
+    }
+
     // Collect local region nodes (+ live player worldUv so the moving gold dot stays inside bounds)
     const localNodes = allNodes.filter(n => n.regionId === currentNode.regionId);
     const pool = localNodes.length ? localNodes : [currentNode];
+    const regBounds = STREETVIEW_REGIONS[currentNode.regionId]?.bounds || null;
+    let calRect = null;
+    if (regBounds) {
+      const [l, t, r, b] = regBounds;
+      calRect = calibrateCascRegionRect(currentNode.regionId, [l, t, r - l, b - t]) || [l, t, r - l, b - t];
+    }
+
     let liveUv = null;
-    if (viewMode === 'live3d' && liveWorldPos && STREETVIEW_REGIONS[currentNode.regionId]?.bounds) {
+    if (viewMode === 'live3d' && liveWorldPos && calRect) {
       const [cu, cv] = cascWorldToContinentUv(currentNode.regionId, liveWorldPos.worldX, liveWorldPos.worldY);
-      const [l, t, r, b] = STREETVIEW_REGIONS[currentNode.regionId].bounds;
-      const cal = calibrateCascRegionRect(currentNode.regionId, [l, t, r - l, b - t]) || [l, t, r - l, b - t];
-      liveUv = [cal[0] + cal[2] * cu, cal[1] + cal[3] * cv];
+      liveUv = [calRect[0] + calRect[2] * cu, calRect[1] + calRect[3] * cv];
     }
 
     let minU = Infinity;
@@ -1434,19 +2123,62 @@ export function createStreetViewViewer({
       if (liveUv[1] < minV) minV = liveUv[1];
       if (liveUv[1] > maxV) maxV = liveUv[1];
     }
+    if (maxU - minU < 0.02) {
+      const midU = (minU + maxU) * 0.5;
+      minU = midU - 0.01;
+      maxU = midU + 0.01;
+    }
+    if (maxV - minV < 0.02) {
+      const midV = (minV + maxV) * 0.5;
+      minV = midV - 0.01;
+      maxV = midV + 0.01;
+    }
     const spanU = Math.max(0.02, maxU - minU);
     const spanV = Math.max(0.02, maxV - minV);
     const padX = 28;
     const padY = 24;
-    const toPt = node => {
-      const [u, v] = node.worldUv || [0.5, 0.5];
-      const nx = pool.length === 1 ? 0.5 : (u - minU) / spanU;
-      const ny = pool.length === 1 ? 0.5 : (v - minV) / spanV;
+
+    minimapViewport = { minU, spanU, minV, spanV, padX, padY, w, h, regBounds, calRect };
+
+    const uvToPt = (u, v) => {
+      const nx = (u - minU) / spanU;
+      const ny = (v - minV) / spanV;
       return {
         x: padX + nx * (w - padX * 2),
         y: padY + ny * (h - padY * 2),
       };
     };
+    const toPt = node => {
+      const [u, v] = node.worldUv || [0.5, 0.5];
+      return uvToPt(u, v);
+    };
+
+    // Draw real decoded Blizzard CASC terrain tiles behind roads & FOV cone in Live 3D mode
+    if (viewMode === 'live3d' && calRect && liveStage?.getMinimapTiles) {
+      const tiles = liveStage.getMinimapTiles();
+      if (Array.isArray(tiles) && tiles.length) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, w, h);
+        ctx.clip();
+        ctx.globalAlpha = 0.78;
+        for (const tile of tiles) {
+          if (!tile?.canvas) continue;
+          const [cuNW, cvNW] = cascWorldToContinentUv(currentNode.regionId, tile.worldNorthX, tile.worldWestY);
+          const [cuSE, cvSE] = cascWorldToContinentUv(currentNode.regionId, tile.worldSouthX, tile.worldEastY);
+          const ptNW = uvToPt(calRect[0] + calRect[2] * cuNW, calRect[1] + calRect[3] * cvNW);
+          const ptSE = uvToPt(calRect[0] + calRect[2] * cuSE, calRect[1] + calRect[3] * cvSE);
+          const dx = Math.min(ptNW.x, ptSE.x);
+          const dy = Math.min(ptNW.y, ptSE.y);
+          const dw = Math.abs(ptSE.x - ptNW.x);
+          const dh = Math.abs(ptSE.y - ptNW.y);
+          if (dw >= 0.5 && dh >= 0.5) {
+            ctx.drawImage(tile.canvas, dx, dy, dw, dh);
+          }
+        }
+        ctx.restore();
+      }
+    }
 
     const posMap = new Map(pool.map(n => [n.id, toPt(n)]));
 
@@ -1584,13 +2316,39 @@ export function createStreetViewViewer({
 
   function onDialogKeyDown(event) {
     if (!dialogEl?.open) return;
+
+    // Escape closes just the Quick-Teleport vistas drawer without closing the whole dialog
+    if (event.key === 'Escape' && teleportOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setTeleportOpen(false);
+      return;
+    }
+
     const curStage = activeStage();
     if (!curStage) return;
     const tag = event.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
+    // Cross-mode UX shortcuts (G Vistas, H Photo Mode, P Postcard Snapshot)
+    if (event.key === 'g' || event.key === 'G') {
+      event.preventDefault();
+      setTeleportOpen(!teleportOpen);
+      return;
+    }
+    if (event.key === 'h' || event.key === 'H') {
+      event.preventDefault();
+      toggleHudHidden();
+      return;
+    }
+    if (event.key === 'p' || event.key === 'P') {
+      event.preventDefault();
+      savePostcardSnapshot();
+      return;
+    }
+
     // In Live 3D mode, let streetview-3d-world handle WASD/Arrows/Space/F smoothly;
-    // only intercept +/- zoom and N face North here.
+    // intercept +/- zoom, N face North, and T cycle Time of Day here.
     if (viewMode === 'live3d') {
       if (event.key === '+' || event.key === '=') {
         event.preventDefault();
@@ -1602,6 +2360,9 @@ export function createStreetViewViewer({
         event.preventDefault();
         curStage.faceNorth();
         showToast('Facing North');
+      } else if (event.key === 't' || event.key === 'T') {
+        event.preventDefault();
+        cycleTimeOfDay();
       }
       return;
     }
@@ -1666,8 +2427,21 @@ export function createStreetViewViewer({
       document.exitFullscreen?.().catch(() => {});
     }
     // Strictly release WebGL context + resources whenever dialog closes!
+    resetTouchControls();
     disposeStages();
     liveWorldPos = null;
+    minimapViewport = null;
+    timeOfDay = 'day';
+    syncTimeOfDayUi();
+    lastDiscoveredZone = '';
+    liveZoneName = '';
+    if (zoneBannerTimer) {
+      clearTimeout(zoneBannerTimer);
+      zoneBannerTimer = null;
+    }
+    zoneBannerEl?.classList.remove('is-visible');
+    setTeleportOpen(false);
+    setHudHidden(false);
     gyroActive = false;
     gyroBtnEl?.setAttribute('aria-pressed', 'false');
     onClose?.(currentNode);
@@ -1680,6 +2454,8 @@ export function createStreetViewViewer({
 
     resolveNodes(nodes);
     currentNode = node;
+    setTeleportOpen(false);
+    setHudHidden(false);
     minimapExpanded = typeof window !== 'undefined' ? window.innerWidth > 780 : true;
     syncMinimapState();
 
@@ -1713,6 +2489,14 @@ export function createStreetViewViewer({
   function dispose() {
     if (disposed) return;
     disposed = true;
+    if (zoneBannerTimer) {
+      clearTimeout(zoneBannerTimer);
+      zoneBannerTimer = null;
+    }
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
     close();
     disposeStages();
     if (typeof document !== 'undefined') {

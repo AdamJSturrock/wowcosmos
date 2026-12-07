@@ -26,11 +26,15 @@ import {
 import {
   ATMOSPHERE_PRESETS,
   CASC_WORLD_REGIONS,
+  TIME_OF_DAY_PRESETS,
+  applyTimeOfDayToAtmosphere,
   cascWorldToContinentUv,
+  continentUvToCascWorld,
   decodeStreetView3DParam,
   encodeStreetView3DParam,
   inferAtmosphereForPoint,
   resolveGlobeUvToCascWorld,
+  resolveLiveZoneInfo,
   resolveNodeCascMeta,
 } from '../src/streetview-world-coords.js';
 
@@ -494,4 +498,55 @@ test('Parser & coords upgrades: MCNR normals, MH2O magma/slime, dual-MOCV/uvs2/1
   assert.ok(worldSrc.includes('InstancedMesh') && worldSrc.includes('USE_INSTANCING'), '3D world should use GPU InstancedMesh for dense trees/props');
   assert.ok(worldSrc.includes('ensureM2PartTexturesBound'), '3D world should self-heal pooled M2 textures');
   assert.ok(worldSrc.includes('findSpawnFloorZ') && worldSrc.includes('containsCam2D'), '3D world should support elevated/underground city street walking');
+});
+
+test('Top-10 Street View upgrades: Time-of-Day modulation, continentUv inverse, live zone discovery, and HUD/Engine/CSS wiring', async () => {
+  // 1. TIME_OF_DAY_PRESETS + applyTimeOfDayToAtmosphere
+  assert.deepEqual(Object.keys(TIME_OF_DAY_PRESETS), ['day', 'sunset', 'night', 'dawn']);
+  const baseElwynn = ATMOSPHERE_PRESETS.elwynn;
+  const day = applyTimeOfDayToAtmosphere(baseElwynn, 'day');
+  assert.equal(day.skyZenith, baseElwynn.skyZenith);
+  const sunset = applyTimeOfDayToAtmosphere(baseElwynn, 'sunset');
+  assert.ok(/^#[0-9a-f]{6}$/i.test(sunset.skyHorizon) && sunset.stars >= 0.2);
+  const night = applyTimeOfDayToAtmosphere(baseElwynn, 'night');
+  assert.ok(/^#[0-9a-f]{6}$/i.test(night.skyZenith) && night.stars >= 0.9);
+  const dawn = applyTimeOfDayToAtmosphere(baseElwynn, 'dawn');
+  assert.ok(/^#[0-9a-f]{6}$/i.test(dawn.sunColor) && dawn.sunDir[0] > 0.5);
+
+  // 2. continentUvToCascWorld round-trip with cascWorldToContinentUv
+  const [cu, cv] = cascWorldToContinentUv('eastern-kingdoms', -9045, 442);
+  const back = continentUvToCascWorld('eastern-kingdoms', cu, cv);
+  assert.ok(Math.abs(back.worldX - (-9045)) < 1e-2, `worldX mismatch: ${back.worldX}`);
+  assert.ok(Math.abs(back.worldY - 442) < 1e-2, `worldY mismatch: ${back.worldY}`);
+  const originCorner = continentUvToCascWorld('eastern-kingdoms', 0, 0);
+  assert.equal(originCorner.worldX, CASC_WORLD_REGIONS['eastern-kingdoms'].worldBounds.northX);
+  assert.equal(originCorner.worldY, CASC_WORLD_REGIONS['eastern-kingdoms'].worldBounds.westY);
+
+  // 3. resolveLiveZoneInfo across curated proximity, zone box, and continent fallback
+  const sampleNodes = [
+    { id: 'ek-stormwind-gates', name: 'Stormwind Gates', subzone: 'Valley of Heroes', zoneId: 'stormwind-city', regionId: 'eastern-kingdoms', worldPos: [-9045, 442, 93] },
+    { id: 'ek-ironforge-commons', name: 'Ironforge Commons', subzone: 'The Commons', zoneId: 'ironforge', regionId: 'eastern-kingdoms', worldPos: [-4918, -942, 502] },
+  ];
+  const nearSw = resolveLiveZoneInfo('eastern-kingdoms', -9030, 450, sampleNodes);
+  assert.equal(nearSw.subzoneName, 'Valley of Heroes');
+  assert.ok(/Stormwind/i.test(nearSw.zoneName));
+  const inDunMorogh = resolveLiveZoneInfo('eastern-kingdoms', -5600, -500, []);
+  assert.ok(/Dun Morogh/i.test(inDunMorogh.zoneName));
+  assert.equal(inDunMorogh.atmosphere, 'dunmorogh');
+
+  // 4. Engine, Viewer, and CSS wiring for all 10 features
+  const [worldSrc, viewerSrc, cssSrc] = await Promise.all([
+    fs.readFile(path.join(ROOT, 'src/streetview-3d-world.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'src/streetview-viewer.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'src/streetview-viewer.css'), 'utf8'),
+  ]);
+  for (const sym of ['setTimeOfDay', 'getTimeOfDay', 'setGyroEnabled', 'setVirtualMove', 'triggerJump', 'captureSnapshot', 'teleportToWorld', 'getMinimapTiles', 'acesFilm', 'uIsInterior', 'uFade', 'headingPriorityBias']) {
+    assert.ok(worldSrc.includes(sym), `streetview-3d-world.js should wire ${sym}`);
+  }
+  for (const sym of ['data-sv-action="time-of-day"', 'data-sv-zone-banner', 'data-sv-action="teleport"', 'sv-teleport-panel', 'data-sv-action="snapshot"', 'data-sv-action="hide-hud"', 'sv-touch-controls', 'getMinimapTiles', 'teleportToWorld']) {
+    assert.ok(viewerSrc.includes(sym), `streetview-viewer.js should wire ${sym}`);
+  }
+  for (const sel of ['.sv-tod-btn', '.sv-zone-banner', '.sv-teleport-panel', '.is-hud-hidden', '.sv-hud-restore-btn', '.sv-touch-controls', '.sv-joystick-pad', '.sv-minimap-coords']) {
+    assert.ok(cssSrc.includes(sel), `streetview-viewer.css should style ${sel}`);
+  }
 });

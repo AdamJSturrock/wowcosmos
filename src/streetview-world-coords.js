@@ -583,6 +583,158 @@ export const ATMOSPHERE_PRESETS = {
   },
 };
 
+export const TIME_OF_DAY_PRESETS = {
+  day: {
+    id: 'day',
+    label: 'Noon',
+    shortLabel: 'Day',
+    sunElevation: 0.48,
+    sunIntensity: 1.0,
+    ambientIntensity: 1.0,
+    exposure: 1.0,
+  },
+  sunset: {
+    id: 'sunset',
+    label: 'Golden Hour',
+    shortLabel: 'Sunset',
+    sunElevation: 0.17,
+    sunIntensity: 1.08,
+    ambientIntensity: 0.86,
+    exposure: 0.94,
+  },
+  night: {
+    id: 'night',
+    label: 'Midnight',
+    shortLabel: 'Night',
+    sunElevation: 0.56,
+    sunIntensity: 0.48,
+    ambientIntensity: 0.56,
+    exposure: 0.74,
+  },
+  dawn: {
+    id: 'dawn',
+    label: 'Dawn',
+    shortLabel: 'Dawn',
+    sunElevation: 0.19,
+    sunIntensity: 0.96,
+    ambientIntensity: 0.88,
+    exposure: 0.92,
+  },
+};
+
+function parseHexRgb(hex) {
+  if (typeof hex !== 'string') return [128, 128, 128];
+  const clean = hex.trim().replace(/^#/, '');
+  if (clean.length === 3) {
+    const r = parseInt(clean[0] + clean[0], 16);
+    const g = parseInt(clean[1] + clean[1], 16);
+    const b = parseInt(clean[2] + clean[2], 16);
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b];
+  } else if (clean.length === 6) {
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b];
+  }
+  return [128, 128, 128];
+}
+
+function lerpHexColor(hexA, hexB, t) {
+  const f = Math.max(0, Math.min(1, Number(t) || 0));
+  const [r1, g1, b1] = parseHexRgb(hexA);
+  const [r2, g2, b2] = parseHexRgb(hexB);
+  const r = Math.round(r1 + (r2 - r1) * f);
+  const g = Math.round(g1 + (g2 - g1) * f);
+  const b = Math.round(b1 + (b2 - b1) * f);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}
+
+/**
+ * Blend a biome atmosphere preset from `ATMOSPHERE_PRESETS` with a time-of-day lighting mood
+ * (`'day' | 'sunset' | 'night' | 'dawn'`) while preserving native biome character
+ * (e.g. Fel, Void, and Volcanic skies retain ~30–40% of their original hue).
+ */
+export function applyTimeOfDayToAtmosphere(baseAtmo, timeOfDay = 'day') {
+  const base = typeof baseAtmo === 'string'
+    ? (ATMOSPHERE_PRESETS[baseAtmo] || ATMOSPHERE_PRESETS.elwynn)
+    : (baseAtmo || ATMOSPHERE_PRESETS.elwynn);
+
+  const mode = String(timeOfDay || 'day').toLowerCase();
+  if (mode === 'day' || !TIME_OF_DAY_PRESETS[mode]) {
+    return { ...base };
+  }
+
+  // Detect exotic / strongly tinted biomes (Fel, Void, Volcanic, Outland, Suramar)
+  // so they preserve ~35–40% of their signature native palette across times of day.
+  const [rMid, gMid, bMid] = parseHexRgb(base.skyMid);
+  const isExoticBiome = (base.stars || 0) >= 0.3 || (rMid > bMid + 24) || (gMid > bMid + 14);
+
+  if (mode === 'sunset') {
+    const tSky = isExoticBiome ? 0.60 : 0.72;
+    const tFog = isExoticBiome ? 0.58 : 0.68;
+    const tLight = isExoticBiome ? 0.62 : 0.74;
+    const tGround = isExoticBiome ? 0.50 : 0.60;
+    const tCloud = isExoticBiome ? 0.62 : 0.74;
+    return {
+      ...base,
+      sunDir: [-0.82, 0.17, -0.54],
+      skyZenith: lerpHexColor(base.skyZenith, '#1b214a', tSky),
+      skyMid: lerpHexColor(base.skyMid, '#a84b4e', tSky),
+      skyHorizon: lerpHexColor(base.skyHorizon, '#f09a59', tSky),
+      fogColor: lerpHexColor(base.fogColor, '#f09a59', tFog),
+      sunColor: lerpHexColor(base.sunColor, '#ffae57', tLight),
+      ambientSky: lerpHexColor(base.ambientSky, '#c97a63', tLight),
+      ambientGround: lerpHexColor(base.ambientGround, '#4a3126', tGround),
+      cloudTint: lerpHexColor(base.cloudTint, '#ffc085', tCloud),
+      stars: Math.max(base.stars || 0, 0.22),
+    };
+  }
+
+  if (mode === 'night') {
+    const tSky = isExoticBiome ? 0.68 : 0.84;
+    const tFog = isExoticBiome ? 0.66 : 0.82;
+    const tLight = isExoticBiome ? 0.68 : 0.82;
+    const tGround = isExoticBiome ? 0.62 : 0.76;
+    const tWater = isExoticBiome ? 0.58 : 0.74;
+    const tCloud = isExoticBiome ? 0.68 : 0.82;
+    return {
+      ...base,
+      sunDir: [-0.36, 0.56, 0.75],
+      skyZenith: lerpHexColor(base.skyZenith, '#050a18', tSky),
+      skyMid: lerpHexColor(base.skyMid, '#0f1d38', tSky),
+      skyHorizon: lerpHexColor(base.skyHorizon, '#1e3152', tSky),
+      fogColor: lerpHexColor(base.fogColor, '#15243d', tFog),
+      sunColor: lerpHexColor(base.sunColor, '#8cb8f0', tLight),
+      ambientSky: lerpHexColor(base.ambientSky, '#2b446e', tLight),
+      ambientGround: lerpHexColor(base.ambientGround, '#182233', tGround),
+      waterDeep: lerpHexColor(base.waterDeep, '#061124', tWater),
+      waterShallow: lerpHexColor(base.waterShallow, '#15304d', tWater),
+      cloudTint: lerpHexColor(base.cloudTint, '#3a5073', tCloud),
+      stars: Math.max(base.stars || 0, 0.92),
+    };
+  }
+
+  // 'dawn' (Rose Dawn)
+  const tSky = isExoticBiome ? 0.60 : 0.72;
+  const tFog = isExoticBiome ? 0.58 : 0.68;
+  const tLight = isExoticBiome ? 0.62 : 0.74;
+  const tGround = isExoticBiome ? 0.50 : 0.60;
+  const tCloud = isExoticBiome ? 0.62 : 0.74;
+  return {
+    ...base,
+    sunDir: [0.84, 0.19, -0.51],
+    skyZenith: lerpHexColor(base.skyZenith, '#213469', tSky),
+    skyMid: lerpHexColor(base.skyMid, '#8a6e9e', tSky),
+    skyHorizon: lerpHexColor(base.skyHorizon, '#f2b8a2', tSky),
+    fogColor: lerpHexColor(base.fogColor, '#f2b8a2', tFog),
+    sunColor: lerpHexColor(base.sunColor, '#ffd099', tLight),
+    ambientSky: lerpHexColor(base.ambientSky, '#b592b8', tLight),
+    ambientGround: lerpHexColor(base.ambientGround, '#4c4347', tGround),
+    cloudTint: lerpHexColor(base.cloudTint, '#ffd9c4', tCloud),
+    stars: Math.max(base.stars || 0, 0.18),
+  };
+}
+
 export function inferAtmosphereForPoint(regionId, worldX = 0, worldY = 0, zoneId = '') {
   const z = String(zoneId || '').toLowerCase();
   if (/icecrown|storm-peaks|maw/.test(z)) return 'icecrown';
@@ -697,6 +849,24 @@ export function cascWorldToContinentUv(regionId, worldX, worldY) {
     Math.max(0, Math.min(1, cu)),
     Math.max(0, Math.min(1, cv)),
   ];
+}
+
+/**
+ * Inverse of `cascWorldToContinentUv`: convert normalized continent UV `[0..1, 0..1]`
+ * back into exact Blizzard CASC `(worldX, worldY)` coordinates for interactive mini-map clicks.
+ */
+export function continentUvToCascWorld(regionId, cu, cv) {
+  const reg = CASC_WORLD_REGIONS[regionId];
+  if (!reg?.worldBounds) return { worldX: 0, worldY: 0 };
+  const { northX, southX, westY, eastY } = reg.worldBounds;
+  const cuNum = cu == null || cu === '' ? NaN : Number(cu);
+  const cvNum = cv == null || cv === '' ? NaN : Number(cv);
+  const clampedCu = Math.max(0, Math.min(1, Number.isFinite(cuNum) ? cuNum : 0.5));
+  const clampedCv = Math.max(0, Math.min(1, Number.isFinite(cvNum) ? cvNum : 0.5));
+  return {
+    worldX: northX + clampedCv * (southX - northX),
+    worldY: westY + clampedCu * (eastY - westY),
+  };
 }
 
 /**
@@ -838,5 +1008,297 @@ export function decodeStreetView3DParam(raw) {
     worldZ: zNum !== null && Number.isFinite(zNum) ? zNum : null,
     fov: fovNum !== null && Number.isFinite(fovNum) ? Math.max(32, Math.min(95, fovNum)) : null,
     navMode: rawMode === 'fly' ? 'fly' : (rawMode === 'walk' ? 'walk' : null),
+  };
+}
+
+// Curated WoW world-yard bounding boxes per continent (WoW +X = North, +Y = West).
+// Overlapping boxes (e.g. capitals inside parent zones) resolve to the smallest-area enclosing box.
+const WORLD_ZONE_BOXES = {
+  'eastern-kingdoms': [
+    { zoneId: 'stormwind-city', zoneName: 'Stormwind City', minX: -9180, maxX: -7950, minY: 250, maxY: 1550, atmosphere: 'elwynn' },
+    { zoneId: 'elwynn-forest', zoneName: 'Elwynn Forest', minX: -10200, maxX: -8200, minY: -1650, maxY: 1400, atmosphere: 'elwynn' },
+    { zoneId: 'westfall', zoneName: 'Westfall', minX: -11600, maxX: -9300, minY: 600, maxY: 2800, atmosphere: 'elwynn' },
+    { zoneId: 'duskwood', zoneName: 'Duskwood', minX: -11600, maxX: -10100, minY: -1700, maxY: 800, atmosphere: 'tirisfal' },
+    { zoneId: 'redridge-mountains', zoneName: 'Redridge Mountains', minX: -10200, maxX: -8600, minY: -3600, maxY: -1550, atmosphere: 'elwynn' },
+    { zoneId: 'deadwind-pass', zoneName: 'Deadwind Pass', minX: -11500, maxX: -10100, minY: -2450, maxY: -1650, atmosphere: 'tirisfal' },
+    { zoneId: 'swamp-of-sorrows', zoneName: 'Swamp of Sorrows', minX: -11200, maxX: -9600, minY: -4700, maxY: -2400, atmosphere: 'tirisfal' },
+    { zoneId: 'blasted-lands', zoneName: 'Blasted Lands', minX: -13400, maxX: -10800, minY: -4500, maxY: -2000, atmosphere: 'volcanic' },
+    { zoneId: 'stranglethorn-vale', zoneName: 'Stranglethorn Vale', minX: -15200, maxX: -11400, minY: -1500, maxY: 1800, atmosphere: 'tropical' },
+    { zoneId: 'ironforge', zoneName: 'Ironforge', minX: -5120, maxX: -4550, minY: -1450, maxY: -750, atmosphere: 'dunmorogh' },
+    { zoneId: 'dun-morogh', zoneName: 'Dun Morogh', minX: -6600, maxX: -4200, minY: -2400, maxY: 1200, atmosphere: 'dunmorogh' },
+    { zoneId: 'loch-modan', zoneName: 'Loch Modan', minX: -6400, maxX: -4300, minY: -4500, maxY: -2300, atmosphere: 'elwynn' },
+    { zoneId: 'searing-gorge', zoneName: 'Searing Gorge', minX: -7450, maxX: -6300, minY: -2300, maxY: -400, atmosphere: 'volcanic' },
+    { zoneId: 'burning-steppes', zoneName: 'Burning Steppes', minX: -8800, maxX: -7350, minY: -3400, maxY: -600, atmosphere: 'volcanic' },
+    { zoneId: 'badlands', zoneName: 'Badlands', minX: -7600, maxX: -6200, minY: -4500, maxY: -2200, atmosphere: 'volcanic' },
+    { zoneId: 'wetlands', zoneName: 'Wetlands', minX: -4300, maxX: -2400, minY: -4400, maxY: -1200, atmosphere: 'maritime' },
+    { zoneId: 'arathi-highlands', zoneName: 'Arathi Highlands', minX: -2600, maxX: -900, minY: -4400, maxY: -1700, atmosphere: 'elwynn' },
+    { zoneId: 'hillsbrad-foothills', zoneName: 'Hillsbrad Foothills', minX: -1600, maxX: 800, minY: -2400, maxY: 100, atmosphere: 'elwynn' },
+    { zoneId: 'the-hinterlands', zoneName: 'The Hinterlands', minX: -1200, maxX: 900, minY: -5600, maxY: -2300, atmosphere: 'elwynn' },
+    { zoneId: 'undercity', zoneName: 'Undercity', minX: 1200, maxX: 2050, minY: -200, maxY: 650, atmosphere: 'tirisfal' },
+    { zoneId: 'tirisfal-glades', zoneName: 'Tirisfal Glades', minX: 1000, maxX: 3600, minY: -1300, maxY: 2000, atmosphere: 'tirisfal' },
+    { zoneId: 'silverpine-forest', zoneName: 'Silverpine Forest', minX: -1600, maxX: 1100, minY: 0, maxY: 2400, atmosphere: 'tirisfal' },
+    { zoneId: 'gilneas', zoneName: 'Gilneas', minX: -2800, maxX: -1000, minY: 1200, maxY: 3200, atmosphere: 'maritime' },
+    { zoneId: 'western-plaguelands', zoneName: 'Western Plaguelands', minX: 700, maxX: 3600, minY: -3300, maxY: -1000, atmosphere: 'tirisfal' },
+    { zoneId: 'eastern-plaguelands', zoneName: 'Eastern Plaguelands', minX: 800, maxX: 4400, minY: -6200, maxY: -3200, atmosphere: 'tirisfal' },
+    { zoneId: 'ghostlands', zoneName: 'Ghostlands', minX: 5400, maxX: 7800, minY: -8600, maxY: -5400, atmosphere: 'tirisfal' },
+    { zoneId: 'silvermoon-city', zoneName: 'Silvermoon City', minX: 9200, maxX: 10300, minY: -7700, maxY: -6500, atmosphere: 'eversong' },
+    { zoneId: 'eversong-woods', zoneName: 'Eversong Woods', minX: 7800, maxX: 11200, minY: -8600, maxY: -5400, atmosphere: 'eversong' },
+    { zoneId: 'isle-of-queldanas', zoneName: "Isle of Quel'Danas", minX: 12000, maxX: 13600, minY: -7800, maxY: -6000, atmosphere: 'eversong' },
+  ],
+  quelthalas: [
+    { zoneId: 'silvermoon-city', zoneName: 'Silvermoon City', minX: 9200, maxX: 10300, minY: -7700, maxY: -6500, atmosphere: 'eversong' },
+    { zoneId: 'eversong-woods', zoneName: 'Eversong Woods', minX: 7800, maxX: 11200, minY: -8600, maxY: -5400, atmosphere: 'eversong' },
+    { zoneId: 'ghostlands', zoneName: 'Ghostlands', minX: 5400, maxX: 7800, minY: -8600, maxY: -5400, atmosphere: 'tirisfal' },
+    { zoneId: 'isle-of-queldanas', zoneName: "Isle of Quel'Danas", minX: 12000, maxX: 13600, minY: -7800, maxY: -6000, atmosphere: 'eversong' },
+  ],
+  kalimdor: [
+    { zoneId: 'orgrimmar', zoneName: 'Orgrimmar', minX: 1180, maxX: 2350, minY: -5100, maxY: -3950, atmosphere: 'durotar' },
+    { zoneId: 'durotar', zoneName: 'Durotar', minX: -1900, maxX: 2200, minY: -5600, maxY: -3600, atmosphere: 'durotar' },
+    { zoneId: 'the-barrens', zoneName: 'The Barrens', minX: -5000, maxX: 1300, minY: -3700, maxY: -800, atmosphere: 'durotar' },
+    { zoneId: 'thunder-bluff', zoneName: 'Thunder Bluff', minX: -1650, maxX: -800, minY: -300, maxY: 650, atmosphere: 'elwynn' },
+    { zoneId: 'mulgore', zoneName: 'Mulgore', minX: -3600, maxX: -400, minY: -1300, maxY: 1400, atmosphere: 'elwynn' },
+    { zoneId: 'ashenvale', zoneName: 'Ashenvale', minX: 1000, maxX: 4200, minY: -4300, maxY: 1600, atmosphere: 'elwynn' },
+    { zoneId: 'azshara', zoneName: 'Azshara', minX: 2000, maxX: 4800, minY: -7800, maxY: -4200, atmosphere: 'eversong' },
+    { zoneId: 'teldrassil', zoneName: 'Teldrassil', minX: 8300, maxX: 11600, minY: 400, maxY: 3600, atmosphere: 'elwynn' },
+    { zoneId: 'darkshore', zoneName: 'Darkshore', minX: 4000, maxX: 8300, minY: -600, maxY: 2200, atmosphere: 'maritime' },
+    { zoneId: 'felwood', zoneName: 'Felwood', minX: 3600, maxX: 7200, minY: -2200, maxY: -400, atmosphere: 'tirisfal' },
+    { zoneId: 'mount-hyjal', zoneName: 'Mount Hyjal', minX: 3800, maxX: 6400, minY: -4800, maxY: -2000, atmosphere: 'elwynn' },
+    { zoneId: 'winterspring', zoneName: 'Winterspring', minX: 4800, maxX: 8800, minY: -5800, maxY: -2100, atmosphere: 'dunmorogh' },
+    { zoneId: 'stonetalon-mountains', zoneName: 'Stonetalon Mountains', minX: -800, maxX: 2200, minY: -600, maxY: 2200, atmosphere: 'durotar' },
+    { zoneId: 'desolace', zoneName: 'Desolace', minX: -2600, maxX: 400, minY: 1300, maxY: 3600, atmosphere: 'tirisfal' },
+    { zoneId: 'feralas', zoneName: 'Feralas', minX: -5800, maxX: -2500, minY: 400, maxY: 4400, atmosphere: 'elwynn' },
+    { zoneId: 'dustwallow-marsh', zoneName: 'Dustwallow Marsh', minX: -5000, maxX: -2300, minY: -5200, maxY: -2800, atmosphere: 'maritime' },
+    { zoneId: 'thousand-needles', zoneName: 'Thousand Needles', minX: -6600, maxX: -4600, minY: -4800, maxY: -1200, atmosphere: 'durotar' },
+    { zoneId: 'tanaris', zoneName: 'Tanaris', minX: -10800, maxX: -6400, minY: -5800, maxY: -2200, atmosphere: 'tropical' },
+    { zoneId: 'ungoro-crater', zoneName: "Un'Goro Crater", minX: -8600, maxX: -5900, minY: -2400, maxY: -100, atmosphere: 'tropical' },
+    { zoneId: 'silithus', zoneName: 'Silithus', minX: -11200, maxX: -5800, minY: -200, maxY: 3600, atmosphere: 'volcanic' },
+    { zoneId: 'uldum', zoneName: 'Uldum', minX: -12000, maxX: -8500, minY: -2600, maxY: 1200, atmosphere: 'durotar' },
+  ],
+  northrend: [
+    { zoneId: 'dalaran-northrend', zoneName: 'Dalaran', minX: 5550, maxX: 6150, minY: 300, maxY: 1000, atmosphere: 'suramar' },
+    { zoneId: 'crystalsong-forest', zoneName: 'Crystalsong Forest', minX: 4600, maxX: 6400, minY: -1400, maxY: 1600, atmosphere: 'suramar' },
+    { zoneId: 'icecrown', zoneName: 'Icecrown', minX: 5600, maxX: 9800, minY: 400, maxY: 4800, atmosphere: 'icecrown' },
+    { zoneId: 'the-storm-peaks', zoneName: 'The Storm Peaks', minX: 6200, maxX: 10800, minY: -4400, maxY: 500, atmosphere: 'icecrown' },
+    { zoneId: 'zuldrak', zoneName: "Zul'Drak", minX: 4200, maxX: 7400, minY: -5400, maxY: -1400, atmosphere: 'northrend' },
+    { zoneId: 'sholazar-basin', zoneName: 'Sholazar Basin', minX: 4200, maxX: 7200, minY: 3800, maxY: 7200, atmosphere: 'tropical' },
+    { zoneId: 'wintergrasp', zoneName: 'Wintergrasp', minX: 4200, maxX: 5800, minY: 1600, maxY: 4000, atmosphere: 'northrend' },
+    { zoneId: 'dragonblight', zoneName: 'Dragonblight', minX: 1800, maxX: 4800, minY: -2200, maxY: 3200, atmosphere: 'northrend' },
+    { zoneId: 'grizzly-hills', zoneName: 'Grizzly Hills', minX: 2200, maxX: 4800, minY: -5600, maxY: -1800, atmosphere: 'northrend' },
+    { zoneId: 'howling-fjord', zoneName: 'Howling Fjord', minX: -800, maxX: 2800, minY: -6800, maxY: -2200, atmosphere: 'northrend' },
+    { zoneId: 'borean-tundra', zoneName: 'Borean Tundra', minX: 1400, maxX: 4800, minY: 3200, maxY: 8200, atmosphere: 'northrend' },
+  ],
+  outland: [
+    { zoneId: 'hellfire-peninsula', zoneName: 'Hellfire Peninsula', minX: -1500, maxX: 1500, minY: -400, maxY: 4800, atmosphere: 'outland' },
+    { zoneId: 'shattrath-city', zoneName: 'Shattrath City', minX: -2300, maxX: -1400, minY: 4950, maxY: 5900, atmosphere: 'outland' },
+    { zoneId: 'terokkar-forest', zoneName: 'Terokkar Forest', minX: -4600, maxX: -1200, minY: 2800, maxY: 6400, atmosphere: 'outland' },
+    { zoneId: 'nagrand', zoneName: 'Nagrand', minX: -3800, maxX: -800, minY: 6000, maxY: 10000, atmosphere: 'outland' },
+    { zoneId: 'zangarmarsh', zoneName: 'Zangarmarsh', minX: -1200, maxX: 1600, minY: 4600, maxY: 9600, atmosphere: 'maritime' },
+    { zoneId: 'blades-edge-mountains', zoneName: "Blade's Edge Mountains", minX: 1400, maxX: 4600, minY: 4200, maxY: 8600, atmosphere: 'outland' },
+    { zoneId: 'shadowmoon-valley', zoneName: 'Shadowmoon Valley', minX: -5200, maxX: -2200, minY: -1200, maxY: 3200, atmosphere: 'fel' },
+    { zoneId: 'netherstorm', zoneName: 'Netherstorm', minX: 1800, maxX: 5600, minY: -1000, maxY: 4600, atmosphere: 'void' },
+  ],
+  'dragon-isles': [
+    { zoneId: 'valdrakken', zoneName: 'Valdrakken', minX: -450, maxX: 650, minY: -1550, maxY: -250, atmosphere: 'dragonisles' },
+    { zoneId: 'thaldraszus', zoneName: 'Thaldraszus', minX: -1800, maxX: 1800, minY: -3600, maxY: 800, atmosphere: 'dragonisles' },
+    { zoneId: 'the-waking-shores', zoneName: 'The Waking Shores', minX: 1600, maxX: 5400, minY: -6400, maxY: -1200, atmosphere: 'dragonisles' },
+    { zoneId: 'ohnahran-plains', zoneName: "Ohn'ahran Plains", minX: -1800, maxX: 2600, minY: 400, maxY: 5200, atmosphere: 'elwynn' },
+    { zoneId: 'the-azure-span', zoneName: 'The Azure Span', minX: -5600, maxX: -1400, minY: -4400, maxY: 2800, atmosphere: 'northrend' },
+    { zoneId: 'the-forbidden-reach', zoneName: 'The Forbidden Reach', minX: 5200, maxX: 8400, minY: -4400, maxY: -400, atmosphere: 'dragonisles' },
+  ],
+  'khaz-algar': [
+    { zoneId: 'dornogal', zoneName: 'Dornogal', minX: 2100, maxX: 3100, minY: -3100, maxY: -2000, atmosphere: 'khazalgar' },
+    { zoneId: 'isle-of-dorn', zoneName: 'Isle of Dorn', minX: 1200, maxX: 4600, minY: -5400, maxY: -800, atmosphere: 'khazalgar' },
+    { zoneId: 'the-ringing-deeps', zoneName: 'The Ringing Deeps', minX: -1200, maxX: 1600, minY: -5400, maxY: -2200, atmosphere: 'volcanic' },
+    { zoneId: 'hallowfall', zoneName: 'Hallowfall', minX: -2100, maxX: 1200, minY: -2400, maxY: 1600, atmosphere: 'eversong' },
+    { zoneId: 'azj-kahet', zoneName: 'Azj-Kahet', minX: -2200, maxX: -800, minY: -4800, maxY: -2000, atmosphere: 'void' },
+  ],
+  pandaria: [
+    { zoneId: 'the-jade-forest', zoneName: 'The Jade Forest', minX: -2200, maxX: 3000, minY: -3800, maxY: -400, atmosphere: 'pandaria' },
+    { zoneId: 'valley-of-the-four-winds', zoneName: 'Valley of the Four Winds', minX: -1200, maxX: 400, minY: -600, maxY: 2400, atmosphere: 'pandaria' },
+    { zoneId: 'krasarang-wilds', zoneName: 'Krasarang Wilds', minX: -3200, maxX: -1100, minY: -1200, maxY: 2400, atmosphere: 'tropical' },
+    { zoneId: 'vale-of-eternal-blossoms', zoneName: 'Vale of Eternal Blossoms', minX: 300, maxX: 2100, minY: -600, maxY: 2200, atmosphere: 'eversong' },
+    { zoneId: 'kun-lai-summit', zoneName: 'Kun-Lai Summit', minX: 2000, maxX: 5600, minY: -1200, maxY: 3200, atmosphere: 'dunmorogh' },
+    { zoneId: 'townlong-steppes', zoneName: 'Townlong Steppes', minX: 1200, maxX: 4400, minY: 2800, maxY: 5600, atmosphere: 'tirisfal' },
+    { zoneId: 'dread-wastes', zoneName: 'Dread Wastes', minX: -2400, maxX: 1400, minY: 2400, maxY: 6200, atmosphere: 'tirisfal' },
+    { zoneId: 'timeless-isle', zoneName: 'Timeless Isle', minX: -1600, maxX: 400, minY: -6200, maxY: -4000, atmosphere: 'eversong' },
+  ],
+  'broken-isles': [
+    { zoneId: 'suramar', zoneName: 'Suramar', minX: 400, maxX: 2800, minY: 2200, maxY: 5400, atmosphere: 'suramar' },
+    { zoneId: 'highmountain', zoneName: 'Highmountain', minX: 2700, maxX: 6000, minY: 2800, maxY: 6200, atmosphere: 'northrend' },
+    { zoneId: 'valsharah', zoneName: "Val'sharah", minX: 1200, maxX: 4400, minY: 5400, maxY: 8800, atmosphere: 'elwynn' },
+    { zoneId: 'azsuna', zoneName: 'Azsuna', minX: -1200, maxX: 1600, minY: 4800, maxY: 8600, atmosphere: 'maritime' },
+    { zoneId: 'stormheim', zoneName: 'Stormheim', minX: 1200, maxX: 4800, minY: -400, maxY: 2900, atmosphere: 'maritime' },
+    { zoneId: 'broken-shore', zoneName: 'Broken Shore', minX: -2400, maxX: 400, minY: 1000, maxY: 4000, atmosphere: 'fel' },
+  ],
+  'kul-tiras': [
+    { zoneId: 'boralus', zoneName: 'Boralus', minX: 400, maxX: 1800, minY: -2200, maxY: -600, atmosphere: 'maritime' },
+    { zoneId: 'tiragarde-sound', zoneName: 'Tiragarde Sound', minX: -1600, maxX: 2600, minY: -3400, maxY: 600, atmosphere: 'maritime' },
+    { zoneId: 'drustvar', zoneName: 'Drustvar', minX: -2600, maxX: 1200, minY: 600, maxY: 4600, atmosphere: 'tirisfal' },
+    { zoneId: 'stormsong-valley', zoneName: 'Stormsong Valley', minX: 2400, maxX: 5600, minY: -2800, maxY: 1800, atmosphere: 'elwynn' },
+  ],
+  zandalar: [
+    { zoneId: 'dazaralor', zoneName: "Dazar'alor", minX: -1800, maxX: -400, minY: 100, maxY: 1500, atmosphere: 'tropical' },
+    { zoneId: 'zuldazar', zoneName: 'Zuldazar', minX: -3200, maxX: 600, minY: -1400, maxY: 2600, atmosphere: 'tropical' },
+    { zoneId: 'nazmir', zoneName: 'Nazmir', minX: 600, maxX: 3800, minY: -1600, maxY: 2000, atmosphere: 'tirisfal' },
+    { zoneId: 'voldun', zoneName: "Vol'dun", minX: 1600, maxX: 5400, minY: 1600, maxY: 5400, atmosphere: 'durotar' },
+  ],
+  draenor: [
+    { zoneId: 'shadowmoon-valley-draenor', zoneName: 'Shadowmoon Valley', minX: -2400, maxX: 1600, minY: -3200, maxY: 1400, atmosphere: 'suramar' },
+    { zoneId: 'frostfire-ridge', zoneName: 'Frostfire Ridge', minX: 4200, maxX: 8400, minY: 2400, maxY: 8200, atmosphere: 'dunmorogh' },
+    { zoneId: 'gorgrond', zoneName: 'Gorgrond', minX: 4600, maxX: 8800, minY: -1800, maxY: 2600, atmosphere: 'durotar' },
+    { zoneId: 'talador', zoneName: 'Talador', minX: 600, maxX: 4400, minY: 1000, maxY: 4600, atmosphere: 'eversong' },
+    { zoneId: 'spires-of-arak', zoneName: 'Spires of Arak', minX: -2600, maxX: 800, minY: 800, maxY: 4400, atmosphere: 'tirisfal' },
+    { zoneId: 'nagrand-draenor', zoneName: 'Nagrand', minX: 1200, maxX: 4600, minY: 4600, maxY: 9200, atmosphere: 'elwynn' },
+    { zoneId: 'tanaan-jungle', zoneName: 'Tanaan Jungle', minX: 2400, maxX: 5400, minY: -4600, maxY: 800, atmosphere: 'fel' },
+  ],
+};
+
+const ZONE_DISPLAY_NAME_MAP = (() => {
+  const map = new Map([
+    ['ungoro-crater', "Un'Goro Crater"],
+    ['valsharah', "Val'sharah"],
+    ['voldun', "Vol'dun"],
+    ['dazaralor', "Dazar'alor"],
+    ['dalaran-northrend', 'Dalaran'],
+    ['shadowmoon-valley-draenor', 'Shadowmoon Valley'],
+    ['nagrand-draenor', 'Nagrand'],
+    ['the-cape-of-stranglethorn', 'Stranglethorn Vale'],
+    ['northern-stranglethorn', 'Stranglethorn Vale'],
+    ['northern-barrens', 'Northern Barrens'],
+    ['southern-barrens', 'Southern Barrens'],
+    ['ohnahran-plains', "Ohn'ahran Plains"],
+    ['azj-kahet', 'Azj-Kahet'],
+    ['kun-lai-summit', 'Kun-Lai Summit'],
+    ['zuldrak', "Zul'Drak"],
+    ['quel-danas', "Isle of Quel'Danas"],
+    ['isle-of-queldanas', "Isle of Quel'Danas"],
+    ['blades-edge-mountains', "Blade's Edge Mountains"],
+    ['darnassus', 'Darnassus'],
+  ]);
+  for (const boxes of Object.values(WORLD_ZONE_BOXES)) {
+    for (const box of boxes) {
+      if (box.zoneId && box.zoneName && !map.has(box.zoneId)) {
+        map.set(box.zoneId, box.zoneName);
+      }
+    }
+  }
+  return map;
+})();
+
+const MINOR_TITLE_WORDS = new Set(['of', 'the', 'in', 'on', 'at', 'to', 'and', 'for']);
+
+function formatZoneNameFromId(zoneId) {
+  if (!zoneId) return '';
+  const key = String(zoneId).trim().toLowerCase();
+  if (ZONE_DISPLAY_NAME_MAP.has(key)) return ZONE_DISPLAY_NAME_MAP.get(key);
+  return key
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((word, idx) => (idx > 0 && MINOR_TITLE_WORDS.has(word)
+      ? word
+      : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(' ');
+}
+
+function findEnclosingZoneBox(regionId, worldX, worldY) {
+  const boxes = WORLD_ZONE_BOXES[regionId];
+  if (!Array.isArray(boxes) || !boxes.length) return null;
+  let best = null;
+  let bestArea = Infinity;
+  for (const box of boxes) {
+    if (worldX >= box.minX && worldX <= box.maxX && worldY >= box.minY && worldY <= box.maxY) {
+      const area = (box.maxX - box.minX) * (box.maxY - box.minY);
+      if (area < bestArea) {
+        bestArea = area;
+        best = box;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Resolve the player's current live zone, subzone, nearest curated landmark, and biome atmosphere
+ * as they walk or fly across Azeroth and other Warcraft worlds.
+ */
+export function resolveLiveZoneInfo(regionId, worldX, worldY, nodes = []) {
+  const reg = CASC_WORLD_REGIONS[regionId] || null;
+  const regionName = reg?.name || 'Azeroth';
+  const wx = Number(worldX);
+  const wy = Number(worldY);
+  const validPos = Number.isFinite(wx) && Number.isFinite(wy);
+
+  const isEkQuelThalas = regionId === 'eastern-kingdoms' && validPos && wx > 6500 && wy < -5000;
+  const isQuelThalasRegion = regionId === 'quelthalas';
+
+  let nearestNode = null;
+  let minDist = Infinity;
+
+  if (validPos && Array.isArray(nodes) && nodes.length) {
+    for (const node of nodes) {
+      if (!node) continue;
+      const nReg = node.regionId || '';
+      const nodePos = Array.isArray(node.worldPos) && node.worldPos.length >= 2
+        ? node.worldPos
+        : [Number(node.worldX), Number(node.worldY)];
+      const nx = Number(nodePos[0]);
+      const ny = Number(nodePos[1]);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny)) continue;
+
+      const isMatchingRegion = nReg === regionId
+        || (isEkQuelThalas && (nReg === 'quelthalas' || node.mapDir === 'expansion01' || Number(node.mapId) === 530))
+        || (isQuelThalasRegion && nReg === 'eastern-kingdoms' && nx > 6500 && ny < -5000);
+      if (!isMatchingRegion) continue;
+
+      const d = Math.hypot(nx - wx, ny - wy);
+      if (d < minDist) {
+        minDist = d;
+        nearestNode = node;
+      }
+    }
+  }
+
+  const matchedBox = validPos ? findEnclosingZoneBox(regionId, wx, wy) : null;
+  const distYards = nearestNode && Number.isFinite(minDist) ? Math.round(minDist) : null;
+
+  let zoneId = regionId || '';
+  let zoneName = regionName;
+  let subzoneName = '';
+  let atmosphere = inferAtmosphereForPoint(regionId, validPos ? wx : 0, validPos ? wy : 0, '');
+
+  if (nearestNode && minDist <= 240) {
+    zoneId = nearestNode.zoneId || matchedBox?.zoneId || regionId || '';
+    zoneName = nearestNode.zoneId
+      ? formatZoneNameFromId(nearestNode.zoneId)
+      : (matchedBox?.zoneName || regionName);
+    subzoneName = nearestNode.subzone || nearestNode.name || '';
+    atmosphere = nearestNode.atmosphere
+      || matchedBox?.atmosphere
+      || inferAtmosphereForPoint(regionId, wx, wy, zoneId);
+  } else if (matchedBox) {
+    zoneId = matchedBox.zoneId;
+    zoneName = matchedBox.zoneName;
+    subzoneName = '';
+    atmosphere = matchedBox.atmosphere || inferAtmosphereForPoint(regionId, wx, wy, zoneId);
+  } else if (nearestNode && minDist <= 1400) {
+    zoneId = nearestNode.zoneId || regionId || '';
+    zoneName = nearestNode.zoneId ? formatZoneNameFromId(nearestNode.zoneId) : regionName;
+    subzoneName = '';
+    atmosphere = nearestNode.atmosphere || inferAtmosphereForPoint(regionId, wx, wy, zoneId);
+  } else {
+    zoneId = regionId || '';
+    zoneName = regionName;
+    subzoneName = '';
+    atmosphere = inferAtmosphereForPoint(regionId, validPos ? wx : 0, validPos ? wy : 0, zoneId);
+  }
+
+  return {
+    zoneId,
+    zoneName,
+    subzoneName,
+    nearestNode,
+    distYards,
+    regionName,
+    atmosphere,
   };
 }

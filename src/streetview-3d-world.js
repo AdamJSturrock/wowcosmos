@@ -10,11 +10,151 @@
 //   - Google Street View click-to-walk ground disc, WASD floor-clamped walking, & Free Fly (Noclip)
 
 import * as CascParser from './streetview-casc-parser.js';
-import {
+import * as WorldCoords from './streetview-world-coords.js';
+
+const {
   ATMOSPHERE_PRESETS,
   CASC_WORLD_REGIONS,
   inferAtmosphereForPoint,
-} from './streetview-world-coords.js';
+} = WorldCoords;
+
+const VALID_TIME_MODES = new Set(['day', 'sunset', 'night', 'dawn']);
+
+function resolveTimeOfDayAtmosphere(baseAtmo, timeOfDay = 'day') {
+  const base = baseAtmo || ATMOSPHERE_PRESETS.elwynn;
+  const mode = VALID_TIME_MODES.has(timeOfDay) ? timeOfDay : 'day';
+  if (typeof WorldCoords.applyTimeOfDayToAtmosphere === 'function') {
+    const res = WorldCoords.applyTimeOfDayToAtmosphere(base, mode);
+    if (res) return res;
+  }
+  if (mode === 'day') return { ...base };
+  if (mode === 'sunset') {
+    return {
+      ...base,
+      skyZenith: '#28234a',
+      skyMid: '#a84a3c',
+      skyHorizon: '#f5a65b',
+      fogColor: '#d98a5f',
+      sunDir: [0.82, 0.16, -0.55],
+      sunColor: '#ffad5e',
+      ambientSky: '#c77a6e',
+      ambientGround: '#4a3228',
+      cloudTint: '#ffbe82',
+      cloudDensity: Math.min(0.75, (base.cloudDensity ?? 0.42) + 0.08),
+      stars: 0.15,
+    };
+  }
+  if (mode === 'night') {
+    return {
+      ...base,
+      skyZenith: '#070b1a',
+      skyMid: '#12203d',
+      skyHorizon: '#1f3354',
+      fogColor: '#16243d',
+      sunDir: [-0.45, 0.58, -0.68],
+      sunColor: '#b8d4ff',
+      ambientSky: '#2f4978',
+      ambientGround: '#1a2433',
+      waterDeep: '#071424',
+      waterShallow: '#14314f',
+      cloudTint: '#364d75',
+      cloudDensity: Math.max(0.18, (base.cloudDensity ?? 0.42) * 0.72),
+      stars: 1.0,
+    };
+  }
+  // dawn
+  return {
+    ...base,
+    skyZenith: '#222b59',
+    skyMid: '#7c5d8a',
+    skyHorizon: '#f2b89b',
+    fogColor: '#d4a69c',
+    sunDir: [-0.80, 0.18, -0.57],
+    sunColor: '#ffd1a6',
+    ambientSky: '#9f8eb8',
+    ambientGround: '#473a3b',
+    cloudTint: '#ffcfb8',
+    cloudDensity: base.cloudDensity ?? 0.42,
+    stars: 0.2,
+  };
+}
+
+function toThreeColor(THREE, val, fallback = '#ffffff') {
+  if (val && val.isColor) return val.clone();
+  return new THREE.Color(val || fallback);
+}
+
+function setUniformColor(uniform, val) {
+  if (!uniform?.value || val == null) return;
+  if (val.isColor) uniform.value.copy(val);
+  else uniform.value.set(val);
+}
+
+function toLerpAtmo(THREE, src) {
+  const s = src || ATMOSPHERE_PRESETS.elwynn;
+  const sd = s.sunDir || [0.5, 0.45, -0.7];
+  const len = Math.hypot(sd[0], sd[1], sd[2]) || 1;
+  return {
+    skyZenith: toThreeColor(THREE, s.skyZenith, '#1a4f9c'),
+    skyMid: toThreeColor(THREE, s.skyMid, '#4f91d8'),
+    skyHorizon: toThreeColor(THREE, s.skyHorizon, '#d8e9df'),
+    fogColor: toThreeColor(THREE, s.fogColor, '#b9d4cd'),
+    fogDensity: Number.isFinite(s.fogDensity) ? s.fogDensity : 0.0008,
+    sunDir: [sd[0] / len, sd[1] / len, sd[2] / len],
+    sunColor: toThreeColor(THREE, s.sunColor, '#fff2cc'),
+    ambientSky: toThreeColor(THREE, s.ambientSky, '#7ab4f0'),
+    ambientGround: toThreeColor(THREE, s.ambientGround, '#4a5c35'),
+    waterDeep: toThreeColor(THREE, s.waterDeep, '#0d364d'),
+    waterShallow: toThreeColor(THREE, s.waterShallow, '#287d91'),
+    cloudTint: toThreeColor(THREE, s.cloudTint, '#fffcf2'),
+    cloudDensity: Number.isFinite(s.cloudDensity) ? s.cloudDensity : 0.42,
+    stars: Number.isFinite(s.stars) ? s.stars : 0.0,
+  };
+}
+
+function cloneLerpAtmo(a) {
+  return {
+    skyZenith: a.skyZenith.clone(),
+    skyMid: a.skyMid.clone(),
+    skyHorizon: a.skyHorizon.clone(),
+    fogColor: a.fogColor.clone(),
+    fogDensity: a.fogDensity,
+    sunDir: [a.sunDir[0], a.sunDir[1], a.sunDir[2]],
+    sunColor: a.sunColor.clone(),
+    ambientSky: a.ambientSky.clone(),
+    ambientGround: a.ambientGround.clone(),
+    waterDeep: a.waterDeep.clone(),
+    waterShallow: a.waterShallow.clone(),
+    cloudTint: a.cloudTint.clone(),
+    cloudDensity: a.cloudDensity,
+    stars: a.stars,
+  };
+}
+
+function lerpAtmoInto(out, from, to, t) {
+  out.skyZenith.lerpColors(from.skyZenith, to.skyZenith, t);
+  out.skyMid.lerpColors(from.skyMid, to.skyMid, t);
+  out.skyHorizon.lerpColors(from.skyHorizon, to.skyHorizon, t);
+  out.fogColor.lerpColors(from.fogColor, to.fogColor, t);
+  out.sunColor.lerpColors(from.sunColor, to.sunColor, t);
+  out.ambientSky.lerpColors(from.ambientSky, to.ambientSky, t);
+  out.ambientGround.lerpColors(from.ambientGround, to.ambientGround, t);
+  out.waterDeep.lerpColors(from.waterDeep, to.waterDeep, t);
+  out.waterShallow.lerpColors(from.waterShallow, to.waterShallow, t);
+  out.cloudTint.lerpColors(from.cloudTint, to.cloudTint, t);
+
+  const sx = from.sunDir[0] + (to.sunDir[0] - from.sunDir[0]) * t;
+  const sy = from.sunDir[1] + (to.sunDir[1] - from.sunDir[1]) * t;
+  const sz = from.sunDir[2] + (to.sunDir[2] - from.sunDir[2]) * t;
+  const slen = Math.hypot(sx, sy, sz) || 1;
+  out.sunDir[0] = sx / slen;
+  out.sunDir[1] = sy / slen;
+  out.sunDir[2] = sz / slen;
+
+  out.fogDensity = from.fogDensity + (to.fogDensity - from.fogDensity) * t;
+  out.cloudDensity = from.cloudDensity + (to.cloudDensity - from.cloudDensity) * t;
+  out.stars = from.stars + (to.stars - from.stars) * t;
+}
 
 const {
   TILE_SIZE,
@@ -356,6 +496,12 @@ const GLSL_FOG_FN = `
   }
 `;
 
+const GLSL_ACES_FN = `
+  vec3 acesFilm(vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+  }
+`;
+
 // ---------------------------------------------------------------------------
 // Shaders: Sky Dome, GPU Multi-Layer Terrain Splatting, Outer LOD Terrain, Water, WMO/M2
 // ---------------------------------------------------------------------------
@@ -368,13 +514,13 @@ function createSkyDomeMesh(THREE, atmo) {
     depthWrite: false,
     fog: false,
     uniforms: {
-      uZenith: { value: new THREE.Color(atmo.skyZenith) },
-      uMid: { value: new THREE.Color(atmo.skyMid) },
-      uHorizon: { value: new THREE.Color(atmo.skyHorizon) },
-      uFogColor: { value: new THREE.Color(atmo.fogColor) },
+      uZenith: { value: toThreeColor(THREE, atmo.skyZenith, '#1a4f9c') },
+      uMid: { value: toThreeColor(THREE, atmo.skyMid, '#4f91d8') },
+      uHorizon: { value: toThreeColor(THREE, atmo.skyHorizon, '#d8e9df') },
+      uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
       uSunDir: { value: sunVec },
-      uSunColor: { value: new THREE.Color(atmo.sunColor) },
-      uCloudTint: { value: new THREE.Color(atmo.cloudTint) },
+      uSunColor: { value: toThreeColor(THREE, atmo.sunColor, '#fff2cc') },
+      uCloudTint: { value: toThreeColor(THREE, atmo.cloudTint, '#fffcf2') },
       uCloudDensity: { value: atmo.cloudDensity ?? 0.42 },
       uStars: { value: atmo.stars ?? 0.0 },
       uTime: { value: 0 },
@@ -435,8 +581,18 @@ function createSkyDomeMesh(THREE, atmo) {
           sky = mix(uFogColor, uFogColor * 0.72, clamp(-h * 4.5, 0.0, 1.0));
         }
 
-        float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
-        sky += uSunColor * (pow(sunDot, 12.0) * 0.28 + pow(sunDot, 220.0) * 1.15);
+        vec3 sDir = normalize(uSunDir);
+        float sunDot = max(dot(d, sDir), 0.0);
+        if (uStars > 0.5) {
+          float moonVis = smoothstep(0.5, 0.85, uStars);
+          float moonDisc = smoothstep(0.9986, 0.99935, sunDot);
+          float moonHalo = pow(sunDot, 18.0) * 0.22 + pow(sunDot, 180.0) * 0.55;
+          sky += mix(uSunColor, vec3(0.86, 0.92, 1.0), 0.65) * moonHalo * moonVis;
+          sky += vec3(0.92, 0.96, 1.0) * moonDisc * 1.15 * moonVis;
+          sky += uSunColor * (pow(sunDot, 12.0) * 0.28 + pow(sunDot, 220.0) * 1.15) * (1.0 - moonVis);
+        } else {
+          sky += uSunColor * (pow(sunDot, 12.0) * 0.28 + pow(sunDot, 220.0) * 1.15);
+        }
 
         if (uStars > 0.01 && h > 0.03) {
           vec2 sp = floor((d.xz / (h + 0.35)) * 165.0);
@@ -475,11 +631,12 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
       tTex2: { value: tex2 },
       tTex3: { value: tex3 },
       uLayerCount: { value: layerCount },
+      uFade: { value: 1.0 },
       uSunDir: { value: sunDir },
-      uSunColor: { value: new THREE.Color(atmo.sunColor) },
-      uAmbientSky: { value: new THREE.Color(atmo.ambientSky) },
-      uAmbientGround: { value: new THREE.Color(atmo.ambientGround) },
-      uFogColor: { value: new THREE.Color(atmo.fogColor) },
+      uSunColor: { value: toThreeColor(THREE, atmo.sunColor, '#fff2cc') },
+      uAmbientSky: { value: toThreeColor(THREE, atmo.ambientSky, '#7ab4f0') },
+      uAmbientGround: { value: toThreeColor(THREE, atmo.ambientGround, '#4a5c35') },
+      uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
       uFogStart: { value: FOG_START },
       uFogEnd: { value: FOG_END },
     },
@@ -491,12 +648,16 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
       varying vec3 vNormal;
       varying vec3 vColor;
       varying float vDist;
+      varying vec3 vWorldDir;
       void main() {
         vUv = uv;
         vAlphaUv = aAlphaUv;
         vColor = aColor;
         vNormal = normalize(mat3(modelMatrix) * normal);
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vec3 viewDelta = wp.xyz - cameraPosition;
+        vWorldDir = viewDelta / max(length(viewDelta), 0.001);
+        vec4 mvPos = viewMatrix * wp;
         vDist = length(mvPos.xyz);
         gl_Position = projectionMatrix * mvPos;
       }
@@ -508,6 +669,7 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
       uniform sampler2D tTex2;
       uniform sampler2D tTex3;
       uniform float uLayerCount;
+      uniform float uFade;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform vec3 uAmbientSky;
@@ -520,9 +682,13 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
       varying vec3 vNormal;
       varying vec3 vColor;
       varying float vDist;
+      varying vec3 vWorldDir;
       ${GLSL_FOG_FN}
+      ${GLSL_ACES_FN}
 
       void main() {
+        if (uFade < 0.99 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > uFade) discard;
+
         vec3 albedo = texture2D(tTex0, vUv).rgb;
         if (uLayerCount > 1.5) {
           vec4 splat = texture2D(tAlphaMap, vAlphaUv);
@@ -538,12 +704,16 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
         albedo *= mix(vec3(1.0), clamp(vColor, 0.35, 1.45), 0.52);
 
         vec3 n = normalize(vNormal);
-        float ndl = max(dot(n, normalize(uSunDir)), 0.0);
+        vec3 sDir = normalize(uSunDir);
+        float ndl = max(dot(n, sDir), 0.0);
         vec3 hemi = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
         vec3 lit = albedo * (hemi * 0.72 + uSunColor * ndl * 0.92);
 
         float fogFactor = computeHorizonFog(vDist, uFogStart, uFogEnd);
-        vec3 finalCol = mix(lit, uFogColor, fogFactor);
+        float sunScatter = pow(max(dot(normalize(vWorldDir), sDir), 0.0), 6.0);
+        vec3 aerialFog = mix(uFogColor, uFogColor + uSunColor * 0.22, sunScatter * 0.55);
+        vec3 finalCol = mix(lit, aerialFog, fogFactor);
+        finalCol = mix(finalCol, acesFilm(finalCol * 1.08), 0.65);
         gl_FragColor = vec4(finalCol, 1.0);
         #include <colorspace_fragment>
       }
@@ -558,10 +728,10 @@ function createOuterTerrainMaterial(THREE, texture, atmo) {
       uMap: { value: texture },
       uHasMap: { value: texture ? 1.0 : 0.0 },
       uSunDir: { value: sunDir },
-      uSunColor: { value: new THREE.Color(atmo.sunColor) },
-      uAmbientSky: { value: new THREE.Color(atmo.ambientSky) },
-      uAmbientGround: { value: new THREE.Color(atmo.ambientGround) },
-      uFogColor: { value: new THREE.Color(atmo.fogColor) },
+      uSunColor: { value: toThreeColor(THREE, atmo.sunColor, '#fff2cc') },
+      uAmbientSky: { value: toThreeColor(THREE, atmo.ambientSky, '#7ab4f0') },
+      uAmbientGround: { value: toThreeColor(THREE, atmo.ambientGround, '#4a5c35') },
+      uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
       uFogStart: { value: FOG_START },
       uFogEnd: { value: FOG_END },
     },
@@ -569,10 +739,14 @@ function createOuterTerrainMaterial(THREE, texture, atmo) {
       varying vec2 vUv;
       varying vec3 vNormal;
       varying float vDist;
+      varying vec3 vWorldDir;
       void main() {
         vUv = uv;
         vNormal = normalize(mat3(modelMatrix) * normal);
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vec3 viewDelta = wp.xyz - cameraPosition;
+        vWorldDir = viewDelta / max(length(viewDelta), 0.001);
+        vec4 mvPos = viewMatrix * wp;
         vDist = length(mvPos.xyz);
         gl_Position = projectionMatrix * mvPos;
       }
@@ -590,16 +764,22 @@ function createOuterTerrainMaterial(THREE, texture, atmo) {
       varying vec2 vUv;
       varying vec3 vNormal;
       varying float vDist;
+      varying vec3 vWorldDir;
       ${GLSL_FOG_FN}
+      ${GLSL_ACES_FN}
 
       void main() {
         vec3 albedo = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : uAmbientGround * 1.1;
         vec3 n = normalize(vNormal);
-        float ndl = max(dot(n, normalize(uSunDir)), 0.0);
+        vec3 sDir = normalize(uSunDir);
+        float ndl = max(dot(n, sDir), 0.0);
         vec3 hemi = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
         vec3 lit = albedo * (hemi * 0.74 + uSunColor * ndl * 0.88);
         float fogFactor = computeHorizonFog(vDist, uFogStart, uFogEnd);
-        vec3 finalCol = mix(lit, uFogColor, fogFactor);
+        float sunScatter = pow(max(dot(normalize(vWorldDir), sDir), 0.0), 6.0);
+        vec3 aerialFog = mix(uFogColor, uFogColor + uSunColor * 0.22, sunScatter * 0.55);
+        vec3 finalCol = mix(lit, aerialFog, fogFactor);
+        finalCol = mix(finalCol, acesFilm(finalCol * 1.08), 0.65);
         gl_FragColor = vec4(finalCol, 1.0);
         #include <colorspace_fragment>
       }
@@ -616,11 +796,11 @@ function createWaterMaterial(THREE, atmo) {
     uniforms: {
       uTime: { value: 0 },
       uSunDir: { value: sunDir },
-      uSunColor: { value: new THREE.Color(atmo.sunColor) },
-      uDeep: { value: new THREE.Color(atmo.waterDeep) },
-      uShallow: { value: new THREE.Color(atmo.waterShallow) },
-      uSkyHorizon: { value: new THREE.Color(atmo.skyHorizon) },
-      uFogColor: { value: new THREE.Color(atmo.fogColor) },
+      uSunColor: { value: toThreeColor(THREE, atmo.sunColor, '#fff2cc') },
+      uDeep: { value: toThreeColor(THREE, atmo.waterDeep, '#0d364d') },
+      uShallow: { value: toThreeColor(THREE, atmo.waterShallow, '#287d91') },
+      uSkyHorizon: { value: toThreeColor(THREE, atmo.skyHorizon, '#d8e9df') },
+      uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
       uFogStart: { value: FOG_START },
       uFogEnd: { value: FOG_END },
     },
@@ -652,6 +832,7 @@ function createWaterMaterial(THREE, atmo) {
       varying float vDist;
       varying float vLiquidType;
       ${GLSL_FOG_FN}
+      ${GLSL_ACES_FN}
 
       void main() {
         float fogFactor = computeHorizonFog(vDist, uFogStart, uFogEnd);
@@ -668,6 +849,7 @@ function createWaterMaterial(THREE, atmo) {
           vec3 col = mix(darkSlime, brightSlime, clamp(swirl * 0.72 + bubble * 0.65, 0.0, 1.0));
           col += vec3(0.28, 0.55, 0.10) * bubble * 0.45;
           col = mix(col, uFogColor, fogFactor);
+          col = mix(col, acesFilm(col * 1.08), 0.65);
           gl_FragColor = vec4(col, 0.92);
           #include <colorspace_fragment>
           return;
@@ -688,6 +870,7 @@ function createWaterMaterial(THREE, atmo) {
           vec3 col = mix(crust, molten, crack) * pulse;
           col = mix(col, gold, hotCore * 0.85);
           col = mix(col, uFogColor, fogFactor * 0.85);
+          col = mix(col, acesFilm(col * 1.08), 0.65);
           gl_FragColor = vec4(col, 0.98);
           #include <colorspace_fragment>
           return;
@@ -711,6 +894,7 @@ function createWaterMaterial(THREE, atmo) {
           float spec = pow(max(dot(n, halfVec), 0.0), 92.0);
           col += uSunColor * spec * 1.05;
           col = mix(col, uFogColor, fogFactor);
+          col = mix(col, acesFilm(col * 1.08), 0.65);
           gl_FragColor = vec4(col, 0.88);
           #include <colorspace_fragment>
           return;
@@ -730,6 +914,7 @@ function createWaterMaterial(THREE, atmo) {
         col += uSunColor * spec * 0.95;
 
         col = mix(col, uFogColor, fogFactor);
+        col = mix(col, acesFilm(col * 1.08), 0.65);
         gl_FragColor = vec4(col, 0.84);
         #include <colorspace_fragment>
       }
@@ -745,6 +930,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
   useVertexColors = false,
   blendMode = 0,
   isFoliage = false,
+  isInterior = false,
   minY = 0,
   isTwoLayer = false,
   emissive = 0,
@@ -788,13 +974,15 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uModulate: { value: isModulate ? 1.0 : 0.0 },
       uEmissive: { value: Number.isFinite(emissive) ? emissive : 0.0 },
       uFoliage: { value: isFoliage ? 1.0 : 0.0 },
+      uIsInterior: { value: isInterior ? 1.0 : 0.0 },
+      uFade: { value: 1.0 },
       uTime: { value: 0.0 },
       uMinY: { value: Number.isFinite(minY) ? minY : 0.0 },
       uSunDir: { value: sunDir },
-      uSunColor: { value: new THREE.Color(atmo.sunColor) },
-      uAmbientSky: { value: new THREE.Color(atmo.ambientSky) },
-      uAmbientGround: { value: new THREE.Color(atmo.ambientGround) },
-      uFogColor: { value: new THREE.Color(atmo.fogColor) },
+      uSunColor: { value: toThreeColor(THREE, atmo.sunColor, '#fff2cc') },
+      uAmbientSky: { value: toThreeColor(THREE, atmo.ambientSky, '#7ab4f0') },
+      uAmbientGround: { value: toThreeColor(THREE, atmo.ambientGround, '#4a5c35') },
+      uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
       uFogStart: { value: FOG_START },
       uFogEnd: { value: FOG_END },
     },
@@ -815,6 +1003,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       varying vec2 vUv;
       varying vec3 vNormal;
       varying float vDist;
+      varying vec3 vWorldDir;
       void main() {
         vUv = uv;
         #ifdef USE_VERTEX_COLOR
@@ -841,6 +1030,8 @@ function createWowMeshMaterial(THREE, texture, atmo, {
         }
 
         vNormal = normalize(mat3(modelMatrix) * localNrm);
+        vec3 viewDelta = worldPos.xyz - cameraPosition;
+        vWorldDir = viewDelta / max(length(viewDelta), 0.001);
         vec4 mvPos = viewMatrix * worldPos;
         vDist = length(mvPos.xyz);
         gl_Position = projectionMatrix * mvPos;
@@ -860,6 +1051,8 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uniform float uModulate;
       uniform float uEmissive;
       uniform float uFoliage;
+      uniform float uIsInterior;
+      uniform float uFade;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform vec3 uAmbientSky;
@@ -877,9 +1070,13 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       varying vec2 vUv;
       varying vec3 vNormal;
       varying float vDist;
+      varying vec3 vWorldDir;
       ${GLSL_FOG_FN}
+      ${GLSL_ACES_FN}
 
       void main() {
+        if (uFade < 0.99 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > uFade) discard;
+
         // Never draw transparent/additive/modulate quads before their texture streams in
         if (uHasMap < 0.5 && (uAdditive > 0.5 || uModulate > 0.5 || uOpaque < 0.5)) discard;
         // Warm neutral stone/wood fallback before texture finishes streaming
@@ -900,13 +1097,13 @@ function createWowMeshMaterial(THREE, texture, atmo, {
           }
         #endif
 
+        vec3 sDir = normalize(uSunDir);
         vec3 lit;
         if (uUnlit > 0.5) {
           lit = albedo * 1.12;
         } else {
           vec3 n = normalize(vNormal);
           if (!gl_FrontFacing) n = -n;
-          vec3 sDir = normalize(uSunDir);
           vec3 hemi = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
           if (uFoliage > 0.5) {
             // Warm sunlit wrap-lighting + leaf translucency for foliage
@@ -917,6 +1114,10 @@ function createWowMeshMaterial(THREE, texture, atmo, {
             float ndl = max(dot(n, sDir), 0.0);
             float backFill = max(dot(n, -sDir), 0.0) * 0.18;
             lit = albedo * (hemi * 0.74 + uSunColor * (ndl * 0.90 + backFill));
+          }
+          if (uIsInterior > 0.5) {
+            // Warm torch/forge bounce so indoor halls remain warm & readable even at Midnight
+            lit += vec3(0.16, 0.12, 0.08) * albedo;
           }
         }
 
@@ -940,7 +1141,10 @@ function createWowMeshMaterial(THREE, texture, atmo, {
           finalCol = mix(vec3(1.0), tex.rgb, tex.a * (1.0 - fogFactor));
           outAlpha = 1.0;
         } else {
-          finalCol = mix(lit, uFogColor, fogFactor);
+          float sunScatter = pow(max(dot(normalize(vWorldDir), sDir), 0.0), 6.0);
+          vec3 aerialFog = mix(uFogColor, uFogColor + uSunColor * 0.22, sunScatter * 0.55);
+          finalCol = mix(lit, aerialFog, fogFactor);
+          finalCol = mix(finalCol, acesFilm(finalCol * 1.08), 0.65);
           // Critical: opaque WoW BLP textures store specular/gloss masks in tex.a!
           // Always output alpha = 1.0 for opaque materials so gloss never punches black holes.
           outAlpha = uOpaque > 0.5 ? 1.0 : tex.a;
@@ -995,7 +1199,13 @@ export function createLive3DWorldStage(container, {
 
   // Active world session state
   let currentMeta = null;
+  let timeOfDay = 'day';
+  let baseAtmoKey = 'elwynn';
   let currentAtmo = ATMOSPHERE_PRESETS.elwynn;
+  let displayAtmo = null;
+  let targetAtmo = null;
+  let atmoTransition = null;
+  let lastBiomeCheckAt = 0;
   let currentWdt = null;
   let originX = 0;
   let originY = 0;
@@ -1017,6 +1227,11 @@ export function createLive3DWorldStage(container, {
   let totalWmoDoodads = 0;
   const waterMaterials = new Set();
   const foliageMaterials = new Set();
+  const trackedAtmoMaterials = new Set();
+  const fadingMaterials = new Map(); // mat -> startTimeMs
+  const FADE_DURATION_MS = 240;
+  const minimapTileCanvases = new Map(); // tileKey -> { tx, ty, canvas, worldNorthX, worldSouthX, worldWestY, worldEastY }
+  const minimapFetchingKeys = new Set();
   let placeholderGroundTex = null;
   let maxAnisotropy = 4;
 
@@ -1046,6 +1261,20 @@ export function createLive3DWorldStage(container, {
   let dirtyFrames = 6;
   let userHasMoved = false;
   let walkGlide = null;
+  let walkVelZ = 0;
+  let isGrounded = true;
+  let walkBobPhase = 0;
+  let walkBobOffset = 0;
+
+  // Virtual touch joystick & gyroscope state
+  let virtualFwd = 0;
+  let virtualRight = 0;
+  let virtualUp = 0;
+  let gyroEnabled = false;
+  let gyroBaseAlpha = null;
+  let gyroStartYaw = 0;
+  let gyroTargetYaw = null;
+  let gyroTargetPitch = null;
 
   // Input state
   const keysDown = new Set();
@@ -1060,6 +1289,169 @@ export function createLive3DWorldStage(container, {
 
   function markDirty(frames = 2) {
     if (dirtyFrames < frames) dirtyFrames = frames;
+  }
+
+  function startMaterialFade(mat) {
+    if (!mat?.uniforms?.uFade) return;
+    mat.uniforms.uFade.value = 0.05;
+    fadingMaterials.set(mat, performance.now());
+    markDirty(2);
+  }
+
+  function applyAtmosphereToScene(atmo) {
+    if (!atmo) return;
+    currentAtmo = atmo;
+    const sd = atmo.sunDir || [0.5, 0.45, -0.7];
+    const slen = Math.hypot(sd[0], sd[1], sd[2]) || 1;
+    const snx = sd[0] / slen;
+    const sny = sd[1] / slen;
+    const snz = sd[2] / slen;
+
+    if (skyMesh?.material?.uniforms) {
+      const su = skyMesh.material.uniforms;
+      setUniformColor(su.uZenith, atmo.skyZenith);
+      setUniformColor(su.uMid, atmo.skyMid);
+      setUniformColor(su.uHorizon, atmo.skyHorizon);
+      setUniformColor(su.uFogColor, atmo.fogColor);
+      if (su.uSunDir?.value) su.uSunDir.value.set(snx, sny, snz);
+      setUniformColor(su.uSunColor, atmo.sunColor);
+      setUniformColor(su.uCloudTint, atmo.cloudTint);
+      if (su.uCloudDensity) su.uCloudDensity.value = atmo.cloudDensity ?? 0.42;
+      if (su.uStars) su.uStars.value = atmo.stars ?? 0.0;
+    }
+
+    for (const mat of trackedAtmoMaterials) {
+      const u = mat?.uniforms;
+      if (!u) continue;
+      if (u.uSunDir?.value) u.uSunDir.value.set(snx, sny, snz);
+      if (u.uSunColor) setUniformColor(u.uSunColor, atmo.sunColor);
+      if (u.uAmbientSky) setUniformColor(u.uAmbientSky, atmo.ambientSky);
+      if (u.uAmbientGround) setUniformColor(u.uAmbientGround, atmo.ambientGround);
+      if (u.uFogColor) setUniformColor(u.uFogColor, atmo.fogColor);
+      if (u.uDeep) setUniformColor(u.uDeep, atmo.waterDeep);
+      if (u.uShallow) setUniformColor(u.uShallow, atmo.waterShallow);
+      if (u.uSkyHorizon) setUniformColor(u.uSkyHorizon, atmo.skyHorizon);
+    }
+  }
+
+  function startAtmoTransition(nextRawAtmo, durationMs = 900) {
+    if (!nextRawAtmo) return;
+    if (!THREE) {
+      currentAtmo = nextRawAtmo;
+      return;
+    }
+    const nextLerp = toLerpAtmo(THREE, nextRawAtmo);
+    targetAtmo = nextLerp;
+    if (!displayAtmo || durationMs <= 0) {
+      displayAtmo = cloneLerpAtmo(nextLerp);
+      atmoTransition = null;
+      applyAtmosphereToScene(displayAtmo);
+      markDirty(2);
+      return;
+    }
+    atmoTransition = {
+      from: cloneLerpAtmo(displayAtmo),
+      to: nextLerp,
+      startTime: performance.now(),
+      duration: durationMs,
+    };
+    markDirty(2);
+  }
+
+  function setTimeOfDay(nextMode) {
+    if (!VALID_TIME_MODES.has(nextMode)) return timeOfDay;
+    timeOfDay = nextMode;
+    const baseAtmo = ATMOSPHERE_PRESETS[baseAtmoKey] || ATMOSPHERE_PRESETS.elwynn;
+    const nextTarget = resolveTimeOfDayAtmosphere(baseAtmo, timeOfDay);
+    startAtmoTransition(nextTarget, 900);
+    return timeOfDay;
+  }
+
+  function getCameraForwardWorld2D() {
+    const yr = yawDeg * DEG2RAD;
+    return [Math.cos(yr), -Math.sin(yr)];
+  }
+
+  function headingPriorityBias(targetWX, targetWY) {
+    if (!Number.isFinite(targetWX) || !Number.isFinite(targetWY)) return 0;
+    const dx = targetWX - camWorldX;
+    const dy = targetWY - camWorldY;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-3) return -0.32;
+    const [camFwdWX, camFwdWY] = getCameraForwardWorld2D();
+    const dot = (dx * camFwdWX + dy * camFwdWY) / len;
+    return dot > 0.25 ? -0.32 : 0;
+  }
+
+  function buildMinimapThumbnailCanvas(rgba, width, height) {
+    if (typeof document === 'undefined' || !rgba || !width || !height) return null;
+    try {
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = width;
+      srcCanvas.height = height;
+      const sCtx = srcCanvas.getContext('2d');
+      if (!sCtx) return null;
+      const clamped = rgba instanceof Uint8ClampedArray
+        ? rgba
+        : new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, width * height * 4);
+      const imgData = sCtx.createImageData(width, height);
+      imgData.data.set(clamped);
+      sCtx.putImageData(imgData, 0, 0);
+
+      if (width === 128 && height === 128) return srcCanvas;
+      const out = document.createElement('canvas');
+      out.width = 128;
+      out.height = 128;
+      const oCtx = out.getContext('2d');
+      if (!oCtx) return srcCanvas;
+      oCtx.imageSmoothingEnabled = true;
+      oCtx.imageSmoothingQuality = 'high';
+      oCtx.drawImage(srcCanvas, 0, 0, 128, 128);
+      return out;
+    } catch {
+      return null;
+    }
+  }
+
+  function storeMinimapTileCanvas(tx, ty, texOrDecoded) {
+    const key = `${tx}_${ty}`;
+    if (minimapTileCanvases.has(key) || !texOrDecoded) return;
+    const img = texOrDecoded.image || texOrDecoded;
+    const rgba = img.data || img.rgba;
+    const width = img.width;
+    const height = img.height;
+    const canvas = buildMinimapThumbnailCanvas(rgba, width, height);
+    if (!canvas) return;
+    const corner = tileToWorld(tx, ty);
+    minimapTileCanvases.set(key, {
+      tx,
+      ty,
+      canvas,
+      worldNorthX: corner.worldX,
+      worldSouthX: corner.worldX - TILE_SIZE,
+      worldWestY: corner.worldY,
+      worldEastY: corner.worldY - TILE_SIZE,
+    });
+  }
+
+  function ensureMinimapTileCached(tx, ty, entry, signal, priority = 3.6) {
+    const key = `${tx}_${ty}`;
+    if (minimapTileCanvases.has(key) || minimapFetchingKeys.has(key) || !entry || disposed || signal?.aborted) return;
+    const miniFid = entry.minimapTexture || entry.mapTexture || 0;
+    if (miniFid <= 0) return;
+    minimapFetchingKeys.add(key);
+    bindBlpTexture(
+      miniFid,
+      { clampS: true, clampT: true, priority, maxDim: 256, signal },
+      tex => {
+        minimapFetchingKeys.delete(key);
+        storeMinimapTileCanvas(tx, ty, tex);
+      },
+      0,
+      () => {
+        minimapFetchingKeys.delete(key);
+      },
+    );
   }
 
   function emitStatus(text, loading = false) {
@@ -1092,7 +1484,7 @@ export function createLive3DWorldStage(container, {
 
   function makePlaceholderGroundTexture(atmo) {
     const data = new Uint8Array(4 * 4 * 4);
-    const col = new THREE.Color(atmo.ambientGround || '#5a6b48');
+    const col = toThreeColor(THREE, atmo.ambientGround, '#5a6b48');
     const r = Math.round(col.r * 255);
     const g = Math.round(col.g * 255);
     const b = Math.round(col.b * 255);
@@ -1548,6 +1940,8 @@ export function createLive3DWorldStage(container, {
         layerCount: batch.layerCount,
         atmo,
       });
+      trackedAtmoMaterials.add(mat);
+      startMaterialFade(mat);
       const mesh = new THREE.Mesh(geo, mat);
       group.add(mesh);
       terrainMeshes.push(mesh);
@@ -1657,12 +2051,14 @@ export function createLive3DWorldStage(container, {
     geo.computeBoundingSphere();
 
     const mat = createOuterTerrainMaterial(THREE, null, atmo);
+    trackedAtmoMaterials.add(mat);
     const mesh = new THREE.Mesh(geo, mat);
     const mapTexFid = entry.mapTexture || entry.minimapTexture || 0;
     if (mapTexFid > 0) {
       bindBlpTexture(mapTexFid, { clampS: true, clampT: true, priority: 3.45, maxDim: 512, signal }, tex => {
         mat.uniforms.uMap.value = tex;
         mat.uniforms.uHasMap.value = 1.0;
+        storeMinimapTileCanvas(tx, ty, tex);
       });
     }
     return { mesh, disposables: [geo, mat] };
@@ -1706,6 +2102,7 @@ export function createLive3DWorldStage(container, {
     geo.computeBoundingSphere();
     const mat = createWaterMaterial(THREE, atmo);
     waterMaterials.add(mat);
+    trackedAtmoMaterials.add(mat);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.renderOrder = 5;
     return { mesh, disposables: [geo, mat] };
@@ -1719,6 +2116,7 @@ export function createLive3DWorldStage(container, {
     const uid = w.uid;
     let rec = activeWmos.get(uid);
     const camDist = pointToAabbDist2D(camWorldX, camWorldY, w.boundsWorld);
+    const wmoBias = headingPriorityBias(w.worldX, w.worldY);
 
     if (!rec) {
       // Reserve slot immediately to avoid duplicate fetches
@@ -1750,8 +2148,9 @@ export function createLive3DWorldStage(container, {
     if (!rec.root) {
       let wmoRoot = wmoRootCache.get(w.fileDataId);
       if (!wmoRoot) {
+        const baseRootPrio = camDist < 160 ? (1.85 + camDist * 0.004) : (2.95 + Math.min(camDist, 900) * 0.002);
         const rootBytes = await fetcher.fetch(w.fileDataId, {
-          priority: camDist < 160 ? (1.85 + camDist * 0.004) : (2.95 + Math.min(camDist, 900) * 0.002),
+          priority: Math.max(0.8, baseRootPrio + wmoBias),
           signal,
           cacheBytes: true,
         });
@@ -1769,28 +2168,31 @@ export function createLive3DWorldStage(container, {
     const wmoRoot = rec.root;
     if (!wmoRoot?.groups?.length || signal?.aborted || disposed || !activeWmos.has(uid)) return;
 
-    // Share ONE ShaderMaterial per (matId, hasVC, hasTwoLayer) across all groups of this WMO,
+    // Share ONE ShaderMaterial per (matId, hasVC, hasTwoLayer, isInterior) across all groups of this WMO,
     // and fetch textures at HIGH priority (2.05 + dist*0.003) so buildings never stay grey!
-    const getWmoMaterial = (matId, mDef, hasVC, hasTwoLayer, groupDist) => {
-      const mKey = `${matId}:${hasVC ? 1 : 0}:${hasTwoLayer ? 1 : 0}`;
+    const getWmoMaterial = (matId, mDef, hasVC, hasTwoLayer, isInterior, groupDist, groupBias = wmoBias) => {
+      const mKey = `${matId}:${hasVC ? 1 : 0}:${hasTwoLayer ? 1 : 0}:${isInterior ? 1 : 0}`;
       if (rec.wmoMatCache.has(mKey)) return rec.wmoMatCache.get(mKey);
       const blendMode = mDef.blendMode ?? 0;
       const alphaTest = blendMode === 1 ? 0.38 : 0.0;
       const transparent = blendMode >= 2;
-      const mat = createWowMeshMaterial(THREE, null, atmo, {
+      const mat = createWowMeshMaterial(THREE, null, currentAtmo || atmo, {
         twoSided: Boolean(mDef.twoSided || blendMode === 1),
         unlit: Boolean(mDef.unlit),
         alphaTest,
         transparent,
         useVertexColors: hasVC,
         blendMode,
+        isInterior: Boolean(isInterior),
         isTwoLayer: hasTwoLayer,
         emissive: mDef.emissiveStrength || 0,
       });
+      trackedAtmoMaterials.add(mat);
       rec.wmoMatCache.set(mKey, mat);
       rec.disposables.push(mat);
 
-      const texPrio = groupDist < 160 ? (1.9 + groupDist * 0.0035) : (2.95 + Math.min(groupDist, 600) * 0.003);
+      const baseTexPrio = groupDist < 160 ? (1.9 + groupDist * 0.0035) : (2.95 + Math.min(groupDist, 600) * 0.003);
+      const texPrio = Math.max(0.8, baseTexPrio + groupBias);
       const diffuseFid = mDef.diffuseTexFid || mDef.tex1 || mDef.tex2 || mDef.tex3 || 0;
       if (diffuseFid > 0) {
         // Textures of buildings right in front of the player get higher priority than distant geometry!
@@ -1803,6 +2205,7 @@ export function createLive3DWorldStage(container, {
         }, tex => {
           mat.uniforms.uMap.value = tex;
           mat.uniforms.uHasMap.value = 1.0;
+          startMaterialFade(mat);
         });
       }
       if (hasTwoLayer && mDef.isTwoLayer && mDef.overlayTexFid > 0) {
@@ -1890,8 +2293,12 @@ export function createLive3DWorldStage(container, {
         rec.loadedGroupFids.delete(gInfo.fileDataId);
         return;
       }
+      const gBias = groupWb
+        ? headingPriorityBias(originX - (groupWb.minZ + groupWb.maxZ) * 0.5, originY - (groupWb.minX + groupWb.maxX) * 0.5)
+        : wmoBias;
+      const baseGroupPrio = containsCam2D ? 1.35 : (gDist < 160 ? (2.0 + gDist * 0.004) : (3.15 + Math.min(gDist, 750) * 0.003));
       const gBytes = await fetcher.fetch(gInfo.fileDataId, {
-        priority: containsCam2D ? 1.35 : (gDist < 160 ? (2.0 + gDist * 0.004) : (3.15 + Math.min(gDist, 750) * 0.003)),
+        priority: Math.max(0.8, baseGroupPrio + gBias),
         signal,
       });
       if (!gBytes || signal?.aborted || disposed || !activeWmos.has(uid)) {
@@ -1970,7 +2377,7 @@ export function createLive3DWorldStage(container, {
         geo.computeBoundingSphere();
         geo.computeBoundingBox();
 
-        const mat = getWmoMaterial(matId, mDef, hasVC, hasTwoLayer, gDist);
+        const mat = getWmoMaterial(matId, mDef, hasVC, hasTwoLayer, Boolean(gInfo.isInterior), gDist, gBias);
         const mesh = new THREE.Mesh(geo, mat);
         rec.obj.add(mesh);
         mesh.updateMatrixWorld(true);
@@ -2068,6 +2475,8 @@ export function createLive3DWorldStage(container, {
     objectsRoot?.remove(rec.obj);
     for (const d of rec.disposables) {
       foliageMaterials.delete(d);
+      trackedAtmoMaterials.delete(d);
+      fadingMaterials.delete(d);
       d?.dispose?.();
     }
     totalWmoDoodads = Math.max(0, totalWmoDoodads - (rec.doodadCount || 0));
@@ -2094,9 +2503,10 @@ export function createLive3DWorldStage(container, {
     return built;
   }
 
-  function ensureM2PartTexturesBound(parts, dist, signal) {
+  function ensureM2PartTexturesBound(parts, dist, signal, prioBias = 0) {
     if (!parts || !parts.length || signal?.aborted || disposed) return;
-    const texPrio = dist < 220 ? (2.0 + dist * 0.0035) : (3.1 + Math.min(dist, 680) * 0.003);
+    const baseTexPrio = dist < 220 ? (2.0 + dist * 0.0035) : (3.1 + Math.min(dist, 680) * 0.003);
+    const texPrio = Math.max(0.8, baseTexPrio + prioBias);
     for (const part of parts) {
       if (part.bound || part.pending || !part.texFid || part.texFid <= 0) continue;
       part.pending = true;
@@ -2114,6 +2524,7 @@ export function createLive3DWorldStage(container, {
           part.pending = false;
           part.mat.uniforms.uMap.value = tex;
           part.mat.uniforms.uHasMap.value = 1.0;
+          startMaterialFade(part.mat);
         },
         0,
         () => {
@@ -2123,24 +2534,25 @@ export function createLive3DWorldStage(container, {
     }
   }
 
-  async function getSharedM2Parts(m2Fid, atmo, dist, signal) {
-    const poolKey = `${m2Fid}:${currentMeta?.atmosphere || 'elwynn'}`;
+  async function getSharedM2Parts(m2Fid, atmo, dist, signal, prioBias = 0) {
+    const poolKey = String(m2Fid);
     if (m2GpuPool.has(poolKey)) {
       const cached = m2GpuPool.get(poolKey);
-      ensureM2PartTexturesBound(cached, dist, signal);
+      ensureM2PartTexturesBound(cached, dist, signal, prioBias);
       return cached;
     }
     if (m2PoolPromises.has(poolKey)) {
       const parts = await m2PoolPromises.get(poolKey);
       if (parts && !signal?.aborted && !disposed) {
-        ensureM2PartTexturesBound(parts, dist, signal);
+        ensureM2PartTexturesBound(parts, dist, signal, prioBias);
         return parts;
       }
       if (signal?.aborted || disposed) return null;
     }
 
     const buildPromise = (async () => {
-      const modelPrio = dist < 220 ? (2.1 + dist * 0.0035) : (3.25 + Math.min(dist, 680) * 0.003);
+      const baseModelPrio = dist < 220 ? (2.1 + dist * 0.0035) : (3.25 + Math.min(dist, 680) * 0.003);
+      const modelPrio = Math.max(0.8, baseModelPrio + prioBias);
       const model = await getStaticM2(m2Fid, modelPrio, signal);
       if (!model || !model.submeshes.length || signal?.aborted || disposed) return null;
       if (m2GpuPool.has(poolKey)) return m2GpuPool.get(poolKey);
@@ -2165,7 +2577,7 @@ export function createLive3DWorldStage(container, {
         geo.setIndex(new THREE.BufferAttribute(sub.indices, 1));
         geo.computeBoundingSphere();
 
-        const mat = createWowMeshMaterial(THREE, null, atmo, {
+        const mat = createWowMeshMaterial(THREE, null, currentAtmo || atmo, {
           twoSided: Boolean(sub.twoSided || blendMode === 1),
           unlit: Boolean(sub.unlit),
           alphaTest: blendMode === 1 ? 0.36 : 0.0,
@@ -2175,6 +2587,7 @@ export function createLive3DWorldStage(container, {
           isFoliage,
           minY,
         });
+        trackedAtmoMaterials.add(mat);
         if (isFoliage) {
           foliageMaterials.add(mat);
         }
@@ -2194,7 +2607,7 @@ export function createLive3DWorldStage(container, {
 
       // Never dispose shared M2 GPU parts mid-session while active props reference them!
       m2GpuPool.set(poolKey, parts);
-      ensureM2PartTexturesBound(parts, dist, signal);
+      ensureM2PartTexturesBound(parts, dist, signal, prioBias);
       return parts;
     })();
 
@@ -2202,7 +2615,7 @@ export function createLive3DWorldStage(container, {
     try {
       const parts = await buildPromise;
       if (parts && !signal?.aborted && !disposed) {
-        ensureM2PartTexturesBound(parts, dist, signal);
+        ensureM2PartTexturesBound(parts, dist, signal, prioBias);
       }
       return parts;
     } finally {
@@ -2301,7 +2714,7 @@ export function createLive3DWorldStage(container, {
         }
 
         const sortedWmos = [...wmoCandidates.values()]
-          .sort((a, b) => a.dist - b.dist)
+          .sort((a, b) => (a.dist + (headingPriorityBias(a.worldX, a.worldY) < 0 ? -45 : 0)) - (b.dist + (headingPriorityBias(b.worldX, b.worldY) < 0 ? -45 : 0)))
           .slice(0, MAX_ACTIVE_WMOS);
         const keepWmoUids = new Set(sortedWmos.map(w => w.uid));
 
@@ -2314,14 +2727,19 @@ export function createLive3DWorldStage(container, {
         for (const d of topDoodads) {
           let g = groupsByFid.get(d.fileDataId);
           if (!g) {
-            g = { m2Fid: d.fileDataId, placements: [], minDist: d.dist, uids: new Set() };
+            g = { m2Fid: d.fileDataId, placements: [], minDist: d.dist, prioBias: 0, uids: new Set() };
             groupsByFid.set(d.fileDataId, g);
           }
           g.placements.push(d);
           g.uids.add(d.uid);
           if (d.dist < g.minDist) g.minDist = d.dist;
+          if (g.prioBias === 0 && headingPriorityBias(d.worldX, d.worldY) < 0) {
+            g.prioBias = -0.32;
+          }
         }
-        const m2Groups = [...groupsByFid.values()].sort((a, b) => a.minDist - b.minDist);
+        const m2Groups = [...groupsByFid.values()].sort(
+          (a, b) => (a.minDist + (a.prioBias < 0 ? -40 : 0)) - (b.minDist + (b.prioBias < 0 ? -40 : 0)),
+        );
 
         // 2. Distance-ranked eviction: unload out-of-range WMOs & evicted m2Fid instanced batches
         for (const [uid, rec] of [...activeWmos.entries()]) {
@@ -2350,7 +2768,7 @@ export function createLive3DWorldStage(container, {
 
         const dummy = new THREE.Object3D();
         let instBatchUpdates = 0;
-        const doodadPromise = runAsyncPool(m2Groups, 12, async ({ m2Fid, placements, minDist, uids }) => {
+        const doodadPromise = runAsyncPool(m2Groups, 12, async ({ m2Fid, placements, minDist, prioBias, uids }) => {
           if (signal.aborted || disposed || !placements.length) return;
 
           const existing = activeInstancedDoodads.get(m2Fid);
@@ -2363,12 +2781,12 @@ export function createLive3DWorldStage(container, {
               }
             }
             if (same) {
-              ensureM2PartTexturesBound(existing.parts, minDist, signal);
+              ensureM2PartTexturesBound(existing.parts, minDist, signal, prioBias);
               return;
             }
           }
 
-          const parts = await getSharedM2Parts(m2Fid, currentAtmo, minDist, signal);
+          const parts = await getSharedM2Parts(m2Fid, currentAtmo, minDist, signal, prioBias);
           if (!parts || !parts.length || signal.aborted || disposed) return;
 
           let rec = activeInstancedDoodads.get(m2Fid);
@@ -2435,6 +2853,8 @@ export function createLive3DWorldStage(container, {
     if (rec.group && worldRoot) worldRoot.remove(rec.group);
     for (const d of rec.disposables) {
       waterMaterials.delete(d);
+      trackedAtmoMaterials.delete(d);
+      fadingMaterials.delete(d);
       d?.dispose?.();
     }
     rec.disposables = [];
@@ -2559,6 +2979,9 @@ export function createLive3DWorldStage(container, {
     }
     rec.built = true;
     markDirty(3);
+
+    // Proactively cache crisp 128x128 minimap tile thumbnail at low priority so it never stalls geometry
+    ensureMinimapTileCached(tx, ty, entry, signal, isCenter ? 3.5 : 3.6);
 
     // Trigger proximity streaming so newly arrived inner tile WMOs & trees pop in immediately!
     if (rec.obj0) {
@@ -2712,6 +3135,8 @@ export function createLive3DWorldStage(container, {
     for (const parts of m2GpuPool.values()) {
       for (const p of parts) {
         foliageMaterials.delete(p.mat);
+        trackedAtmoMaterials.delete(p.mat);
+        fadingMaterials.delete(p.mat);
         p.geo?.dispose?.();
         p.mat?.dispose?.();
       }
@@ -2737,6 +3162,9 @@ export function createLive3DWorldStage(container, {
     totalWmoDoodads = 0;
     m2PoolPromises.clear();
     waterMaterials.clear();
+    fadingMaterials.clear();
+    minimapTileCanvases.clear();
+    minimapFetchingKeys.clear();
 
     // Cache coherence: whenever blpTexCache is disposed/cleared, ALWAYS also dispose & clear
     // m2GpuPool (after instanced M2 meshes are already cleared above) so zero materials ever
@@ -2759,6 +3187,15 @@ export function createLive3DWorldStage(container, {
     lastProximityY = Infinity;
     proximityDirty = false;
     walkGlide = null;
+    walkVelZ = 0;
+    isGrounded = true;
+    walkBobPhase = 0;
+    walkBobOffset = 0;
+    virtualFwd = 0;
+    virtualRight = 0;
+    virtualUp = 0;
+    atmoTransition = null;
+    lastBiomeCheckAt = 0;
     hoveredGroundHit = null;
     if (groundCursorMesh) groundCursorMesh.visible = false;
     stats = { tiles: 0, wmos: 0, props: 0, phase: 'idle' };
@@ -2776,18 +3213,28 @@ export function createLive3DWorldStage(container, {
     const regionInfo = CASC_WORLD_REGIONS[meta.regionId] || CASC_WORLD_REGIONS['eastern-kingdoms'];
     const wdtFid = meta.wdtFid || regionInfo.wdtFid;
     const atmoKey = meta.atmosphere || inferAtmosphereForPoint(meta.regionId, meta.worldX, meta.worldY, meta.zoneId);
-    currentAtmo = ATMOSPHERE_PRESETS[atmoKey] || ATMOSPHERE_PRESETS.elwynn;
-    currentMeta = { ...meta, wdtFid, atmosphere: atmoKey };
+    baseAtmoKey = ATMOSPHERE_PRESETS[atmoKey] ? atmoKey : 'elwynn';
+    if (meta.timeOfDay && VALID_TIME_MODES.has(meta.timeOfDay)) {
+      timeOfDay = meta.timeOfDay;
+    }
+    const baseAtmo = ATMOSPHERE_PRESETS[baseAtmoKey] || ATMOSPHERE_PRESETS.elwynn;
+    const resolvedAtmo = resolveTimeOfDayAtmosphere(baseAtmo, timeOfDay);
+    displayAtmo = toLerpAtmo(THREE, resolvedAtmo);
+    targetAtmo = cloneLerpAtmo(displayAtmo);
+    atmoTransition = null;
+    currentAtmo = displayAtmo;
+    currentMeta = { ...meta, wdtFid, atmosphere: baseAtmoKey };
 
     if (skyMesh) {
       scene.remove(skyMesh);
       skyMesh.geometry?.dispose?.();
       skyMesh.material?.dispose?.();
     }
-    skyMesh = createSkyDomeMesh(THREE, currentAtmo);
+    skyMesh = createSkyDomeMesh(THREE, displayAtmo);
     scene.add(skyMesh);
     placeholderGroundTex?.dispose?.();
-    placeholderGroundTex = makePlaceholderGroundTexture(currentAtmo);
+    placeholderGroundTex = makePlaceholderGroundTexture(displayAtmo);
+    applyAtmosphereToScene(displayAtmo);
 
     originX = meta.worldX;
     originY = meta.worldY;
@@ -2912,6 +3359,8 @@ export function createLive3DWorldStage(container, {
     const dist = Math.hypot(wx - camWorldX, wy - camWorldY);
     if (dist < 1.2) return;
     userHasMoved = true;
+    walkVelZ = 0;
+    isGrounded = true;
     walkGlide = {
       startX: camWorldX,
       startY: camWorldY,
@@ -3005,6 +3454,127 @@ export function createLive3DWorldStage(container, {
     targetFov = clamp(targetFov + Math.sign(event.deltaY) * 4.5, 32, 95);
   }
 
+  function triggerJump() {
+    if (disposed || !movementEnabled || navMode !== 'walk') return false;
+    if (!isGrounded) return false;
+    walkGlide = null;
+    walkVelZ = 11.8;
+    isGrounded = false;
+    userHasMoved = true;
+    markDirty(2);
+    return true;
+  }
+
+  function setVirtualMove(fwd = 0, right = 0, up = 0) {
+    virtualFwd = Number.isFinite(fwd) ? clamp(fwd, -1, 1) : 0;
+    virtualRight = Number.isFinite(right) ? clamp(right, -1, 1) : 0;
+    virtualUp = Number.isFinite(up) ? clamp(up, -1, 1) : 0;
+    if (virtualFwd !== 0 || virtualRight !== 0 || virtualUp !== 0) {
+      walkGlide = null;
+      userHasMoved = true;
+      markDirty(2);
+    }
+  }
+
+  function onDeviceOrientation(event) {
+    if (!gyroEnabled || disposed) return;
+    if (!Number.isFinite(event.alpha) || !Number.isFinite(event.beta)) return;
+    if (gyroBaseAlpha === null) {
+      gyroBaseAlpha = event.alpha;
+      gyroStartYaw = yawDeg;
+    }
+    const deltaAlpha = gyroBaseAlpha - event.alpha;
+    gyroTargetYaw = wrapDeg(gyroStartYaw + deltaAlpha);
+    gyroTargetPitch = clamp(event.beta - 75, -82, 82);
+    markDirty(2);
+  }
+
+  async function setGyroEnabled(enable) {
+    if (typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') {
+      return false;
+    }
+    if (!enable) {
+      gyroEnabled = false;
+      gyroBaseAlpha = null;
+      gyroTargetYaw = null;
+      gyroTargetPitch = null;
+      window.removeEventListener('deviceorientation', onDeviceOrientation);
+      return false;
+    }
+    if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const perm = await window.DeviceOrientationEvent.requestPermission();
+        if (perm !== 'granted') return false;
+      } catch {
+        return false;
+      }
+    }
+    gyroEnabled = true;
+    gyroBaseAlpha = null;
+    gyroTargetYaw = null;
+    gyroTargetPitch = null;
+    window.addEventListener('deviceorientation', onDeviceOrientation);
+    return true;
+  }
+
+  function captureSnapshot() {
+    if (disposed || !renderer || !scene || !camera) return null;
+    renderer.render(scene, camera);
+    try {
+      return renderer.domElement.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+
+  function getMinimapTiles() {
+    return [...minimapTileCanvases.values()];
+  }
+
+  function teleportToWorld(worldX, worldY, { spawnHintZ = null } = {}) {
+    if (disposed || !currentMeta || !Number.isFinite(worldX) || !Number.isFinite(worldY)) return false;
+    camWorldX = worldX;
+    camWorldY = worldY;
+    userHasMoved = false;
+    walkGlide = null;
+    walkVelZ = 0;
+    isGrounded = true;
+    walkBobPhase = 0;
+    walkBobOffset = 0;
+    currentMeta.spawnHintZ = Number.isFinite(spawnHintZ) ? spawnHintZ : null;
+    currentMeta.fixedEyeZ = null;
+    currentMeta.worldX = worldX;
+    currentMeta.worldY = worldY;
+
+    const targetTile = worldToTile(worldX, worldY);
+    const loadedRec = loadedTiles.get(`${targetTile.tx}_${targetTile.ty}`);
+    if (loadedRec?.root) {
+      const floorZ = findSpawnFloorZ(worldX, worldY, currentMeta.spawnHintZ);
+      if (Number.isFinite(floorZ)) {
+        camWorldZ = floorZ + DEFAULT_EYE_HEIGHT;
+      } else if (Number.isFinite(spawnHintZ)) {
+        camWorldZ = spawnHintZ + DEFAULT_EYE_HEIGHT;
+      }
+    } else if (Number.isFinite(spawnHintZ)) {
+      camWorldZ = spawnHintZ + DEFAULT_EYE_HEIGHT;
+    } else if (!Number.isFinite(camWorldZ)) {
+      camWorldZ = 60;
+    }
+
+    const nextBiome = inferAtmosphereForPoint(currentMeta.regionId, camWorldX, camWorldY, '');
+    if (nextBiome && nextBiome !== baseAtmoKey && ATMOSPHERE_PRESETS[nextBiome]) {
+      baseAtmoKey = nextBiome;
+      currentMeta.atmosphere = nextBiome;
+      startAtmoTransition(resolveTimeOfDayAtmosphere(ATMOSPHERE_PRESETS[baseAtmoKey], timeOfDay), 1600);
+    }
+
+    updateStreamingRing();
+    scheduleProximityUpdate(true);
+    emitPosition();
+    markDirty(4);
+    return true;
+  }
+
   function onKeyDown(event) {
     if (disposed || !movementEnabled) return;
     const tag = event.target?.tagName;
@@ -3012,6 +3582,12 @@ export function createLive3DWorldStage(container, {
     const code = event.code;
     if (code === 'KeyF') {
       setNavMode(navMode === 'walk' ? 'fly' : 'walk');
+      return;
+    }
+    if (code === 'Space' && navMode === 'walk') {
+      event.preventDefault();
+      if (!event.repeat) triggerJump();
+      keysDown.add(code);
       return;
     }
     if (/^(KeyW|KeyA|KeyS|KeyD|KeyQ|KeyE|KeyC|Space|ShiftLeft|ShiftRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(code)) {
@@ -3029,6 +3605,10 @@ export function createLive3DWorldStage(container, {
     if (normalized === navMode) return;
     navMode = normalized;
     walkGlide = null;
+    walkVelZ = 0;
+    isGrounded = true;
+    walkBobPhase = 0;
+    walkBobOffset = 0;
     if (navMode === 'fly' && groundCursorMesh) groundCursorMesh.visible = false;
     onModeChange?.(navMode);
     emitStatus(
@@ -3048,6 +3628,44 @@ export function createLive3DWorldStage(container, {
     rafId = requestAnimationFrame(tick);
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
+
+    // 1. Smooth time-of-day & biome atmosphere interpolation
+    if (atmoTransition && displayAtmo) {
+      const t = clamp((now - atmoTransition.startTime) / atmoTransition.duration, 0, 1);
+      const ease = t * t * (3 - 2 * t);
+      lerpAtmoInto(displayAtmo, atmoTransition.from, atmoTransition.to, ease);
+      applyAtmosphereToScene(displayAtmo);
+      markDirty(2);
+      if (t >= 1) atmoTransition = null;
+    }
+
+    // 2. Smooth progressive screen-door fade-in for newly streamed terrain, WMOs, and M2s
+    if (fadingMaterials.size > 0) {
+      for (const [mat, startMs] of fadingMaterials.entries()) {
+        const t = clamp((now - startMs) / FADE_DURATION_MS, 0, 1);
+        if (mat.uniforms?.uFade) {
+          mat.uniforms.uFade.value = 0.05 + 0.95 * t;
+        }
+        if (t >= 1) {
+          if (mat.uniforms?.uFade) mat.uniforms.uFade.value = 1.0;
+          fadingMaterials.delete(mat);
+        }
+      }
+      markDirty(2);
+    }
+
+    // 3. Smooth gyroscope orientation updates
+    if (gyroEnabled && gyroTargetYaw !== null && !isDragging) {
+      const dYaw = ((gyroTargetYaw - yawDeg + 540) % 360) - 180;
+      const dPitch = gyroTargetPitch - pitchDeg;
+      if (Math.abs(dYaw) > 0.02 || Math.abs(dPitch) > 0.02) {
+        const smooth = Math.min(1, dt * 14);
+        yawDeg = wrapDeg(yawDeg + dYaw * smooth);
+        pitchDeg = clamp(pitchDeg + dPitch * smooth, -82, 82);
+        emitOrientation();
+        markDirty(1);
+      }
+    }
 
     if (!isDragging && (Math.abs(velYaw) > 0.01 || Math.abs(velPitch) > 0.01)) {
       yawDeg = wrapDeg(yawDeg + velYaw);
@@ -3100,15 +3718,21 @@ export function createLive3DWorldStage(container, {
     if (keysDown.has('Space') || keysDown.has('KeyE')) moveUp += 1;
     if (keysDown.has('KeyC') || keysDown.has('KeyQ')) moveUp -= 1;
 
-    if (moveFwd !== 0 || moveRight !== 0 || (navMode === 'fly' && moveUp !== 0)) {
-      userHasMoved = true;
-      const boost = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
-      const speed = navMode === 'fly'
-        ? (boost ? FLY_BOOST_SPEED : FLY_SPEED)
-        : (boost ? SPRINT_SPEED : WALK_SPEED);
-      const stepDist = speed * dt;
+    moveFwd = clamp(moveFwd + virtualFwd, -1, 1);
+    moveRight = clamp(moveRight + virtualRight, -1, 1);
+    moveUp = clamp(moveUp + virtualUp, -1, 1);
 
-      if (navMode === 'fly') {
+    const boost = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
+    const hasHorizInput = Math.abs(moveFwd) > 1e-3 || Math.abs(moveRight) > 1e-3;
+
+    if (navMode === 'fly') {
+      walkBobOffset = 0;
+      walkVelZ = 0;
+      isGrounded = true;
+      if (hasHorizInput || Math.abs(moveUp) > 1e-3) {
+        userHasMoved = true;
+        const speed = boost ? FLY_BOOST_SPEED : FLY_SPEED;
+        const stepDist = speed * dt;
         const cosP = Math.cos(pitchRad);
         const sxDelta = (fwdX * cosP * moveFwd + rightX * moveRight) * stepDist;
         const szDelta = (fwdZ * cosP * moveFwd + rightZ * moveRight) * stepDist;
@@ -3116,32 +3740,119 @@ export function createLive3DWorldStage(container, {
         camWorldY -= sxDelta;
         camWorldX -= szDelta;
         camWorldZ += syDelta;
-      } else {
-        const mag = Math.hypot(moveFwd, moveRight) || 1;
-        const sxDelta = ((fwdX * moveFwd + rightX * moveRight) / mag) * stepDist;
-        const szDelta = ((fwdZ * moveFwd + rightZ * moveRight) / mag) * stepDist;
+        moved = true;
+      }
+    } else {
+      // Walk mode horizontal movement + gentle waist-height wall slide
+      if (hasHorizInput) {
+        userHasMoved = true;
+        const speed = boost ? SPRINT_SPEED : WALK_SPEED;
+        const rawMag = Math.hypot(moveFwd, moveRight);
+        const dirMag = rawMag || 1;
+        const inputScale = Math.min(1, rawMag);
+        const stepDist = speed * inputScale * dt;
+        let sxDelta = ((fwdX * moveFwd + rightX * moveRight) / dirMag) * stepDist;
+        let szDelta = ((fwdZ * moveFwd + rightZ * moveRight) / dirMag) * stepDist;
+
+        const horizLen = Math.hypot(sxDelta, szDelta);
+        if (horizLen > 1e-4 && raycaster && THREE) {
+          const [curSx, , curSz] = worldToScene(camWorldX, camWorldY, camWorldZ);
+          const nearbyWmo = getWalkableWmoMeshesNear(curSx, curSz, 6.0);
+          if (nearbyWmo.length > 0) {
+            const wallOrigin = new THREE.Vector3(curSx, camWorldZ - 2.2, curSz);
+            const wallDir = new THREE.Vector3(sxDelta / horizLen, 0, szDelta / horizLen);
+            raycaster.set(wallOrigin, wallDir);
+            raycaster.far = Math.max(1.35, horizLen + 0.85);
+            const wallHits = raycaster.intersectObjects(nearbyWmo, false);
+            for (const hit of wallHits) {
+              if (hit.distance > 1.25) break;
+              if (!hit.face?.normal) continue;
+              const wn = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+              if (Math.abs(wn.y) < 0.35) {
+                const nLen = Math.hypot(wn.x, wn.z);
+                if (nLen > 1e-4) {
+                  const unx = wn.x / nLen;
+                  const unz = wn.z / nLen;
+                  const dotInto = sxDelta * unx + szDelta * unz;
+                  sxDelta -= unx * dotInto;
+                  szDelta -= unz * dotInto;
+                }
+                break;
+              }
+            }
+          }
+        }
+
         camWorldY -= sxDelta;
         camWorldX -= szDelta;
+
+        if (isGrounded) {
+          walkBobPhase += dt * (boost ? 14.5 : 9.5);
+          const targetBob = Math.sin(walkBobPhase) * (boost ? 0.14 : 0.08);
+          walkBobOffset += (targetBob - walkBobOffset) * Math.min(1, dt * 16);
+        }
+        moved = true;
+      } else if (isGrounded && Math.abs(walkBobOffset) > 0.001) {
+        walkBobOffset *= Math.pow(0.78, dt * 60);
+        if (Math.abs(walkBobOffset) <= 0.001) walkBobOffset = 0;
+        markDirty(1);
+      }
+
+      // Walk mode vertical physics: jump arc, gravity, and floor landing
+      if (!isGrounded) {
+        walkVelZ -= 32.0 * dt;
+        let feetZ = (camWorldZ - DEFAULT_EYE_HEIGHT) + walkVelZ * dt;
+        const floorZ = sampleWalkFloorZ(camWorldX, camWorldY, feetZ);
+        if (walkVelZ <= 0 && feetZ <= floorZ) {
+          feetZ = floorZ;
+          walkVelZ = 0;
+          isGrounded = true;
+        }
+        camWorldZ = feetZ + DEFAULT_EYE_HEIGHT;
+        walkBobOffset *= Math.pow(0.75, dt * 60);
+        moved = true;
+      } else if (hasHorizInput) {
         const floorZ = sampleWalkFloorZ(camWorldX, camWorldY, camWorldZ - DEFAULT_EYE_HEIGHT);
         camWorldZ += (floorZ + DEFAULT_EYE_HEIGHT - camWorldZ) * Math.min(1, dt * 12);
       }
-      moved = true;
     }
 
     if (moved) {
       updateStreamingRing();
       scheduleProximityUpdate(false);
       emitPosition();
+
+      // Live biome atmosphere cross-fade while walking/flying (throttled every ~500ms)
+      if (currentMeta && (now - lastBiomeCheckAt) >= 500) {
+        lastBiomeCheckAt = now;
+        const nextBiome = inferAtmosphereForPoint(currentMeta.regionId, camWorldX, camWorldY, '');
+        if (nextBiome && nextBiome !== baseAtmoKey && ATMOSPHERE_PRESETS[nextBiome]) {
+          baseAtmoKey = nextBiome;
+          currentMeta.atmosphere = nextBiome;
+          const nextTarget = resolveTimeOfDayAtmosphere(ATMOSPHERE_PRESETS[baseAtmoKey], timeOfDay);
+          startAtmoTransition(nextTarget, 2500);
+        }
+      }
     }
 
-    const activeMotion = isDragging || moved || Boolean(walkGlide) || Math.abs(velYaw) > 0.01 || Math.abs(velPitch) > 0.01 || Math.abs(targetFov - fov) > 0.05;
+    const activeMotion = isDragging
+      || moved
+      || Boolean(walkGlide)
+      || Boolean(atmoTransition)
+      || fadingMaterials.size > 0
+      || !isGrounded
+      || Math.abs(walkBobOffset) > 0.001
+      || Math.abs(velYaw) > 0.01
+      || Math.abs(velPitch) > 0.01
+      || Math.abs(targetFov - fov) > 0.05;
     if (!activeMotion && dirtyFrames <= 0 && (now - lastRenderedAt) < 120) {
       return;
     }
     if (dirtyFrames > 0) dirtyFrames--;
     lastRenderedAt = now;
 
-    const [cx, cy, cz] = worldToScene(camWorldX, camWorldY, camWorldZ);
+    const [cx, cyBase, cz] = worldToScene(camWorldX, camWorldY, camWorldZ);
+    const cy = cyBase + (navMode === 'walk' && isGrounded ? walkBobOffset : 0);
     camera.position.set(cx, cy, cz);
     const cosP = Math.cos(pitchRad);
     camera.lookAt(cx + fwdX * cosP * 50, cy + Math.sin(pitchRad) * 50, cz + fwdZ * cosP * 50);
@@ -3190,11 +3901,19 @@ export function createLive3DWorldStage(container, {
     if (typeof window !== 'undefined') {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      if (gyroEnabled) {
+        window.removeEventListener('deviceorientation', onDeviceOrientation);
+        gyroEnabled = false;
+      }
     }
     resizeObserver?.disconnect?.();
 
     disposeM2GpuPool();
     foliageMaterials.clear();
+    trackedAtmoMaterials.clear();
+    fadingMaterials.clear();
+    minimapTileCanvases.clear();
+    minimapFetchingKeys.clear();
     for (const tex of blpTexCache.values()) tex?.dispose?.();
     blpTexCache.clear();
     placeholderGroundTex?.dispose?.();
@@ -3214,6 +3933,14 @@ export function createLive3DWorldStage(container, {
     loadLocation,
     setNavMode,
     getNavMode: () => navMode,
+    setTimeOfDay,
+    getTimeOfDay: () => timeOfDay,
+    setVirtualMove,
+    triggerJump,
+    setGyroEnabled,
+    captureSnapshot,
+    getMinimapTiles,
+    teleportToWorld,
     setAllowZoom(enabled) { zoomEnabled = Boolean(enabled); },
     setAllowMovement(enabled) {
       movementEnabled = Boolean(enabled);

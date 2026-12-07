@@ -715,6 +715,91 @@ body.sv-pegman-carrying .globe-hover-label {
   border-color: rgba(252, 165, 165, 0.7);
 }
 
+/* --- Time-of-Day Cycle Button --- */
+.sv-tod-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(121, 103, 143, 0.44);
+  background: rgba(35, 32, 51, 0.74);
+  color: #eee8f7;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.sv-tod-btn[hidden] {
+  display: none;
+}
+
+.sv-tod-btn svg {
+  flex: none;
+}
+
+.sv-tod-btn[data-tod="day"] {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(239, 201, 142, 0.16));
+  border-color: rgba(125, 211, 252, 0.56);
+  color: #f0f9ff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+}
+
+.sv-tod-btn[data-tod="day"]:is(:hover, :focus-visible) {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.36), rgba(239, 201, 142, 0.26));
+  border-color: #bae6fd;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.34);
+  color: #ffffff;
+}
+
+.sv-tod-btn[data-tod="sunset"] {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(217, 70, 36, 0.24));
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fef3c7;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.28);
+}
+
+.sv-tod-btn[data-tod="sunset"]:is(:hover, :focus-visible) {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.44), rgba(217, 70, 36, 0.36));
+  border-color: #fde68a;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.44);
+  color: #fffbeb;
+}
+
+.sv-tod-btn[data-tod="night"] {
+  background: linear-gradient(135deg, rgba(67, 56, 202, 0.38), rgba(30, 58, 138, 0.36));
+  border-color: rgba(165, 180, 252, 0.56);
+  color: #e0e7ff;
+  box-shadow: 0 0 14px rgba(129, 140, 248, 0.28);
+}
+
+.sv-tod-btn[data-tod="night"]:is(:hover, :focus-visible) {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.52), rgba(37, 99, 235, 0.44));
+  border-color: #c7d2fe;
+  box-shadow: 0 0 18px rgba(129, 140, 248, 0.44);
+  color: #eef2ff;
+}
+
+.sv-tod-btn[data-tod="dawn"] {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.28), rgba(239, 201, 142, 0.28));
+  border-color: rgba(249, 168, 212, 0.58);
+  color: #fdf2f8;
+  box-shadow: 0 0 14px rgba(244, 114, 182, 0.26);
+}
+
+.sv-tod-btn[data-tod="dawn"]:is(:hover, :focus-visible) {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.4), rgba(239, 201, 142, 0.4));
+  border-color: #fbcfe8;
+  box-shadow: 0 0 18px rgba(244, 114, 182, 0.42);
+  color: #fff6f9;
+}
+
 /* --- Interactive Bottom-Left Mini-Map --- */
 .sv-minimap-card {
   position: absolute;
@@ -766,8 +851,38 @@ body.sv-pegman-carrying .globe-hover-label {
   width: 220px;
   height: 156px;
   border-radius: 9px;
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  cursor: pointer;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  cursor: crosshair;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.sv-minimap-canvas:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.3), inset 0 0 8px rgba(56, 189, 248, 0.14);
+}
+
+.sv-minimap-coords {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: rgba(10, 11, 20, 0.72);
+  border: 1px solid rgba(121, 103, 143, 0.28);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: #b7adc7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sv-minimap-coords[hidden] {
+  display: none;
 }
 
 /* --- Bottom-Right Zoom Stack & Keyboard Hint --- */
@@ -905,6 +1020,534 @@ body.sv-pegman-carrying .globe-hover-label {
 }
 
 /* ============================================================================
+   Classic Warcraft Golden Zone Discovery Banner
+   ============================================================================ */
+.sv-zone-banner {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: min(560px, calc(100vw - 48px));
+  padding: 10px 28px 12px;
+  pointer-events: none;
+  user-select: none;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(8, 7, 16, 0.62) 0%,
+    rgba(8, 7, 16, 0.26) 62%,
+    rgba(8, 7, 16, 0) 100%
+  );
+  opacity: 0;
+  transform: translateX(-50%) translateY(-10px);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 420ms ease;
+}
+
+.sv-zone-banner[hidden] {
+  display: none;
+}
+
+.sv-zone-banner.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.sv-zone-banner-title {
+  position: relative;
+  margin: 0;
+  padding: 6px 22px 7px;
+  font: 700 clamp(22px, 3vw, 34px)/1.14 var(--title, Cinzel, Georgia, serif);
+  letter-spacing: 0.08em;
+  color: #efc98e;
+  text-shadow:
+    0 2px 4px rgba(4, 3, 10, 0.94),
+    0 4px 18px rgba(4, 3, 10, 0.84),
+    0 0 22px rgba(239, 201, 142, 0.36);
+}
+
+.sv-zone-banner-title::before,
+.sv-zone-banner-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(239, 201, 142, 0) 0%,
+    rgba(239, 201, 142, 0.68) 22%,
+    #fff1c9 50%,
+    rgba(239, 201, 142, 0.68) 78%,
+    rgba(239, 201, 142, 0) 100%
+  );
+  box-shadow: 0 0 10px rgba(239, 201, 142, 0.42);
+}
+
+.sv-zone-banner-title::before {
+  top: 0;
+}
+
+.sv-zone-banner-title::after {
+  bottom: 0;
+}
+
+.sv-zone-banner-sub {
+  margin: 6px 0 0;
+  font: 600 clamp(11px, 1.25vw, 13px)/1.3 var(--title, Cinzel, Georgia, serif);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f3e4c3;
+  text-shadow:
+    0 1px 4px rgba(4, 3, 10, 0.96),
+    0 2px 10px rgba(4, 3, 10, 0.8);
+}
+
+.sv-zone-banner-sub:empty {
+  display: none;
+}
+
+/* ============================================================================
+   Quick-Teleport "Iconic Vistas" Search Panel
+   ============================================================================ */
+.sv-teleport-panel {
+  position: absolute;
+  top: max(72px, calc(env(safe-area-inset-top, 0px) + 64px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  z-index: 12;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(68vh, 520px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(201, 166, 255, 0.38);
+  background: linear-gradient(155deg, rgba(24, 21, 36, 0.94), rgba(12, 12, 22, 0.96));
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 18px 44px rgba(4, 3, 12, 0.78),
+    0 0 20px rgba(56, 189, 248, 0.14);
+  color: #f3ecfa;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 200ms ease;
+}
+
+.sv-teleport-panel[hidden] {
+  display: none !important;
+}
+
+.sv-teleport-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sv-teleport-title {
+  margin: 0;
+  font: 600 13.5px/1.2 var(--title, Cinzel, Georgia, serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #efc98e;
+}
+
+.sv-teleport-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(121, 103, 143, 0.42);
+  background: rgba(35, 32, 51, 0.72);
+  color: #ddd0ff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.sv-teleport-close:is(:hover, :focus-visible) {
+  background: rgba(56, 39, 78, 0.92);
+  border-color: #c9a6ff;
+  color: #fff6e0;
+}
+
+.sv-teleport-search {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(121, 103, 143, 0.5);
+  background: rgba(11, 11, 20, 0.84);
+  color: #f5effb;
+  font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.sv-teleport-search::placeholder {
+  color: #9e93b3;
+}
+
+.sv-teleport-search:focus {
+  border-color: rgba(239, 201, 142, 0.78);
+  background: rgba(15, 14, 26, 0.96);
+  box-shadow: 0 0 0 2px rgba(239, 201, 142, 0.2);
+}
+
+.sv-teleport-filters {
+  --scrollbar-thumb: #8f7ba8;
+  --scrollbar-track: #141222;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 2px 1px 4px;
+  flex: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.sv-teleport-chip {
+  flex: none;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(121, 103, 143, 0.44);
+  background: rgba(31, 28, 46, 0.76);
+  color: #cfc5df;
+  font: 600 11px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.sv-teleport-chip:is(:hover, :focus-visible) {
+  border-color: rgba(239, 201, 142, 0.56);
+  background: rgba(52, 43, 68, 0.9);
+  color: #fff6e0;
+}
+
+.sv-teleport-chip.is-active {
+  border-color: rgba(239, 201, 142, 0.78);
+  background: linear-gradient(135deg, rgba(239, 201, 142, 0.28), rgba(56, 189, 248, 0.22));
+  color: #fff6e0;
+  box-shadow: 0 0 12px rgba(239, 201, 142, 0.22);
+}
+
+.sv-teleport-list {
+  --scrollbar-thumb: #8f7ba8;
+  --scrollbar-track: #141222;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .sv-teleport-filters,
+  .sv-teleport-list {
+    scrollbar-width: auto;
+  }
+
+  .sv-teleport-filters::-webkit-scrollbar,
+  .sv-teleport-list::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .sv-teleport-filters::-webkit-scrollbar-thumb,
+  .sv-teleport-list::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  .sv-teleport-filters::-webkit-scrollbar-track,
+  .sv-teleport-list::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 999px;
+  }
+}
+
+.sv-teleport-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(121, 103, 143, 0.28);
+  background: rgba(24, 22, 38, 0.68);
+  color: #f3ecfa;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.sv-teleport-item:is(:hover, :focus-visible) {
+  border-color: rgba(239, 201, 142, 0.72);
+  background: linear-gradient(135deg, rgba(239, 201, 142, 0.18), rgba(56, 189, 248, 0.12));
+  box-shadow: 0 4px 16px rgba(4, 3, 12, 0.45), inset 0 0 0 1px rgba(239, 201, 142, 0.16);
+  outline: none;
+}
+
+.sv-teleport-item.is-current,
+.sv-teleport-item[aria-current="true"] {
+  border-color: rgba(56, 189, 248, 0.64);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(112, 66, 160, 0.26));
+}
+
+.sv-teleport-item strong,
+.sv-teleport-item-name {
+  font: 600 13px/1.25 var(--title, Cinzel, Georgia, serif);
+  color: #fff6e0;
+}
+
+.sv-teleport-item span,
+.sv-teleport-item small,
+.sv-teleport-item-sub {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: #bdb2c8;
+}
+
+.sv-teleport-item:is(:hover, :focus-visible) strong,
+.sv-teleport-item:is(:hover, :focus-visible) .sv-teleport-item-name {
+  color: #ffe8b8;
+}
+
+.sv-teleport-empty {
+  margin: 0;
+  padding: 18px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #a99ec0;
+}
+
+/* ============================================================================
+   Photo Mode Clean HUD Hide & Floating Restore Pill
+   ============================================================================ */
+.sv-header-card,
+.sv-action-bar,
+.sv-minimap-card,
+.sv-zoom-stack,
+.sv-live-status,
+.sv-key-hint,
+.sv-chevrons-layer {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms ease;
+}
+
+dialog.streetview-dialog.is-hud-hidden .sv-header-card,
+dialog.streetview-dialog.is-hud-hidden .sv-action-bar,
+dialog.streetview-dialog.is-hud-hidden .sv-minimap-card,
+dialog.streetview-dialog.is-hud-hidden .sv-zoom-stack,
+dialog.streetview-dialog.is-hud-hidden .sv-live-status,
+dialog.streetview-dialog.is-hud-hidden .sv-key-hint,
+dialog.streetview-dialog.is-hud-hidden .sv-chevrons-layer,
+dialog.streetview-dialog.is-hud-hidden .sv-teleport-panel,
+dialog.streetview-dialog.is-hud-hidden .sv-touch-controls,
+dialog.streetview-dialog.is-hud-hidden .sv-zone-banner {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.sv-hud-restore-btn {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  z-index: 14;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 201, 142, 0.44);
+  background: linear-gradient(145deg, rgba(24, 21, 36, 0.84), rgba(12, 12, 22, 0.9));
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(4, 3, 12, 0.56);
+  color: #f6e7c7;
+  font: 600 12px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+
+.sv-hud-restore-btn[hidden] {
+  display: none !important;
+}
+
+.sv-hud-restore-btn kbd {
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid rgba(239, 201, 142, 0.4);
+  background: rgba(12, 11, 22, 0.72);
+  font: 700 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #efc98e;
+}
+
+.sv-hud-restore-btn:is(:hover, :focus-visible) {
+  opacity: 1;
+  border-color: #efc98e;
+  background: linear-gradient(145deg, rgba(42, 34, 58, 0.94), rgba(18, 16, 30, 0.96));
+  box-shadow: 0 10px 28px rgba(4, 3, 12, 0.72), 0 0 14px rgba(239, 201, 142, 0.28);
+  color: #fff6e0;
+}
+
+/* ============================================================================
+   Mobile Virtual Touch Controls (Hidden on Desktop)
+   ============================================================================ */
+.sv-touch-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 108px);
+  z-index: 7;
+  display: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms ease;
+}
+
+.sv-touch-controls[hidden] {
+  display: none !important;
+}
+
+.sv-joystick-pad {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(186, 230, 253, 0.38);
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(28, 25, 44, 0.46) 0%,
+    rgba(14, 15, 28, 0.8) 100%
+  );
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 0 18px rgba(56, 189, 248, 0.16),
+    0 10px 26px rgba(4, 3, 12, 0.56);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease;
+}
+
+.sv-joystick-pad::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(239, 201, 142, 0.24);
+  pointer-events: none;
+}
+
+.sv-joystick-pad.is-active {
+  border-color: rgba(239, 201, 142, 0.72);
+  box-shadow:
+    inset 0 0 22px rgba(239, 201, 142, 0.2),
+    0 10px 28px rgba(4, 3, 12, 0.64);
+}
+
+.sv-joystick-knob {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(239, 201, 142, 0.88);
+  background: radial-gradient(
+    circle at 38% 34%,
+    rgba(255, 246, 224, 0.94) 0%,
+    rgba(239, 201, 142, 0.74) 48%,
+    rgba(56, 189, 248, 0.64) 100%
+  );
+  box-shadow:
+    0 4px 14px rgba(4, 3, 12, 0.66),
+    0 0 16px rgba(56, 189, 248, 0.48),
+    0 0 8px rgba(239, 201, 142, 0.46);
+  touch-action: none;
+  will-change: transform;
+}
+
+.sv-touch-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.sv-touch-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(186, 230, 253, 0.44);
+  background: linear-gradient(155deg, rgba(28, 25, 44, 0.84), rgba(14, 14, 26, 0.92));
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 8px 20px rgba(4, 3, 12, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: #eef6ff;
+  font: 700 12px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}
+
+.sv-touch-btn[hidden] {
+  display: none;
+}
+
+.sv-touch-btn:is(:active, .is-active, [aria-pressed="true"]) {
+  transform: scale(0.94);
+  border-color: #efc98e;
+  background: linear-gradient(135deg, rgba(239, 201, 142, 0.34), rgba(56, 189, 248, 0.36));
+  box-shadow:
+    0 4px 14px rgba(4, 3, 12, 0.65),
+    0 0 16px rgba(239, 201, 142, 0.44);
+  color: #fff6e0;
+}
+
+@media (pointer: coarse), (max-width: 820px) {
+  .sv-touch-controls:not([hidden]) {
+    display: flex;
+  }
+
+  .sv-viewport:has(.sv-minimap-card[data-expanded="true"]) .sv-joystick-pad {
+    transform: translateY(-132px);
+  }
+}
+
+/* ============================================================================
    Mobile Responsive Layout (<= 780px)
    ============================================================================ */
 @media (max-width: 780px) {
@@ -925,10 +1568,12 @@ body.sv-pegman-carrying .globe-hover-label {
     top: auto;
     bottom: max(12px, env(safe-area-inset-bottom, 0px));
     right: max(10px, env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - 20px);
     gap: 4px;
   }
 
-  .sv-icon-btn {
+  .sv-icon-btn,
+  .sv-tod-btn {
     min-width: 44px;
     height: 44px;
   }
@@ -947,6 +1592,28 @@ body.sv-pegman-carrying .globe-hover-label {
     height: 122px;
   }
 
+  .sv-teleport-panel {
+    top: max(12px, env(safe-area-inset-top, 0px));
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-height: min(64dvh, 480px);
+  }
+
+  .sv-zone-banner {
+    top: max(14px, env(safe-area-inset-top, 0px));
+    padding: 8px 18px 10px;
+  }
+
+  .sv-touch-controls {
+    bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 70px);
+    padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .sv-viewport:has(.sv-minimap-card[data-expanded="true"]) .sv-joystick-pad {
+    transform: translateY(-142px);
+  }
+
   .sv-coverage-pill {
     top: 60px;
     font-size: 11.5px;
@@ -961,7 +1628,20 @@ body.sv-pegman-carrying .globe-hover-label {
   .sv-pegman-ghost,
   .sv-pegman-landing-pad,
   .sv-stage-crossfade,
-  .sv-toast {
+  .sv-toast,
+  .sv-zone-banner,
+  .sv-teleport-panel,
+  .sv-hud-restore-btn,
+  .sv-header-card,
+  .sv-action-bar,
+  .sv-minimap-card,
+  .sv-zoom-stack,
+  .sv-live-status,
+  .sv-key-hint,
+  .sv-chevrons-layer,
+  .sv-touch-controls,
+  .sv-joystick-pad,
+  .sv-touch-btn {
     transition: none !important;
     animation: none !important;
   }
