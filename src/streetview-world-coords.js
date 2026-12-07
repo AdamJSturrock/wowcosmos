@@ -364,9 +364,9 @@ export const ATMOSPHERE_PRESETS = {
     fogColor: '#d9bc92',
     fogDensity: 0.00072,
     sunDir: [0.42, 0.62, -0.66],
-    sunColor: '#ffe4a8',
-    ambientSky: '#8bb8e0',
-    ambientGround: '#8a5234',
+    sunColor: '#fff0c8',
+    ambientSky: '#9ec4e8',
+    ambientGround: '#a0603e',
     waterDeep: '#103e52',
     waterShallow: '#2a7887',
     cloudTint: '#fff3db',
@@ -425,12 +425,12 @@ export const ATMOSPHERE_PRESETS = {
     skyZenith: '#0e1d36',
     skyMid: '#24476e',
     skyHorizon: '#7ea6c4',
-    fogColor: '#5d83a3',
+    fogColor: '#4a6b8a',
     fogDensity: 0.00095,
     sunDir: [-0.45, 0.26, -0.85],
-    sunColor: '#a8d8ff',
-    ambientSky: '#5888b3',
-    ambientGround: '#2f455e',
+    sunColor: '#cfe8ff',
+    ambientSky: '#7ea8cc',
+    ambientGround: '#435d78',
     waterDeep: '#0c2036',
     waterShallow: '#295778',
     cloudTint: '#8cb3d1',
@@ -445,8 +445,8 @@ export const ATMOSPHERE_PRESETS = {
     fogDensity: 0.00084,
     sunDir: [0.48, 0.42, -0.77],
     sunColor: '#ffbe8a',
-    ambientSky: '#8c5ba8',
-    ambientGround: '#453540',
+    ambientSky: '#9b7ec4',
+    ambientGround: '#6b3c32',
     waterDeep: '#1c1e4d',
     waterShallow: '#3f6c96',
     cloudTint: '#d699b8',
@@ -508,9 +508,9 @@ export const ATMOSPHERE_PRESETS = {
     fogColor: '#6f659c',
     fogDensity: 0.00085,
     sunDir: [-0.4, 0.38, -0.83],
-    sunColor: '#d9ccff',
-    ambientSky: '#7575bd',
-    ambientGround: '#3d395c',
+    sunColor: '#e8e4ff',
+    ambientSky: '#98a6f0',
+    ambientGround: '#59527a',
     waterDeep: '#171d4d',
     waterShallow: '#42609e',
     cloudTint: '#beb4e3',
@@ -735,6 +735,39 @@ export function applyTimeOfDayToAtmosphere(baseAtmo, timeOfDay = 'day') {
   };
 }
 
+export const WEATHER_PRESETS = {
+  auto: { id: 'auto', label: 'Auto' },
+  clear: { id: 'clear', label: 'Clear' },
+  snow: { id: 'snow', label: 'Snow' },
+  rain: { id: 'rain', label: 'Rain' },
+  embers: { id: 'embers', label: 'Embers' },
+  arcane: { id: 'arcane', label: 'Arcane' },
+};
+
+export function inferWeatherForBiome(atmoKey = 'elwynn', zoneId = '') {
+  const atmo = String(atmoKey || 'elwynn').trim().toLowerCase();
+  const z = String(zoneId || '').trim().toLowerCase();
+
+  if (/dun-morogh|winterspring|icecrown|storm-peaks|dragonblight|borean|boreal|howling-fjord|azure-span|frostfire/i.test(z)) {
+    return 'snow';
+  }
+  if (/ironforge|blackrock|burning-steppes|searing-gorge|blasted-lands|hellfire|shadowmoon|firelands|tanaan|krokuun|antoran/i.test(z)) {
+    return 'embers';
+  }
+  if (/dalaran|suramar|silvermoon|eversong|valdrakken|karesh|voidstorm|ardenweald|bastion|emerald-dream/i.test(z)) {
+    return 'arcane';
+  }
+  if (/duskwood|swamp|gilneas|stranglethorn|booty-bay|nazjatar|zangarmarsh|drustvar|tirisfal|plaguelands|wetlands/i.test(z)) {
+    return 'rain';
+  }
+
+  if (atmo === 'dunmorogh' || atmo === 'northrend' || atmo === 'icecrown') return 'snow';
+  if (atmo === 'volcanic' || atmo === 'fel' || atmo === 'outland') return 'embers';
+  if (atmo === 'suramar' || atmo === 'void' || atmo === 'eversong' || atmo === 'dragonisles') return 'arcane';
+  if (atmo === 'tirisfal' || atmo === 'maritime') return 'rain';
+  return 'clear';
+}
+
 export function inferAtmosphereForPoint(regionId, worldX = 0, worldY = 0, zoneId = '') {
   const z = String(zoneId || '').toLowerCase();
   if (/icecrown|storm-peaks|maw/.test(z)) return 'icecrown';
@@ -813,6 +846,15 @@ export function resolveGlobeUvToCascWorld(worldUv, regionCandidates = [], active
     const worldY = Math.round((westY + clampedCu * (eastY - westY)) * 10) / 10;
     const tile = worldToTile(worldX, worldY);
 
+    let spawnHintZ = null;
+    if (reg.regionId === 'eastern-kingdoms') {
+      if (worldX >= -5120 && worldX <= -4550 && worldY >= -1450 && worldY <= -750) {
+        spawnHintZ = 507; // Ironforge Commons interior street height
+      } else if (worldX >= 1200 && worldX <= 2050 && worldY >= -200 && worldY <= 650) {
+        spawnHintZ = -41; // Undercity subterranean interior
+      }
+    }
+
     matches.push({
       regionId: reg.regionId,
       name: reg.name,
@@ -821,6 +863,7 @@ export function resolveGlobeUvToCascWorld(worldUv, regionCandidates = [], active
       wdtFid: reg.wdtFid,
       worldX,
       worldY,
+      ...(spawnHintZ !== null ? { spawnHintZ } : {}),
       tx: tile.tx,
       ty: tile.ty,
       worldUv: [rawU, rawV],
@@ -897,7 +940,8 @@ export function resolveNodeCascMeta(node) {
     && node.worldPos[2] !== ''
     && Number.isFinite(Number(node.worldPos[2]))
     && !(node.isLive3dDrop && Number(node.worldPos[2]) === 0 && !Number.isFinite(node.fixedEyeZ));
-  const spawnHintZ = Number.isFinite(node.spawnHintZ)
+  const hasExplicitSpawnHintZ = node.spawnHintZ != null && node.spawnHintZ !== '' && Number.isFinite(Number(node.spawnHintZ));
+  const spawnHintZ = hasExplicitSpawnHintZ
     ? Number(node.spawnHintZ)
     : (hasExplicitWorldPosZ ? Number(node.worldPos[2]) : null);
 

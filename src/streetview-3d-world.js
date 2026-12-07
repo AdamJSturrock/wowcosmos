@@ -19,6 +19,71 @@ const {
 } = WorldCoords;
 
 const VALID_TIME_MODES = new Set(['day', 'sunset', 'night', 'dawn']);
+const VALID_WEATHER_MODES = new Set(['auto', 'clear', 'snow', 'rain', 'embers', 'arcane']);
+const WEATHER_MODE_CODES = { clear: 0, snow: 1, rain: 2, embers: 3, arcane: 4 };
+
+function resolveBiomeWeather(atmoKey, zoneId = '') {
+  if (typeof WorldCoords.inferWeatherForBiome === 'function') {
+    const resolved = WorldCoords.inferWeatherForBiome(atmoKey, zoneId);
+    if (resolved && VALID_WEATHER_MODES.has(resolved) && resolved !== 'auto') {
+      return resolved;
+    }
+  }
+  const key = String(atmoKey || '').toLowerCase();
+  const z = String(zoneId || '').toLowerCase();
+  if (
+    key === 'northrend'
+    || key === 'icecrown'
+    || key === 'winter'
+    || z.includes('dun-morogh')
+    || z.includes('winterspring')
+    || z.includes('storm-peaks')
+    || z.includes('icecrown')
+    || z.includes('frostfire')
+    || z.includes('azure-span')
+  ) {
+    return 'snow';
+  }
+  if (
+    key === 'volcanic'
+    || key === 'fel'
+    || z.includes('burning-steppes')
+    || z.includes('searing-gorge')
+    || z.includes('blackrock')
+    || z.includes('hellfire')
+    || z.includes('molten')
+  ) {
+    return 'embers';
+  }
+  if (
+    key === 'suramar'
+    || key === 'void'
+    || key === 'outland'
+    || z.includes('dalaran')
+    || z.includes('suramar')
+    || z.includes('netherstorm')
+    || z.includes('ardenweald')
+    || z.includes('karesh')
+    || z.includes('voidstorm')
+  ) {
+    return 'arcane';
+  }
+  if (
+    key === 'maritime'
+    || key === 'tirisfal'
+    || key === 'tropical'
+    || z.includes('stranglethorn')
+    || z.includes('feralas')
+    || z.includes('swamp')
+    || z.includes('marsh')
+    || z.includes('drustvar')
+    || z.includes('stormsong')
+    || z.includes('zangarmarsh')
+  ) {
+    return 'rain';
+  }
+  return 'clear';
+}
 
 function resolveTimeOfDayAtmosphere(baseAtmo, timeOfDay = 'day') {
   const base = baseAtmo || ATMOSPHERE_PRESETS.elwynn;
@@ -192,9 +257,9 @@ const FLY_SPEED = 42;
 const FLY_BOOST_SPEED = 110;
 
 // Streaming distances (WoW yards)
-const WMO_VIEW_DIST = 1050;
-const WMO_GROUP_DIST = 720;
-const WMO_INTERIOR_DIST = 140;
+const WMO_VIEW_DIST = 1380;
+const WMO_GROUP_DIST = 960;
+const WMO_INTERIOR_DIST = 260;
 const WMO_DOODAD_DIST = 240;
 const DOODAD_VIEW_DIST = 680;
 const MAX_ACTIVE_WMOS = 180;
@@ -548,6 +613,9 @@ function createSkyDomeMesh(THREE, atmo) {
       float hash2(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
       }
+      float hash2b(vec2 p) {
+        return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453123);
+      }
       float noise2(vec2 p) {
         vec2 i = floor(p);
         vec2 f = fract(p);
@@ -569,6 +637,24 @@ function createSkyDomeMesh(THREE, atmo) {
         }
         return v;
       }
+      vec3 computeStarLayer(vec2 uv, float scale, float threshold, float radius, float t) {
+        vec2 grid = uv * scale;
+        vec2 id = floor(grid);
+        vec2 f = fract(grid);
+        float seed = hash2(id);
+        if (seed < threshold) return vec3(0.0);
+        vec2 jitter = vec2(
+          0.18 + 0.64 * hash2(id + vec2(17.3, 9.1)),
+          0.18 + 0.64 * hash2b(id + vec2(5.7, 23.4))
+        );
+        float dist = length(f - jitter);
+        float core = 1.0 - smoothstep(0.0, radius, dist);
+        float twinkle = 0.78 + 0.22 * sin(t * 1.8 + seed * 40.0);
+        float tintSel = hash2b(id + vec2(41.1, 13.7));
+        vec3 starCol = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 0.92, 0.78), tintSel);
+        float mag = mix(0.65, 1.35, fract(seed * 97.3));
+        return starCol * (core * core) * twinkle * mag;
+      }
 
       void main() {
         vec3 d = normalize(vDir);
@@ -581,33 +667,65 @@ function createSkyDomeMesh(THREE, atmo) {
           sky = mix(uFogColor, uFogColor * 0.72, clamp(-h * 4.5, 0.0, 1.0));
         }
 
+        // Cosmic nebula wisps for Outland / Void / Midnight skies
+        if (uStars > 0.35 && h > 0.02) {
+          float nebVis = smoothstep(0.35, 0.75, uStars) * smoothstep(0.02, 0.34, h);
+          vec2 nebUv = d.xz / (h + 0.45) * 1.35;
+          float n1 = fbm(nebUv * 1.6 + vec2(2.3, -1.7));
+          float n2 = fbm(nebUv * 2.8 - vec2(n1 * 0.6, uTime * 0.002));
+          float wisp = smoothstep(0.46, 0.82, n1 * 0.55 + n2 * 0.45);
+          vec3 nebCol = mix(uMid * 1.25, uCloudTint * 1.15, n2);
+          sky += nebCol * wisp * nebVis * 0.26;
+        }
+
         vec3 sDir = normalize(uSunDir);
         float sunDot = max(dot(d, sDir), 0.0);
+        float sunGlow = smoothstep(0.9991, 0.99965, sunDot) * 1.15
+                      + pow(sunDot, 16.0) * 0.22
+                      + pow(sunDot, 180.0) * 0.45;
         if (uStars > 0.5) {
           float moonVis = smoothstep(0.5, 0.85, uStars);
-          float moonDisc = smoothstep(0.9986, 0.99935, sunDot);
-          float moonHalo = pow(sunDot, 18.0) * 0.22 + pow(sunDot, 180.0) * 0.55;
+          float moonDisc = smoothstep(0.9988, 0.99945, sunDot);
+          float moonHalo = pow(sunDot, 18.0) * 0.18 + pow(sunDot, 180.0) * 0.42;
           sky += mix(uSunColor, vec3(0.86, 0.92, 1.0), 0.65) * moonHalo * moonVis;
-          sky += vec3(0.92, 0.96, 1.0) * moonDisc * 1.15 * moonVis;
-          sky += uSunColor * (pow(sunDot, 12.0) * 0.28 + pow(sunDot, 220.0) * 1.15) * (1.0 - moonVis);
+          sky += vec3(0.92, 0.96, 1.0) * moonDisc * 1.10 * moonVis;
+          sky += uSunColor * sunGlow * (1.0 - moonVis);
         } else {
-          sky += uSunColor * (pow(sunDot, 12.0) * 0.28 + pow(sunDot, 220.0) * 1.15);
+          sky += uSunColor * sunGlow;
         }
 
         if (uStars > 0.01 && h > 0.03) {
-          vec2 sp = floor((d.xz / (h + 0.35)) * 165.0);
-          float s = hash2(sp);
-          float star = step(0.994, s) * smoothstep(0.03, 0.35, h) * uStars;
-          sky += vec3(0.85, 0.9, 1.0) * star * 1.25;
+          vec2 starUv = d.xz / (h + 0.42);
+          float elevMask = smoothstep(0.03, 0.32, h) * uStars;
+          vec3 stars1 = computeStarLayer(starUv, 115.0, 0.965, 0.11, uTime);
+          vec3 stars2 = computeStarLayer(starUv + vec2(7.3, 13.1), 210.0, 0.972, 0.095, uTime * 1.15);
+          sky += (stars1 * 1.25 + stars2 * 0.85) * elevMask;
         }
 
         if (h > 0.02 && uCloudDensity > 0.01) {
-          vec2 uv = d.xz / (h + 0.16) * 0.72 + vec2(uTime * 0.004, uTime * 0.0015);
-          float c = fbm(uv * 2.2);
-          float mask = smoothstep(0.58 - uCloudDensity * 0.28, 0.86, c);
-          float horizonFade = smoothstep(0.02, 0.18, h) * (1.0 - smoothstep(0.75, 0.98, h) * 0.35);
-          vec3 cloudCol = mix(uCloudTint * 0.85, uCloudTint + uSunColor * 0.22, pow(sunDot, 2.0));
-          sky = mix(sky, cloudCol, mask * horizonFade * 0.62);
+          vec2 baseUv = d.xz / (h + 0.18);
+          float horizonFade = smoothstep(0.02, 0.20, h) * (1.0 - smoothstep(0.78, 0.99, h) * 0.28);
+
+          // Upper wispy high-altitude cloud deck
+          vec2 uvHi = baseUv * 0.58 + vec2(uTime * 0.0028, uTime * 0.0012);
+          float cHi = fbm(uvHi * 2.4 + vec2(4.2, 1.9));
+          float maskHi = smoothstep(0.60 - uCloudDensity * 0.26, 0.88, cHi);
+
+          // Lower volumetric sunlit cloud deck with sun-offset self-shadowing
+          vec2 uvLo = baseUv * 0.84 + vec2(uTime * 0.0052, uTime * 0.0021);
+          float cLo = fbm(uvLo * 2.1);
+          float cLoLit = fbm((uvLo + sDir.xz * 0.065) * 2.1);
+          float maskLo = smoothstep(0.56 - uCloudDensity * 0.30, 0.84, cLo);
+
+          float sunRim = pow(sunDot, 3.0);
+          float densityShade = clamp((cLo - cLoLit) * 2.2 + 0.55, 0.15, 1.0);
+          vec3 shadowBase = mix(uMid * 0.72, uCloudTint * 0.68, 0.55);
+          vec3 sunlitTop = uCloudTint * 1.04 + uSunColor * (0.18 + 0.36 * sunRim);
+          vec3 loCol = mix(shadowBase, sunlitTop, clamp(densityShade * 0.75 + sunRim * 0.35, 0.0, 1.0));
+          vec3 hiCol = mix(uCloudTint * 0.90, uCloudTint + uSunColor * 0.28, sunRim);
+
+          sky = mix(sky, hiCol, maskHi * horizonFade * 0.34);
+          sky = mix(sky, loCol, maskLo * horizonFade * 0.68);
         }
 
         gl_FragColor = vec4(sky, 1.0);
@@ -705,15 +823,15 @@ function createTerrainSplatMaterial(THREE, { alphaMap, tex0, tex1, tex2, tex3, l
 
         vec3 n = normalize(vNormal);
         vec3 sDir = normalize(uSunDir);
-        float ndl = max(dot(n, sDir), 0.0);
+        float ndl = max(0.0, (dot(n, sDir) + 0.18) / 1.18);
         vec3 hemi = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
-        vec3 lit = albedo * (hemi * 0.72 + uSunColor * ndl * 0.92);
+        vec3 lit = albedo * (hemi * 0.82 + uSunColor * ndl * 0.92);
 
         float fogFactor = computeHorizonFog(vDist, uFogStart, uFogEnd);
         float sunScatter = pow(max(dot(normalize(vWorldDir), sDir), 0.0), 6.0);
         vec3 aerialFog = mix(uFogColor, uFogColor + uSunColor * 0.22, sunScatter * 0.55);
         vec3 finalCol = mix(lit, aerialFog, fogFactor);
-        finalCol = mix(finalCol, acesFilm(finalCol * 1.08), 0.65);
+        finalCol = mix(finalCol, acesFilm(finalCol * 1.12), 0.52);
         gl_FragColor = vec4(finalCol, 1.0);
         #include <colorspace_fragment>
       }
@@ -740,10 +858,12 @@ function createOuterTerrainMaterial(THREE, texture, atmo) {
       varying vec3 vNormal;
       varying float vDist;
       varying vec3 vWorldDir;
+      varying float vWorldY;
       void main() {
         vUv = uv;
         vNormal = normalize(mat3(modelMatrix) * normal);
         vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldY = wp.y;
         vec3 viewDelta = wp.xyz - cameraPosition;
         vWorldDir = viewDelta / max(length(viewDelta), 0.001);
         vec4 mvPos = viewMatrix * wp;
@@ -765,21 +885,33 @@ function createOuterTerrainMaterial(THREE, texture, atmo) {
       varying vec3 vNormal;
       varying float vDist;
       varying vec3 vWorldDir;
+      varying float vWorldY;
       ${GLSL_FOG_FN}
       ${GLSL_ACES_FN}
 
       void main() {
-        vec3 albedo = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : uAmbientGround * 1.1;
         vec3 n = normalize(vNormal);
+        vec3 albedo;
+        if (uHasMap > 0.5) {
+          albedo = texture2D(uMap, vUv).rgb;
+        } else {
+          float slope = 1.0 - clamp(n.y, 0.0, 1.0);
+          vec3 lowland = uAmbientGround * 1.05;
+          vec3 cliffRock = mix(uAmbientGround * 0.72, uAmbientSky * 0.55, 0.35);
+          albedo = mix(lowland, cliffRock, smoothstep(0.10, 0.52, slope));
+          float snowMask = smoothstep(220.0, 780.0, vWorldY) * smoothstep(0.45, 0.82, n.y);
+          vec3 snowTint = mix(uFogColor, vec3(0.90, 0.93, 0.98), 0.65);
+          albedo = mix(albedo, snowTint, snowMask * 0.75);
+        }
         vec3 sDir = normalize(uSunDir);
-        float ndl = max(dot(n, sDir), 0.0);
+        float ndl = max(0.0, (dot(n, sDir) + 0.18) / 1.18);
         vec3 hemi = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
-        vec3 lit = albedo * (hemi * 0.74 + uSunColor * ndl * 0.88);
-        float fogFactor = computeHorizonFog(vDist, uFogStart, uFogEnd);
+        vec3 lit = albedo * (hemi * 0.82 + uSunColor * ndl * 0.88);
+        float fogFactor = computeHorizonFog(vDist, uFogStart * 0.72, uFogEnd * 0.92);
         float sunScatter = pow(max(dot(normalize(vWorldDir), sDir), 0.0), 6.0);
         vec3 aerialFog = mix(uFogColor, uFogColor + uSunColor * 0.22, sunScatter * 0.55);
         vec3 finalCol = mix(lit, aerialFog, fogFactor);
-        finalCol = mix(finalCol, acesFilm(finalCol * 1.08), 0.65);
+        finalCol = mix(finalCol, acesFilm(finalCol * 1.12), 0.52);
         gl_FragColor = vec4(finalCol, 1.0);
         #include <colorspace_fragment>
       }
@@ -806,11 +938,14 @@ function createWaterMaterial(THREE, atmo) {
     },
     vertexShader: `
       attribute float aLiquidType;
+      attribute float aWaterDepth;
       varying vec3 vWorldPos;
       varying float vDist;
       varying float vLiquidType;
+      varying float vDepth;
       void main() {
         vLiquidType = aLiquidType;
+        vDepth = aWaterDepth;
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldPos = wp.xyz;
         vec4 mvPos = viewMatrix * wp;
@@ -831,6 +966,7 @@ function createWaterMaterial(THREE, atmo) {
       varying vec3 vWorldPos;
       varying float vDist;
       varying float vLiquidType;
+      varying float vDepth;
       ${GLSL_FOG_FN}
       ${GLSL_ACES_FN}
 
@@ -877,45 +1013,59 @@ function createWaterMaterial(THREE, atmo) {
         }
 
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float depthFactor = clamp(1.0 - exp(-vDepth * 0.16), 0.0, 1.0);
+        float shoreFoam = (1.0 - smoothstep(0.0, 2.2, vDepth))
+          * (0.45 + 0.35 * sin(vWorldPos.x * 0.8 + vWorldPos.z * 0.7 - uTime * 2.4));
+
         if (vLiquidType > 0.5) {
-          // 1 = Ocean: deeper blue-teal water with broader rolling swells
+          // 1 = Ocean: Beer-Lambert depth-absorbing turquoise shallows -> deep sapphire
           float swell = sin(vWorldPos.x * 0.095 + uTime * 0.85) * cos(vWorldPos.z * 0.085 - uTime * 0.72);
           float rip1 = sin(vWorldPos.x * 0.28 + uTime * 1.35) * cos(vWorldPos.z * 0.25 - uTime * 1.15);
           float rip2 = sin((vWorldPos.x - vWorldPos.z) * 0.42 - uTime * 1.75);
           vec3 n = normalize(vec3((swell * 0.6 + rip1 * 0.45 + rip2 * 0.25) * 0.065, 1.0, (swell * 0.5 - rip1 * 0.45 + rip2 * 0.25) * 0.065));
 
-          float fresnel = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
-          vec3 oceanDeep = uDeep * vec3(0.68, 0.82, 0.98);
-          vec3 oceanShallow = uShallow * vec3(0.76, 0.92, 1.02);
-          vec3 baseCol = mix(oceanDeep, oceanShallow, 0.30 + 0.22 * swell + 0.10 * rip1);
-          vec3 col = mix(baseCol, uSkyHorizon, clamp(fresnel * 0.78, 0.0, 0.88));
+          vec3 shallowCol = uShallow * 1.12;
+          vec3 deepCol = uDeep * 0.82;
+          float waveBlend = clamp(depthFactor + (0.09 * swell + 0.05 * rip1) * (1.0 - depthFactor * 0.35), 0.0, 1.0);
+          vec3 baseCol = mix(shallowCol, deepCol, waveBlend);
+
+          float fresnel = 0.04 + 0.44 * pow(1.0 - max(dot(viewDir, n), 0.0), 4.5);
+          vec3 col = mix(baseCol, uSkyHorizon, fresnel);
+          col = mix(col, vec3(0.92, 0.97, 0.99), shoreFoam * 0.55);
 
           vec3 halfVec = normalize(normalize(uSunDir) + viewDir);
-          float spec = pow(max(dot(n, halfVec), 0.0), 92.0);
+          float spec = pow(max(dot(n, halfVec), 0.0), 96.0);
           col += uSunColor * spec * 1.05;
           col = mix(col, uFogColor, fogFactor);
-          col = mix(col, acesFilm(col * 1.08), 0.65);
-          gl_FragColor = vec4(col, 0.88);
+          col = mix(col, acesFilm(col * 1.10), 0.55);
+          float waterAlpha = clamp(mix(0.42, 0.91, depthFactor) + fresnel * 0.25 + shoreFoam * 0.2, 0.38, 0.95);
+          gl_FragColor = vec4(col, waterAlpha);
           #include <colorspace_fragment>
           return;
         }
 
-        // 0 = Water: shimmering lake/river water
+        // 0 = Water: crystal-clear depth-absorbing lake/river water with shore foam
         float w1 = sin(vWorldPos.x * 0.24 + uTime * 1.45) * cos(vWorldPos.z * 0.21 - uTime * 1.15);
         float w2 = sin((vWorldPos.x + vWorldPos.z) * 0.48 - uTime * 2.1);
         vec3 n = normalize(vec3((w1 + w2 * 0.45) * 0.055, 1.0, (w1 - w2 * 0.45) * 0.055));
 
-        float fresnel = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
-        vec3 baseCol = mix(uDeep, uShallow, 0.38 + 0.24 * w1);
-        vec3 col = mix(baseCol, uSkyHorizon, clamp(fresnel * 0.72, 0.0, 0.85));
+        vec3 shallowCol = uShallow * 1.12;
+        vec3 deepCol = uDeep * 0.82;
+        float waveBlend = clamp(depthFactor + 0.10 * w1 * (1.0 - depthFactor * 0.35), 0.0, 1.0);
+        vec3 baseCol = mix(shallowCol, deepCol, waveBlend);
+
+        float fresnel = 0.04 + 0.44 * pow(1.0 - max(dot(viewDir, n), 0.0), 4.5);
+        vec3 col = mix(baseCol, uSkyHorizon, fresnel);
+        col = mix(col, vec3(0.92, 0.97, 0.99), shoreFoam * 0.55);
 
         vec3 halfVec = normalize(normalize(uSunDir) + viewDir);
-        float spec = pow(max(dot(n, halfVec), 0.0), 80.0);
+        float spec = pow(max(dot(n, halfVec), 0.0), 84.0);
         col += uSunColor * spec * 0.95;
 
         col = mix(col, uFogColor, fogFactor);
-        col = mix(col, acesFilm(col * 1.08), 0.65);
-        gl_FragColor = vec4(col, 0.84);
+        col = mix(col, acesFilm(col * 1.10), 0.55);
+        float waterAlpha = clamp(mix(0.42, 0.91, depthFactor) + fresnel * 0.25 + shoreFoam * 0.2, 0.38, 0.95);
+        gl_FragColor = vec4(col, waterAlpha);
         #include <colorspace_fragment>
       }
     `,
@@ -936,8 +1086,8 @@ function createWowMeshMaterial(THREE, texture, atmo, {
   emissive = 0,
 } = {}) {
   const sunDir = new THREE.Vector3(...(atmo.sunDir || [0.5, 0.45, -0.7])).normalize();
-  const isAdditive = blendMode === 3 || blendMode === 4;
-  const isAdditiveAlpha = blendMode === 4;
+  const isAdditive = blendMode === 3 || blendMode === 4 || blendMode === 7;
+  const isAdditiveAlpha = blendMode === 4 || blendMode === 7;
   const isModulate = blendMode === 5 || blendMode === 6;
   const effectiveTransparent = Boolean(transparent || blendMode >= 2);
   const effectiveUnlit = Boolean(unlit || isAdditive);
@@ -963,6 +1113,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
     uniforms: {
       uMap: { value: texture },
       uHasMap: { value: texture ? 1.0 : 0.0 },
+      uTexFailed: { value: 0.0 },
       uMap2: { value: null },
       uHasMap2: { value: 0.0 },
       uAlphaTest: { value: alphaTest },
@@ -1040,6 +1191,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
     fragmentShader: `
       uniform sampler2D uMap;
       uniform float uHasMap;
+      uniform float uTexFailed;
       uniform sampler2D uMap2;
       uniform float uHasMap2;
       uniform float uAlphaTest;
@@ -1077,9 +1229,11 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       void main() {
         if (uFade < 0.99 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > uFade) discard;
 
-        // Never draw transparent/additive/modulate quads before their texture streams in
-        if (uHasMap < 0.5 && (uAdditive > 0.5 || uModulate > 0.5 || uOpaque < 0.5)) discard;
-        // Warm neutral stone/wood fallback before texture finishes streaming
+        // Never draw untextured foliage cards, transparent/additive/modulate quads, or loading placeholders;
+        // only render warm stone fallback on opaque non-alphaTest geometry after permanent texture 404.
+        if (uHasMap < 0.5) {
+          if (uAlphaTest > 0.01 || uAdditive > 0.5 || uModulate > 0.5 || uOpaque < 0.5 || uTexFailed < 0.5) discard;
+        }
         vec4 tex = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(0.56, 0.53, 0.48, 1.0);
         if (uAlphaTest > 0.01 && tex.a < uAlphaTest) discard;
         vec3 albedo = tex.rgb;
@@ -1111,9 +1265,9 @@ function createWowMeshMaterial(THREE, texture, atmo, {
             float backTrans = pow(max(dot(n, -sDir), 0.0), 1.5) * 0.24;
             lit = albedo * (hemi * 0.78 + uSunColor * (ndl * 0.92 + backTrans * vec3(1.08, 1.04, 0.86)));
           } else {
-            float ndl = max(dot(n, sDir), 0.0);
-            float backFill = max(dot(n, -sDir), 0.0) * 0.18;
-            lit = albedo * (hemi * 0.74 + uSunColor * (ndl * 0.90 + backFill));
+            float ndl = max(0.0, (dot(n, sDir) + 0.26) / 1.26);
+            float backFill = max(dot(n, -sDir), 0.0) * 0.22;
+            lit = albedo * (hemi * 0.86 + uSunColor * (ndl * 0.90 + backFill));
           }
           if (uIsInterior > 0.5) {
             // Warm torch/forge bounce so indoor halls remain warm & readable even at Midnight
@@ -1134,26 +1288,193 @@ function createWowMeshMaterial(THREE, texture, atmo, {
           if (uAdditiveAlpha > 0.5) {
             finalCol *= tex.a;
           }
+          if (max(finalCol.r, max(finalCol.g, finalCol.b)) < 0.015) discard;
           // AdditiveBlending uses SRC_ALPHA * src + ONE * dst; keep outAlpha = 1.0 since tex.a is applied above
           outAlpha = 1.0;
         } else if (uModulate > 0.5) {
           // MultiplyBlending fades transparent edges and distance fog smoothly toward neutral 1.0
-          finalCol = mix(vec3(1.0), tex.rgb, tex.a * (1.0 - fogFactor));
+          if (tex.a < 0.04) discard;
+          float modWeight = clamp(tex.a * (1.0 - fogFactor), 0.0, 0.92);
+          finalCol = mix(vec3(1.0), max(tex.rgb, vec3(0.08)), modWeight);
           outAlpha = 1.0;
         } else {
+          if (uOpaque < 0.5) {
+            if (uUnlit > 0.5) {
+              float maxRgb = max(tex.r, max(tex.g, tex.b));
+              if (tex.a < 0.04 || (maxRgb < 0.06 && tex.a > 0.5)) discard;
+              outAlpha = tex.a * smoothstep(0.04, 0.22, maxRgb);
+            } else {
+              if (tex.a < 0.02) discard;
+              outAlpha = tex.a;
+            }
+          } else {
+            // Critical: opaque WoW BLP textures store specular/gloss masks in tex.a!
+            // Always output alpha = 1.0 for opaque materials so gloss never punches black holes.
+            outAlpha = 1.0;
+          }
           float sunScatter = pow(max(dot(normalize(vWorldDir), sDir), 0.0), 6.0);
           vec3 aerialFog = mix(uFogColor, uFogColor + uSunColor * 0.22, sunScatter * 0.55);
           finalCol = mix(lit, aerialFog, fogFactor);
-          finalCol = mix(finalCol, acesFilm(finalCol * 1.08), 0.65);
-          // Critical: opaque WoW BLP textures store specular/gloss masks in tex.a!
-          // Always output alpha = 1.0 for opaque materials so gloss never punches black holes.
-          outAlpha = uOpaque > 0.5 ? 1.0 : tex.a;
+          finalCol = mix(finalCol, acesFilm(finalCol * 1.14), 0.52);
         }
         gl_FragColor = vec4(finalCol, outAlpha);
         #include <colorspace_fragment>
       }
     `,
   });
+}
+
+function createWeatherSystem(THREE) {
+  const count = 1100;
+  const boxX = 72.0;
+  const boxY = 40.0;
+  const boxZ = 72.0;
+  const positions = new Float32Array(count * 3);
+  const seeds = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    positions[i * 3] = Math.random() * boxX;
+    positions[i * 3 + 1] = Math.random() * boxY;
+    positions[i * 3 + 2] = Math.random() * boxZ;
+    seeds[i * 3] = Math.random() * Math.PI * 2.0; // phase
+    seeds[i * 3 + 1] = 0.72 + Math.random() * 0.62; // speed multiplier
+    seeds[i * 3 + 2] = Math.random(); // size & color tint variation
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 3));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.NormalBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uCamPos: { value: new THREE.Vector3() },
+      uMode: { value: 0 },
+      uPixelRatio: { value: 1.0 },
+    },
+    vertexShader: `
+      attribute vec3 aSeed;
+      uniform float uTime;
+      uniform vec3 uCamPos;
+      uniform float uMode;
+      uniform float uPixelRatio;
+      varying float vMode;
+      varying float vFade;
+      varying vec3 vSeed;
+
+      void main() {
+        vMode = uMode;
+        vSeed = aSeed;
+        vec3 boxSize = vec3(72.0, 40.0, 72.0);
+        vec3 halfBox = boxSize * 0.5;
+        float phase = aSeed.x;
+        float spd = aSeed.y;
+        float sizeVar = aSeed.z;
+        vec3 p = position;
+
+        float baseSize = 4.5;
+        float maxSize = 14.0;
+        if (uMode < 1.5) {
+          // 1 = Snow: soft gently drifting flakes with wind sway
+          p.y -= uTime * 2.45 * spd;
+          p.x += sin(uTime * 0.85 + phase) * 2.2 + uTime * 0.85;
+          p.z += cos(uTime * 0.72 + phase * 1.3) * 1.8 + uTime * 0.45;
+          baseSize = mix(3.4, 6.2, sizeVar);
+          maxSize = 14.0;
+        } else if (uMode < 2.5) {
+          // 2 = Rain: fast slanted translucent silver streaks
+          p.y -= uTime * 28.0 * spd;
+          p.x -= uTime * 4.8 * spd;
+          p.z -= uTime * 2.1 * spd;
+          baseSize = mix(10.5, 16.5, sizeVar);
+          maxSize = 26.0;
+        } else if (uMode < 3.5) {
+          // 3 = Embers: warm rising sparks with gentle swirl
+          p.y += uTime * 3.1 * spd;
+          p.x += sin(uTime * 1.45 + phase) * 2.8 + uTime * 0.55;
+          p.z += cos(uTime * 1.25 + phase * 1.4) * 2.6;
+          baseSize = mix(3.2, 5.8, sizeVar);
+          maxSize = 13.0;
+        } else {
+          // 4 = Arcane: slow floating iridescent violet-gold motes
+          p.y += uTime * 0.85 * spd + sin(uTime * 0.75 + phase) * 1.2;
+          p.x += sin(uTime * 0.55 + phase) * 2.6;
+          p.z += cos(uTime * 0.62 + phase * 1.7) * 2.6;
+          baseSize = mix(4.2, 7.2, sizeVar);
+          maxSize = 16.0;
+        }
+
+        vec3 wrapped = mod(p - uCamPos + halfBox, boxSize) - halfBox + uCamPos;
+        vec3 delta = abs(wrapped - uCamPos);
+        vec3 edgeFade = 1.0 - smoothstep(halfBox - vec3(7.0, 5.0, 7.0), halfBox, delta);
+        float boxVis = edgeFade.x * edgeFade.y * edgeFade.z;
+
+        vec4 mvPos = viewMatrix * vec4(wrapped, 1.0);
+        float dist = length(mvPos.xyz);
+        float nearFade = smoothstep(1.4, 4.2, dist);
+        vFade = boxVis * nearFade;
+
+        gl_PointSize = clamp(baseSize * uPixelRatio * (18.0 / max(dist, 2.5)), 1.5, maxSize * uPixelRatio);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying float vMode;
+      varying float vFade;
+      varying vec3 vSeed;
+
+      void main() {
+        if (vMode < 0.5 || vFade < 0.01) discard;
+        vec2 uv = gl_PointCoord - 0.5;
+        vec3 col;
+        float alpha;
+
+        if (vMode < 1.5) {
+          // Snow flake
+          float r = length(uv);
+          float disc = 1.0 - smoothstep(0.08, 0.5, r);
+          col = mix(vec3(0.86, 0.93, 1.0), vec3(0.98, 0.99, 1.0), vSeed.z);
+          alpha = disc * 0.78 * vFade;
+        } else if (vMode < 2.5) {
+          // Rain streak (slanted)
+          vec2 ruv = vec2(uv.x * 0.98 + uv.y * 0.19, -uv.x * 0.19 + uv.y * 0.98);
+          float streak = (1.0 - smoothstep(0.01, 0.08, abs(ruv.x))) * (1.0 - smoothstep(0.06, 0.5, abs(ruv.y)));
+          col = vec3(0.76, 0.86, 0.96);
+          alpha = streak * 0.42 * vFade;
+        } else if (vMode < 3.5) {
+          // Rising volcanic/fel embers
+          float r = length(uv);
+          float core = 1.0 - smoothstep(0.04, 0.48, r);
+          float flicker = 0.65 + 0.35 * sin(uTime * 7.5 + vSeed.x * 11.0);
+          col = mix(vec3(1.0, 0.36, 0.05), vec3(1.0, 0.88, 0.34), vSeed.z);
+          alpha = core * core * 0.92 * flicker * vFade;
+        } else {
+          // Iridescent violet-gold arcane motes
+          float r = length(uv);
+          float glow = 1.0 - smoothstep(0.06, 0.5, r);
+          float star = 1.0 - smoothstep(0.0, 0.22, r);
+          float shimmer = 0.5 + 0.5 * sin(uTime * 1.6 + vSeed.x * 5.0);
+          col = mix(vec3(0.72, 0.44, 1.0), vec3(1.0, 0.85, 0.42), shimmer * 0.75 + vSeed.z * 0.25);
+          alpha = (glow * 0.55 + star * 0.45) * 0.85 * vFade;
+        }
+
+        if (alpha < 0.01) discard;
+        gl_FragColor = vec4(col, alpha);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  points.renderOrder = 20;
+  points.visible = false;
+  return points;
 }
 
 // ---------------------------------------------------------------------------
@@ -1166,6 +1487,7 @@ export function createLive3DWorldStage(container, {
   onPositionChange,
   onStatusChange,
   onModeChange,
+  onMinimapUpdate,
   allowMovement = true,
   allowZoom = true,
   initialFov = 70,
@@ -1177,6 +1499,7 @@ export function createLive3DWorldStage(container, {
   let scene = null;
   let camera = null;
   let skyMesh = null;
+  let weatherMesh = null;
   let groundCursorMesh = null;
   let raycaster = null;
   let resizeObserver = null;
@@ -1186,7 +1509,7 @@ export function createLive3DWorldStage(container, {
   let sessionAbort = null;
   let loadGen = 0;
 
-  const fetcher = new CascFetcher({ apiBase, maxConcurrent: 16 });
+  const fetcher = new CascFetcher({ apiBase, maxConcurrent: 18 });
   const wdtCache = new Map();
   const blpTexCache = new Map();    // `${fid}:${clampS}:${clampT}:${maxDim}` -> DataTexture
   const blpDecodePromises = new Map(); // `${fid}:${maxDim}` -> Promise<decoded>
@@ -1200,6 +1523,8 @@ export function createLive3DWorldStage(container, {
   // Active world session state
   let currentMeta = null;
   let timeOfDay = 'day';
+  let weatherMode = 'auto';
+  let effectiveWeather = 'clear';
   let baseAtmoKey = 'elwynn';
   let currentAtmo = ATMOSPHERE_PRESETS.elwynn;
   let displayAtmo = null;
@@ -1367,6 +1692,29 @@ export function createLive3DWorldStage(container, {
     return timeOfDay;
   }
 
+  function syncWeatherSystem() {
+    effectiveWeather = weatherMode === 'auto'
+      ? resolveBiomeWeather(baseAtmoKey, currentMeta?.zoneId)
+      : weatherMode;
+    if (weatherMesh && THREE) {
+      const code = WEATHER_MODE_CODES[effectiveWeather] ?? 0;
+      weatherMesh.visible = code > 0;
+      weatherMesh.material.uniforms.uMode.value = code;
+      weatherMesh.material.blending = (effectiveWeather === 'embers' || effectiveWeather === 'arcane')
+        ? THREE.AdditiveBlending
+        : THREE.NormalBlending;
+    }
+    markDirty(2);
+    return effectiveWeather;
+  }
+
+  function setWeather(mode) {
+    if (!VALID_WEATHER_MODES.has(mode)) return weatherMode;
+    weatherMode = mode;
+    syncWeatherSystem();
+    return weatherMode;
+  }
+
   function getCameraForwardWorld2D() {
     const yr = yawDeg * DEG2RAD;
     return [Math.cos(yr), -Math.sin(yr)];
@@ -1432,6 +1780,7 @@ export function createLive3DWorldStage(container, {
       worldWestY: corner.worldY,
       worldEastY: corner.worldY - TILE_SIZE,
     });
+    onMinimapUpdate?.();
   }
 
   function ensureMinimapTileCached(tx, ty, entry, signal, priority = 3.6) {
@@ -1455,7 +1804,7 @@ export function createLive3DWorldStage(container, {
   }
 
   function emitStatus(text, loading = false) {
-    onStatusChange?.({ text, loading, stats: { ...stats }, navMode });
+    onStatusChange?.({ text, loading, stats: { ...stats }, navMode, weather: weatherMode, effectiveWeather });
   }
 
   function emitOrientation() {
@@ -1619,7 +1968,7 @@ export function createLive3DWorldStage(container, {
         const delayMs = TEX_RETRY_BACKOFF_MS[Math.min(attempt, TEX_RETRY_BACKOFF_MS.length - 1)];
         failedTexRetries.push({
           fid,
-          opts: { ...opts, priority: Math.min(opts.priority ?? 3, 1.95) },
+          opts: { ...opts, priority: Math.min(opts.priority ?? 3, 1.65) },
           onTexture,
           attempt,
           onGiveUp,
@@ -1782,8 +2131,14 @@ export function createLive3DWorldStage(container, {
       }
     }
 
-    const candidates = [...wmoFloors];
-    if (hasTerrain) candidates.push(baseZ);
+    const overDeepWater = Boolean(hasTerrain && sample.waterZ > sample.groundZ + 0.5);
+    const wmoAboveWater = overDeepWater ? wmoFloors.filter(z => z > sample.waterZ + 0.5) : [];
+
+    // When standing over deep water (e.g. Booty Bay docks/decks) and a walkable WMO floor
+    // exists above water, prefer the WMO deck over the submerged seabed/water surface.
+    const candidates = (overDeepWater && wmoAboveWater.length > 0)
+      ? [...wmoAboveWater]
+      : [...wmoFloors, ...(hasTerrain ? [baseZ] : [])];
 
     if (Number.isFinite(spawnHintZ)) {
       if (candidates.length === 0) return spawnHintZ;
@@ -1797,6 +2152,17 @@ export function createLive3DWorldStage(container, {
         }
       }
       return bestZ;
+    }
+
+    if (overDeepWater && wmoAboveWater.length > 0) {
+      let bestDeck = -Infinity;
+      for (const z of wmoAboveWater) {
+        if (z <= sample.waterZ + 120 && z > bestDeck) {
+          bestDeck = z;
+        }
+      }
+      if (bestDeck > -Infinity) return bestDeck;
+      return Math.min(...wmoAboveWater);
     }
 
     // Arbitrary Pegman drop without Z hint: prefer highest WMO floor within [baseZ - 2, baseZ + 120]
@@ -2055,7 +2421,7 @@ export function createLive3DWorldStage(container, {
     const mesh = new THREE.Mesh(geo, mat);
     const mapTexFid = entry.mapTexture || entry.minimapTexture || 0;
     if (mapTexFid > 0) {
-      bindBlpTexture(mapTexFid, { clampS: true, clampT: true, priority: 3.45, maxDim: 512, signal }, tex => {
+      bindBlpTexture(mapTexFid, { clampS: true, clampT: true, priority: 2.15, maxDim: 512, signal }, tex => {
         mat.uniforms.uMap.value = tex;
         mat.uniforms.uHasMap.value = 1.0;
         storeMinimapTileCanvas(tx, ty, tex);
@@ -2070,25 +2436,46 @@ export function createLive3DWorldStage(container, {
     const baseX = originY - corner.worldY;
     const baseZ = originX - corner.worldX;
     const step = TILE_SIZE / 64;
+    const hGrid = root.heightGrid129;
     const positions = [];
     const liquidTypes = [];
+    const waterDepths = [];
     const indices = [];
     let vc = 0;
 
     for (let cy = 0; cy < 64; cy++) {
+      const gy0 = cy * 2;
+      const gy1 = Math.min(128, gy0 + 2);
       for (let cx = 0; cx < 64; cx++) {
-        const gi = (cy * 2) * 129 + (cx * 2);
-        if (!root.waterGrid129[gi]) continue;
-        const wz = root.waterHeightGrid129[gi];
+        const gx0 = cx * 2;
+        const gx1 = Math.min(128, gx0 + 2);
+        const gi00 = gy0 * 129 + gx0;
+        if (!root.waterGrid129[gi00]) continue;
+        const wz = root.waterHeightGrid129[gi00];
         if (!Number.isFinite(wz) || wz < -9000) continue;
-        const kind = classifyLiquidKind(root.liquidTypeGrid129?.[gi]);
+        const kind = classifyLiquidKind(root.liquidTypeGrid129?.[gi00]);
         const lCode = kind === 'slime' ? 3.0 : (kind === 'magma' ? 2.0 : (kind === 'ocean' ? 1.0 : 0.0));
         const x0 = baseX + cx * step;
         const z0 = baseZ + cy * step;
         const x1 = x0 + step;
         const z1 = z0 + step;
+
+        const gi10 = gy0 * 129 + gx1;
+        const gi01 = gy1 * 129 + gx0;
+        const gi11 = gy1 * 129 + gx1;
+        const h00 = (hGrid && Number.isFinite(hGrid[gi00])) ? hGrid[gi00] : (wz - 6.0);
+        const h10 = (hGrid && Number.isFinite(hGrid[gi10])) ? hGrid[gi10] : (wz - 6.0);
+        const h01 = (hGrid && Number.isFinite(hGrid[gi01])) ? hGrid[gi01] : (wz - 6.0);
+        const h11 = (hGrid && Number.isFinite(hGrid[gi11])) ? hGrid[gi11] : (wz - 6.0);
+
         positions.push(x0, wz, z0, x1, wz, z0, x0, wz, z1, x1, wz, z1);
         liquidTypes.push(lCode, lCode, lCode, lCode);
+        waterDepths.push(
+          Math.max(0.0, wz - h00),
+          Math.max(0.0, wz - h10),
+          Math.max(0.0, wz - h01),
+          Math.max(0.0, wz - h11),
+        );
         indices.push(vc, vc + 2, vc + 1, vc + 1, vc + 2, vc + 3);
         vc += 4;
       }
@@ -2098,6 +2485,7 @@ export function createLive3DWorldStage(container, {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute('aLiquidType', new THREE.Float32BufferAttribute(liquidTypes, 1));
+    geo.setAttribute('aWaterDepth', new THREE.Float32BufferAttribute(waterDepths, 1));
     geo.setIndex(new THREE.BufferAttribute(vc > 65535 ? new Uint32Array(indices) : new Uint16Array(indices), 1));
     geo.computeBoundingSphere();
     const mat = createWaterMaterial(THREE, atmo);
@@ -2191,11 +2579,12 @@ export function createLive3DWorldStage(container, {
       rec.wmoMatCache.set(mKey, mat);
       rec.disposables.push(mat);
 
-      const baseTexPrio = groupDist < 160 ? (1.9 + groupDist * 0.0035) : (2.95 + Math.min(groupDist, 600) * 0.003);
-      const texPrio = Math.max(0.8, baseTexPrio + groupBias);
+      const baseTexPrio = 1.05 + Math.min(groupDist, 600) * 0.001; // 1.05 .. 1.65 top texture priority
+      const foliageBonus = alphaTest > 0.01 ? -0.2 : 0;
+      const texPrio = Math.max(0.85, baseTexPrio + foliageBonus + groupBias * 0.4);
       const diffuseFid = mDef.diffuseTexFid || mDef.tex1 || mDef.tex2 || mDef.tex3 || 0;
       if (diffuseFid > 0) {
-        // Textures of buildings right in front of the player get higher priority than distant geometry!
+        // Textures of already-loaded buildings get TOP priority so they never starve behind distant geometry!
         bindBlpTexture(diffuseFid, {
           clampS: Boolean(mDef.clampS),
           clampT: Boolean(mDef.clampT),
@@ -2205,14 +2594,22 @@ export function createLive3DWorldStage(container, {
         }, tex => {
           mat.uniforms.uMap.value = tex;
           mat.uniforms.uHasMap.value = 1.0;
+          mat.uniforms.uTexFailed.value = 0.0;
           startMaterialFade(mat);
+        }, 0, () => {
+          if (!signal?.aborted && !disposed && mat.uniforms.uHasMap.value < 0.5) {
+            mat.uniforms.uTexFailed.value = 1.0;
+            markDirty(1);
+          }
         });
+      } else {
+        mat.uniforms.uTexFailed.value = 1.0;
       }
       if (hasTwoLayer && mDef.isTwoLayer && mDef.overlayTexFid > 0) {
         bindBlpTexture(mDef.overlayTexFid, {
           clampS: Boolean(mDef.clampS),
           clampT: Boolean(mDef.clampT),
-          priority: texPrio + 0.08,
+          priority: Math.min(1.75, texPrio + 0.08),
           maxDim: 512,
           signal,
         }, tex => {
@@ -2226,8 +2623,14 @@ export function createLive3DWorldStage(container, {
     // Dynamically pick newly-close WMO groups based on CURRENT camera position!
     const [camSx, camSy, camSz] = worldToScene(camWorldX, camWorldY, camWorldZ);
     const camVec = new THREE.Vector3(camSx, camSy, camSz);
-    const allowInteriors = camDist < WMO_INTERIOR_DIST;
-    const maxGroups = camDist < 200 ? 160 : (camDist < 450 ? 64 : 28);
+    const wmoSpan = w.boundsWorld
+      ? Math.max(w.boundsWorld.maxX - w.boundsWorld.minX, w.boundsWorld.maxY - w.boundsWorld.minY)
+      : 0;
+    const isMegaWmo = wmoSpan >= 250;
+    const allowInteriors = camDist < (isMegaWmo ? 380 : WMO_INTERIOR_DIST);
+    const maxGroups = isMegaWmo
+      ? (camDist < 260 ? 220 : (camDist < 550 ? 96 : 42))
+      : (camDist < 200 ? 160 : (camDist < 450 ? 64 : 28));
     const tmpCorner = new THREE.Vector3();
 
     const groupsToLoad = [];
@@ -2327,7 +2730,7 @@ export function createLive3DWorldStage(container, {
         if (matId >= wmoRoot.materials.length) continue;
         const mDef = wmoRoot.materials[matId];
         if (!mDef || (!mDef.diffuseTexFid && !mDef.tex1 && !mDef.tex2 && !mDef.tex3)) continue;
-        if ((mDef.blendMode ?? 0) > 6) continue;
+        if ((mDef.blendMode ?? 0) > 7) continue;
 
         const vMap = new Map();
         const pos = [];
@@ -2505,11 +2908,13 @@ export function createLive3DWorldStage(container, {
 
   function ensureM2PartTexturesBound(parts, dist, signal, prioBias = 0) {
     if (!parts || !parts.length || signal?.aborted || disposed) return;
-    const baseTexPrio = dist < 220 ? (2.0 + dist * 0.0035) : (3.1 + Math.min(dist, 680) * 0.003);
-    const texPrio = Math.max(0.8, baseTexPrio + prioBias);
+    const baseTexPrio = Math.min(1.65, 1.15 + Math.min(dist, 500) * 0.002);
     for (const part of parts) {
       if (part.bound || part.pending || !part.texFid || part.texFid <= 0) continue;
       part.pending = true;
+      const isAlphaTested = (part.mat?.uniforms?.uAlphaTest?.value || 0) > 0.01 || part.blendMode === 1;
+      const foliageBonus = isAlphaTested ? -0.2 : 0;
+      const texPrio = Math.max(0.85, baseTexPrio + foliageBonus + prioBias * 0.4);
       bindBlpTexture(
         part.texFid,
         {
@@ -2524,11 +2929,16 @@ export function createLive3DWorldStage(container, {
           part.pending = false;
           part.mat.uniforms.uMap.value = tex;
           part.mat.uniforms.uHasMap.value = 1.0;
+          part.mat.uniforms.uTexFailed.value = 0.0;
           startMaterialFade(part.mat);
         },
         0,
         () => {
           part.pending = false;
+          if (!signal?.aborted && !disposed && !part.bound && part.mat?.uniforms?.uTexFailed) {
+            part.mat.uniforms.uTexFailed.value = 1.0;
+            markDirty(1);
+          }
         },
       );
     }
@@ -2551,8 +2961,8 @@ export function createLive3DWorldStage(container, {
     }
 
     const buildPromise = (async () => {
-      const baseModelPrio = dist < 220 ? (2.1 + dist * 0.0035) : (3.25 + Math.min(dist, 680) * 0.003);
-      const modelPrio = Math.max(0.8, baseModelPrio + prioBias);
+      const baseModelPrio = 2.35 + Math.min(dist, 680) * 0.003;
+      const modelPrio = Math.max(1.85, baseModelPrio + prioBias);
       const model = await getStaticM2(m2Fid, modelPrio, signal);
       if (!model || !model.submeshes.length || signal?.aborted || disposed) return null;
       if (m2GpuPool.has(poolKey)) return m2GpuPool.get(poolKey);
@@ -2689,11 +3099,16 @@ export function createLive3DWorldStage(container, {
           if (!tile.obj0) continue;
           for (const w of tile.obj0.wmos) {
             if (!w.fileDataId) continue;
-            // Composite uniqueId:fileDataId key prevents Orgrimmar-style UID collisions across files
+            // Deduplicate cross-tile WMO FID swaps (e.g. Retail/Classic double Ironforge sharing uniqueId + position)
             const uid = w.uniqueId
-              ? `${w.uniqueId}:${w.fileDataId}`
+              ? `${w.uniqueId}:${Math.round(w.worldX / 4)}:${Math.round(w.worldY / 4)}`
               : `${w.fileDataId}:${Math.round(w.worldX)}:${Math.round(w.worldY)}`;
-            if (wmoCandidates.has(uid)) continue;
+            const existingCand = wmoCandidates.get(uid);
+            if (existingCand) {
+              const activeRec = activeWmos.get(uid);
+              if (activeRec && activeRec.placement.fileDataId === existingCand.fileDataId) continue;
+              if (w.fileDataId <= existingCand.fileDataId) continue;
+            }
             const dist = pointToAabbDist2D(camWorldX, camWorldY, w.boundsWorld);
             if (dist <= WMO_VIEW_DIST) {
               wmoCandidates.set(uid, { ...w, uid, dist });
@@ -2935,15 +3350,48 @@ export function createLive3DWorldStage(container, {
       }
       rec.built = true;
       markDirty(2);
+
+      // Asynchronously stream mega-landmark / capital city WMOs (>= 140 yd span) on outer 5x5 horizon tiles
+      if (entry.obj0ADT > 0 && !rec.obj0 && !rec.outerObj0Pending) {
+        rec.outerObj0Pending = true;
+        fetcher.fetch(entry.obj0ADT, { priority: 2.85, signal, cacheBytes: true }).then(obj0Bytes => {
+          rec.outerObj0Pending = false;
+          if (!obj0Bytes || signal?.aborted || disposed || !loadedTiles.has(key)) return;
+          if (rec.detail === 'inner' && rec.obj0 && !rec.obj0IsOuterFiltered) return;
+          try {
+            const parsedObj0 = parseADTObj0(obj0Bytes);
+            if (rec.detail === 'inner') {
+              rec.obj0 = parsedObj0;
+              rec.obj0IsOuterFiltered = false;
+              scheduleProximityUpdate(true);
+            } else {
+              const megaWmos = parsedObj0.wmos.filter(w => {
+                const bb = w.boundsWorld;
+                return bb && Math.max(bb.maxX - bb.minX, bb.maxY - bb.minY) >= 140;
+              });
+              rec.obj0 = { wmos: megaWmos, doodads: [] };
+              rec.obj0IsOuterFiltered = true;
+              if (megaWmos.length > 0) {
+                scheduleProximityUpdate(true);
+              } else {
+                scheduleProximityUpdate(false);
+              }
+            }
+          } catch {
+            // Ignore malformed outer obj0
+          }
+        });
+      }
       return;
     }
 
     // Inner 3x3 detail: fetch tex0 + obj0 in parallel at high priority so nearby buildings & trees start immediately
+    const needsFullObj0 = !rec.obj0 || rec.obj0IsOuterFiltered;
     const [tex0Bytes, obj0Bytes] = await Promise.all([
       !rec.tex0 && entry.tex0ADT
         ? fetcher.fetch(entry.tex0ADT, { priority: isCenter ? 1.15 : 1.5, signal, cacheBytes: true })
         : Promise.resolve(null),
-      !rec.obj0 && entry.obj0ADT
+      needsFullObj0 && entry.obj0ADT
         ? fetcher.fetch(entry.obj0ADT, { priority: isCenter ? 1.25 : 1.8, signal, cacheBytes: true })
         : Promise.resolve(null),
     ]);
@@ -2956,9 +3404,10 @@ export function createLive3DWorldStage(container, {
         rec.tex0 = null;
       }
     }
-    if (obj0Bytes && !rec.obj0) {
+    if (obj0Bytes && needsFullObj0) {
       try {
         rec.obj0 = parseADTObj0(obj0Bytes);
+        rec.obj0IsOuterFiltered = false;
       } catch {
         rec.obj0 = null;
       }
@@ -3017,6 +3466,21 @@ export function createLive3DWorldStage(container, {
     for (const [key, rec] of [...loadedTiles.entries()]) {
       if (Math.max(Math.abs(rec.tx - t.tx), Math.abs(rec.ty - t.ty)) > 2) {
         unloadTile(key);
+      }
+    }
+
+    // 1b. Eagerly prefetch all 25 CASC terrain minimap tiles across the 5x5 window
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const mtx = t.tx + dx;
+        const mty = t.ty + dy;
+        ensureMinimapTileCached(
+          mtx,
+          mty,
+          currentWdt.tiles.get(`${mtx}_${mty}`),
+          signal,
+          1.65 + (Math.abs(dx) + Math.abs(dy)) * 0.04,
+        );
       }
     }
 
@@ -3091,6 +3555,11 @@ export function createLive3DWorldStage(container, {
         objectsRoot = new THREE.Group();
         scene.add(worldRoot);
         scene.add(objectsRoot);
+
+        weatherMesh = createWeatherSystem(THREE);
+        weatherMesh.material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+        scene.add(weatherMesh);
+        syncWeatherSystem();
 
         // Google Street View style glowing 3D ground disc cursor
         const discGroup = new THREE.Group();
@@ -3235,6 +3704,10 @@ export function createLive3DWorldStage(container, {
     placeholderGroundTex?.dispose?.();
     placeholderGroundTex = makePlaceholderGroundTexture(displayAtmo);
     applyAtmosphereToScene(displayAtmo);
+    if (meta.weather && VALID_WEATHER_MODES.has(meta.weather)) {
+      weatherMode = meta.weather;
+    }
+    syncWeatherSystem();
 
     originX = meta.worldX;
     originY = meta.worldY;
@@ -3566,6 +4039,7 @@ export function createLive3DWorldStage(container, {
       baseAtmoKey = nextBiome;
       currentMeta.atmosphere = nextBiome;
       startAtmoTransition(resolveTimeOfDayAtmosphere(ATMOSPHERE_PRESETS[baseAtmoKey], timeOfDay), 1600);
+      syncWeatherSystem();
     }
 
     updateStreamingRing();
@@ -3831,6 +4305,7 @@ export function createLive3DWorldStage(container, {
           currentMeta.atmosphere = nextBiome;
           const nextTarget = resolveTimeOfDayAtmosphere(ATMOSPHERE_PRESETS[baseAtmoKey], timeOfDay);
           startAtmoTransition(nextTarget, 2500);
+          syncWeatherSystem();
         }
       }
     }
@@ -3845,7 +4320,8 @@ export function createLive3DWorldStage(container, {
       || Math.abs(velYaw) > 0.01
       || Math.abs(velPitch) > 0.01
       || Math.abs(targetFov - fov) > 0.05;
-    if (!activeMotion && dirtyFrames <= 0 && (now - lastRenderedAt) < 120) {
+    const weatherActive = effectiveWeather !== 'clear';
+    if (!activeMotion && !weatherActive && dirtyFrames <= 0 && (now - lastRenderedAt) < 120) {
       return;
     }
     if (dirtyFrames > 0) dirtyFrames--;
@@ -3862,6 +4338,10 @@ export function createLive3DWorldStage(container, {
       skyMesh.position.set(cx, cy, cz);
       skyMesh.material.uniforms.uTime.value = timeSec;
     }
+    if (weatherMesh && weatherMesh.visible) {
+      weatherMesh.material.uniforms.uTime.value = timeSec;
+      weatherMesh.material.uniforms.uCamPos.value.set(cx, cy, cz);
+    }
     for (const wm of waterMaterials) {
       wm.uniforms.uTime.value = timeSec;
     }
@@ -3876,8 +4356,12 @@ export function createLive3DWorldStage(container, {
     if (!renderer || !camera || !container) return;
     const w = Math.max(1, container.clientWidth || window.innerWidth || 800);
     const h = Math.max(1, container.clientHeight || window.innerHeight || 600);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
+    if (weatherMesh?.material?.uniforms?.uPixelRatio) {
+      weatherMesh.material.uniforms.uPixelRatio.value = dpr;
+    }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     markDirty(2);
@@ -3919,6 +4403,12 @@ export function createLive3DWorldStage(container, {
     placeholderGroundTex?.dispose?.();
     skyMesh?.geometry?.dispose?.();
     skyMesh?.material?.dispose?.();
+    if (weatherMesh) {
+      scene?.remove?.(weatherMesh);
+      weatherMesh.geometry?.dispose?.();
+      weatherMesh.material?.dispose?.();
+      weatherMesh = null;
+    }
 
     if (renderer) {
       const gl = renderer.getContext?.();
@@ -3935,6 +4425,9 @@ export function createLive3DWorldStage(container, {
     getNavMode: () => navMode,
     setTimeOfDay,
     getTimeOfDay: () => timeOfDay,
+    setWeather,
+    getWeather: () => weatherMode,
+    getEffectiveWeather: () => effectiveWeather,
     setVirtualMove,
     triggerJump,
     setGyroEnabled,

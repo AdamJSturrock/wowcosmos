@@ -1216,7 +1216,7 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     const mat = m2.materials[batch.materialIndex];
     const blendMode = mat ? mat.blendingMode : 0;
     const matFlags = mat ? mat.flags : 0;
-    if (blendMode > 6) continue;
+    if (blendMode > 7) continue;
 
     let texSlot = m2.textureCombos[batch.textureComboIndex];
     let texFid = (texSlot !== undefined && texSlot < m2.textures.length) ? (m2.txid[texSlot] || 0) : 0;

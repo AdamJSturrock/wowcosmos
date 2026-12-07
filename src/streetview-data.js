@@ -114,12 +114,22 @@ const CANONICAL_TO_CASC_PANO_ID = new Map(
 // Curated heading overrides where a baked manifest heading faces the signature Warcraft landmark vista.
 const CASC_YAW_OVERRIDES = {
   'stormwind-gates': 325,
-  'goldshire-inn': 0,
+  'goldshire-inn': 145,
+  'ironforge-gates': 40,
   'dark-portal-blasted-lands': 180,
-  'stranglethorn-booty-bay': 120,
-  'icecrown-glacier': 180,
+  'stranglethorn-booty-bay': 145,
+  'thunder-bluff-mesas': 25,
+  'icecrown-glacier': 155,
   'suramar-overlook': 0,
   'valdrakken-overlook': 135,
+};
+
+// Recalibrated world positions that take precedence over legacy R2 manifest coordinates.
+const CASC_SPAWN_POS_OVERRIDES = {
+  'goldshire-inn': [-9442, 66, 56.5],
+  'stranglethorn-booty-bay': [-14295, 540, 10],
+  'thunder-bluff-mesas': [-1232, 114, 134.5],
+  'icecrown-glacier': [5925, 2125, 642],
 };
 
 function makeAssets(id, base = STREETVIEW_CDN_BASE, isCasc = false) {
@@ -232,11 +242,11 @@ const RAW_NODES = [
     regionId: 'eastern-kingdoms',
     eraMask: ERA_ALL,
     mapId: 0,
-    worldPos: [-9462, 46, 56],
+    worldPos: [-9442, 66, 56.5],
     zoneUv: [0.42, 0.65],
     continentUv: [0.453, 0.786],
     northYawDeg: 0,
-    defaultYawDeg: 18,
+    defaultYawDeg: 145,
     difficultyWeight: 196,
     loreSnippet: 'Lantern light spills from Lion’s Pride Inn onto the dirt crossroads shaded by golden Elwynn oaks.',
     palette: ['#3d70a6', '#c9dfbe', '#4f6838', '#f0b857'],
@@ -290,7 +300,7 @@ const RAW_NODES = [
     zoneUv: [0.53, 0.35],
     continentUv: [0.478, 0.628],
     northYawDeg: 0,
-    defaultYawDeg: 350,
+    defaultYawDeg: 40,
     difficultyWeight: 195,
     loreSnippet: 'Massive bronze braziers blaze against Dun Morogh blizzards along the steep ramp to the mountain gates.',
     palette: ['#344a6b', '#bdd0e3', '#cfd9e3', '#f59e3d'],
@@ -340,11 +350,11 @@ const RAW_NODES = [
     regionId: 'eastern-kingdoms',
     eraMask: ERA_ALL,
     mapId: 0,
-    worldPos: [-14390, 515, 26],
+    worldPos: [-14295, 540, 10],
     zoneUv: [0.4418, 0.6702],
     continentUv: [0.4465, 0.9608],
     northYawDeg: 0,
-    defaultYawDeg: 120,
+    defaultYawDeg: 145,
     difficultyWeight: 190,
     loreSnippet: 'Tiered goblin boardwalks hug the tropical cove beneath the colossal copper statue of Baron Revilgaz.',
     palette: ['#1c6c94', '#9ed9d1', '#8f724e', '#f5b041'],
@@ -542,11 +552,11 @@ const RAW_NODES = [
     regionId: 'kalimdor',
     eraMask: ERA_ALL,
     mapId: 1,
-    worldPos: [-1204, 148, 152],
+    worldPos: [-1232, 114, 134.5],
     zoneUv: [0.54, 0.51],
     continentUv: [0.464, 0.550],
     northYawDeg: 0,
-    defaultYawDeg: 210,
+    defaultYawDeg: 25,
     difficultyWeight: 192,
     loreSnippet: 'Rope bridges and carved wooden totems soar high above the emerald grasslands of Mulgore.',
     palette: ['#2c6ca3', '#b8def2', '#648543', '#e8b954'],
@@ -708,11 +718,11 @@ const RAW_NODES = [
     regionId: 'outland',
     eraMask: ERA_POST_TBC,
     mapId: 530,
-    worldPos: [-248, 938, 54],
+    worldPos: [-250, 1125, 42],
     zoneUv: [0.89, 0.50],
     continentUv: [0.690, 0.521],
     northYawDeg: 0,
-    defaultYawDeg: 270,
+    defaultYawDeg: 90,
     difficultyWeight: 197,
     loreSnippet: 'Shattered cosmic skies and drifting nebula clouds open dramatically beyond Outland’s side of the Dark Portal.',
     palette: ['#180f29', '#8f3926', '#6e2d20', '#4cf27d'],
@@ -838,11 +848,11 @@ const RAW_NODES = [
     regionId: 'northrend',
     eraMask: ERA_POST_WRATH,
     mapId: 571,
-    worldPos: [5808, 640, 648],
+    worldPos: [5795, 622, 653],
     zoneUv: [0.49, 0.48],
     continentUv: [0.484, 0.422],
     northYawDeg: 0,
-    defaultYawDeg: 350,
+    defaultYawDeg: 305,
     difficultyWeight: 198,
     loreSnippet: 'Violet-tiled roofs and glowing Kirin Tor streetlamps encircle the sculpted fountain at Dalaran’s center.',
     palette: ['#262a59', '#a5afe3', '#75728a', '#d2b2ff'],
@@ -856,11 +866,11 @@ const RAW_NODES = [
     regionId: 'northrend',
     eraMask: ERA_POST_WRATH,
     mapId: 571,
-    worldPos: [6255, 2106, 518],
+    worldPos: [5925, 2125, 642],
     zoneUv: [0.5300, 0.8005],
     continentUv: [0.4057, 0.4002],
     northYawDeg: 0,
-    defaultYawDeg: 180,
+    defaultYawDeg: 155,
     difficultyWeight: 199,
     loreSnippet: 'Jagged saronite towers claw the frozen sky above the glacier fortress of the Lich King.',
     palette: ['#0f1c33', '#496d8c', '#455466', '#70e0ff'],
@@ -1532,11 +1542,14 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
       }
     : (fallback?.assets || makeAssets(canonicalId, cdnBase));
 
-  const worldPos = Array.isArray(raw.worldPos) && raw.worldPos.length >= 2
-    ? raw.worldPos
-    : (Number.isFinite(raw.worldX) && Number.isFinite(raw.worldY))
-      ? [raw.worldX, raw.worldY, Number.isFinite(raw.eyeZ) ? raw.eyeZ : (fallback?.worldPos?.[2] ?? 0)]
-      : (fallback?.worldPos || [0, 0, 0]);
+  const spawnOverride = CASC_SPAWN_POS_OVERRIDES[raw.id];
+  const worldPos = spawnOverride
+    ? [...spawnOverride]
+    : Array.isArray(raw.worldPos) && raw.worldPos.length >= 2
+      ? raw.worldPos
+      : (Number.isFinite(raw.worldX) && Number.isFinite(raw.worldY))
+        ? [raw.worldX, raw.worldY, Number.isFinite(raw.eyeZ) ? raw.eyeZ : (fallback?.worldPos?.[2] ?? 0)]
+        : (fallback?.worldPos || [0, 0, 0]);
 
   const normalizedLinks = Array.isArray(raw.links) && raw.links.length
     ? (fallback?.links?.length ? fallback.links : raw.links.map(l => ({
@@ -1560,6 +1573,7 @@ function normalizeNode(raw, cdnBase = STREETVIEW_CDN_BASE) {
     eraMask: Array.isArray(raw.eraMask) && raw.eraMask.length ? raw.eraMask : (fallback?.eraMask || ERA_ALL),
     mapId: Number.isFinite(raw.mapId) ? raw.mapId : (fallback?.mapId ?? 0),
     worldPos,
+    ...(spawnOverride ? { worldX: spawnOverride[0], worldY: spawnOverride[1], eyeZ: spawnOverride[2] } : {}),
     zoneUv: Array.isArray(raw.zoneUv) && raw.zoneUv.length >= 2 ? raw.zoneUv : (fallback?.zoneUv || [0.5, 0.5]),
     continentUv: Array.isArray(raw.continentUv) && raw.continentUv.length >= 2 ? raw.continentUv : fallback?.continentUv,
     worldUv: Array.isArray(raw.worldUv) && raw.worldUv.length >= 2 ? raw.worldUv : (fallback?.worldUv || [0.5, 0.5]),

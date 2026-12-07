@@ -74,6 +74,17 @@ function regionName(regionId) {
   return STREETVIEW_REGIONS[regionId]?.name || regionId || 'Azeroth';
 }
 
+function buildSubtitleText(subzone, zoneName, regName) {
+  const parts = [];
+  for (const raw of [subzone, zoneName, regName]) {
+    const s = String(raw || '').trim();
+    if (s && !parts.some(p => p.toLowerCase() === s.toLowerCase())) {
+      parts.push(s);
+    }
+  }
+  return parts.join(' · ');
+}
+
 function formatWayCoords(node) {
   const u = clamp(Number(node?.zoneUv?.[0] ?? 0.5), 0, 1);
   const v = clamp(Number(node?.zoneUv?.[1] ?? 0.5), 0, 1);
@@ -104,6 +115,41 @@ const TIME_OF_DAY_UI = {
     label: 'Dawn',
     toast: 'Time of Day: Rose Dawn',
     icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18h18M8 18a4 4 0 0 1 8 0M12 4v4M9.5 6.5L12 4l2.5 2.5M5 13l2 1.2M19 13l-2 1.2"/></svg>',
+  },
+};
+
+const WEATHER_ORDER = ['auto', 'clear', 'snow', 'rain', 'embers', 'arcane'];
+
+const WEATHER_UI = {
+  auto: {
+    label: 'Auto',
+    toast: 'Weather: Auto Biome',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 18h11a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7.3 8.4 3.5 3.5 0 0 0 6.5 18z"/><path d="M18 4l.7 1.8L20.5 6.5l-1.8.7L18 9l-.7-1.8-1.8-.7 1.8-.7z"/></svg>',
+  },
+  clear: {
+    label: 'Clear',
+    toast: 'Weather: Clear Skies',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>',
+  },
+  snow: {
+    label: 'Snow',
+    toast: 'Weather: Snowfall',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.8L12 7l2.5-2.2M9.5 19.2L12 17l2.5 2.2"/></svg>',
+  },
+  rain: {
+    label: 'Rain',
+    toast: 'Weather: Rainfall',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15h11.5a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 8.2 6.8 3.5 3.5 0 0 0 6 15z"/><path d="M8.5 18l-1 3M13 18l-1 3M17.5 18l-1 3"/></svg>',
+  },
+  embers: {
+    label: 'Embers',
+    toast: 'Weather: Rising Embers',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c4 0 6.5-2.7 6.5-6.2 0-3.1-2-5.6-3.7-7.8-.4 1.5-1.4 2.4-2.3 2.8.5-2.5-.3-5-2.5-6.8-.3 2.7-2.2 4.4-3.3 6.2A6.5 6.5 0 0 0 5.5 14.8C5.5 18.3 8 21 12 21z"/></svg>',
+  },
+  arcane: {
+    label: 'Arcane',
+    toast: 'Weather: Arcane Motes',
+    icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9z"/><circle cx="18.5" cy="5.5" r="1"/><circle cx="5.5" cy="18.5" r="1"/></svg>',
   },
 };
 
@@ -843,6 +889,8 @@ export function createStreetViewViewer({
   let minimapDots = [];
   let minimapViewport = null;
   let timeOfDay = 'day';
+  let weatherMode = 'auto';
+  let headerCollapsed = true;
   let lastDiscoveredZone = '';
   let liveZoneName = '';
   let zoneBannerTimer = null;
@@ -864,12 +912,15 @@ export function createStreetViewViewer({
   // Cached HUD element references
   let stageHostEl = null;
   let chevronsLayerEl = null;
+  let headerCardEl = null;
+  let headerCollapseBtnEl = null;
   let titleEl = null;
   let subtitleEl = null;
   let eraBadgeEl = null;
   let loreEl = null;
   let compassNeedleEl = null;
   let todBtnEl = null;
+  let weatherBtnEl = null;
   let teleportBtnEl = null;
   let snapshotBtnEl = null;
   let hideHudBtnEl = null;
@@ -997,10 +1048,11 @@ export function createStreetViewViewer({
           <span class="sv-zone-banner-sub"></span>
         </div>
 
-        <header class="sv-header-card">
+        <header class="sv-header-card" data-collapsed="true">
           <div class="sv-header-top">
             <span class="sv-kicker">Azeroth Street View</span>
             <span class="sv-era-badge" data-sv-era></span>
+            <button type="button" class="sv-header-collapse-btn" data-sv-action="toggle-header" aria-expanded="false" title="Show/hide location description"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
           </div>
           <h2 id="streetview-title" class="sv-title"></h2>
           <p class="sv-subtitle" data-sv-subtitle></p>
@@ -1008,10 +1060,10 @@ export function createStreetViewViewer({
           <div class="sv-header-actions">
             <div class="sv-mode-switch" role="group" aria-label="Explorer mode">
               <button type="button" class="sv-seg-btn is-active" data-sv-mode="live3d" aria-pressed="true">Live 3D</button>
-              <button type="button" class="sv-seg-btn" data-sv-mode="pano" aria-pressed="false">360° Pano</button>
+              <button type="button" class="sv-seg-btn" data-sv-mode="pano" aria-pressed="false">360°</button>
             </div>
-            <button type="button" class="sv-pill-btn sv-pill-btn--gold" data-sv-action="read-lore">Read Lore</button>
-            <a class="sv-pill-btn sv-pill-btn--violet" href="${escapeHtml(wowguesserHref)}">Play WoWGuesser</a>
+            <button type="button" class="sv-pill-btn sv-pill-btn--gold" data-sv-action="read-lore">Lore</button>
+            <a class="sv-pill-btn sv-pill-btn--violet" href="${escapeHtml(wowguesserHref)}">WoWGuesser</a>
           </div>
         </header>
 
@@ -1023,6 +1075,10 @@ export function createStreetViewViewer({
           <button type="button" class="sv-icon-btn sv-tod-btn" data-sv-action="time-of-day" data-tod="day" title="Cycle Time of Day (T)" aria-label="Cycle Time of Day">
             ${TIME_OF_DAY_UI.day.icon}
             <span>${TIME_OF_DAY_UI.day.label}</span>
+          </button>
+          <button type="button" class="sv-icon-btn sv-weather-btn" data-sv-action="weather" data-weather="auto" title="Cycle Biome Weather (R)" aria-label="Cycle Biome Weather">
+            ${WEATHER_UI.auto.icon}
+            <span>${WEATHER_UI.auto.label}</span>
           </button>
           <button type="button" class="sv-icon-btn sv-icon-btn--text" data-sv-action="teleport" title="Quick Teleport to Vistas (G)">
             Vistas
@@ -1120,7 +1176,7 @@ export function createStreetViewViewer({
           <span class="sv-live-status-dot" aria-hidden="true"></span>
           <span class="sv-live-status-text">Streaming Blizzard CASC…</span>
         </div>
-        <div class="sv-key-hint" data-sv-key-hint aria-hidden="true">Click ground to walk · WASD move · Space Jump · F Fly · T Time · G Vistas · H Photo · P Snap</div>
+        <div class="sv-key-hint" data-sv-key-hint aria-hidden="true">Click ground to walk · WASD · Space Jump · F Fly · T Time · R Weather · G Vistas · H Photo</div>
         <div class="sv-toast" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>
     `;
@@ -1130,12 +1186,15 @@ export function createStreetViewViewer({
     zoneBannerEl = dialogEl.querySelector('[data-sv-zone-banner]');
     zoneBannerTitleEl = zoneBannerEl?.querySelector('.sv-zone-banner-title') || null;
     zoneBannerSubEl = zoneBannerEl?.querySelector('.sv-zone-banner-sub') || null;
+    headerCardEl = dialogEl.querySelector('.sv-header-card');
+    headerCollapseBtnEl = dialogEl.querySelector('[data-sv-action="toggle-header"]');
     titleEl = dialogEl.querySelector('#streetview-title');
     subtitleEl = dialogEl.querySelector('[data-sv-subtitle]');
     eraBadgeEl = dialogEl.querySelector('[data-sv-era]');
     loreEl = dialogEl.querySelector('[data-sv-lore]');
     compassNeedleEl = dialogEl.querySelector('[data-sv-compass-needle]');
     todBtnEl = dialogEl.querySelector('[data-sv-action="time-of-day"]');
+    weatherBtnEl = dialogEl.querySelector('[data-sv-action="weather"]');
     teleportBtnEl = dialogEl.querySelector('[data-sv-action="teleport"]');
     snapshotBtnEl = dialogEl.querySelector('[data-sv-action="snapshot"]');
     hideHudBtnEl = dialogEl.querySelector('[data-sv-action="hide-hud"]');
@@ -1169,7 +1228,12 @@ export function createStreetViewViewer({
     dialogEl.querySelector('[data-sv-action="north"]')?.addEventListener('click', () => activeStage()?.faceNorth());
     dialogEl.querySelector('[data-sv-action="zoom-in"]')?.addEventListener('click', () => activeStage()?.zoomBy(-10));
     dialogEl.querySelector('[data-sv-action="zoom-out"]')?.addEventListener('click', () => activeStage()?.zoomBy(10));
+    headerCollapseBtnEl?.addEventListener('click', () => setHeaderCollapsed(!headerCollapsed));
+    titleEl?.addEventListener('click', () => {
+      if (loreEl?.textContent?.trim()) setHeaderCollapsed(!headerCollapsed);
+    });
     todBtnEl?.addEventListener('click', () => cycleTimeOfDay());
+    weatherBtnEl?.addEventListener('click', () => cycleWeather());
     teleportBtnEl?.addEventListener('click', () => setTeleportOpen(!teleportOpen));
     dialogEl.querySelector('[data-sv-action="close-teleport"]')?.addEventListener('click', () => setTeleportOpen(false));
     snapshotBtnEl?.addEventListener('click', () => { savePostcardSnapshot(); });
@@ -1463,7 +1527,9 @@ export function createStreetViewViewer({
     }
 
     syncMinimapState();
+    syncHeaderCollapsed();
     syncTimeOfDayUi();
+    syncWeatherUi();
     return dialogEl;
   }
 
@@ -1476,6 +1542,20 @@ export function createStreetViewViewer({
     if (!minimapCardEl || !minimapToggleBtnEl) return;
     minimapCardEl.dataset.expanded = minimapExpanded ? 'true' : 'false';
     minimapToggleBtnEl.setAttribute('aria-expanded', minimapExpanded ? 'true' : 'false');
+  }
+
+  function syncHeaderCollapsed() {
+    if (headerCardEl) {
+      headerCardEl.dataset.collapsed = headerCollapsed ? 'true' : 'false';
+    }
+    if (headerCollapseBtnEl) {
+      headerCollapseBtnEl.setAttribute('aria-expanded', headerCollapsed ? 'false' : 'true');
+    }
+  }
+
+  function setHeaderCollapsed(next) {
+    headerCollapsed = Boolean(next);
+    syncHeaderCollapsed();
   }
 
   function syncTimeOfDayUi() {
@@ -1494,6 +1574,30 @@ export function createStreetViewViewer({
     liveStage?.setTimeOfDay?.(nextTod);
     syncTimeOfDayUi();
     showToast(TIME_OF_DAY_UI[nextTod]?.toast || `Time of Day: ${nextTod}`);
+  }
+
+  function syncWeatherUi() {
+    if (!weatherBtnEl) return;
+    const cfg = WEATHER_UI[weatherMode] || WEATHER_UI.auto;
+    const effective = weatherMode === 'auto'
+      ? (liveStage?.getEffectiveWeather?.() || '')
+      : '';
+    weatherBtnEl.dataset.weather = weatherMode;
+    weatherBtnEl.setAttribute(
+      'aria-label',
+      effective ? `Cycle Biome Weather (${cfg.label}: ${effective})` : `Cycle Biome Weather (${cfg.label})`,
+    );
+    weatherBtnEl.innerHTML = `${cfg.icon}<span>${cfg.label}</span>`;
+  }
+
+  function cycleWeather() {
+    if (viewMode !== 'live3d') return;
+    const idx = WEATHER_ORDER.indexOf(weatherMode);
+    const nextWeather = WEATHER_ORDER[(idx + 1) % WEATHER_ORDER.length];
+    weatherMode = nextWeather;
+    liveStage?.setWeather?.(nextWeather);
+    syncWeatherUi();
+    showToast(WEATHER_UI[nextWeather]?.toast || `Weather: ${nextWeather}`);
   }
 
   function resetTouchControls() {
@@ -1545,17 +1649,29 @@ export function createStreetViewViewer({
       liveZoneName = zoneLabel;
     }
 
-    if (subtitleEl) {
-      const parts = [];
-      if (subLabel && subLabel !== zoneLabel && subLabel !== regLabel) parts.push(subLabel);
-      if (zoneLabel && zoneLabel !== regLabel) parts.push(zoneLabel);
-      if (regLabel) parts.push(regLabel);
-      if (parts.length) subtitleEl.textContent = parts.join(' · ');
+    if (currentNode?.isLive3dDrop && titleEl && zoneLabel && zoneLabel.toLowerCase() !== regLabel.toLowerCase()) {
+      titleEl.textContent = zoneLabel;
+      if (subtitleEl) {
+        const dropSub = buildSubtitleText(
+          subLabel && subLabel.toLowerCase() !== zoneLabel.toLowerCase() ? subLabel : '',
+          '',
+          regLabel,
+        );
+        if (dropSub) subtitleEl.textContent = dropSub;
+      }
+    } else if (subtitleEl) {
+      const subtitle = buildSubtitleText(subLabel, zoneLabel, regLabel);
+      if (subtitle) subtitleEl.textContent = subtitle;
     }
 
     if (zoneLabel) {
       if (allowBanner && lastDiscoveredZone && lastDiscoveredZone !== zoneLabel) {
-        triggerZoneDiscoveryBanner(zoneLabel, subLabel && subLabel !== zoneLabel ? `${subLabel} · ${regLabel}` : regLabel);
+        const bannerSub = buildSubtitleText(
+          subLabel && subLabel.toLowerCase() !== zoneLabel.toLowerCase() ? subLabel : '',
+          '',
+          regLabel,
+        );
+        triggerZoneDiscoveryBanner(zoneLabel, bannerSub);
       }
       lastDiscoveredZone = zoneLabel;
     }
@@ -1704,7 +1820,7 @@ export function createStreetViewViewer({
 
     teleportListEl.innerHTML = filtered.map(node => {
       const isCurrent = node.id === currentNode?.id;
-      const meta = [node.subzone, regionName(node.regionId)].filter(Boolean).join(' · ');
+      const meta = buildSubtitleText(node.subzone, '', regionName(node.regionId));
       return `
         <button type="button" class="sv-teleport-item${isCurrent ? ' is-current' : ''}" data-node-id="${escapeHtml(node.id)}" role="listitem">
           <strong class="sv-teleport-item-name">${escapeHtml(node.name)}</strong>
@@ -1747,6 +1863,7 @@ export function createStreetViewViewer({
     }
     if (navSwitchEl) navSwitchEl.hidden = !isLive;
     if (todBtnEl) todBtnEl.hidden = !isLive;
+    if (weatherBtnEl) weatherBtnEl.hidden = !isLive;
     if (navWalkBtnEl) {
       navWalkBtnEl.classList.toggle('is-active', liveNavMode === 'walk');
       navWalkBtnEl.setAttribute('aria-pressed', liveNavMode === 'walk' ? 'true' : 'false');
@@ -1765,8 +1882,8 @@ export function createStreetViewViewer({
     if (keyHintEl) {
       keyHintEl.textContent = isLive
         ? (liveNavMode === 'fly'
-            ? 'Free Fly · WASD fly · Space/C up/down · Shift boost · F Walk · T Time · G Vistas · H Photo · P Snap'
-            : 'Click ground to walk · WASD move · Space Jump · F Fly · T Time · G Vistas · H Photo · P Snap')
+            ? 'Free Fly · WASD · Space/C up/down · Shift boost · F Walk · T Time · R Weather · G Vistas · H Photo'
+            : 'Click ground to walk · WASD · Space Jump · F Fly · T Time · R Weather · G Vistas · H Photo')
         : 'Drag to look · Scroll to zoom · WASD / Arrows · N North · G Vistas · H Photo · P Snap';
     }
   }
@@ -1830,6 +1947,9 @@ export function createStreetViewViewer({
             updateLiveStatus(status);
             drawMinimap();
           },
+          onMinimapUpdate: () => {
+            if (dialogEl?.open) drawMinimap();
+          },
           onModeChange: m => {
             liveNavMode = m;
             resetTouchControls();
@@ -1856,6 +1976,8 @@ export function createStreetViewViewer({
         liveStage?.setTimeOfDay?.(timeOfDay);
       }
       syncTimeOfDayUi();
+      liveStage?.setWeather?.(weatherMode);
+      syncWeatherUi();
       const settledPos = liveStage?.getWorldPosition?.() || liveWorldPos;
       updateLiveZoneHud(settledPos, { allowBanner: false });
       liveStage?.resize();
@@ -1919,10 +2041,28 @@ export function createStreetViewViewer({
     if (!node) return;
     if (titleEl) titleEl.textContent = node.name;
     if (subtitleEl) {
-      subtitleEl.textContent = [node.subzone, regionName(node.regionId)].filter(Boolean).join(' · ');
+      const regLabel = regionName(node.regionId);
+      const rawSub = String(node.subzone || '').trim();
+      const cleanSub = rawSub && rawSub.toLowerCase() === regLabel.toLowerCase() ? '' : rawSub;
+      let zoneLabel = node.zoneName || '';
+      if (!zoneLabel && node.isLive3dDrop && typeof resolveLiveZoneInfo === 'function') {
+        const wx = Number(node.worldX ?? node.worldPos?.[0]);
+        const wy = Number(node.worldY ?? node.worldPos?.[1]);
+        if (Number.isFinite(wx) && Number.isFinite(wy)) {
+          const info = resolveLiveZoneInfo(node.regionId, wx, wy, allNodes);
+          zoneLabel = info?.zoneName || '';
+        }
+      }
+      subtitleEl.textContent = buildSubtitleText(cleanSub, zoneLabel, regLabel);
     }
     if (eraBadgeEl) eraBadgeEl.textContent = node.isLive3dDrop ? 'Live 3D CASC' : formatEraLabel(node.eraMask);
-    if (loreEl) loreEl.textContent = node.loreSnippet || '';
+    if (loreEl) {
+      const loreText = String(node.loreSnippet || '').trim();
+      loreEl.textContent = loreText;
+      if (headerCollapseBtnEl) {
+        headerCollapseBtnEl.hidden = !loreText;
+      }
+    }
   }
 
   function rebuildChevrons(node) {
@@ -2284,6 +2424,9 @@ export function createStreetViewViewer({
   async function jumpToNode(targetNode) {
     if (!targetNode) return;
     currentNode = targetNode;
+    weatherMode = 'auto';
+    liveStage?.setWeather?.('auto');
+    syncWeatherUi();
     updateHeader(targetNode);
     onNodeChange?.(targetNode);
     if (viewMode === 'live3d') {
@@ -2329,6 +2472,7 @@ export function createStreetViewViewer({
     if (!curStage) return;
     const tag = event.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
 
     // Cross-mode UX shortcuts (G Vistas, H Photo Mode, P Postcard Snapshot)
     if (event.key === 'g' || event.key === 'G') {
@@ -2348,7 +2492,7 @@ export function createStreetViewViewer({
     }
 
     // In Live 3D mode, let streetview-3d-world handle WASD/Arrows/Space/F smoothly;
-    // intercept +/- zoom, N face North, and T cycle Time of Day here.
+    // intercept +/- zoom, N face North, T cycle Time of Day, and R cycle Biome Weather here.
     if (viewMode === 'live3d') {
       if (event.key === '+' || event.key === '=') {
         event.preventDefault();
@@ -2363,6 +2507,9 @@ export function createStreetViewViewer({
       } else if (event.key === 't' || event.key === 'T') {
         event.preventDefault();
         cycleTimeOfDay();
+      } else if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        cycleWeather();
       }
       return;
     }
@@ -2433,6 +2580,9 @@ export function createStreetViewViewer({
     minimapViewport = null;
     timeOfDay = 'day';
     syncTimeOfDayUi();
+    weatherMode = 'auto';
+    syncWeatherUi();
+    setHeaderCollapsed(true);
     lastDiscoveredZone = '';
     liveZoneName = '';
     if (zoneBannerTimer) {
@@ -2454,6 +2604,9 @@ export function createStreetViewViewer({
 
     resolveNodes(nodes);
     currentNode = node;
+    weatherMode = 'auto';
+    syncWeatherUi();
+    setHeaderCollapsed(true);
     setTeleportOpen(false);
     setHudHidden(false);
     minimapExpanded = typeof window !== 'undefined' ? window.innerWidth > 780 : true;

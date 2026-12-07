@@ -27,16 +27,20 @@ import {
   ATMOSPHERE_PRESETS,
   CASC_WORLD_REGIONS,
   TIME_OF_DAY_PRESETS,
+  WEATHER_PRESETS,
   applyTimeOfDayToAtmosphere,
   cascWorldToContinentUv,
   continentUvToCascWorld,
   decodeStreetView3DParam,
   encodeStreetView3DParam,
   inferAtmosphereForPoint,
+  inferWeatherForBiome,
   resolveGlobeUvToCascWorld,
   resolveLiveZoneInfo,
   resolveNodeCascMeta,
 } from '../src/streetview-world-coords.js';
+import { FALLBACK_STREETVIEW_CATALOG } from '../src/streetview-data.js';
+import { calibrateCascRegionRect } from '../src/terrain-3d.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -548,5 +552,73 @@ test('Top-10 Street View upgrades: Time-of-Day modulation, continentUv inverse, 
   }
   for (const sel of ['.sv-tod-btn', '.sv-zone-banner', '.sv-teleport-panel', '.is-hud-hidden', '.sv-hud-restore-btn', '.sv-touch-controls', '.sv-joystick-pad', '.sv-minimap-coords']) {
     assert.ok(cssSrc.includes(sel), `streetview-viewer.css should style ${sel}`);
+  }
+});
+
+test('Weather presets, underground drop spawnHintZ, recalibrated curated vistas, and visual/HUD wiring', async () => {
+  // 1. WEATHER_PRESETS and inferWeatherForBiome resolution
+  assert.deepEqual(Object.keys(WEATHER_PRESETS), ['auto', 'clear', 'snow', 'rain', 'embers', 'arcane']);
+  assert.equal(inferWeatherForBiome('dunmorogh', 'dun-morogh'), 'snow');
+  assert.equal(inferWeatherForBiome('icecrown', 'icecrown'), 'snow');
+  assert.equal(inferWeatherForBiome('outland', 'hellfire-peninsula'), 'embers');
+  assert.equal(inferWeatherForBiome('volcanic', 'blackrock-mountain'), 'embers');
+  assert.equal(inferWeatherForBiome('suramar', 'dalaran-northrend'), 'arcane');
+  assert.equal(inferWeatherForBiome('dragonisles', 'valdrakken'), 'arcane');
+  assert.equal(inferWeatherForBiome('tropical', 'booty-bay'), 'rain');
+  assert.equal(inferWeatherForBiome('tirisfal', 'duskwood'), 'rain');
+  assert.equal(inferWeatherForBiome('elwynn', 'elwynn-forest'), 'clear');
+
+  // 2. resolveGlobeUvToCascWorld attaches spawnHintZ inside Ironforge (507) & Undercity (-41)
+  const ekRect = [0.797, 0.302, 0.163, 0.486];
+  const ekCal = calibrateCascRegionRect('eastern-kingdoms', ekRect);
+  const [ifCu, ifCv] = cascWorldToContinentUv('eastern-kingdoms', -4918, -942);
+  const ifDrop = resolveGlobeUvToCascWorld(
+    [ekCal[0] + ekCal[2] * ifCu, ekCal[1] + ekCal[3] * ifCv],
+    [{ regionId: 'eastern-kingdoms', rect: ekRect }],
+    'azeroth',
+  );
+  assert.ok(ifDrop, 'Ironforge drop should resolve');
+  assert.equal(ifDrop.spawnHintZ, 507);
+
+  const [ucCu, ucCv] = cascWorldToContinentUv('eastern-kingdoms', 1600, 238);
+  const ucDrop = resolveGlobeUvToCascWorld(
+    [ekCal[0] + ekCal[2] * ucCu, ekCal[1] + ekCal[3] * ucCv],
+    [{ regionId: 'eastern-kingdoms', rect: ekRect }],
+    'azeroth',
+  );
+  assert.ok(ucDrop, 'Undercity drop should resolve');
+  assert.equal(ucDrop.spawnHintZ, -41);
+
+  // 3. Recalibrated curated vistas have valid world coordinates & yaw
+  const catalogList = Array.isArray(FALLBACK_STREETVIEW_CATALOG)
+    ? FALLBACK_STREETVIEW_CATALOG
+    : (FALLBACK_STREETVIEW_CATALOG?.nodes || []);
+  const catalogById = new Map(catalogList.map(n => [n.id, n]));
+  const recalibratedIds = [
+    'ek-goldshire-crossroads',
+    'ek-booty-bay-harbor',
+    'kal-thunder-bluff-high-rise',
+    'nor-dalaran-runeweaver',
+    'nor-icecrown-citadel-gates',
+    'out-stair-of-destiny',
+  ];
+  for (const id of recalibratedIds) {
+    const node = catalogById.get(id);
+    assert.ok(node, `Recalibrated node ${id} should exist in FALLBACK_STREETVIEW_CATALOG`);
+    assert.ok(Array.isArray(node.worldPos) && node.worldPos.length === 3, `${id} should have 3D worldPos`);
+    assert.ok(node.worldPos.every(Number.isFinite), `${id} worldPos entries must be finite`);
+    assert.ok(Number.isFinite(node.defaultYawDeg) && node.defaultYawDeg >= 0 && node.defaultYawDeg < 360, `${id} defaultYawDeg must be in [0, 360)`);
+  }
+
+  // 4. Engine & Viewer wiring for weather, water depth, texture fallback, minimap callback, and collapsible HUD
+  const [worldSrc, viewerSrc] = await Promise.all([
+    fs.readFile(path.join(ROOT, 'src/streetview-3d-world.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'src/streetview-viewer.js'), 'utf8'),
+  ]);
+  for (const sym of ['uTexFailed', 'aWaterDepth', 'onMinimapUpdate', 'setWeather', 'blendMode === 7']) {
+    assert.ok(worldSrc.includes(sym), `streetview-3d-world.js should include ${sym}`);
+  }
+  for (const sym of ['data-sv-action="weather"', 'data-sv-action="toggle-header"', 'onMinimapUpdate']) {
+    assert.ok(viewerSrc.includes(sym), `streetview-viewer.js should wire ${sym}`);
   }
 });
