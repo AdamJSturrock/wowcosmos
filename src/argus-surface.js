@@ -4,6 +4,7 @@ import { createFlatMap, projectFlat, unprojectFlat } from './flat-map.js';
 import { argusCrustMesh, argusCrustRadius, argusCrustShader, argusRadiusAt, argusSkybox } from './argus-crust.js';
 import { createMonumentPass, monumentFrameOnSlab, projectMonumentHit } from './world-landmark-gl.js';
 import { calibrateCascRegionRect } from './terrain-3d.js';
+import { drawBlurredMask } from './canvas-filter-fallback.js';
 
 const layout = mapFragments.argus;
 const [chartX, chartY, chartWidth, chartHeight] = regionChart({ world: 'argus' });
@@ -734,8 +735,7 @@ function cropZoneArt(image, path) {
   shape.scale(mask.width / 720, mask.height / 480);
   shape.fill(new Path2D(path));
   context.globalCompositeOperation = 'destination-in';
-  context.filter = 'blur(7px)';
-  context.drawImage(mask, 0, 0);
+  drawBlurredMask(context, mask, 7);
   return canvas;
 }
 
@@ -777,8 +777,7 @@ export function createArgusSurface(canvas, options) {
       const shape = m.getContext('2d');
       shape.fill(new Path2D(outline));
       ctx.globalCompositeOperation = 'destination-in';
-      ctx.filter = 'blur(6px)';
-      ctx.drawImage(m, 0, 0);
+      drawBlurredMask(ctx, m, 6);
     }
     return c;
   }

@@ -1,5 +1,6 @@
 // Original Retail 1009 × 673 plates. The two charts meet on one continuous
 // bridge and share a single shift away from the northern Vashj’ir shelf.
+import { blurCanvas, supportsCanvasFilter } from './canvas-filter-fallback.js';
 export const tolBaradOffset = [-.004, -.011];
 
 export function moveTolBarad([left, top, right, bottom]) {
@@ -65,10 +66,17 @@ export function relocateTolBaradOverview(context, image, width, height) {
   pctx.strokeStyle = '#fff';
   pctx.lineJoin = 'round';
   pctx.lineWidth = 2.4;
-  pctx.filter = `blur(${(1.6 * sx).toFixed(1)}px)`;
-  pctx.fill(outline);
-  pctx.stroke(outline);
-  pctx.filter = 'none';
+  const blurRadius = 1.6 * sx;
+  if (supportsCanvasFilter()) {
+    pctx.filter = `blur(${blurRadius.toFixed(1)}px)`;
+    pctx.fill(outline);
+    pctx.stroke(outline);
+    pctx.filter = 'none';
+  } else {
+    pctx.fill(outline);
+    pctx.stroke(outline);
+    blurCanvas(patch, blurRadius);
+  }
   pctx.fill(outline);
   pctx.restore();
   pctx.globalCompositeOperation = 'source-in';

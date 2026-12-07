@@ -187,16 +187,44 @@ export function createReportIssueDialog(doc = document) {
   pokeBtn?.addEventListener('click', () => cycleQuote(true));
   nextQuoteBtn?.addEventListener('click', () => cycleQuote(true));
 
+  const copyTextFallback = (text) => {
+    if (typeof document === 'undefined' || !document.body) return false;
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.append(textarea);
+    textarea.focus();
+    textarea.select();
+    let ok = false;
+    try {
+      ok = Boolean(document.execCommand?.('copy'));
+    } catch {
+      ok = false;
+    } finally {
+      textarea.remove();
+    }
+    return ok;
+  };
+
   let copyResetTimer;
   copyBtn?.addEventListener('click', async () => {
     const url = typeof window !== 'undefined' ? window.location.href : '';
     if (!url) return;
+    let copied = false;
     try {
-      await navigator.clipboard?.writeText(url);
-      copyBtn.textContent = 'Copied!';
+      if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } else {
+        copied = copyTextFallback(url);
+      }
     } catch {
-      copyBtn.textContent = 'Copy failed';
+      copied = copyTextFallback(url);
     }
+    copyBtn.textContent = copied ? 'Copied!' : 'Copy failed';
     clearTimeout(copyResetTimer);
     copyResetTimer = setTimeout(() => {
       copyBtn.textContent = 'Copy link';

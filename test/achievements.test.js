@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import {
   achievementById,
@@ -369,4 +370,24 @@ test('unlockGameAchievement helper persists events/metrics and returns only newl
   });
   assert.deepEqual(byMetric.map(a => a.id), ['streetview-five-vistas']);
   assert.doesNotThrow(() => showAchievementToast(byMetric));
+});
+
+test('Safari WebKit popover and dialog grid containers explicitly reset height/block-size to auto', async () => {
+  const [achCss, toastJs, interfaceCss, mobileUxCss, siteNavCss, galleryCss] = await Promise.all([
+    readFile(new URL('../src/achievements.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/achievement-toast.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/interface.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/mobile-ux.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/site-nav.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/gallery.css', import.meta.url), 'utf8'),
+  ]);
+
+  assert.match(achCss, /\.ach-toast\s*\{[^}]*height:\s*auto;/);
+  assert.match(toastJs, /\.wow-ach-toast\s*\{[^}]*height:\s*auto;/);
+  assert.match(toastJs, /\.wow-ach-toast\[popover\]\s*\{[^}]*height:\s*auto;/);
+  assert.match(interfaceCss, /#atlas-overflow:is\(:popover-open,[^)]+\)\s*\{[^}]*height:\s*auto;/);
+  assert.match(mobileUxCss, /#atlas-overflow:is\(:popover-open,[^)]+\)\s*\{[^}]*height:\s*auto;/);
+  assert.match(siteNavCss, /\.site-nav-menu\s*\{[^}]*block-size:\s*auto;/);
+  assert.doesNotMatch(siteNavCss, /\.site-nav-menu\s*\{[^}]*block-size:\s*fit-content;/);
+  assert.match(galleryCss, /dialog\.gallery-lightbox\[open\]\s*\{[^}]*display:\s*flex;/);
 });

@@ -119,6 +119,7 @@
 
 .tours-hero--detail .tours-preview-bar {
   background: rgba(14, 10, 24, 0.8);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 

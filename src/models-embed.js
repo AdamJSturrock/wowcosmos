@@ -853,23 +853,44 @@ async function initEmbedPlayer(root) {
   });
   canvasHost?.addEventListener('dblclick', () => state.stage?.resetCamera({ animate: true }));
 
+  const getFullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const canRequestFullscreen = () => {
+    if (typeof root.requestFullscreen === 'function' && document.fullscreenEnabled !== false) return true;
+    if (typeof root.webkitRequestFullscreen === 'function' && document.webkitFullscreenEnabled !== false) return true;
+    return false;
+  };
+  if (!canRequestFullscreen() && fsBtn) {
+    fsBtn.hidden = true;
+    fsBtn.disabled = true;
+  }
+
   async function toggleFullscreen() {
+    if (!canRequestFullscreen()) return;
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if (root.requestFullscreen) {
+      if (getFullscreenElement()) {
+        if (typeof document.exitFullscreen === 'function') {
+          await document.exitFullscreen();
+        } else if (typeof document.webkitExitFullscreen === 'function') {
+          await document.webkitExitFullscreen();
+        }
+      } else if (typeof root.requestFullscreen === 'function') {
         await root.requestFullscreen();
+      } else if (typeof root.webkitRequestFullscreen === 'function') {
+        await root.webkitRequestFullscreen();
       }
     } catch {}
   }
 
-  fsBtn?.addEventListener('click', toggleFullscreen);
-  document.addEventListener('fullscreenchange', () => {
-    const isFs = Boolean(document.fullscreenElement);
+  const handleFullscreenChange = () => {
+    const isFs = Boolean(getFullscreenElement());
     fsBtn?.setAttribute('aria-pressed', isFs ? 'true' : 'false');
     fsBtn?.setAttribute('aria-label', isFs ? (d.labelExitFs || 'Exit full screen') : (d.labelEnterFs || 'Enter full screen'));
     requestAnimationFrame(() => state.stage?.resize());
-  });
+  };
+
+  fsBtn?.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 
   // Keyboard shortcuts when embed iframe has focus
   document.addEventListener('keydown', (event) => {

@@ -78,8 +78,8 @@ test('gallery page renders search, source/category filters, native modal lightbo
   assert.doesNotMatch(html, /<dialog[^>]*role="dialog"/);
   assert.doesNotMatch(html, /<dialog[^>]*aria-modal/);
 
-  // Scroll containment & scoped open display on native <dialog>
-  assert.match(galleryCss, /dialog\.gallery-lightbox\[open\]\s*\{[^}]*display:\s*grid/s);
+  // Scroll containment & scoped open display on native <dialog> (flex column avoids Safari WebKit grid height stretch)
+  assert.match(galleryCss, /dialog\.gallery-lightbox\[open\]\s*\{[^}]*display:\s*flex/s);
   assert.match(galleryCss, /dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/s);
   assert.match(galleryCss, /dialog::backdrop\s*\{[^}]*overflow:\s*hidden[^}]*overscroll-behavior:\s*contain/s);
 

@@ -1,6 +1,7 @@
 // Nazjatar (UI map 1355 / AreaTable 10052) lies east of the Maelstrom and west
 // of Kul Tiras and the Broken Isles in the Great Sea. Artwork is the textless
 // Battle for Azeroth adventure-map plate scaled to 2048 × 1366 (2× 1024 × 683).
+import { blurCanvas, drawBlurred, supportsCanvasFilter } from './canvas-filter-fallback.js';
 const sourceWidth = 1024;
 const sourceHeight = 683;
 
@@ -61,21 +62,28 @@ export function clipNazjatarArtwork(image) {
 
   paint.save();
   paint.scale(scaleX, scaleY);
-  paint.filter = `blur(${(12 * scaleX).toFixed(1)}px)`;
   paint.globalAlpha = .82;
   paint.fillStyle = '#000';
   paint.strokeStyle = '#000';
   paint.lineWidth = 20;
   paint.lineJoin = 'round';
-  paint.fill(seabed);
-  paint.stroke(seabed);
+  if (supportsCanvasFilter()) {
+    paint.filter = `blur(${(12 * scaleX).toFixed(1)}px)`;
+    paint.fill(seabed);
+    paint.stroke(seabed);
+  } else {
+    paint.fill(seabed);
+    paint.stroke(seabed);
+    blurCanvas(mask, 12 * scaleX);
+  }
   paint.restore();
 
   paint.save();
   paint.scale(scaleX, scaleY);
-  paint.filter = `blur(${(1.2 * scaleX).toFixed(1)}px)`;
   paint.fillStyle = '#000';
-  paint.fill(seabed);
+  drawBlurred(paint, 1.2 * scaleX, c => {
+    c.fill(seabed);
+  });
   paint.restore();
 
   context.globalCompositeOperation = 'destination-in';

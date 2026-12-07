@@ -83,7 +83,7 @@ function createQuizSfx() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     if (!ctx) ctx = new AudioCtx();
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
     return ctx;
   };
 
@@ -828,6 +828,7 @@ function initBossQuiz() {
         turntable: false,
         lighting: 'gold',
         styleMode: 'classic',
+        silhouette: true,
       });
       stage3D.setTransparent(true);
       stage3D.setPedestalVisible(false);
@@ -1034,6 +1035,7 @@ function initBossQuiz() {
     const diff = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
 
     if (els.stage) els.stage.dataset.phase = 'mystery';
+    stage3D?.setSilhouette(true, { animate: false });
     if (els.mysteryLockup) els.mysteryLockup.hidden = false;
     if (els.stageTimerDock) els.stageTimerDock.hidden = false;
     if (els.revealLockup) els.revealLockup.hidden = true;
@@ -1100,6 +1102,7 @@ function initBossQuiz() {
         stage.setParticlesEnabled(false);
         stage.setTurntable(false);
         stage.applyStyleMode('classic');
+        stage.setSilhouette(true, { animate: false });
         await stage.loadModel(resolved, {
           triggerSplash: false,
           lighting: state.currentPres?.lighting || 'gold',
@@ -1287,6 +1290,7 @@ function initBossQuiz() {
       void els.stage?.offsetHeight;
       applyQuizCameraFraming('reveal');
       stage3D.applyStyleMode(state.comicStyleOn ? 'comic' : 'classic');
+      stage3D.setSilhouette(false, { animate: true, duration: 0.34 });
       stage3D.setParticlesEnabled(true);
       stage3D.setPaused(false);
       stage3D.setTurntable(true);
@@ -2126,8 +2130,7 @@ function initBossQuiz() {
   });
 
   els.copyCardImgBtn?.addEventListener('click', async () => {
-    const blob = await ensureScorecardBlob();
-    const ok = await copyImageBlobToClipboard(blob);
+    const ok = await copyImageBlobToClipboard(ensureScorecardBlob());
     reportShareStatus(ok
       ? '✓ Scorecard image copied! Paste directly into Discord, X, or Slack.'
       : 'Image copy blocked by browser — try Download Card PNG.');

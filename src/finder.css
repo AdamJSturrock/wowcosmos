@@ -42,7 +42,7 @@
   overflow: hidden;
 }
 
-.finder-dialog::backdrop { background: var(--chrome-backdrop); }
+.finder-dialog::backdrop { background: var(--chrome-backdrop, #090611c9); }
 
 .finder-shell {
   display: flex;

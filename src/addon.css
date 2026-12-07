@@ -426,13 +426,6 @@
   border-bottom: 1px solid rgba(148, 163, 184, 0.22);
 }
 
-.addon-table thead {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  background: #131c31;
-}
-
 .addon-table th,
 .addon-table td {
   padding: 0.78rem 1rem;
@@ -443,6 +436,10 @@
 }
 
 .addon-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: #131c31;
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.09em;
@@ -480,7 +477,7 @@
     margin: 0.75rem;
     border-radius: 10px;
     border: 1px solid rgba(148, 163, 184, 0.22);
-    overflow: hidden;
+    overflow: clip;
   }
 
   .addon-table tbody th {

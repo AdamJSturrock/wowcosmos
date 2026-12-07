@@ -106,7 +106,7 @@
   inset-inline-end: clamp(12px, 4.5vw, 24px);
   inline-size: min(82dvw, 280px);
   max-inline-size: calc(100dvw - 24px);
-  block-size: fit-content;
+  block-size: auto;
   max-block-size: calc(100dvh - var(--nav-height, 68px) - 16px);
   margin: 0;
   margin-block-start: 8px;
@@ -553,7 +553,7 @@
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] {
-  position: absolute;
+  position: fixed;
   position-area: block-end center;
   position-try-fallbacks: flip-block, block-end span-inline-start, block-end span-inline-end;
   inset: auto;

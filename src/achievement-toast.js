@@ -71,41 +71,53 @@ function playAchievementFanfare(isMeta = false) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-    if (sharedAudioCtx.state === 'suspended') {
-      sharedAudioCtx.resume().catch(() => {});
-    }
-    if (sharedAudioCtx.state !== 'running') return;
 
-    const now = sharedAudioCtx.currentTime;
-    const notes = isMeta
-      ? [
-          { freq: 392.0, start: 0.0, dur: 0.28, gain: 0.09, type: 'triangle' },
-          { freq: 493.88, start: 0.09, dur: 0.30, gain: 0.09, type: 'triangle' },
-          { freq: 587.33, start: 0.18, dur: 0.34, gain: 0.10, type: 'triangle' },
-          { freq: 783.99, start: 0.28, dur: 0.65, gain: 0.12, type: 'triangle' },
-          { freq: 987.77, start: 0.34, dur: 0.62, gain: 0.07, type: 'sine' },
-          { freq: 1174.66, start: 0.42, dur: 0.72, gain: 0.06, type: 'sine' },
-        ]
-      : [
-          { freq: 392.0, start: 0.0, dur: 0.22, gain: 0.08, type: 'triangle' },
-          { freq: 493.88, start: 0.08, dur: 0.24, gain: 0.08, type: 'triangle' },
-          { freq: 587.33, start: 0.17, dur: 0.28, gain: 0.09, type: 'triangle' },
-          { freq: 783.99, start: 0.27, dur: 0.56, gain: 0.10, type: 'sine' },
-        ];
+    const scheduleNotes = () => {
+      if (!sharedAudioCtx || sharedAudioCtx.state !== 'running') return;
+      try {
+        const now = sharedAudioCtx.currentTime;
+        const notes = isMeta
+          ? [
+              { freq: 392.0, start: 0.0, dur: 0.28, gain: 0.09, type: 'triangle' },
+              { freq: 493.88, start: 0.09, dur: 0.30, gain: 0.09, type: 'triangle' },
+              { freq: 587.33, start: 0.18, dur: 0.34, gain: 0.10, type: 'triangle' },
+              { freq: 783.99, start: 0.28, dur: 0.65, gain: 0.12, type: 'triangle' },
+              { freq: 987.77, start: 0.34, dur: 0.62, gain: 0.07, type: 'sine' },
+              { freq: 1174.66, start: 0.42, dur: 0.72, gain: 0.06, type: 'sine' },
+            ]
+          : [
+              { freq: 392.0, start: 0.0, dur: 0.22, gain: 0.08, type: 'triangle' },
+              { freq: 493.88, start: 0.08, dur: 0.24, gain: 0.08, type: 'triangle' },
+              { freq: 587.33, start: 0.17, dur: 0.28, gain: 0.09, type: 'triangle' },
+              { freq: 783.99, start: 0.27, dur: 0.56, gain: 0.10, type: 'sine' },
+            ];
 
-    for (const n of notes) {
-      const osc = sharedAudioCtx.createOscillator();
-      const g = sharedAudioCtx.createGain();
-      osc.type = n.type;
-      osc.frequency.setValueAtTime(n.freq, now + n.start);
-      g.gain.setValueAtTime(0.0001, now + n.start);
-      g.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
-      osc.connect(g);
-      g.connect(sharedAudioCtx.destination);
-      osc.start(now + n.start);
-      osc.stop(now + n.start + n.dur + 0.03);
+        for (const n of notes) {
+          const osc = sharedAudioCtx.createOscillator();
+          const g = sharedAudioCtx.createGain();
+          osc.type = n.type;
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          g.gain.setValueAtTime(0.0001, now + n.start);
+          g.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+          osc.connect(g);
+          g.connect(sharedAudioCtx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.03);
+        }
+      } catch {
+        // Gracefully stay silent if audio playback is blocked or unsupported.
+      }
+    };
+
+    if (sharedAudioCtx.state === 'suspended' || sharedAudioCtx.state === 'interrupted') {
+      const resumeResult = sharedAudioCtx.resume?.();
+      if (resumeResult && typeof resumeResult.then === 'function') {
+        resumeResult.then(scheduleNotes).catch(() => {});
+        return;
+      }
     }
+    scheduleNotes();
   } catch {
     // Gracefully stay silent if audio playback is blocked or unsupported.
   }
@@ -124,6 +136,7 @@ function ensureToastStyles() {
       margin: 0;
       padding: 12px 16px;
       width: min(472px, calc(100vw - 24px));
+      height: auto;
       display: grid;
       grid-template-columns: 56px 1fr auto;
       align-items: center;
@@ -143,6 +156,7 @@ function ensureToastStyles() {
       opacity: 0;
       overflow: hidden;
       cursor: pointer;
+      -webkit-user-select: none;
       user-select: none;
       z-index: 2147483640;
       transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
@@ -150,6 +164,7 @@ function ensureToastStyles() {
     .wow-ach-toast[popover] {
       inset: auto auto 24px 50%;
       margin: 0;
+      height: auto;
     }
     .wow-ach-toast.is-visible {
       transform: translate3d(-50%, 0, 0) scale(1);

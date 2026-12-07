@@ -623,13 +623,10 @@ body.embed-docs-body {
   --label-3: "Behavior";
 }
 
-.embed-params-table thead {
+.embed-params-table thead th {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-}
-
-.embed-params-table thead th {
   padding: 12px 14px;
   background: #1b1530;
   border-block-end: 1px solid var(--docs-border-strong);
@@ -689,7 +686,7 @@ body.embed-docs-body {
     border-radius: 10px;
     border: 1px solid var(--docs-border);
     background: #151126;
-    overflow: hidden;
+    overflow: clip;
   }
 
   .embed-params-table tbody th {

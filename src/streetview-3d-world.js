@@ -4429,6 +4429,8 @@ export function createLive3DWorldStage(container, {
         container.addEventListener('pointercancel', onPointerUp);
         container.addEventListener('pointerleave', onPointerLeave);
         container.addEventListener('wheel', onWheel, { passive: false });
+        container.addEventListener('gesturestart', onGesture, { passive: false });
+        container.addEventListener('gesturechange', onGesture, { passive: false });
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
 
@@ -4792,7 +4794,7 @@ export function createLive3DWorldStage(container, {
   function onPointerDown(event) {
     if (disposed || (event.button && event.button !== 0)) return;
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    container?.setPointerCapture?.(event.pointerId);
+    try { container?.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
 
     if (activePointers.size === 1) {
       isDragging = true;
@@ -4865,9 +4867,16 @@ export function createLive3DWorldStage(container, {
   }
 
   function onWheel(event) {
-    if (disposed || !zoomEnabled) return;
+    if (disposed || !zoomEnabled || !event.deltaY) return;
     event.preventDefault();
-    targetFov = clamp(targetFov + Math.sign(event.deltaY) * 4.5, 32, 95);
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
+    const delta = clamp(event.deltaY * scale, -140, 140) * 0.045;
+    targetFov = clamp(targetFov + delta, 32, 95);
+  }
+
+  function onGesture(event) {
+    if (disposed) return;
+    event.preventDefault();
   }
 
   function triggerJump() {
@@ -5727,6 +5736,8 @@ export function createLive3DWorldStage(container, {
       container.removeEventListener('pointercancel', onPointerUp);
       container.removeEventListener('pointerleave', onPointerLeave);
       container.removeEventListener('wheel', onWheel);
+      container.removeEventListener('gesturestart', onGesture);
+      container.removeEventListener('gesturechange', onGesture);
       container.style.cursor = '';
     }
     if (typeof window !== 'undefined') {

@@ -52,6 +52,7 @@
   font: 700 13px/1 'DM Sans', system-ui, -apple-system, sans-serif;
   letter-spacing: 0.03em;
   box-shadow: var(--earth-shadow);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
   backdrop-filter: blur(12px) saturate(1.15);
   cursor: pointer;
   user-select: none;
@@ -109,6 +110,7 @@
   border-radius: 999px;
   background: var(--earth-bg);
   box-shadow: var(--earth-shadow);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
   backdrop-filter: blur(12px) saturate(1.15);
   overflow: visible;
 }
@@ -119,6 +121,7 @@
   border: 0;
   background: transparent;
   box-shadow: none;
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 

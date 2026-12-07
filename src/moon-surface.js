@@ -233,7 +233,7 @@ export function createMoonInspector(canvas, reducedMotion, {
   canvas.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'touch') return;
     touches.set(event.pointerId, [event.clientX, event.clientY]);
-    canvas.setPointerCapture(event.pointerId);
+    try { canvas.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
     if (touches.size === 2) {
       const [a, b] = [...touches.values()];
       pinchDistance = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -260,7 +260,7 @@ export function createMoonInspector(canvas, reducedMotion, {
   canvas.addEventListener('contextmenu' , event => event.preventDefault());
   canvas.addEventListener('pointerdown', event => {
     if (![0, 2].includes(event.button) || pointer) return;
-    canvas.setPointerCapture(event.pointerId);
+    try { canvas.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
     stop();
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
     canvas.classList.add('dragging');
@@ -277,8 +277,13 @@ export function createMoonInspector(canvas, reducedMotion, {
   });
   canvas.addEventListener('wheel', event => {
     event.preventDefault();
-    change(0, 0, Math.exp(-event.deltaY * .0012));
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
+    const delta = clamp(event.deltaY * scale, -180, 180);
+    change(0, 0, Math.exp(-delta * .0012));
   }, { passive: false });
+  const preventGesture = event => event.preventDefault();
+  canvas.addEventListener('gesturestart', preventGesture, { passive: false });
+  canvas.addEventListener('gesturechange', preventGesture, { passive: false });
   canvas.addEventListener('keydown', event => {
     const keys = { ArrowLeft: [.19, 0], ArrowRight: [-.19, 0], ArrowUp: [0, .15], ArrowDown: [0, -.15],
       '+': [0, 0, 1.13], '=': [0, 0, 1.13], '-': [0, 0, .88] };

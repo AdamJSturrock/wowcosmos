@@ -1403,7 +1403,9 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const dx = x - previous.x, dy = y - previous.y;
     if (!suppressClick && pointers.size === 1 && Math.hypot(dx, dy) < 5) return;
     suppressClick = true;
-    if (!element.hasPointerCapture(event.pointerId)) element.setPointerCapture(event.pointerId);
+    try {
+      if (!element.hasPointerCapture?.(event.pointerId)) element.setPointerCapture?.(event.pointerId);
+    } catch { /* ignore */ }
     if (pointers.size > 1) {
       const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
       setZoom(camera.zoom * Math.hypot(x - other.x, y - other.y) / Math.max(1, Math.hypot(previous.x - other.x, previous.y - other.y)));
@@ -1440,9 +1442,17 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   element.addEventListener('wheel', event => {
     if (inputBlocked()) return;
     event.preventDefault();
-    setZoom(camera.zoom * Math.exp(Math.max(-180, Math.min(180, -event.deltaY)) * .0017));
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
+    const delta = event.deltaY * scale;
+    setZoom(camera.zoom * Math.exp(Math.max(-180, Math.min(180, -delta)) * .0017));
     queueResize();
   }, { passive: false });
+  const preventGesture = event => {
+    if (inputBlocked()) return;
+    event.preventDefault();
+  };
+  element.addEventListener('gesturestart', preventGesture, { passive: false });
+  element.addEventListener('gesturechange', preventGesture, { passive: false });
   element.addEventListener('keydown', event => {
     if (event.target !== element || inputBlocked()) return;
     const keys = { ArrowLeft: [-.16, 0], ArrowRight: [.16, 0], ArrowUp: [0, -.13], ArrowDown: [0, .13] };

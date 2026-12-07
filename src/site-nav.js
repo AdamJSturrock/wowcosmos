@@ -21,6 +21,14 @@ const supportsPositionArea = typeof CSS !== 'undefined' && typeof CSS.supports =
   && CSS.supports('position-area', 'block-end');
 const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)');
 
+function isPopoverOpen(el) {
+  if (!el) return false;
+  try {
+    if (el.matches?.(':popover-open')) return true;
+  } catch { /* Safari < 17 / Firefox < 125 throws SyntaxError for :popover-open */ }
+  return Boolean(el.classList?.contains(':popover-open'));
+}
+
 function positionSubmenuFallback(trigger, submenu) {
   if (supportsPositionArea) return;
   const triggerRect = trigger.getBoundingClientRect();
@@ -72,7 +80,7 @@ if (masthead && inner && navMenu && navToggle) {
     }
     lastHeaderWidth = currentWidth;
 
-    const wasOpen = !currentlyWide && navMenu.matches(':is(:popover-open, .\\:popover-open)');
+    const wasOpen = !currentlyWide && isPopoverOpen(navMenu);
     const focusedLink = wasOpen && navMenu.contains(document.activeElement) ? document.activeElement : null;
     masthead.classList.add('is-measuring');
     navMenu.removeAttribute('popover');
@@ -128,7 +136,7 @@ if (masthead && inner && navMenu && navToggle) {
         trigger.setAttribute('aria-expanded', String(nextOpen));
         return;
       }
-      if (entry.hoverPreview && submenu.matches(':popover-open')) {
+      if (entry.hoverPreview && isPopoverOpen(submenu)) {
         // Clicking while hover-previewing pins the dropdown open instead of closing it.
         entry.hoverPreview = false;
         event.preventDefault();
@@ -149,7 +157,7 @@ if (masthead && inner && navMenu && navToggle) {
     item.addEventListener('pointerenter', (event) => {
       if (!masthead.classList.contains('is-wide')) return;
       if (!canHover?.matches || event.pointerType === 'touch') return;
-      if (!submenu.matches(':popover-open')) {
+      if (!isPopoverOpen(submenu)) {
         entry.hoverPreview = true;
         try {
           submenu.showPopover({ source: trigger });
@@ -163,7 +171,7 @@ if (masthead && inner && navMenu && navToggle) {
       if (!masthead.classList.contains('is-wide')) return;
       if (!entry.hoverPreview || event.pointerType === 'touch') return;
       entry.hoverPreview = false;
-      if (submenu.matches(':popover-open')) {
+      if (isPopoverOpen(submenu)) {
         try { submenu.hidePopover(); } catch {}
       }
     });
@@ -171,7 +179,7 @@ if (masthead && inner && navMenu && navToggle) {
     item.addEventListener('focusout', (event) => {
       if (!masthead.classList.contains('is-wide')) return;
       const next = event.relatedTarget;
-      if (next && !item.contains(next) && submenu.matches(':popover-open')) {
+      if (next && !item.contains(next) && isPopoverOpen(submenu)) {
         entry.hoverPreview = false;
         try { submenu.hidePopover(); } catch {}
       }

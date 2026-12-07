@@ -319,6 +319,7 @@
   border: 1px solid var(--chrome-edge, var(--border));
   border-radius: 10px;
   background: color-mix(in srgb, var(--chrome-surface, #141a1d) 92%, transparent);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52), inset 0 1px rgba(255, 255, 255, 0.07);
 }
@@ -381,6 +382,7 @@
   border: 1px solid rgba(245, 193, 74, 0.48);
   border-radius: 12px;
   background: color-mix(in srgb, var(--chrome-surface, #141a1d) 96%, transparent);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   color: var(--chrome-text, var(--text));
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), inset 0 1px rgba(255, 240, 200, 0.1);
@@ -738,13 +740,18 @@
   scroll-padding-inline: var(--fade-size);
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  mask:
-    linear-gradient(black, black) no-clip subtract,
-    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--boss-fade-start) 100% no-repeat no-clip,
-    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--boss-fade-end) 100% no-repeat no-clip;
-  animation: bossRevealFadeStart linear both, bossHideFadeEnd linear both;
-  animation-timeline: scroll(self inline);
-  animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+}
+
+@supports (animation-timeline: scroll()) {
+  .lore-boss-floor-filters {
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--boss-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--boss-fade-end) 100% no-repeat no-clip;
+    animation: bossRevealFadeStart linear both, bossHideFadeEnd linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
 }
 
 .boss-floor-chip {
@@ -851,6 +858,7 @@
   border-radius: 999px;
   border: 1px solid rgba(239, 201, 142, 0.28);
   background: rgba(13, 10, 22, 0.78);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: var(--boss-gold-strong);
   font-size: 11px;
@@ -872,6 +880,7 @@
   border: 1px solid rgba(239, 201, 142, 0.34);
   border-radius: 8px;
   background: rgba(16, 13, 26, 0.8);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: var(--boss-gold-strong);
   cursor: pointer;
@@ -959,13 +968,18 @@
   overflow-x: auto;
   scroll-padding-inline: var(--fade-size);
   scrollbar-width: thin;
-  mask:
-    linear-gradient(black, black) no-clip subtract,
-    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--boss-fade-start) 100% no-repeat no-clip,
-    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--boss-fade-end) 100% no-repeat no-clip;
-  animation: bossRevealFadeStart linear both, bossHideFadeEnd linear both;
-  animation-timeline: scroll(self inline);
-  animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+}
+
+@supports (animation-timeline: scroll()) {
+  .boss-stage-models {
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--boss-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--boss-fade-end) 100% no-repeat no-clip;
+    animation: bossRevealFadeStart linear both, bossHideFadeEnd linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
 }
 
 .boss-stage-models[hidden] {
@@ -1377,9 +1391,11 @@
 
 .boss-render-lightbox[open]:where(:not([data-closing]))::backdrop {
   background: rgba(6, 4, 12, 0.86);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   @starting-style {
     background: transparent;
+    -webkit-backdrop-filter: blur(0px);
     backdrop-filter: blur(0px);
   }
 }
@@ -1529,6 +1545,10 @@
     overflow-x: auto;
     scrollbar-width: none;
     white-space: nowrap;
+  }
+
+  .instance-floor-bar::-webkit-scrollbar {
+    display: none;
   }
 
   .instance-floor-btn { min-height: 40px; }

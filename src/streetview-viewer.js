@@ -422,7 +422,7 @@ export function createStandalonePanoStage(container, {
     if (!interactive || disposed) return;
     if (event.button && event.button !== 0) return;
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    container?.setPointerCapture?.(event.pointerId);
+    try { container?.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
 
     if (activePointers.size === 1) {
       isDragging = true;
@@ -484,11 +484,17 @@ export function createStandalonePanoStage(container, {
   }
 
   function onWheel(event) {
-    if (!interactive || !allowZoom || disposed) return;
+    if (!interactive || !allowZoom || disposed || !event.deltaY) return;
     event.preventDefault();
-    const delta = clamp(event.deltaY, -140, 140) * 0.045;
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
+    const delta = clamp(event.deltaY * scale, -140, 140) * 0.045;
     targetFov = clamp(targetFov + delta, 30, 95);
     onFovChange?.(targetFov);
+  }
+
+  function onGesture(event) {
+    if (!interactive || disposed) return;
+    event.preventDefault();
   }
 
   function onDeviceOrientation(event) {
@@ -546,6 +552,8 @@ export function createStandalonePanoStage(container, {
         container.addEventListener('pointerup', onPointerUp);
         container.addEventListener('pointercancel', onPointerUp);
         container.addEventListener('wheel', onWheel, { passive: false });
+        container.addEventListener('gesturestart', onGesture, { passive: false });
+        container.addEventListener('gesturechange', onGesture, { passive: false });
 
         if (typeof ResizeObserver === 'function') {
           resizeObserver = new ResizeObserver(() => resize());
@@ -929,6 +937,8 @@ export function createStandalonePanoStage(container, {
       container.removeEventListener('pointerup', onPointerUp);
       container.removeEventListener('pointercancel', onPointerUp);
       container.removeEventListener('wheel', onWheel);
+      container.removeEventListener('gesturestart', onGesture);
+      container.removeEventListener('gesturechange', onGesture);
       container.classList.remove('is-dragging');
     }
 
@@ -1569,11 +1579,15 @@ export function createStreetViewViewer({
     });
     fullscreenBtnEl?.addEventListener('click', async () => {
       if (typeof document === 'undefined') return;
+      if (!isFullscreenSupported(dialogEl)) {
+        showToast('Fullscreen unavailable');
+        return;
+      }
       try {
-        if (document.fullscreenElement) {
-          await document.exitFullscreen();
+        if (getFullscreenElement()) {
+          await exitDocumentFullscreen();
         } else {
-          await dialogEl.requestFullscreen?.();
+          await requestElementFullscreen(dialogEl);
         }
       } catch {
         showToast('Fullscreen unavailable');
@@ -1813,7 +1827,7 @@ export function createStreetViewViewer({
       if (joyPointerId !== null) return;
       joyPointerId = event.pointerId;
       joystickPadEl.classList.add('is-active');
-      joystickPadEl.setPointerCapture?.(event.pointerId);
+      try { joystickPadEl.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
       const rect = joystickPadEl.getBoundingClientRect();
       joyCenter = { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.5 };
       updateJoystickFromPointer(event.clientX, event.clientY);
@@ -1838,7 +1852,7 @@ export function createStreetViewViewer({
       event.preventDefault();
       event.stopPropagation();
       if (liveNavMode === 'fly') {
-        touchUpBtnEl.setPointerCapture?.(event.pointerId);
+        try { touchUpBtnEl.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
         touchVertical = 1;
         liveStage?.setVirtualMove?.(joyFwd, joyRight, 1);
       } else {
@@ -1853,7 +1867,7 @@ export function createStreetViewViewer({
       if (viewMode !== 'live3d' || liveNavMode !== 'fly') return;
       event.preventDefault();
       event.stopPropagation();
-      touchDownBtnEl.setPointerCapture?.(event.pointerId);
+      try { touchDownBtnEl.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
       touchVertical = -1;
       liveStage?.setVirtualMove?.(joyFwd, joyRight, -1);
     });
@@ -1894,8 +1908,10 @@ export function createStreetViewViewer({
     dialogEl.addEventListener('close', handleNativeDialogClose);
     if (typeof document !== 'undefined') {
       document.addEventListener('fullscreenchange', syncFullscreenButton);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
     }
 
+    syncFullscreenButton();
     syncMinimapState();
     syncHeaderCollapsed();
     syncTimeOfDayUi();
@@ -1904,9 +1920,45 @@ export function createStreetViewViewer({
     return dialogEl;
   }
 
+  function getFullscreenElement() {
+    if (typeof document === 'undefined') return null;
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function isFullscreenSupported(el = dialogEl) {
+    if (typeof document === 'undefined' || !el) return false;
+    const enabled = document.fullscreenEnabled ?? document.webkitFullscreenEnabled;
+    if (enabled === false) return false;
+    return typeof el.requestFullscreen === 'function' || typeof el.webkitRequestFullscreen === 'function';
+  }
+
+  async function requestElementFullscreen(el) {
+    if (!el) throw new Error('Fullscreen unavailable');
+    if (typeof el.requestFullscreen === 'function') {
+      return el.requestFullscreen();
+    }
+    if (typeof el.webkitRequestFullscreen === 'function') {
+      return el.webkitRequestFullscreen();
+    }
+    throw new Error('Fullscreen unavailable');
+  }
+
+  async function exitDocumentFullscreen() {
+    if (typeof document === 'undefined') return;
+    if (typeof document.exitFullscreen === 'function') {
+      return document.exitFullscreen();
+    }
+    if (typeof document.webkitExitFullscreen === 'function') {
+      return document.webkitExitFullscreen();
+    }
+  }
+
   function syncFullscreenButton() {
     if (!fullscreenBtnEl || typeof document === 'undefined') return;
-    fullscreenBtnEl.setAttribute('aria-pressed', document.fullscreenElement ? 'true' : 'false');
+    const supported = isFullscreenSupported(dialogEl);
+    fullscreenBtnEl.hidden = !supported;
+    fullscreenBtnEl.disabled = !supported;
+    fullscreenBtnEl.setAttribute('aria-pressed', getFullscreenElement() ? 'true' : 'false');
   }
 
   function syncMinimapState() {
@@ -3969,8 +4021,8 @@ export function createStreetViewViewer({
   }
 
   function handleNativeDialogClose() {
-    if (typeof document !== 'undefined' && document.fullscreenElement === dialogEl) {
-      document.exitFullscreen?.().catch(() => {});
+    if (typeof document !== 'undefined' && getFullscreenElement() === dialogEl) {
+      Promise.resolve(exitDocumentFullscreen()).catch(() => {});
     }
     // Strictly release WebGL context + resources whenever dialog closes!
     resetTouchControls();
@@ -4118,6 +4170,7 @@ export function createStreetViewViewer({
     poiLayer = null;
     if (typeof document !== 'undefined') {
       document.removeEventListener('fullscreenchange', syncFullscreenButton);
+      document.removeEventListener('webkitfullscreenchange', syncFullscreenButton);
     }
     dialogEl?.removeEventListener('keydown', onDialogKeyDown);
     dialogEl?.removeEventListener('close', handleNativeDialogClose);

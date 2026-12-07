@@ -1,5 +1,6 @@
 import { retailRegions } from './retail-maps.js';
 import { playableDistantWorlds } from './playable-distant-worlds.js';
+import { drawBlurred } from './canvas-filter-fallback.js';
 
 // Source-pixel outlines follow the painted rock and cliffs. The same original
 // images are used in the destination view.
@@ -381,9 +382,10 @@ export function clipMapFragments(image, id) {
     context.globalCompositeOperation = 'destination-out';
     context.lineJoin = 'round';
     context.lineWidth = 10;
-    context.filter = 'blur(0.7px)';
-    context.stroke(new Path2D(mapFragments[id].paths.join(' ')));
-    context.filter = 'none';
+    const outline = new Path2D(mapFragments[id].paths.join(' '));
+    drawBlurred(context, 0.7, c => {
+      c.stroke(outline);
+    });
     context.globalCompositeOperation = 'source-over';
   }
   return canvas;

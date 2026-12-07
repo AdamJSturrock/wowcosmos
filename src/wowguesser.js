@@ -164,7 +164,7 @@ function createSoundEngine() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     if (!ctx) ctx = new AudioCtx();
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
     return ctx;
   }
 
@@ -619,16 +619,23 @@ class InteractiveMapCanvas {
     if (!this.interactive) return;
 
     this.canvas.addEventListener('wheel', (e) => {
+      if (!e.deltaY) return;
       e.preventDefault();
+      const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 160 : 1;
+      const dy = clamp(e.deltaY * scale, -160, 160);
       const rect = this.canvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
-      const factor = e.deltaY < 0 ? 1.22 : 1 / 1.22;
+      const factor = Math.exp(-dy * 0.002);
       this.zoomAt(px, py, factor);
     }, { passive: false });
 
+    const preventGesture = (e) => e.preventDefault();
+    this.canvas.addEventListener('gesturestart', preventGesture, { passive: false });
+    this.canvas.addEventListener('gesturechange', preventGesture, { passive: false });
+
     this.canvas.addEventListener('pointerdown', (e) => {
-      this.canvas.setPointerCapture(e.pointerId);
+      try { this.canvas.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.pointers.size === 1) {
         this.dragOrigin = { x: e.clientX, y: e.clientY, panX: this.panX, panY: this.panY };
@@ -1204,7 +1211,7 @@ function createFallbackPanoStage(host, { allowZoom = true, onHeadingChange } = {
     dragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
   });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -1224,11 +1231,16 @@ function createFallbackPanoStage(host, { allowZoom = true, onHeadingChange } = {
   canvas.addEventListener('pointercancel', endDrag);
 
   canvas.addEventListener('wheel', (e) => {
-    if (!zoomAllowed) return;
+    if (!zoomAllowed || !e.deltaY) return;
     e.preventDefault();
-    fov = clamp(fov + Math.sign(e.deltaY) * 5, 36, 95);
+    const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 160 : 1;
+    const dy = clamp(e.deltaY * scale, -140, 140);
+    fov = clamp(fov + dy * 0.045, 36, 95);
     render();
   }, { passive: false });
+  const preventGesture = (e) => e.preventDefault();
+  canvas.addEventListener('gesturestart', preventGesture, { passive: false });
+  canvas.addEventListener('gesturechange', preventGesture, { passive: false });
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(render) : null;
   ro?.observe(canvas);

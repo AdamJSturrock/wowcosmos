@@ -10,6 +10,7 @@ import { drawSkywallMist } from './worlds-sky.js';
 import { legionHallCharts } from './legion-order-halls.js';
 import { playableDistantWorlds } from './playable-distant-worlds.js';
 import { telogrusRiftChart } from './telogrus-rift.js';
+import { drawFilteredImage } from './canvas-filter-fallback.js';
 
 const colors = {
   shadowlands: ['#92cfff', '#2e4590'],
@@ -140,23 +141,20 @@ export function drawCosmicPreview(canvas, id, time, fallback) {
     ctx.scale(scale, scale);
     ctx.translate(-x - w / 2, -y - h / 2);
     if (path) ctx.clip(new Path2D(path));
-    ctx.filter = filter;
-    if (slot.image) ctx.drawImage(slot.image, 0, 0, ...chartSize);
+    if (slot.image) drawFilteredImage(ctx, slot.image, filter, 0, 0, ...chartSize);
     ctx.restore();
   } else if (id === 'telogrus-rift' || id === 'caverns-of-time') {
     ctx.save();
     ctx.rotate(-.16);
-    ctx.filter = id === 'telogrus-rift' ? 'sepia(.22) hue-rotate(223deg) saturate(1.45)' : 'saturate(.78)';
-    if (slot.image) ctx.drawImage(slot.image, -131, -86, 248, 166);
+    const filter = id === 'telogrus-rift' ? 'sepia(.22) hue-rotate(223deg) saturate(1.45)' : 'saturate(.78)';
+    if (slot.image) drawFilteredImage(ctx, slot.image, filter, -131, -86, 248, 166);
     ctx.restore();
   } else if (id === 'firelands' || id === 'throne-of-the-tides') {
     if (slot.image) {
       if (id === 'firelands') {
-        ctx.filter = 'contrast(1.15) saturate(1.13)';
-        ctx.drawImage(slot.image, -104, -78, 220, 156);
+        drawFilteredImage(ctx, slot.image, 'contrast(1.15) saturate(1.13)', -104, -78, 220, 156);
       } else {
-        ctx.filter = 'brightness(1.15) contrast(1.10)';
-        ctx.drawImage(slot.image, -119, -85, 238, 170);
+        drawFilteredImage(ctx, slot.image, 'brightness(1.15) contrast(1.10)', -119, -85, 238, 170);
       }
     }
   } else if (id === 'deepholm') {

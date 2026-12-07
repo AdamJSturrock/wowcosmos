@@ -1,5 +1,6 @@
 import { paintedOcean } from './ocean-texture.js';
 import { textureBounds } from './sphere.js';
+import { drawBlurredMask } from './canvas-filter-fallback.js';
 
 export const worldGameArt = 'https://wowforeveratlas.com/media/forever-maps/azeroth.webp';
 const mapsByRegion = { kalimdor: 1414, 'eastern-kingdoms': 1415 };
@@ -172,7 +173,6 @@ function paintedGlobeTexture(image, canonical) {
     paint.filter = 'none';
     paint.drawImage(image, dx + shiftX, dy + shiftY, dw, dh);
     paint.globalCompositeOperation = 'destination-in';
-    paint.filter = `blur(${feather}px)`;
     paint.setTransform(dw / chartSize[0], 0, 0, dh / chartSize[1], dx + shiftX, dy + shiftY);
     const mask = new Path2D(path);
     // Build one dilated, feathered mask so every coastline pixel has room.
@@ -192,7 +192,7 @@ function paintedGlobeTexture(image, canonical) {
       matte.stroke(exclusion);
     }
     paint.resetTransform();
-    paint.drawImage(softMask, 0, 0);
+    drawBlurredMask(paint, softMask, feather);
     context.drawImage(cutouts, 0, 0);
   }
   const original = Object.entries(contours).filter(([id]) => !canonical.has(id)).flatMap(([, paths]) => paths);

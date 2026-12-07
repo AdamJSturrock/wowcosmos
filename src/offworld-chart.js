@@ -1,5 +1,6 @@
 // Outland and Argus charts use illustrated perspective. Use a single reveal
 // of the source chart around those fragments instead of its rectangular page.
+import { blurCanvas, supportsCanvasFilter } from './canvas-filter-fallback.js';
 export function softenOffworldChart(image, world) {
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
@@ -36,9 +37,14 @@ export function removeArgusFromPlate(image, earlier) {
   mask.height = canvas.height;
   const paint = mask.getContext('2d');
   paint.setTransform(canvas.width / 1024, 0, 0, canvas.height / 683, 0, 0);
-  paint.filter = 'blur(5px)';
-  paint.fill(path);
-  paint.filter = 'none';
+  if (supportsCanvasFilter()) {
+    paint.filter = 'blur(5px)';
+    paint.fill(path);
+    paint.filter = 'none';
+  } else {
+    paint.fill(path);
+    blurCanvas(mask, 5);
+  }
   paint.fill(path);
   paint.resetTransform();
   if (!earlier) {

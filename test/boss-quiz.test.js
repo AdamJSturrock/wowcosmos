@@ -586,3 +586,26 @@ test('Warcraft random Raider Tag generator and zero-friction Hero + Summary Clai
   assert.match(bqHtml, /type="submit"[^>]*data-claim-tag-submit/);
   assert.match(bqHtml, /data-claim-tag-status[^>]*role="status"/);
 });
+
+test('boss quiz renders mystery 3D silhouette directly in WebGL (Safari-safe, no CSS brightness(0) on canvas)', async () => {
+  const [viewerSrc, quizSrc, quizCss] = await Promise.all([
+    readFile(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/boss-quiz.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/boss-quiz.css', import.meta.url), 'utf8'),
+  ]);
+
+  // WebGL shader + fallback + public API
+  assert.match(viewerSrc, /uniform float uSilhouette;/);
+  assert.match(viewerSrc, /function setSilhouette\(/);
+  assert.match(viewerSrc, /setSilhouette,/);
+  assert.match(viewerSrc, /applySilhouetteVisuals/);
+
+  // Boss quiz enables silhouette on init + mystery round and animates reveal off
+  assert.match(quizSrc, /silhouette:\s*true/);
+  assert.match(quizSrc, /setSilhouette\(true,\s*\{\s*animate:\s*false\s*\}\)/);
+  assert.match(quizSrc, /setSilhouette\(false,\s*\{\s*animate:\s*true/);
+
+  // Must not rely on Safari-broken CSS brightness(0) directly on WebGL <canvas>
+  assert.doesNotMatch(quizCss, /\.bq-model-host\s+canvas\s*\{[^}]*brightness\(0\)/);
+  assert.doesNotMatch(quizCss, /\.bq-stage\[data-phase="mystery"\]\s+\.bq-model-host\s+canvas\s*\{/);
+});

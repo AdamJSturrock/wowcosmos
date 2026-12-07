@@ -520,7 +520,7 @@ export function createEarthControls({
     compassLastX = compassStartX;
     compassDragging = false;
     suppressCompassClick = false;
-    compassBtn.setPointerCapture?.(compassPointerId);
+    try { compassBtn.setPointerCapture?.(compassPointerId); } catch { /* ignore */ }
   });
 
   listen(compassBtn, 'pointermove', event => {
@@ -548,7 +548,7 @@ export function createEarthControls({
   const finishCompassDrag = event => {
     if (compassPointerId === null) return;
     if (event.pointerId !== undefined && event.pointerId !== compassPointerId) return;
-    compassBtn.releasePointerCapture?.(compassPointerId);
+    try { compassBtn.releasePointerCapture?.(compassPointerId); } catch { /* ignore */ }
     if (compassDragging) {
       suppressCompassClick = true;
       compassBtn.removeAttribute('data-orbiting');

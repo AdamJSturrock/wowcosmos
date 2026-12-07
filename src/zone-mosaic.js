@@ -4,6 +4,7 @@ import { draenorOceanTint } from './draenor-layout.js';
 import { coastAtEveryZoom, coastProfileFor, nativeCoastOptions, nativeCoastRings } from './retail-native-coasts.js';
 import { capitalMaskFor, capitalMaskRings } from './capital-masks.js';
 import { chartPoint, localZoneChart, regionChart } from './map-projection.js';
+import { blurCanvas, drawBlurred, drawBlurredMask, supportsCanvasFilter } from './canvas-filter-fallback.js';
 
 const intersects = (a, b, margin) =>
   a[0] < b[0] + b[2] + margin && b[0] < a[0] + a[2] + margin &&
@@ -237,16 +238,13 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
   }
   tile.globalCompositeOperation = 'destination-in';
   const feather = nativeRings ? (nativeOptions?.feather ?? 1.8) : target?.registered || coverage ? 9 : 12;
-  tile.filter = focusedCity && !cityMask ? 'none' : `blur(${feather}px)`;
-  tile.drawImage(stencil, 0, 0);
-  tile.filter = 'none';
+  if (focusedCity && !cityMask) tile.drawImage(stencil, 0, 0);
+  else drawBlurredMask(tile, stencil, feather);
   if (nativeSharpCoast?.length) {
     mask.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
     trace(mask, nativeSharpCoast, frame, targetCanvas.width, targetCanvas.height);
     mask.fill();
-    tile.filter = `blur(${nativeOptions?.coastFeather ?? 1.2}px)`;
-    tile.drawImage(stencil, 0, 0);
-    tile.filter = 'none';
+    drawBlurredMask(tile, stencil, nativeOptions?.coastFeather ?? 1.2);
   }
   const usesShore = Boolean(regionShore && !nativeRings);
   if (usesShore) {
@@ -258,10 +256,10 @@ function paintTile(paint, map, stencil, data, region, target, rect, density, tra
       mask.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
       mask.drawImage(regionShore, offset / frame[2] * targetCanvas.width, (shoreY - frame[1]) / frame[3] * targetCanvas.height,
         shoreWidth / frame[2] * targetCanvas.width, shoreHeight / frame[3] * targetCanvas.height);
-      trace(mask, shoreIslands, frame, targetCanvas.width, targetCanvas.height);
-      mask.filter = tracedShore ? 'blur(0.55px)' : 'blur(2px)';
-      mask.fill();
-      mask.filter = 'none';
+      drawBlurred(mask, tracedShore ? 0.55 : 2, c => {
+        trace(c, shoreIslands, frame, targetCanvas.width, targetCanvas.height);
+        c.fill();
+      });
       tile.drawImage(stencil, 0, 0);
     } else {
       tile.drawImage(regionShore, offset / frame[2] * targetCanvas.width, (shoreY - frame[1]) / frame[3] * targetCanvas.height,
@@ -326,9 +324,7 @@ export function paintCityOverlay(region, place, image, edition = 'retail') {
     }
     mask.fill();
     const feather = cityMask.feather * width / sw;
-    ctx.filter = `blur(${feather.toFixed(2)}px)`;
-    ctx.drawImage(stencil, 0, 0);
-    ctx.filter = 'none';
+    drawBlurredMask(ctx, stencil, feather);
   }
   const margin = cityMask ? 0.015 : 0.055;
   for (const [end, horizontal] of [[width, true], [height, false]]) {
@@ -441,11 +437,17 @@ function paintShallowWater(paint, data, region, rect, density, nativeFrame, edit
   // Build dilated water gate so shallow water only appears along ocean coasts.
   mCtx.clearRect(0, 0, maskW, maskH);
   const waterBlur = Math.max(2, 5 * maskW / 512);
-  mCtx.filter = `blur(${waterBlur}px)`;
   mCtx.fillStyle = '#fff';
-  trace(mCtx, nativeWater, frame, maskW, maskH);
-  mCtx.fill();
-  mCtx.filter = 'none';
+  if (supportsCanvasFilter()) {
+    mCtx.filter = `blur(${waterBlur}px)`;
+    trace(mCtx, nativeWater, frame, maskW, maskH);
+    mCtx.fill();
+    mCtx.filter = 'none';
+  } else {
+    trace(mCtx, nativeWater, frame, maskW, maskH);
+    mCtx.fill();
+    blurCanvas(shallowMaskCanvas, waterBlur);
+  }
   const waterData = mCtx.getImageData(0, 0, maskW, maskH).data;
 
   const outDist = chamferOutside(land, maskW, maskH);
@@ -486,9 +488,7 @@ function paintShallowWater(paint, data, region, rect, density, nativeFrame, edit
   }
   mCtx.putImageData(maskOut, 0, 0);
   srcCtx.globalCompositeOperation = 'destination-in';
-  srcCtx.filter = `blur(${Math.max(1, 1.2 * maskW / 512)}px)`;
-  srcCtx.drawImage(shallowMaskCanvas, 0, 0);
-  srcCtx.filter = 'none';
+  drawBlurredMask(srcCtx, shallowMaskCanvas, Math.max(1, 1.2 * maskW / 512));
   srcCtx.globalCompositeOperation = 'source-over';
   const stored = document.createElement('canvas');
   stored.width = maskW;
@@ -547,9 +547,10 @@ function finishZoneMosaicLand(state, paintedTiles, land, region, edition, separa
       shore.height = land.height;
       const context = shore.getContext('2d');
       context.drawImage(land, 0, 0);
-      trace(context, islandShapes, landFrame, shore.width, shore.height);
-      context.filter = tracedShore ? 'blur(0.55px)' : 'blur(2px)';
-      context.fill();
+      drawBlurred(context, tracedShore ? 0.55 : 2, c => {
+        trace(c, islandShapes, landFrame, shore.width, shore.height);
+        c.fill();
+      });
     }
     paint.globalCompositeOperation = 'destination-in';
     paint.drawImage(shore, (left - x) * density, (top - y) * density, w * density, h * density);
@@ -667,10 +668,10 @@ function renderWater(targetWidth, targetHeight, rings, rect, ocean) {
   }
   // Keep the edge of the replacement sea from drawing a visible ring.
   tone.globalCompositeOperation = 'destination-in';
-  tone.filter = 'blur(5px)';
-  trace(tone, rings, rect, water.width, water.height);
-  tone.fill();
-  tone.filter = 'none';
+  drawBlurred(tone, 5, c => {
+    trace(c, rings, rect, water.width, water.height);
+    c.fill();
+  });
   // Fade near the mosaic frame edges so water never hard-clips against transparent borders.
   const margin = 10;
   for (const [extent, horizontal] of [[water.width, true], [water.height, false]]) {

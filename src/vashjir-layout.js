@@ -1,6 +1,7 @@
 // UI map 203 is linked to Eastern Kingdoms (13); its three children are
 // 201, 204, and 205. Bounds are from Retail 12.1.5.70448 UiMapAssignment.
 // https://wago.tools/db2/UiMapAssignment?build=12.1.5.70448
+import { blurCanvas, supportsCanvasFilter } from './canvas-filter-fallback.js';
 const artwork = id => `https://wow.zamimg.com/images/wow/maps/enus/original/${id}.jpg`;
 
 // The underwater silhouette is visible on the original 1024 × 683 continent chart.
@@ -72,8 +73,13 @@ export function clipVashjirArtwork(image) {
   mask.width = sourceWidth;
   mask.height = sourceHeight;
   const paint = mask.getContext('2d');
-  paint.filter = 'blur(10px)';
-  paint.fill(new Path2D(seabed));
+  if (supportsCanvasFilter()) {
+    paint.filter = 'blur(10px)';
+    paint.fill(new Path2D(seabed));
+  } else {
+    paint.fill(new Path2D(seabed));
+    blurCanvas(mask, 10);
+  }
   context.globalCompositeOperation = 'destination-in';
   context.drawImage(mask, 0, 0);
   return canvas;

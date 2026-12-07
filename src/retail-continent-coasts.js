@@ -6,6 +6,7 @@ import { clipQuelThalas } from './midnight-surface.js';
 import { retailBrokenIslesCoast } from './retail-broken-isles-coast.js';
 import { kulTirasCoasts } from './retail-kul-tiras-coast.js';
 import { zandalarCoast } from './retail-zandalar-coast.js';
+import { blurCanvas, supportsCanvasFilter } from './canvas-filter-fallback.js';
 
 const northrend = [
   // The mainland from Sholazar Basin clockwise through Howling Fjord.
@@ -104,10 +105,17 @@ export function clipRetailContinent(image, region) {
   maskContext.strokeStyle = '#fff';
   maskContext.lineJoin = 'round';
   maskContext.lineWidth = 3.5;
-  maskContext.filter = `blur(${(2.5 * sx).toFixed(1)}px)`;
-  maskContext.fill(path);
-  maskContext.stroke(path);
-  maskContext.filter = 'none';
+  const blurRadius = 2.5 * sx;
+  if (supportsCanvasFilter()) {
+    maskContext.filter = `blur(${blurRadius.toFixed(1)}px)`;
+    maskContext.fill(path);
+    maskContext.stroke(path);
+    maskContext.filter = 'none';
+  } else {
+    maskContext.fill(path);
+    maskContext.stroke(path);
+    blurCanvas(mask, blurRadius);
+  }
   maskContext.fill(path);
 
   const canvas = document.createElement('canvas');

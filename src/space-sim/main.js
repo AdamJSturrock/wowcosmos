@@ -2374,19 +2374,26 @@ function initSpaceSim() {
   });
 
   viewport.addEventListener('wheel', (e) => {
+    if (e.target instanceof Element && e.target.closest('dialog, .space-modal, .space-panel')) return;
+    const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 160 : 1;
+    const dy = e.deltaY * scale;
+    if (!dy) return;
+    const clampedDy = clamp(dy, -200, 200);
     if (engine.phase === 'menu') {
-      engine.handleHangarZoom(e.deltaY);
+      e.preventDefault();
+      engine.handleHangarZoom(clampedDy);
     } else if (engine.phase === 'playing') {
+      e.preventDefault();
       if (engine.photoMode.active) {
-        engine.updatePhotoMode({ distance: engine.photoMode.distance + e.deltaY * 0.015 });
+        engine.updatePhotoMode({ distance: engine.photoMode.distance + clampedDy * 0.015 });
       } else if (engine.input.mouseSteerEnabled && !cameraDragActive) {
         // Mouse wheel adjusts smooth cruise throttle when flying!
-        engine.flight.state.throttle = clamp(engine.flight.state.throttle - Math.sign(e.deltaY) * 0.08, -0.25, 1.0);
+        engine.flight.state.throttle = clamp(engine.flight.state.throttle - Math.sign(dy) * 0.08, -0.25, 1.0);
       } else {
-        engine.cockpit.handleOrbitZoom(e.deltaY);
+        engine.cockpit.handleOrbitZoom(clampedDy);
       }
     }
-  }, { passive: true });
+  }, { passive: false });
 
   // ── MOBILE TOUCH VIRTUAL JOYSTICK & ACTION BUTTONS ────────────────────
   const stickZone = root.querySelector('[data-touch-stick="left"]');
@@ -2398,7 +2405,7 @@ function initSpaceSim() {
       e.preventDefault();
       engine.audio.unlock();
       stickPtrId = e.pointerId;
-      stickZone.setPointerCapture(e.pointerId);
+      try { stickZone.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
       engine.input.throttleDelta = 0.65;
     });
     stickZone.addEventListener('pointermove', (e) => {
@@ -2441,7 +2448,7 @@ function initSpaceSim() {
       e.preventDefault();
       engine.audio.unlock();
       thrPtrId = e.pointerId;
-      throttleRail.setPointerCapture(e.pointerId);
+      try { throttleRail.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
       applyThrottleTouch(e.clientY);
     });
     throttleRail.addEventListener('pointermove', (e) => {

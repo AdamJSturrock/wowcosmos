@@ -253,9 +253,12 @@
 }
 
 .achievements-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: rgba(5, 4, 12, 0);
+  -webkit-backdrop-filter: blur(0px);
   backdrop-filter: blur(0px);
-  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-property: background-color, backdrop-filter, -webkit-backdrop-filter, display, overlay;
   transition-duration: 0.26s;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
@@ -263,10 +266,12 @@
 
 .achievements-dialog[open]:where(:not([data-closing]))::backdrop {
   background: rgba(5, 4, 12, 0.84);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 
   @starting-style {
     background: rgba(5, 4, 12, 0);
+    -webkit-backdrop-filter: blur(0px);
     backdrop-filter: blur(0px);
   }
 }
@@ -999,6 +1004,7 @@
   align-items: center;
   gap: 14px;
   width: min(472px, calc(100vw - 28px));
+  height: auto;
   padding: 12px 14px 12px 13px;
   border: 1.5px solid #ecc46c;
   border-radius: 12px;

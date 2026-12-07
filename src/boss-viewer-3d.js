@@ -2173,6 +2173,7 @@ function createTransparentBloomRenderer(THREE, renderer) {
   let bloomStrength = 0.28;
   let threshold = 0.96;
   let enabled = true;
+  let silhouette = 0;
 
   const rtOpts = {
     type: THREE.HalfFloatType,
@@ -2218,14 +2219,16 @@ function createTransparentBloomRenderer(THREE, renderer) {
         soft = (soft * soft) / (4.0 * knee + 0.0001);
         float contrib = max(soft, peak - uThreshold) / max(peak, 0.0001);
         vec3 bright = s.rgb * clamp(contrib, 0.0, 4.0);
-        gl_FragColor = vec4(bright, 1.0);
+        // Preserve silhouette coverage in .a so the Gaussian blur produces a crisp WebGL halo
+        float silAlpha = clamp(max(s.a, smoothstep(0.04, 0.26, peak)), 0.0, 1.0);
+        gl_FragColor = vec4(bright, silAlpha);
       }
     `,
     depthTest: false,
     depthWrite: false,
   });
 
-  // 2. Separable 9-tap Gaussian blur
+  // 2. Separable 9-tap Gaussian blur (blurs HDR bloom in .rgb and silhouette halo in .a)
   const blurMat = new THREE.ShaderMaterial({
     uniforms: {
       tInput: { value: null },
@@ -2238,12 +2241,12 @@ function createTransparentBloomRenderer(THREE, renderer) {
       varying vec2 vUv;
       void main() {
         vec2 stepUv = uDir.xy;
-        vec3 sum = texture2D(tInput, vUv).rgb * 0.227027;
-        sum += texture2D(tInput, vUv + stepUv * 1.384615).rgb * 0.316216;
-        sum += texture2D(tInput, vUv - stepUv * 1.384615).rgb * 0.316216;
-        sum += texture2D(tInput, vUv + stepUv * 3.230769).rgb * 0.070270;
-        sum += texture2D(tInput, vUv - stepUv * 3.230769).rgb * 0.070270;
-        gl_FragColor = vec4(sum, 1.0);
+        vec4 sum = texture2D(tInput, vUv) * 0.227027;
+        sum += texture2D(tInput, vUv + stepUv * 1.384615) * 0.316216;
+        sum += texture2D(tInput, vUv - stepUv * 1.384615) * 0.316216;
+        sum += texture2D(tInput, vUv + stepUv * 3.230769) * 0.070270;
+        sum += texture2D(tInput, vUv - stepUv * 3.230769) * 0.070270;
+        gl_FragColor = sum;
       }
     `,
     depthTest: false,
@@ -2257,6 +2260,7 @@ function createTransparentBloomRenderer(THREE, renderer) {
       tBloom: { value: bloomRTA.texture },
       uBloomStrength: { value: bloomStrength },
       uExposure: { value: renderer.toneMappingExposure || 1.12 },
+      uSilhouette: { value: 0.0 },
     },
     vertexShader: vertShader,
     fragmentShader: `
@@ -2264,6 +2268,7 @@ function createTransparentBloomRenderer(THREE, renderer) {
       uniform sampler2D tBloom;
       uniform float uBloomStrength;
       uniform float uExposure;
+      uniform float uSilhouette;
       varying vec2 vUv;
 
       vec3 acesFilm(vec3 x) {
@@ -2281,7 +2286,8 @@ function createTransparentBloomRenderer(THREE, renderer) {
 
       void main() {
         vec4 sc = texture2D(tScene, vUv);
-        vec3 bl = texture2D(tBloom, vUv).rgb * uBloomStrength;
+        vec4 blSample = texture2D(tBloom, vUv);
+        vec3 bl = blSample.rgb * uBloomStrength;
         float a = clamp(sc.a, 0.0, 1.0);
         // Cap premultiplied surface recovery proportional to alpha so additive VFX overlapping
         // translucent meshes or MSAA silhouette edges (a << 1) never explodes via sc.rgb / a.
@@ -2298,6 +2304,20 @@ function createTransparentBloomRenderer(THREE, renderer) {
         // Guarantee valid premultiplied alpha (outAlpha >= max(outRgb)) for canvas & PNG export
         float rgbPeak = max(outRgb.r, max(outRgb.g, outRgb.b));
         float outAlpha = clamp(max(a, rgbPeak), 0.0, 1.0);
+        if (uSilhouette > 0.001) {
+          // Pure pitch-black silhouette + white/cyan halo rendered directly in WebGL
+          // (cross-browser reliable: avoids Safari/WebKit ignoring CSS filter on WebGL canvases)
+          float silBodyA = smoothstep(0.02, 0.16, outAlpha);
+          float haloMask = clamp(blSample.a, 0.0, 1.0);
+          float outerGlow = smoothstep(0.02, 0.68, haloMask);
+          float innerRim = smoothstep(0.32, 0.86, haloMask);
+          vec3 haloCol = mix(vec3(0.18, 0.784, 1.0), vec3(1.0), innerRim);
+          float haloA = clamp(outerGlow * 0.92, 0.0, 1.0);
+          vec3 silRgb = haloCol * haloA * (1.0 - silBodyA);
+          float silAlpha = clamp(silBodyA + haloA * (1.0 - silBodyA), 0.0, 1.0);
+          outRgb = mix(outRgb, silRgb, uSilhouette);
+          outAlpha = mix(outAlpha, silAlpha, uSilhouette);
+        }
         gl_FragColor = vec4(outRgb, outAlpha);
       }
     `,
@@ -2348,7 +2368,9 @@ function createTransparentBloomRenderer(THREE, renderer) {
     const invH = 1 / Math.max(1, bloomRTA.height);
     quadMesh.material = blurMat;
     for (let pass = 0; pass < 2; pass++) {
-      const spread = pass === 0 ? 1.15 : 2.1;
+      const spread = silhouette > 0.001
+        ? (pass === 0 ? 1.05 : 2.35)
+        : (pass === 0 ? 1.15 : 2.1);
       blurMat.uniforms.tInput.value = bloomRTA.texture;
       blurMat.uniforms.uDir.value.set(invW * spread, 0, 0);
       renderer.setRenderTarget(bloomRTB);
@@ -2364,6 +2386,7 @@ function createTransparentBloomRenderer(THREE, renderer) {
     quadMesh.material = compositeMat;
     compositeMat.uniforms.uBloomStrength.value = bloomStrength;
     compositeMat.uniforms.uExposure.value = renderer.toneMappingExposure || 1.12;
+    compositeMat.uniforms.uSilhouette.value = silhouette;
     renderer.setRenderTarget(null);
     renderer.clear(true, true, true);
     renderer.render(quadScene, quadCam);
@@ -2373,6 +2396,10 @@ function createTransparentBloomRenderer(THREE, renderer) {
 
   function setEnabled(flag) {
     enabled = Boolean(flag);
+  }
+
+  function setSilhouette(factor) {
+    silhouette = Math.max(0, Math.min(1, Number(factor) || 0));
   }
 
   function dispose() {
@@ -2385,7 +2412,7 @@ function createTransparentBloomRenderer(THREE, renderer) {
     compositeMat.dispose();
   }
 
-  return { setSize, render, setEnabled, dispose };
+  return { setSize, render, setEnabled, setSilhouette, dispose };
 }
 
 function createOutlineMaterial(THREE, thickness = 0.012, { map = null, alphaTest = 0, uvChannel = 0 } = {}) {
@@ -3955,7 +3982,7 @@ export async function createBoss3DStage(container, options = {}) {
       camera.updateMatrixWorld(true);
     }
     if (bloomRenderer) {
-      bloomRenderer.setEnabled(styleMode !== 'wireframe');
+      bloomRenderer.setEnabled(styleMode !== 'wireframe' || currentSilhouetteFactor > 0.001);
       bloomRenderer.render(scene, camera);
     } else {
       renderer.render(scene, camera);
@@ -4009,6 +4036,12 @@ export async function createBoss3DStage(container, options = {}) {
   let styleTween = null;
   let currentComicFactor = styleMode === 'comic' ? 1 : 0;
   let currentRimStrength = styleMode === 'comic' ? 0.28 : (styleMode === 'wireframe' ? 0.0 : 0.16);
+  let silhouetteActive = Boolean(options.silhouette);
+  let currentSilhouetteFactor = silhouetteActive ? 1 : 0;
+  let silhouetteTween = null;
+  if (bloomRenderer && currentSilhouetteFactor > 0) {
+    bloomRenderer.setSilhouette(currentSilhouetteFactor);
+  }
   let clipGroundTimer = 0;
   let currentEntry = null;
   let loadToken = 0;
@@ -4028,6 +4061,7 @@ export async function createBoss3DStage(container, options = {}) {
       duration,
       timeScale,
       styleMode,
+      silhouette: silhouetteActive,
       lighting: lightingKey,
       colorLighting: lightingKey !== 'neutral',
       transparent: transparentMode,
@@ -4146,6 +4180,9 @@ export async function createBoss3DStage(container, options = {}) {
     particleSystem?.setAuraColor(rimHex, preset.fillColor);
     companionParticleSystem?.setAuraColor(rimHex, preset.fillColor);
     compareParticleSystem?.setAuraColor(rimHex, preset.fillColor);
+    if (!bloomRenderer && currentSilhouetteFactor > 0.001) {
+      applySilhouetteVisuals(currentSilhouetteFactor);
+    }
   }
 
   function applyLighting(key, { fromModelLoad = false } = {}) {
@@ -4255,6 +4292,68 @@ export async function createBoss3DStage(container, options = {}) {
     } else {
       styleTween = null;
       applyStyleVisuals(targetComic, targetRim);
+    }
+    emitState();
+  }
+
+  function applySilhouetteVisuals(factor) {
+    currentSilhouetteFactor = clamp(factor, 0, 1);
+    if (bloomRenderer) {
+      bloomRenderer.setSilhouette(currentSilhouetteFactor);
+      return;
+    }
+    // Fallback when HalfFloat bloom FBO is unavailable (WebGL1 / legacy GPUs):
+    // scale lights, emissives, rim, and unlit colors so the model still renders pitch black.
+    const keep = 1 - currentSilhouetteFactor;
+    const preset = LIGHTING_PRESETS[lightingKey] || LIGHTING_PRESETS.gold;
+    const isLight = activeBackdropTheme?.isLight;
+    ambient.intensity = (isLight ? preset.ambientIntensity * 1.06 : preset.ambientIntensity) * keep;
+    hemi.intensity = preset.hemiIntensity * keep;
+    keyLight.intensity = preset.keyIntensity * keep;
+    fillLight.intensity = preset.fillIntensity * keep;
+    rimLight.intensity = preset.rimIntensity * keep;
+    for (const mat of baseMaterials) {
+      if (typeof mat.emissiveIntensity === 'number') {
+        if (mat.userData._silBaseEmissive === undefined) {
+          mat.userData._silBaseEmissive = mat.emissiveIntensity;
+        }
+        mat.emissiveIntensity = mat.userData._silBaseEmissive * keep;
+      }
+      if (mat.isMeshBasicMaterial && mat.color) {
+        if (!mat.userData._silBaseColor) {
+          mat.userData._silBaseColor = mat.color.clone();
+        }
+        mat.color.copy(mat.userData._silBaseColor).multiplyScalar(keep);
+      }
+    }
+    for (const mat of rimMaterials) {
+      if (mat.userData._wowRimUniforms) {
+        const baseRim = lightingKey === 'neutral'
+          ? (styleMode === 'comic' ? currentRimStrength * 0.45 : 0)
+          : currentRimStrength;
+        mat.userData._wowRimUniforms.uRimStrength.value = baseRim * keep;
+      }
+    }
+  }
+
+  function setSilhouette(enabled, { animate = false, duration = 0.34 } = {}) {
+    silhouetteActive = Boolean(enabled);
+    const target = silhouetteActive ? 1 : 0;
+    if (
+      animate
+      && !reducedMotion
+      && duration > 0
+      && Math.abs(currentSilhouetteFactor - target) > 0.005
+    ) {
+      silhouetteTween = {
+        elapsed: 0,
+        duration,
+        start: currentSilhouetteFactor,
+        end: target,
+      };
+    } else {
+      silhouetteTween = null;
+      applySilhouetteVisuals(target);
     }
     emitState();
   }
@@ -6108,6 +6207,10 @@ export async function createBoss3DStage(container, options = {}) {
     userExplicitLighting = userExplicitNeutral;
     applyLighting(lightingKey, { fromModelLoad: true });
     applyStyleMode(styleMode, { animate: false });
+    if (silhouetteActive || currentSilhouetteFactor > 0.001) {
+      silhouetteTween = null;
+      applySilhouetteVisuals(silhouetteActive ? 1 : 0);
+    }
 
     if (mixer) {
       mixer.stopAllAction();
@@ -6694,6 +6797,17 @@ export async function createBoss3DStage(container, options = {}) {
       if (rawT >= 1) styleTween = null;
     }
 
+    // Smooth eased silhouette <-> full-color reveal transition (WebGL-native for Safari)
+    if (silhouetteTween) {
+      silhouetteTween.elapsed += dt;
+      const rawT = Math.min(1, silhouetteTween.elapsed / Math.max(0.01, silhouetteTween.duration));
+      const ease = 1 - Math.pow(1 - rawT, 3);
+      applySilhouetteVisuals(
+        silhouetteTween.start + (silhouetteTween.end - silhouetteTween.start) * ease,
+      );
+      if (rawT >= 1) silhouetteTween = null;
+    }
+
     // Smooth eased splash Dutch-angle roll interpolation
     if (Math.abs(currentSplashRoll - splashRollTarget) > 0.0003) {
       currentSplashRoll += (splashRollTarget - currentSplashRoll) * Math.min(1, dt * 8.5);
@@ -6860,6 +6974,7 @@ export async function createBoss3DStage(container, options = {}) {
     scrubTo,
     setSpeed,
     applyStyleMode,
+    setSilhouette,
     applyLighting,
     setColorLighting,
     toggleColorLighting,

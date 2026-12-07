@@ -17,7 +17,71 @@ export function createRegionSoundtrack(root) {
   const status = root.querySelector('[role="status"]');
   const audio = new Audio();
   audio.loop = loop.checked;
-  audio.volume = .35;
+  // iOS/iPadOS Safari keeps HTMLMediaElement.volume read-only at 1.0.
+  const volumeReadOnly = (() => {
+    try {
+      const prev = audio.volume;
+      audio.volume = 0.5;
+      const stuck = audio.volume === 1;
+      audio.volume = prev;
+      return stuck;
+    } catch {
+      return false;
+    }
+  })();
+  let audioCtx = null;
+  let gainNode = null;
+  let gainFailed = false;
+  let targetVolume = 0.35;
+
+  function ensureGainNode() {
+    if (!volumeReadOnly || gainFailed) return null;
+    if (gainNode) {
+      if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) {
+        audioCtx.resume?.().catch(() => {});
+      }
+      return gainNode;
+    }
+    const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioCtx) {
+      gainFailed = true;
+      return null;
+    }
+    try {
+      if (globalThis.navigator?.audioSession && 'type' in globalThis.navigator.audioSession) {
+        globalThis.navigator.audioSession.type = 'playback';
+      }
+      audioCtx = new AudioCtx();
+      const source = audioCtx.createMediaElementSource(audio);
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = targetVolume;
+      source.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+        audioCtx.resume?.().catch(() => {});
+      }
+      return gainNode;
+    } catch {
+      gainFailed = true;
+      return null;
+    }
+  }
+
+  function setVolume(vol) {
+    targetVolume = Math.max(0, Math.min(1, Number.isFinite(vol) ? vol : 0.35));
+    try {
+      audio.muted = targetVolume <= 0.001;
+    } catch {}
+    if (volumeReadOnly) {
+      const gain = gainNode || (!audio.paused ? ensureGainNode() : null);
+      if (gain) gain.gain.value = targetVolume;
+    }
+    try {
+      audio.volume = targetVolume;
+    } catch {}
+  }
+
+  setVolume(0.35);
 
   let inRegion = false;
   let inCinematic = false;
@@ -45,6 +109,10 @@ export function createRegionSoundtrack(root) {
   function tryPlayback() {
     if (!inRegion || pausedByUser || document.hidden || !audio.paused) return;
     if (!audio.src) audio.src = track.href;
+    if (volumeReadOnly) {
+      const gain = ensureGainNode();
+      if (gain) gain.gain.value = targetVolume;
+    }
     audio.play().catch(error => {
       if (!inRegion || error.name === 'NotAllowedError' || error.name === 'AbortError') return;
       const locale = getLocale();
@@ -96,7 +164,7 @@ export function createRegionSoundtrack(root) {
     inCinematic = cinematic;
     if (enteringCinematic) {
       audio.loop = true;
-      audio.volume = .35;
+      setVolume(0.35);
       pausedByUser = false;
     } else if (leavingCinematic) {
       audio.loop = loop.checked;
@@ -139,7 +207,7 @@ export function createRegionSoundtrack(root) {
     return () => listeners.delete(fn);
   };
   update.setDucked = ducked => {
-    audio.volume = ducked ? 0.09 : 0.35;
+    setVolume(ducked ? 0.09 : 0.35);
   };
   return update;
 }

@@ -4037,19 +4037,42 @@ async function initModelsStudio(root) {
     state.stage?.snapshotPNG(`wowcosmos-${slug}.png`);
   });
 
+  const getFullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const canRequestFullscreen = () => {
+    if (typeof root.requestFullscreen === 'function' && document.fullscreenEnabled !== false) return true;
+    if (typeof root.webkitRequestFullscreen === 'function' && document.webkitFullscreenEnabled !== false) return true;
+    return false;
+  };
+  if (!canRequestFullscreen()) {
+    if (fullscreenBtn) {
+      fullscreenBtn.hidden = true;
+      fullscreenBtn.disabled = true;
+    }
+    if (mobileProxyFullscreenBtn) {
+      mobileProxyFullscreenBtn.hidden = true;
+      mobileProxyFullscreenBtn.disabled = true;
+    }
+  }
+
   async function toggleFullscreen() {
+    if (!canRequestFullscreen()) return;
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if (root.requestFullscreen) {
+      if (getFullscreenElement()) {
+        if (typeof document.exitFullscreen === 'function') {
+          await document.exitFullscreen();
+        } else if (typeof document.webkitExitFullscreen === 'function') {
+          await document.webkitExitFullscreen();
+        }
+      } else if (typeof root.requestFullscreen === 'function') {
         await root.requestFullscreen();
+      } else if (typeof root.webkitRequestFullscreen === 'function') {
+        await root.webkitRequestFullscreen();
       }
     } catch {}
   }
 
-  fullscreenBtn?.addEventListener('click', toggleFullscreen);
-  document.addEventListener('fullscreenchange', () => {
-    const isFs = Boolean(document.fullscreenElement);
+  const handleFullscreenChange = () => {
+    const isFs = Boolean(getFullscreenElement());
     const fsLabel = isFs ? (d.labelExitFs || 'Exit Full Screen') : (d.labelEnterFs || 'Full Screen');
     fullscreenBtn?.setAttribute('aria-pressed', isFs ? 'true' : 'false');
     fullscreenBtn?.setAttribute('aria-label', isFs ? (d.labelExitFs || 'Exit full screen') : (d.labelEnterFs || 'Enter full screen'));
@@ -4061,7 +4084,11 @@ async function initModelsStudio(root) {
       mobileProxyFullscreenLabel.textContent = fsLabel;
     }
     requestAnimationFrame(() => state.stage?.resize());
-  });
+  };
+
+  fullscreenBtn?.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 
   // Wire mobile quick bar & controls sheet proxy tools
   mobilePlayBtn?.addEventListener('click', () => state.stage?.setPaused(!state.paused));

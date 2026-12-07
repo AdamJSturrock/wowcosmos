@@ -1,3 +1,5 @@
+import { blurCanvas, supportsCanvasFilter } from './canvas-filter-fallback.js';
+
 export const overviewTitleRepair = new URL('./retail-overview-lettering.webp', import.meta.url).href;
 export const retailDetailReveal = [1.10, 1.30];
 
@@ -64,8 +66,14 @@ export function retailRegionOverview(id, province, paper) {
   const coast = province.getContext('2d').getImageData(0, 0, width, height).data;
   // This warm underpainting fills places the smaller chart left uncharted.
   // Original mountain and river ink comes from the registered world paint.
-  context.filter = 'blur(14px)';
-  context.drawImage(province, 0, 0);
+  if (supportsCanvasFilter()) {
+    context.filter = 'blur(14px)';
+    context.drawImage(province, 0, 0);
+    context.filter = 'none';
+  } else {
+    context.drawImage(province, 0, 0);
+    blurCanvas(canvas, 14);
+  }
   const painted = context.getImageData(0, 0, width, height);
   const sample = registeredSample(registration);
   const colors = painted.data;

@@ -95,6 +95,7 @@ body.models-body {
   min-inline-size: 0;
   background: linear-gradient(180deg, #161224f5, #100d1bf5);
   border-inline-end: 1px solid var(--models-border);
+  -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   overflow: clip;
   transition: opacity 0.2s ease;
@@ -431,6 +432,7 @@ body.models-body {
   justify-content: center;
   gap: 12px;
   background: #0c0a1496;
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   color: var(--models-ink);
   font-size: 14px;
@@ -482,6 +484,7 @@ body.models-body {
   border-radius: 12px;
   border: 1px solid var(--models-border);
   background: linear-gradient(180deg, #161224cc, #0f0c1acc);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   pointer-events: auto;
   transition: opacity 280ms ease, transform 280ms ease, padding 180ms ease;
@@ -698,6 +701,7 @@ body.models-body {
   background: #161224d8;
   color: var(--models-ink);
   font: 600 12.5px/1.2 var(--models-body);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   cursor: pointer;
   transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
@@ -733,6 +737,7 @@ body.models-body {
   border-radius: 14px;
   border: 1px solid var(--models-border);
   background: linear-gradient(180deg, #171326e0, #0f0c1be8);
+  -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   box-shadow: 0 18px 42px #05030aa8;
   display: flex;
@@ -940,6 +945,7 @@ body.models-body {
   inset: 0;
   z-index: 25;
   background: #06040ca6;
+  -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
 }
 
@@ -1062,6 +1068,7 @@ body.models-body {
     border: 0;
     border-radius: 0;
     background: transparent;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     position: static;
   }
@@ -1084,6 +1091,7 @@ body.models-body {
     border-radius: 999px;
     border: 1px solid var(--models-border);
     background: linear-gradient(180deg, rgba(22, 18, 36, 0.84), rgba(14, 11, 24, 0.9));
+    -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     cursor: pointer;
     transition: border-color 0.16s ease, background 0.16s ease;
@@ -1147,6 +1155,7 @@ body.models-body {
     border-radius: 16px;
     border: 1px solid var(--models-border-strong);
     background: linear-gradient(180deg, rgba(24, 19, 42, 0.96), rgba(14, 11, 26, 0.98));
+    -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     box-shadow: 0 22px 48px rgba(4, 2, 10, 0.8);
     overflow-y: auto;
@@ -1210,6 +1219,7 @@ body.models-body {
     border-radius: 999px;
     border: 1px solid var(--models-border-strong);
     background: linear-gradient(180deg, rgba(24, 19, 40, 0.9), rgba(14, 11, 24, 0.94));
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     box-shadow: 0 14px 34px rgba(4, 2, 10, 0.72), inset 0 1px rgba(255, 255, 255, 0.08);
     transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 240ms;
@@ -1334,6 +1344,7 @@ body.models-body {
       10px
       max(14px, env(safe-area-inset-left, 0px));
     background: linear-gradient(180deg, rgba(24, 19, 40, 0.98) 80%, rgba(24, 19, 40, 0.86));
+    -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     border-block-end: 1px solid var(--models-border);
   }
@@ -1575,6 +1586,7 @@ body.models-body {
 
 .models-embed-dialog::backdrop {
   background: #06040ec4;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -2525,6 +2537,7 @@ body.models-body {
   border-radius: 999px;
   border: 1px solid color-mix(in oklab, var(--splash-primary) 55%, rgba(255, 255, 255, 0.22));
   background: rgba(10, 7, 16, 0.84);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
   opacity: 0;
@@ -2669,6 +2682,7 @@ body.models-body {
   border-radius: 12px;
   border: 1px solid var(--models-border-strong);
   background: linear-gradient(180deg, rgba(24, 19, 42, 0.9), rgba(14, 11, 26, 0.94));
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   box-shadow: 0 10px 28px rgba(4, 2, 10, 0.68);
 }
@@ -3402,6 +3416,7 @@ body.models-body {
 
   .models-popover::backdrop {
     background: rgba(6, 4, 14, 0.62);
+    -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
   }
 }
@@ -3825,6 +3840,7 @@ body.models-body {
   border-radius: 14px;
   border: 1px solid var(--models-border-strong);
   background: linear-gradient(180deg, rgba(22, 18, 38, 0.9), rgba(12, 10, 22, 0.94));
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   box-shadow: 0 18px 42px rgba(4, 2, 10, 0.65), inset 0 1px rgba(255, 255, 255, 0.06);
   overflow: hidden;
@@ -4196,6 +4212,7 @@ body.models-body {
     border-radius: 999px;
     border: 1px solid var(--models-border-strong);
     background: linear-gradient(180deg, rgba(24, 19, 42, 0.9), rgba(14, 11, 24, 0.94));
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     box-shadow: 0 12px 28px rgba(4, 2, 10, 0.68), inset 0 1px rgba(255, 255, 255, 0.08);
     overflow-x: auto;

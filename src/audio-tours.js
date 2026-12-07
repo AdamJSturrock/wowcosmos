@@ -283,7 +283,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   function ensureThemeGain() {
     if (!volumeReadOnly || themeGainFailed) return null;
     if (themeGainNode) {
-      if (themeAudioCtx?.state === 'suspended') themeAudioCtx.resume?.().catch(() => {});
+      if (themeAudioCtx?.state === 'suspended' || themeAudioCtx?.state === 'interrupted') {
+        themeAudioCtx.resume?.().catch(() => {});
+      }
       return themeGainNode;
     }
     const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -300,7 +302,9 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       themeGainNode = themeAudioCtx.createGain();
       source.connect(themeGainNode);
       themeGainNode.connect(themeAudioCtx.destination);
-      if (themeAudioCtx.state === 'suspended') themeAudioCtx.resume?.().catch(() => {});
+      if (themeAudioCtx.state === 'suspended' || themeAudioCtx.state === 'interrupted') {
+        themeAudioCtx.resume?.().catch(() => {});
+      }
       return themeGainNode;
     } catch {
       themeGainFailed = true;
@@ -1782,18 +1786,45 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
           const url = new URL(localizePath(tourPath(completedTour.id), locale), origin).href;
           const labelSpan = btn?.querySelector?.('span') || btn;
           const origLabel = labelSpan?.textContent || '';
+          const copyFallback = () => {
+            if (typeof document === 'undefined' || !document.body) return false;
+            const textarea = document.createElement('textarea');
+            textarea.value = url;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            textarea.style.pointerEvents = 'none';
+            document.body.append(textarea);
+            textarea.focus();
+            textarea.select();
+            let ok = false;
+            try {
+              ok = Boolean(document.execCommand?.('copy'));
+            } catch {
+              ok = false;
+            } finally {
+              textarea.remove();
+            }
+            return ok;
+          };
+          let succeeded = false;
           try {
-            if (globalThis.navigator?.clipboard?.writeText) {
+            if (typeof globalThis.navigator?.clipboard?.writeText === 'function') {
               await globalThis.navigator.clipboard.writeText(url);
-            } else if (globalThis.navigator?.share) {
+              succeeded = true;
+            } else if (typeof globalThis.navigator?.share === 'function') {
               await globalThis.navigator.share({ title: completedTour.title, url });
+              succeeded = true;
+            } else {
+              succeeded = copyFallback();
             }
-            if (labelSpan) {
-              labelSpan.textContent = tr('Link copied ✓', locale);
-              setTimeout(() => { if (labelSpan) labelSpan.textContent = origLabel; }, 2200);
-            }
-          } catch {
-            /* Ignore share cancellation. */
+          } catch (err) {
+            if (err?.name === 'AbortError') return;
+            succeeded = copyFallback();
+          }
+          if (labelSpan) {
+            labelSpan.textContent = succeeded ? tr('Link copied ✓', locale) : tr('Copy failed', locale);
+            setTimeout(() => { if (labelSpan) labelSpan.textContent = origLabel; }, 2200);
           }
         },
       });

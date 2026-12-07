@@ -132,14 +132,27 @@ export function supportsClipboardImageCopy() {
 }
 
 /**
- * Copies a PNG Blob to the clipboard using Async Clipboard API.
+ * Copies a PNG Blob (or Promise<Blob> / lazy () => Promise<Blob>) to the clipboard
+ * using the Async Clipboard API. Passing a Promise<Blob> or factory calls
+ * `navigator.clipboard.write([new ClipboardItem({ [mimeType]: promise })])`
+ * synchronously inside the user gesture so Safari does not throw NotAllowedError.
  * Returns true on success, false otherwise.
  */
-export async function copyImageBlobToClipboard(blob) {
-  if (!blob || !supportsClipboardImageCopy()) return false;
+export async function copyImageBlobToClipboard(blobOrPromise, mimeType = 'image/png') {
+  if (!blobOrPromise || !supportsClipboardImageCopy()) return false;
   try {
+    const resolvedInput = typeof blobOrPromise === 'function' ? blobOrPromise() : blobOrPromise;
+    if (!resolvedInput) return false;
+    const isPromiseLike = typeof resolvedInput.then === 'function';
+    const type = (!isPromiseLike && resolvedInput.type) || mimeType || 'image/png';
+    const itemValue = isPromiseLike
+      ? Promise.resolve(resolvedInput).then((blob) => {
+          if (!blob) throw new Error('No image blob available');
+          return blob;
+        })
+      : resolvedInput;
     await globalThis.navigator.clipboard.write([
-      new globalThis.ClipboardItem({ [blob.type || 'image/png']: blob }),
+      new globalThis.ClipboardItem({ [type]: itemValue }),
     ]);
     return true;
   } catch {

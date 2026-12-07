@@ -1396,7 +1396,7 @@ function createFlightAudio() {
 
   function update({ speedRatio = 0, isMount = false, boosting = false, wingPhase = 0 }) {
     if (!initialized || !ctx || muted) return;
-    if (ctx.state === 'suspended') return;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') return;
     const now = ctx.currentTime;
     const spd = clamp(speedRatio, 0, 1.8);
     windFilter.frequency.setTargetAtTime(240 + spd * 640 + (boosting ? 420 : 0), now, 0.08);
@@ -1416,7 +1416,7 @@ function createFlightAudio() {
 
   function resume() {
     if (!initialized) init();
-    if (ctx?.state === 'suspended') {
+    if (ctx?.state === 'suspended' || ctx?.state === 'interrupted') {
       ctx.resume().catch(() => {});
     }
   }
@@ -2243,7 +2243,7 @@ export function createAzerothFlightSim({
         hangarPreview.pointerId = event.pointerId;
         hangarPreview.lastX = event.clientX;
         hangarPreview.lastY = event.clientY;
-        hangarPreview.canvas.setPointerCapture?.(event.pointerId);
+        try { hangarPreview.canvas.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
       });
       listen(hangarPreview.canvas, 'pointermove', event => {
         if (!hangarPreview.dragging || event.pointerId !== hangarPreview.pointerId) return;
@@ -2263,7 +2263,9 @@ export function createAzerothFlightSim({
       listen(hangarPreview.canvas, 'pointercancel', endHangarDrag);
       listen(hangarPreview.canvas, 'wheel', event => {
         event.preventDefault();
-        hangarPreview.targetDist = clamp(hangarPreview.targetDist + event.deltaY * 0.0018, 1.85, 4.2);
+        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
+        const dy = clamp(event.deltaY * scale, -180, 180);
+        hangarPreview.targetDist = clamp(hangarPreview.targetDist + dy * 0.0018, 1.85, 4.2);
       }, { passive: false });
       listen(hangarPreview.canvas, 'dblclick', () => {
         hangarPreview.targetYaw = 0.62;
@@ -2872,7 +2874,7 @@ export function createAzerothFlightSim({
       mouseAim.anchorX = event.clientX;
       mouseAim.anchorY = event.clientY;
       updateAimReticleVisual(0, 0);
-      canvasEl.setPointerCapture?.(event.pointerId);
+      try { canvasEl.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
     });
     listen(canvasEl, 'pointermove', event => {
       if (!active || hangarOpen) return;
@@ -2964,7 +2966,7 @@ export function createAzerothFlightSim({
     listen(pad, 'pointerdown', event => {
       audio.resume();
       padPointerId = event.pointerId;
-      pad.setPointerCapture?.(event.pointerId);
+      try { pad.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
       updatePad(event.clientX, event.clientY);
     });
     listen(pad, 'pointermove', event => {

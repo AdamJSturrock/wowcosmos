@@ -2,6 +2,7 @@ import { rotateCrustPoint } from './argus-surface.js';
 import { argusCrustRadius } from './argus-crust.js';
 import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
+import { drawFilteredImage } from './canvas-filter-fallback.js';
 
 const fleet = [
   {
@@ -29,8 +30,7 @@ function paintShip(canvas, image, time, view) {
   context.scale(.48, .48);
   context.translate(-347, -292);
   context.clip(new Path2D(shipOutline));
-  context.filter = 'brightness(1.18) contrast(1.07)';
-  context.drawImage(image, 0, 0, 800, 483.75);
+  drawFilteredImage(context, image, 'brightness(1.18) contrast(1.07)', 0, 0, 800, 483.75);
   context.restore();
 }
 

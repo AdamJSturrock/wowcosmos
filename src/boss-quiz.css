@@ -714,8 +714,6 @@ html {
     min-block-size: 48px;
   }
 }
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
-}
 
 /* Friend Challenge Banner */
 .bq-challenge-banner {
@@ -1488,36 +1486,25 @@ html {
   display: block;
   inline-size: 100% !important;
   block-size: 100% !important;
-  transition: filter 340ms cubic-bezier(0.2, 0.9, 0.25, 1), transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  transition: transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
-/* PURE PITCH-BLACK POKÉMON SILHOUETTE ON LIVE 3D TRANSPARENT WEBGL CANVAS */
+/* PURE PITCH-BLACK POKÉMON SILHOUETTE + WHITE/CYAN HALO RENDERED IN WEBGL
+   (cross-browser safe: avoids Safari/WebKit ignoring CSS filters on WebGL canvases) */
 .bq-stage[data-phase="mystery"] .bq-model-host {
   pointer-events: none;
-}
-
-.bq-stage[data-phase="mystery"] .bq-model-host canvas {
-  filter:
-    brightness(0)
-    saturate(0)
-    contrast(2.4)
-    drop-shadow(0 0 14px rgba(255, 255, 255, 0.98))
-    drop-shadow(0 0 42px rgba(46, 200, 255, 0.86));
   animation: bq-silhouette-breathe 3.2s ease-in-out infinite;
 }
 
 /* LIVING 3D BORDERLANDS REVEAL */
 .bq-stage[data-phase="reveal"] .bq-model-host {
   cursor: grab;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.65));
+  animation: bq-reveal-slam 460ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .bq-stage[data-phase="reveal"] .bq-model-host:active {
   cursor: grabbing;
-}
-
-.bq-stage[data-phase="reveal"] .bq-model-host canvas {
-  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.65));
-  animation: bq-reveal-slam 460ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .bq-fallback-img {
@@ -1544,6 +1531,7 @@ html {
   justify-content: center;
   gap: 10px;
   background: rgba(11, 8, 22, 0.42);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   color: #ffffff;
   font-family: var(--bq-font-condensed);
@@ -2757,8 +2745,8 @@ html {
   .bq-sunburst,
   .bq-speedlines,
   .bq-qmark-3d,
-  .bq-stage[data-phase="mystery"] .bq-model-host canvas,
-  .bq-stage[data-phase="reveal"] .bq-model-host canvas,
+  .bq-stage[data-phase="mystery"] .bq-model-host,
+  .bq-stage[data-phase="reveal"] .bq-model-host,
   .bq-reveal-lockup,
   .bq-impact-flash.is-flashing,
   .bq-shockwave.is-bursting,

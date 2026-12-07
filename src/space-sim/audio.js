@@ -226,6 +226,20 @@ export function createSpaceAudio() {
 
   // Voiceover narration deck + smooth automatic music ducking
   const voiceDeck = createAudioDeck(false);
+  // iOS/iPadOS Safari keeps HTMLMediaElement.volume read-only at 1.0.
+  const volumeReadOnly = (() => {
+    const probeEl = decks[0]?.el || voiceDeck?.el;
+    if (!probeEl) return false;
+    try {
+      const prev = probeEl.volume;
+      probeEl.volume = 0.5;
+      const stuck = probeEl.volume === 1;
+      probeEl.volume = prev;
+      return stuck;
+    } catch {
+      return false;
+    }
+  })();
   let voicePlaying = false;
   let voiceToken = 0;
   let voiceFadeScalar = 1.0;
@@ -248,8 +262,11 @@ export function createSpaceAudio() {
     el.loop = loop;
     el.preload = 'auto';
     el.crossOrigin = 'anonymous';
-    el.volume = 0;
-    return { el, targetVol: 0, currentVol: 0, src: '' };
+    try {
+      el.volume = 0;
+      el.muted = true;
+    } catch {}
+    return { el, targetVol: 0, currentVol: 0, src: '', gainNode: null, gainFailed: false };
   }
 
   function ensureContext() {
@@ -329,11 +346,65 @@ export function createSpaceAudio() {
       applyCameraAcoustics(true);
     }
 
-    if (ctx.state === 'suspended') {
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
       ctx.resume().catch(() => {});
     }
     unlocked = true;
     return ctx;
+  }
+
+  function ensureDeckGain(deck) {
+    if (!volumeReadOnly || !deck || deck.gainFailed) return null;
+    if (deck.gainNode) {
+      if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+        ctx.resume().catch(() => {});
+      }
+      return deck.gainNode;
+    }
+    const ac = ensureContext();
+    if (!ac || typeof ac.createMediaElementSource !== 'function') {
+      deck.gainFailed = true;
+      return null;
+    }
+    try {
+      if (globalThis.navigator?.audioSession && 'type' in globalThis.navigator.audioSession) {
+        globalThis.navigator.audioSession.type = 'playback';
+      }
+      const source = ac.createMediaElementSource(deck.el);
+      const gain = ac.createGain();
+      gain.gain.value = muted ? 0 : clamp(deck.currentVol, 0, 1);
+      source.connect(gain);
+      gain.connect(ac.destination);
+      deck.gainNode = gain;
+      return gain;
+    } catch {
+      deck.gainFailed = true;
+      return null;
+    }
+  }
+
+  function applyDeckOutput(deck, vol, targetVol = vol) {
+    if (!deck) return;
+    const clamped = clamp(vol, 0, 1);
+    const clampedTarget = clamp(targetVol, 0, 1);
+    deck.currentVol = clamped;
+    deck.targetVol = clampedTarget;
+    if (volumeReadOnly) {
+      const gain = deck.gainNode || (unlocked && clampedTarget > 0.001 ? ensureDeckGain(deck) : null);
+      if (gain) {
+        gain.gain.value = muted ? 0 : clamped;
+      }
+    }
+    const shouldMute = muted
+      || (volumeReadOnly && !deck.gainNode
+        ? clampedTarget <= 0.001
+        : clamped <= 0.001 && clampedTarget <= 0.001);
+    try {
+      deck.el.muted = shouldMute;
+    } catch {}
+    try {
+      deck.el.volume = clamped;
+    } catch {}
   }
 
   function normalizeArchetype(archetype) {
@@ -435,24 +506,26 @@ export function createSpaceAudio() {
       const d = decks[i];
       if (!d) continue;
       if (i === activeDeckIdx && currentTrackUrl) {
-        d.targetVol = targetMusic;
         if (!crossfadeRaf) {
-          d.currentVol = targetMusic;
-          d.el.volume = targetMusic;
+          applyDeckOutput(d, targetMusic, targetMusic);
+        } else {
+          applyDeckOutput(d, muted ? 0 : d.currentVol, targetMusic);
         }
       } else {
-        d.targetVol = 0;
         if (!crossfadeRaf) {
-          d.currentVol = 0;
-          d.el.volume = 0;
+          applyDeckOutput(d, 0, 0);
+        } else {
+          applyDeckOutput(d, muted ? 0 : d.currentVol, 0);
         }
       }
     }
-    if (voiceDeck && voicePlaying) {
-      const targetVoice = effectiveVoiceLevel();
-      voiceDeck.targetVol = targetVoice;
-      voiceDeck.currentVol = targetVoice;
-      voiceDeck.el.volume = targetVoice;
+    if (voiceDeck) {
+      if (voicePlaying) {
+        const targetVoice = effectiveVoiceLevel();
+        applyDeckOutput(voiceDeck, targetVoice, targetVoice);
+      } else {
+        applyDeckOutput(voiceDeck, 0, 0);
+      }
     }
   }
 
@@ -480,9 +553,7 @@ export function createSpaceAudio() {
         const targetMusic = effectiveMusicLevel();
         const active = decks[activeDeckIdx];
         if (active && currentTrackUrl) {
-          active.targetVol = targetMusic;
-          active.currentVol = targetMusic;
-          active.el.volume = targetMusic;
+          applyDeckOutput(active, targetMusic, targetMusic);
         }
       }
 
@@ -519,9 +590,8 @@ export function createSpaceAudio() {
         const d = decks[i];
         if (!d) continue;
         const goal = i === activeDeckIdx && currentTrackUrl ? targetMusic : 0;
-        d.targetVol = goal;
-        d.currentVol = startVols[i] + (goal - startVols[i]) * smooth;
-        d.el.volume = clamp(d.currentVol, 0, 1);
+        const nextVol = startVols[i] + (goal - startVols[i]) * smooth;
+        applyDeckOutput(d, nextVol, goal);
       }
 
       if (t < 1) {
@@ -531,6 +601,7 @@ export function createSpaceAudio() {
         for (let i = 0; i < decks.length; i++) {
           const d = decks[i];
           if (d && i !== activeDeckIdx && d.currentVol <= 0.002) {
+            applyDeckOutput(d, 0, 0);
             try {
               d.el.pause();
             } catch {}
@@ -565,8 +636,8 @@ export function createSpaceAudio() {
       nextDeck.el.src = resolved;
     }
     nextDeck.el.currentTime = 0;
-    nextDeck.currentVol = 0;
-    nextDeck.el.volume = 0;
+    if (volumeReadOnly) ensureDeckGain(nextDeck);
+    applyDeckOutput(nextDeck, 0, effectiveMusicLevel());
 
     const playPromise = nextDeck.el.play();
     if (playPromise && typeof playPromise.then === 'function') {
@@ -646,10 +717,8 @@ export function createSpaceAudio() {
     if (voiceDeck) {
       try {
         voiceDeck.el.pause();
-        voiceDeck.el.volume = 0;
       } catch {}
-      voiceDeck.currentVol = 0;
-      voiceDeck.targetVol = 0;
+      applyDeckOutput(voiceDeck, 0, 0);
     }
 
     runMusicDuck(1.0, restoreDurationSec);
@@ -678,8 +747,7 @@ export function createSpaceAudio() {
       voiceFadeScalar = startScalar * (1 - smooth);
 
       const vol = effectiveVoiceLevel();
-      voiceDeck.currentVol = vol;
-      voiceDeck.el.volume = vol;
+      applyDeckOutput(voiceDeck, vol, 0);
 
       if (t < 1) {
         voiceFadeRaf = raf(tick);
@@ -710,10 +778,8 @@ export function createSpaceAudio() {
       try {
         voiceDeck.el.pause();
         voiceDeck.el.currentTime = 0;
-        voiceDeck.el.volume = 0;
       } catch {}
-      voiceDeck.currentVol = 0;
-      voiceDeck.targetVol = 0;
+      applyDeckOutput(voiceDeck, 0, 0);
     }
 
     if (wasPlaying || musicDuckTarget < 0.99 || musicDuckFactor < 0.99) {
@@ -754,9 +820,8 @@ export function createSpaceAudio() {
     } catch {}
 
     const targetVol = effectiveVoiceLevel();
-    voiceDeck.targetVol = targetVol;
-    voiceDeck.currentVol = targetVol;
-    voiceDeck.el.volume = targetVol;
+    if (volumeReadOnly) ensureDeckGain(voiceDeck);
+    applyDeckOutput(voiceDeck, targetVol, targetVol);
 
     voiceDeck.el.onended = () => finishVoiceover(token, 0.85);
     voiceDeck.el.onerror = () => finishVoiceover(token, 0.45);
@@ -797,6 +862,12 @@ export function createSpaceAudio() {
 
   function unlock() {
     ensureContext();
+    if (volumeReadOnly) {
+      for (const d of decks) {
+        if (d) ensureDeckGain(d);
+      }
+      if (voiceDeck) ensureDeckGain(voiceDeck);
+    }
     if (pendingTrackUrl) {
       const url = pendingTrackUrl;
       currentTrackUrl = null;
@@ -2658,7 +2729,7 @@ export function createSpaceAudio() {
     if (tMs - lastLockToneMs < minIntervalMs) return;
 
     const ac = ensureContext();
-    if (!ac || ac.state === 'suspended') return;
+    if (!ac || ac.state === 'suspended' || ac.state === 'interrupted') return;
     lastLockToneMs = tMs;
 
     const now = ac.currentTime;
@@ -3019,7 +3090,7 @@ export function createSpaceAudio() {
     if (tMs - lastLowHullAlarmMs < 1600) return;
 
     const ac = ensureContext();
-    if (!ac || ac.state === 'suspended') return;
+    if (!ac || ac.state === 'suspended' || ac.state === 'interrupted') return;
     lastLowHullAlarmMs = tMs;
 
     const now = ac.currentTime;
