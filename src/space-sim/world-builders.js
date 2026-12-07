@@ -2527,22 +2527,25 @@ function attachAzerothIconicLandmarks(THREE, planetMesh, radius, glbOpts = {}) {
       .then(() => gltfLoader.loadAsync('https://models.wowcosmos.com/showcase/nordrassil.glb'))
       .then((gltf) => {
         if (!isSystemActive() || !gltf?.scene) return;
-        const treeRoot = cloneSkinnedScene ? cloneSkinnedScene(gltf.scene) : gltf.scene.clone(true);
-        const box = computeVisualBounds ? computeVisualBounds(treeRoot) : new THREE.Box3().setFromObject(treeRoot);
+        const treeRoot = cloneSkinnedScene ? cloneSkinnedScene(THREE, gltf.scene) : gltf.scene.clone(true);
+        treeRoot.name = 'Teldrassil_WorldTree_GLB';
+        const box = computeVisualBounds ? computeVisualBounds(THREE, treeRoot) : new THREE.Box3().setFromObject(treeRoot);
         const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new THREE.Vector3());
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const targetH = radius * 0.064;
+        const targetH = radius * 0.072;
         const sc = targetH / maxDim;
         treeRoot.scale.setScalar(sc);
-        treeRoot.position.set(-center.x * sc, -box.min.y * sc - radius * 0.005, -center.z * sc);
+        treeRoot.position.set(-center.x * sc, -box.min.y * sc - radius * 0.006, -center.z * sc);
         treeRoot.traverse((child) => {
-          if (!child.isMesh || !child.material) return;
+          if (!child.isMesh) return;
+          child.frustumCulled = false;
+          if (!child.material) return;
           const mats = Array.isArray(child.material) ? child.material : [child.material];
           for (const m of mats) {
             if (m.emissive) {
               m.emissive.setHex(0x8a2c08);
-              m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.55);
+              m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.58);
             }
           }
         });
@@ -2672,29 +2675,30 @@ function attachAzerothIconicLandmarks(THREE, planetMesh, radius, glbOpts = {}) {
       .then(() => gltfLoader.loadAsync('https://models.wowcosmos.com/showcase/sword-of-sargeras.glb'))
       .then((gltf) => {
         if (!isSystemActive() || !gltf?.scene) return;
-        const glbSword = cloneSkinnedScene ? cloneSkinnedScene(gltf.scene) : gltf.scene.clone(true);
+        const glbSword = cloneSkinnedScene ? cloneSkinnedScene(THREE, gltf.scene) : gltf.scene.clone(true);
         glbSword.name = 'SwordOfSargeras_GLB';
-        const box = computeVisualBounds ? computeVisualBounds(glbSword) : new THREE.Box3().setFromObject(glbSword);
+        const box = computeVisualBounds ? computeVisualBounds(THREE, glbSword) : new THREE.Box3().setFromObject(glbSword);
         const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new THREE.Vector3());
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const targetH = radius * 0.30;
+        const targetH = radius * 0.34;
         const sc = targetH / maxDim;
         glbSword.scale.setScalar(sc);
-        // Sink blade base slightly beneath Silithus crust so it looks monumentally impaled
-        glbSword.position.set(-center.x * sc, -box.min.y * sc - radius * 0.015, -center.z * sc);
+        // Sink blade base beneath Silithus crust so the colossal Blizzard 3D blade towers monumentally into orbit
+        glbSword.position.set(-center.x * sc, -box.min.y * sc - radius * 0.024, -center.z * sc);
         glbSword.traverse((child) => {
-          if (!child.isMesh || !child.material) return;
+          if (!child.isMesh) return;
+          child.frustumCulled = false;
+          if (!child.material) return;
           const mats = Array.isArray(child.material) ? child.material : [child.material];
           for (const m of mats) {
-            if ('roughness' in m && typeof m.roughness === 'number') m.roughness = Math.min(0.68, Math.max(0.32, m.roughness));
+            if ('roughness' in m && typeof m.roughness === 'number') m.roughness = Math.min(0.64, Math.max(0.28, m.roughness));
             if (m.emissive) {
-              // Subtle warm volcanic/obsidian bounce so the colossal blade pops crisply from orbit
-              m.emissive.offsetHSL?.(0, 0, 0);
+              // Subtle warm volcanic/obsidian bounce so the colossal blade silhouette pops crisply from space
               if (m.emissive.getHex() === 0x000000) {
-                m.emissive.setHex(0x3a1409);
+                m.emissive.setHex(0x4a190a);
               }
-              m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.42);
+              m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.48);
             }
           }
         });

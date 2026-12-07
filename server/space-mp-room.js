@@ -5,8 +5,9 @@
  *   1. Cloudflare Workers Durable Object (`SpaceDogfightRoom`) with
  *      Hibernatable WebSocket API + standard WebSocketPair support.
  *   2. Zero-DO HTTP JSON Relay (`handleSpaceMpRequest`) backed by in-memory
- *      room state + optional Cloudflare KV (`env.LEADERBOARD`) synchronization,
- *      so both `node serve.js` and non-DO Cloudflare Workers work seamlessly.
+ *      room state + free Cloudflare Edge Cache (`caches.default`) PoP sync,
+ *      so both `node serve.js` and Free-tier Cloudflare Workers work at $0
+ *      without consuming KV write quota.
  */
 
 export const SPACE_MP_API_PREFIX = '/api/space-mp';
@@ -26,13 +27,15 @@ export const KILL_SCORE_AWARD = 250;
 export const MAX_BODY_BYTES = 24 * 1024;
 
 const WS_STALE_MS = 12000;
-const RELAY_STALE_MS = 8000;
+const RELAY_STALE_MS = 12000;
 const SNAPSHOT_THROTTLE_MS = 55; // ~18 Hz
 const EVENT_TTL_MS = 10000;
 const MAX_ROOM_EVENTS = 64;
 const MAX_EVENTS_PER_SYNC = 16;
-const KV_ROOM_TTL_SECONDS = 60;
-const KV_REFRESH_MIN_MS = 140;
+const EDGE_CACHE_TTL_SECONDS = 30;
+const EDGE_CACHE_READ_MIN_MS = 400;
+const EDGE_CACHE_WRITE_MIN_MS = 900;
+const MAX_CUSTOM_RELAY_ROOMS = 64;
 const POS_BOUND = 250000;
 const VEL_BOUND = 4000;
 
@@ -817,12 +820,21 @@ const relayRooms = new Map();
 function getOrCreateRelayRoom(roomSlug) {
   let room = relayRooms.get(roomSlug);
   if (!room) {
+    if (relayRooms.size >= MAX_CUSTOM_RELAY_ROOMS) {
+      const now = Date.now();
+      for (const [slug, candidate] of relayRooms.entries()) {
+        if (ARENA_SECTORS.includes(slug)) continue;
+        pruneRelayRoom(candidate, now);
+        if (candidate.players.size === 0) relayRooms.delete(slug);
+      }
+    }
     room = {
       roomSlug,
       players: new Map(),
       events: [],
       nextEventSeq: 1,
-      lastKvSyncAt: 0,
+      lastCacheReadAt: 0,
+      lastCacheWriteAt: 0,
     };
     relayRooms.set(roomSlug, room);
   }
@@ -853,16 +865,26 @@ function pushRelayEvent(room, ev) {
   return entry;
 }
 
-async function mergeRelayRoomFromKv(room, kv, now) {
-  if (!kv || typeof kv.get !== 'function') return;
-  if (now - room.lastKvSyncAt < KV_REFRESH_MIN_MS && room.players.size > 0) return;
+function getEdgeCache() {
+  return typeof caches !== 'undefined' && caches?.default ? caches.default : null;
+}
 
-  const kvKey = `space-mp:room:${room.roomSlug}`;
+function relayRoomCacheKey(roomSlug) {
+  return new Request(`https://wowcosmos.com/_internal/space-mp-room/${encodeURIComponent(roomSlug)}`, {
+    method: 'GET',
+  });
+}
+
+async function mergeRelayRoomFromEdgeCache(room, now) {
+  const edgeCache = getEdgeCache();
+  if (!edgeCache) return;
+  if (now - room.lastCacheReadAt < EDGE_CACHE_READ_MIN_MS && room.players.size > 0) return;
+
   try {
-    const raw = await kv.get(kvKey);
-    room.lastKvSyncAt = now;
-    if (!raw) return;
-    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const cached = await edgeCache.match(relayRoomCacheKey(room.roomSlug));
+    room.lastCacheReadAt = now;
+    if (!cached) return;
+    const parsed = await cached.json();
     if (!parsed || typeof parsed !== 'object') return;
 
     if (Array.isArray(parsed.players)) {
@@ -908,19 +930,28 @@ async function mergeRelayRoomFromKv(room, kv, now) {
   }
 }
 
-async function persistRelayRoomToKv(room, kv) {
-  if (!kv || typeof kv.put !== 'function') return;
-  const kvKey = `space-mp:room:${room.roomSlug}`;
+function persistRelayRoomToEdgeCache(room, now, ctx, { force = false } = {}) {
+  const edgeCache = getEdgeCache();
+  if (!edgeCache) return;
+  if (!force && now - room.lastCacheWriteAt < EDGE_CACHE_WRITE_MIN_MS) return;
+  room.lastCacheWriteAt = now;
+
   const snapshot = {
     roomSlug: room.roomSlug,
     nextEventSeq: room.nextEventSeq,
     players: Array.from(room.players.values()).map(serializePlayer),
     events: room.events.slice(-MAX_ROOM_EVENTS),
   };
-  try {
-    await kv.put(kvKey, JSON.stringify(snapshot), { expirationTtl: KV_ROOM_TTL_SECONDS });
-  } catch {
-    // Non-fatal: in-memory state remains authoritative for this isolate
+  const response = new Response(JSON.stringify(snapshot), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': `public, max-age=${EDGE_CACHE_TTL_SECONDS}`,
+    },
+  });
+  const writePromise = edgeCache.put(relayRoomCacheKey(room.roomSlug), response).catch(() => {});
+  if (ctx?.waitUntil) {
+    ctx.waitUntil(writePromise);
   }
 }
 
@@ -949,12 +980,11 @@ async function readJsonBodyWithLimit(request) {
 
 async function handleRoomsList(env) {
   const now = Date.now();
-  const kv = env?.LEADERBOARD || null;
 
-  // Refresh default sectors from KV if available
-  if (kv && typeof kv.get === 'function') {
+  // Refresh default sectors from free Cloudflare Edge Cache (0 KV reads)
+  if (getEdgeCache()) {
     await Promise.all(
-      ARENA_SECTORS.map((slug) => mergeRelayRoomFromKv(getOrCreateRelayRoom(slug), kv, now)),
+      ARENA_SECTORS.map((slug) => mergeRelayRoomFromEdgeCache(getOrCreateRelayRoom(slug), now)),
     );
   }
 
@@ -985,10 +1015,10 @@ async function handleRoomsList(env) {
     wsEnabled: Boolean(env?.SPACE_ROOMS && typeof env.SPACE_ROOMS.idFromName === 'function'),
     sectors: ARENA_SECTORS,
     rooms,
-  });
+  }, 200, { 'Cache-Control': 'public, max-age=5' });
 }
 
-async function handleRelaySync(request, env) {
+async function handleRelaySync(request, env, options = {}) {
   const parsed = await readJsonBodyWithLimit(request);
   if (parsed.error) {
     return jsonResponse({ ok: false, error: parsed.error }, parsed.status || 400);
@@ -997,10 +1027,10 @@ async function handleRelaySync(request, env) {
   const body = parsed.data;
   const now = Date.now();
   const roomSlug = sanitizeRoomSlug(body.room);
-  const kv = env?.LEADERBOARD || null;
+  const ctx = options?.ctx || null;
   const room = getOrCreateRelayRoom(roomSlug);
 
-  await mergeRelayRoomFromKv(room, kv, now);
+  await mergeRelayRoomFromEdgeCache(room, now);
   pruneRelayRoom(room, now);
 
   const playerId = sanitizePlayerId(body.playerId) || generatePlayerId();
@@ -1017,7 +1047,7 @@ async function handleRelaySync(request, env) {
         callsign: departing.callsign,
         ts: now,
       });
-      await persistRelayRoomToKv(room, kv);
+      persistRelayRoomToEdgeCache(room, now, ctx, { force: true });
     }
     return jsonResponse({
       ok: true,
@@ -1033,6 +1063,7 @@ async function handleRelaySync(request, env) {
   }
 
   let player = room.players.get(playerId);
+  let roomMembershipChanged = false;
   if (!player) {
     if (room.players.size >= MAX_ROOM_PLAYERS) {
       return jsonResponse({
@@ -1052,6 +1083,7 @@ async function handleRelaySync(request, env) {
       now,
     });
     room.players.set(playerId, player);
+    roomMembershipChanged = true;
     pushRelayEvent(room, {
       type: 'player-joined',
       playerId: player.id,
@@ -1115,7 +1147,7 @@ async function handleRelaySync(request, env) {
     }
   }
 
-  await persistRelayRoomToKv(room, kv);
+  persistRelayRoomToEdgeCache(room, now, ctx, { force: roomMembershipChanged });
 
   const sinceSeq = Number.isFinite(Number(body.sinceEventSeq)) ? Number(body.sinceEventSeq) : 0;
   const recentEvents = room.events.filter((ev) => ev.seq > sinceSeq);
@@ -1139,7 +1171,7 @@ async function handleRelaySync(request, env) {
   });
 }
 
-export async function handleSpaceMpRequest(request, env = {}) {
+export async function handleSpaceMpRequest(request, env = {}, options = {}) {
   const url = new URL(request.url);
   const method = (request.method || 'GET').toUpperCase();
   const subpath = url.pathname.startsWith(SPACE_MP_API_PREFIX)
@@ -1181,7 +1213,7 @@ export async function handleSpaceMpRequest(request, env = {}) {
   }
 
   if (subpath === '/sync' && method === 'POST') {
-    return handleRelaySync(request, env);
+    return handleRelaySync(request, env, options);
   }
 
   return jsonResponse({

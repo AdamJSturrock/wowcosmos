@@ -144,7 +144,7 @@ export async function fetchGlobalLeaderboard({
     if (!res || !res.ok) {
       return {
         ok: false,
-        offline: !res || res.status === 503 || res.status === 404,
+        offline: !res || res.status === 429 || res.status === 503 || res.status === 404,
         entries: [],
         total: 0,
         scope: '',
@@ -205,7 +205,7 @@ export async function submitGlobalScore(
       }
       return {
         ok: false,
-        offline: !res || res.status === 503 || res.status === 404,
+        offline: !res || res.status === 429 || res.status === 503 || res.status === 404,
         rank: null,
         entries: [],
         entry: null,

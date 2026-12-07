@@ -938,7 +938,10 @@ function normalizeWingmanFaction(faction) {
   if (f.includes('legion') || f.includes('illidari') || f.includes('fel') || f.includes('demon')) {
     return 'illidari';
   }
-  if (f.includes('gunship') || f.includes('sky') || f.includes('korkron') || f.includes('alliance') || f.includes('horde')) {
+  if (f.includes('horde') || f.includes('korkron')) {
+    return 'horde';
+  }
+  if (f.includes('gunship') || f.includes('sky') || f.includes('alliance')) {
     return 'gunship';
   }
   return 'lightforged';
@@ -948,6 +951,9 @@ function getFlarePalette(faction) {
   const key = normalizeWingmanFaction(faction);
   if (key === 'illidari') {
     return { core: 0xeaffd4, halo: 0x52ff7d, spark: 0xc970ff };
+  }
+  if (key === 'horde') {
+    return { core: 0xffe4c4, halo: 0xff5a36, spark: 0xffb84d };
   }
   if (key === 'gunship') {
     return { core: 0xfff5d6, halo: 0xffa838, spark: 0xffe484 };
@@ -1032,13 +1038,42 @@ const WINGMAN_SQUADRONS = {
         ],
       },
       {
-        name: 'Korkron Ace',
+        name: 'Gnomeregan Gyro-Ace',
         side: 1,
-        spawnLine: "Lok'tar! Korkron Ace on starboard — show them no mercy!",
+        spawnLine: 'Gyro-Ace locked on starboard — twin repeaters calibrated!',
         killLines: [
-          'For Azeroth! Target obliterated!',
-          'Boom! Send me another!',
+          'For the Alliance! Target obliterated!',
+          'Boom! Right on the telemetry!',
+          'Gears and thunder — hostile shredded!',
+        ],
+      },
+    ],
+  },
+  horde: {
+    faction: 'horde',
+    boltColor: 0xff6b3d,
+    plumeColor: 0xff5a2c,
+    trailColor: 0xffb347,
+    warpColor: 0xff6b3d,
+    pilots: [
+      {
+        name: "Kor'kron Ace",
+        side: -1,
+        spawnLine: "Lok'tar! Kor'kron Ace on port wing — show them no mercy!",
+        killLines: [
+          'For the Horde! Target obliterated!',
           'Iron and thunder — hostile shredded!',
+          'Boom! Send me another!',
+        ],
+      },
+      {
+        name: 'Sky-Reaver Korm',
+        side: 1,
+        spawnLine: 'Sky-Reaver Korm on starboard flank. Cannons hot!',
+        killLines: [
+          'Blood and thunder! Scratch one bogey!',
+          'Direct hit — nothing left but scrap!',
+          'Hostile crushed — pressing forward!',
         ],
       },
     ],
@@ -1112,24 +1147,25 @@ function buildWingmanMesh(THREE, styleKey) {
       visual.add(beacon);
     }
     wingtipOffsets = [[-5.2, 0.15, 0.6], [5.2, 0.15, 0.6]];
-  } else if (styleKey === 'gunship') {
-    plumeColor = 0xff9a38;
+  } else if (styleKey === 'gunship' || styleKey === 'horde') {
+    const isHorde = styleKey === 'horde';
+    plumeColor = isHorde ? 0xff5a2c : 0xff9a38;
     const steelMat = new THREE.MeshStandardMaterial({
-      color: 0x5c6876,
-      emissive: 0x1a222c,
+      color: isHorde ? 0x453a3c : 0x5c6876,
+      emissive: isHorde ? 0x260c0a : 0x1a222c,
       emissiveIntensity: 0.38,
       metalness: 0.66,
       roughness: 0.38,
     });
     const brassMat = new THREE.MeshStandardMaterial({
-      color: 0xc99a4a,
-      emissive: 0x3b260c,
+      color: isHorde ? 0xa83828 : 0xc99a4a,
+      emissive: isHorde ? 0x3b1008 : 0x3b260c,
       emissiveIntensity: 0.36,
       metalness: 0.72,
       roughness: 0.32,
     });
-    const amberGlow = new THREE.MeshBasicMaterial({ color: 0xffc857 });
-    const blueGlow = new THREE.MeshBasicMaterial({ color: 0x6ce0ff });
+    const amberGlow = new THREE.MeshBasicMaterial({ color: isHorde ? 0xff6b3d : 0xffc857 });
+    const blueGlow = new THREE.MeshBasicMaterial({ color: isHorde ? 0xffa838 : 0x6ce0ff });
 
     const fuselage = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 7.6), steelMat);
     visual.add(fuselage);

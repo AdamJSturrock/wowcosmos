@@ -217,19 +217,105 @@ function toPublicEntry(stored, requesterPlayerId = '') {
   return pub;
 }
 
-async function readBucket(kv, key) {
+const BUCKET_CACHE_TTL_MS = 30 * 1000;
+const BUCKET_EDGE_CACHE_TTL_SEC = 30;
+const DAILY_KEY_TTL_SEC = 14 * 86400; // Auto-expire old daily buckets after 14 days
+const bucketReadCache = new WeakMap();
+
+function getKvCacheMap(kv) {
+  let map = bucketReadCache.get(kv);
+  if (!map) {
+    map = new Map();
+    bucketReadCache.set(kv, map);
+  }
+  return map;
+}
+
+function getEdgeCache() {
+  return typeof caches !== 'undefined' && caches?.default ? caches.default : null;
+}
+
+function edgeBucketCacheKey(key) {
+  return new Request(`https://wowcosmos.com/_internal/lb-bucket/${encodeURIComponent(key)}`, {
+    method: 'GET',
+  });
+}
+
+function storeBucketInCaches(kv, key, entries, json, ctx) {
+  const nowMs = Date.now();
+  const map = getKvCacheMap(kv);
+  if (map.size > 256) {
+    map.clear();
+  }
+  map.set(key, { entries, json, expiresAt: nowMs + BUCKET_CACHE_TTL_MS });
+
+  const edgeCache = getEdgeCache();
+  if (edgeCache) {
+    const res = new Response(json, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': `public, max-age=${BUCKET_EDGE_CACHE_TTL_SEC}`,
+      },
+    });
+    const putPromise = edgeCache.put(edgeBucketCacheKey(key), res).catch(() => {});
+    if (ctx?.waitUntil) {
+      ctx.waitUntil(putPromise);
+    }
+  }
+}
+
+async function readBucket(kv, key, { useCache = false, ctx = null } = {}) {
+  const nowMs = Date.now();
+  if (useCache) {
+    const cached = getKvCacheMap(kv).get(key);
+    if (cached && cached.expiresAt > nowMs) {
+      return cached.entries;
+    }
+    const edgeCache = getEdgeCache();
+    if (edgeCache) {
+      try {
+        const edgeRes = await edgeCache.match(edgeBucketCacheKey(key));
+        if (edgeRes) {
+          const text = await edgeRes.text();
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed)) {
+            getKvCacheMap(kv).set(key, {
+              entries: parsed,
+              json: text,
+              expiresAt: nowMs + BUCKET_CACHE_TTL_MS,
+            });
+            return parsed;
+          }
+        }
+      } catch {
+        // Fall through to KV read
+      }
+    }
+  }
+
   try {
-    const raw = await kv.get(key);
-    if (!raw) return [];
+    const raw = useCache ? await kv.get(key, { cacheTtl: 60 }) : await kv.get(key);
+    if (!raw) {
+      if (useCache) storeBucketInCaches(kv, key, [], '[]', ctx);
+      return [];
+    }
     const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    return Array.isArray(parsed) ? parsed : [];
+    const entries = Array.isArray(parsed) ? parsed : [];
+    if (useCache) {
+      const json = typeof raw === 'string' ? raw : JSON.stringify(entries);
+      storeBucketInCaches(kv, key, entries, json, ctx);
+    }
+    return entries;
   } catch {
     return [];
   }
 }
 
-async function upsertIntoBucket(kv, key, newEntry) {
-  const list = await readBucket(kv, key);
+async function upsertIntoBucket(kv, key, newEntry, { ctx = null } = {}) {
+  const current = await readBucket(kv, key, { useCache: false });
+  const prevJson = JSON.stringify(current);
+  const list = current.map(item => ({ ...item }));
   const targetKey = entryDedupeKey(newEntry);
   const existingIndex = list.findIndex(item => entryDedupeKey(item) === targetKey);
 
@@ -245,10 +331,12 @@ async function upsertIntoBucket(kv, key, newEntry) {
     } else {
       // Keep the player's higher score, while allowing them to update their callsign
       if (newEntry.callsign && newEntry.callsign !== existing.callsign) {
-        existing.callsign = newEntry.callsign;
-        list[existingIndex] = existing;
+        const updated = { ...existing, callsign: newEntry.callsign };
+        list[existingIndex] = updated;
+        winningEntry = updated;
+      } else {
+        winningEntry = existing;
       }
-      winningEntry = existing;
       improved = false;
     }
   } else {
@@ -256,13 +344,34 @@ async function upsertIntoBucket(kv, key, newEntry) {
   }
 
   const sorted = sortLeaderboardEntries(list).slice(0, MAX_BUCKET_ENTRIES);
-  await kv.put(key, JSON.stringify(sorted));
+  const nextJson = JSON.stringify(sorted);
+
+  // Skip no-op KV writes (e.g. score didn't make top 50, or player didn't improve/rename)
+  // to stay comfortably inside Cloudflare KV Free tier (1,000 writes/day) even under viral load.
+  let written = false;
+  if (nextJson !== prevJson) {
+    try {
+      const putOpts = key.includes(':daily:') ? { expirationTtl: DAILY_KEY_TTL_SEC } : undefined;
+      if (putOpts) {
+        await kv.put(key, nextJson, putOpts);
+      } else {
+        await kv.put(key, nextJson);
+      }
+      written = true;
+    } catch {
+      // Graceful quota-safe fallback: never crash with 500 if daily KV write limit is reached
+      written = false;
+    }
+  }
+
+  storeBucketInCaches(kv, key, sorted, nextJson, ctx);
 
   const rankIndex = sorted.findIndex(item => entryDedupeKey(item) === targetKey);
   return {
     entries: sorted,
     winningEntry,
     improved,
+    written,
     rank: rankIndex >= 0 ? rankIndex + 1 : null,
   };
 }
@@ -444,7 +553,7 @@ export async function handleLeaderboardRequest(request, env, options = {}) {
     const requesterPlayerId = clientId ? hashPlayerIdentity(`cid:${clientId}`) : '';
 
     const scope = buildGetBucketKey({ game, variant, mode, dateKey }, now);
-    const bucketEntries = await readBucket(kv, scope);
+    const bucketEntries = await readBucket(kv, scope, { useCache: true, ctx: options.ctx || null });
 
     const filtered = bucketEntries.filter((entry) => {
       if (variant !== 'all' && entry.variant !== variant) return false;
@@ -493,7 +602,7 @@ export async function handleLeaderboardRequest(request, env, options = {}) {
 
   let primaryResult = null;
   for (const bucketKey of buckets.all) {
-    const res = await upsertIntoBucket(kv, bucketKey, entry);
+    const res = await upsertIntoBucket(kv, bucketKey, entry, { ctx: options.ctx || null });
     if (bucketKey === buckets.primary) {
       primaryResult = res;
     }

@@ -1115,7 +1115,55 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     }
   }
 
+  function spawnAlliedWingmen() {
+    if (multiplayer.getState().active) return;
+    combat.spawnWingmen?.(
+      flight.state.position,
+      flight.state.quaternion,
+      selectedShip.faction || 'lightforged',
+    );
+  }
+
+  function exitHangarPreviewIfNeeded() {
+    if (!hangarCockpitPreview) return;
+    hangarCockpitPreview = false;
+    cockpit.setHangarPreview?.(false);
+    cockpit.setMode('third');
+    audio.setCameraMode?.('third');
+    playerRoot.visible = true;
+    callbacks.onHangarPreviewChange?.(false);
+  }
+
+  function setHangarCockpitPreview(enabled) {
+    const next = Boolean(enabled);
+    if (next === hangarCockpitPreview) return hangarCockpitPreview;
+    hangarCockpitPreview = next;
+    if (phase === 'menu' || phase === 'loading') {
+      if (hangarCockpitPreview) {
+        prePreviewCameraMode = cockpit.mode;
+        cockpit.setMode('first');
+        cockpit.setHangarPreview?.(true);
+        audio.setCameraMode?.('first');
+        playerRoot.visible = false;
+        hangarPlinthGroup.visible = false;
+      } else {
+        cockpit.setHangarPreview?.(false);
+        cockpit.setMode('third');
+        audio.setCameraMode?.('third');
+        playerRoot.visible = true;
+        hangarPlinthGroup.visible = true;
+      }
+    } else {
+      hangarCockpitPreview = false;
+      cockpit.setHangarPreview?.(false);
+    }
+    callbacks.onHangarPreviewChange?.(hangarCockpitPreview);
+    return hangarCockpitPreview;
+  }
+
   function startDailySortie(customDate = new Date()) {
+    externalLaunchRequested = true;
+    exitHangarPreviewIfNeeded();
     const spec = getDailySortie(customDate);
     multiplayer.leaveRoom();
     audio.unlock();
@@ -1130,10 +1178,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       elapsedSec: 0,
       result: null,
     };
-    loadSystem(spec.systemId, { spawnEnemies: true, focusBodyId: spec.targetBodyId, spawnBoss: true });
+    loadSystem(spec.systemId, { spawnEnemies: true, focusBodyId: spec.targetBodyId, spawnBoss: true, spawnWingmen: true });
     playerHull = effectiveMaxHull;
     playerShield = effectiveMaxShield;
     cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+    shipFlightVFX.reset();
     setPhase('playing');
     callbacks.onBanner?.(`DAILY SORTIE #${spec.sortieNumber}`, `${spec.title} · Par ${spec.parTimeSec}s`, 4000);
     return spec;
@@ -1184,7 +1233,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     playerPlumeMaterials = [];
     playerPlumeMeshes = [];
 
-    // Compute stern exhaust nozzles strictly from the actual normalized hull bounding box!
+    // Compute stern exhaust nozzles & wingtip contrail anchors strictly from the actual normalized hull bounding box!
     let offsets;
     let plumeRadius = 0.44;
     let plumeLength = 3.2;
@@ -1203,8 +1252,17 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       if ((ship.engineOffsets?.length || 0) >= 3) {
         offsets.push([0, midY + size.y * 0.06, sternZ + 0.22]);
       }
+      const wingX = Math.max(1.8, Math.min(size.x * 0.46, 6.2));
+      const wingZ = sternZ * 0.72;
+      playerWingOffsets = [
+        [-wingX, midY - size.y * 0.05, wingZ],
+        [wingX, midY - size.y * 0.05, wingZ],
+      ];
+      hangarPlinthDropY = Math.max(2.1, size.y * 0.58 + 1.15);
     } else {
       offsets = [[-0.95, 0, 3.2], [0.95, 0, 3.2]];
+      playerWingOffsets = [[-3.6, -0.2, 2.8], [3.6, -0.2, 2.8]];
+      hangarPlinthDropY = 3.2;
     }
 
     const plumeGeo = new THREE.ConeGeometry(plumeRadius, plumeLength, 12, 1, true);
@@ -1226,7 +1284,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     const ship = getShipById(shipId);
     selectedShip = ship;
     applyShipProgressionStats({ preserveRatios: false });
-    cockpit.setShipStyle?.(ship);
+    cockpit.setShipTheme?.(ship);
+    audio.setShipArchetype?.(resolveAudioArchetype(ship));
+    shipFlightVFX.setColors(ship.accentColor || '#ffdc7a', ship.secondaryColor || '#6be5ff');
+    shipFlightVFX.reset();
     weaponHeat = 0;
     missileCooldown = 0;
     ultCooldown = 0;
@@ -1235,6 +1296,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     if (playerShieldMat?.uniforms?.uColor) {
       playerShieldMat.uniforms.uColor.value.set(ship.secondaryColor || ship.accentColor || '#6be5ff');
     }
+
+    // Update Hangar holographic plinth accent ring to harmonize with vessel faction
+    plinthInnerMat.color.set(ship.secondaryColor || ship.accentColor || '#6ee8ff');
 
     // Clear existing visual immediately and show sculpted fallback while GLB resolves
     if (playerAnimController) {
@@ -1249,6 +1313,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     const fbBounds = computeVisualBounds(THREE, fallback);
     rebuildPlayerPlumes(ship, fbBounds);
     callbacks.onShipChanged?.(ship, atlasDiscoveries.has(ship.sightingId));
+
+    // Respawn allied wingmen to match newly swapped ship's faction while in active flight
+    if (phase === 'playing' && !multiplayer.getState().active) {
+      spawnAlliedWingmen();
+    }
 
     const targetShipId = ship.id;
     try {
@@ -1309,12 +1378,13 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
       playerVisualHolder.add(pivot);
 
-      // Align stern thruster plumes, shield bubble, chase camera & hangar orbit tightly to true local GLB bounds!
+      // Align stern thruster plumes, shield bubble, hangar plinth, chase camera & hangar orbit tightly to true local GLB bounds!
       rebuildPlayerPlumes(ship, centeredBox);
       const normSize = new THREE.Vector3();
       centeredBox.getSize(normSize);
       const normRadius = Math.max(3.2, normSize.length() * 0.46);
       playerShieldMesh.scale.setScalar(Math.max(0.38, (normRadius * 1.24) / 11.5));
+      hangarPlinthGroup.scale.setScalar(THREE.MathUtils.clamp(normRadius / 5.4, 0.72, 1.55));
       cockpit.setShipRadius?.(normRadius);
       const halfFovRad = THREE.MathUtils.degToRad((camera.fov || 64) * 0.5);
       hangarDist = THREE.MathUtils.clamp((normRadius / Math.sin(halfFovRad)) * 0.92, 6.5, 16.5);
@@ -1333,6 +1403,16 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     for (const an of activeAnomalies) {
       an.dispose?.();
     }
+    for (const gate of activeLeyGates) {
+      gate.dispose?.();
+    }
+    for (const comet of activeComets) {
+      comet.dispose?.();
+    }
+    if (activeStarLensFlare) {
+      activeStarLensFlare.dispose?.();
+      activeStarLensFlare = null;
+    }
     while (systemGroup.children.length) {
       systemGroup.remove(systemGroup.children[0]);
     }
@@ -1340,6 +1420,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     activeSun = null;
     activeAsteroids = [];
     activeAnomalies = [];
+    activeLeyGates = [];
+    activeComets = [];
     combat.clearAll();
   }
 
@@ -1355,9 +1437,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     playerRoot.position.copy(flight.state.position);
     playerRoot.quaternion.copy(flight.state.quaternion);
     cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+    shipFlightVFX.reset();
   }
 
-  function loadSystem(systemId, { spawnEnemies = true, focusBodyId = null, spawnBoss = null } = {}) {
+  function loadSystem(systemId, { spawnEnemies = true, focusBodyId = null, spawnBoss = null, spawnWingmen = false } = {}) {
     disposeSystem();
     const sys = getSystemById(systemId);
     currentSystem = sys;
@@ -1366,7 +1449,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     skybox.setTheme(sys.skyboxTheme || 'azeroth', true);
     audio.setSystemMusic(sys.id, sys.musicTrack);
 
-    // Build System Sun (scaled to monumental cosmic proportions)
+    // Build System Sun (scaled to monumental cosmic proportions) + Optical Anamorphic Lens Flare
     if (sys.sun) {
       const sunGroup = new THREE.Group();
       sunGroup.position.set(
@@ -1389,6 +1472,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       );
       sunGroup.add(flare);
       systemGroup.add(sunGroup);
+
+      activeStarLensFlare = createStarLensFlare(THREE, sys.sun.color || '#fff0c2', 1.0);
+      systemGroup.add(activeStarLensFlare.group);
 
       sunLight.color.set(sys.sun.color || '#fff0c2');
       sunLight.position.copy(sunGroup.position).normalize().multiplyScalar(5200);
@@ -1466,6 +1552,63 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         entry.orbitAngle = Math.atan2(dz, dx);
         entry.orbitBaseY = entry.position.y - entry.parentEntry.position.y;
       }
+    }
+
+    // Spawn 2 Interactive Aetheric Ley-Line Boost Gates in scenic orbital flight corridors!
+    const primaryWorld = activeBodies[0] || null;
+    const secondaryWorld = activeBodies[1] || primaryWorld;
+    if (primaryWorld) {
+      const pRad = primaryWorld.radius || 520;
+      const gate1Pos = primaryWorld.position.clone().add(new THREE.Vector3(pRad * 0.72 + 260, pRad * 0.24 + 95, pRad * 1.38 + 220));
+      const gate1Target = secondaryWorld && secondaryWorld !== primaryWorld
+        ? secondaryWorld.position
+        : primaryWorld.position.clone().add(new THREE.Vector3(-pRad * 1.4, 120, -pRad * 0.9));
+      const gate1Dir = gate1Target.clone().sub(gate1Pos).normalize();
+      const gate1 = createLeyLineGate(THREE, {
+        pos: gate1Pos,
+        dir: gate1Dir,
+        colorHex: primaryWorld.atmosphereColor || '#62e8ff',
+        id: `${sys.id}-ley-gate-1`,
+        name: `${primaryWorld.name} Aether Gate Alpha`,
+      });
+      systemGroup.add(gate1.group);
+      activeLeyGates.push(gate1);
+
+      const sAnchor = secondaryWorld || primaryWorld;
+      const sRad = sAnchor.radius || 320;
+      const gate2Pos = sAnchor.position.clone().add(new THREE.Vector3(-(sRad * 1.15 + 320), sRad * 0.3 + 110, sRad * 0.85 + 240));
+      const gate2Dir = primaryWorld.position.clone().add(new THREE.Vector3(0, pRad * 0.45, pRad * 1.1)).sub(gate2Pos).normalize();
+      const gate2 = createLeyLineGate(THREE, {
+        pos: gate2Pos,
+        dir: gate2Dir,
+        colorHex: sAnchor.atmosphereColor || sys.sun?.color || '#ffe078',
+        id: `${sys.id}-ley-gate-2`,
+        name: `${sAnchor.name} Ley-Line Conduit`,
+      });
+      systemGroup.add(gate2.group);
+      activeLeyGates.push(gate2);
+    }
+
+    // Spawn 1–2 Shooting Cosmic Comets streaking across the star system on inclined elliptical orbits!
+    const cometConfigs = [
+      {
+        orbitRadius: 3400 * COSMOS_WORLD_SCALE,
+        colorHex: primaryWorld?.atmosphereColor || '#7cf0ff',
+        speed: 0.042,
+        inclination: 0.28,
+      },
+      {
+        orbitRadius: 5100 * COSMOS_WORLD_SCALE,
+        colorHex: sys.sun?.color || '#ffd898',
+        speed: -0.028,
+        inclination: -0.35,
+      },
+    ];
+    const cometCount = quality === 'mobile' ? 1 : 2;
+    for (let i = 0; i < cometCount; i++) {
+      const comet = createCosmicComet(THREE, cometConfigs[i]);
+      systemGroup.add(comet.group);
+      activeComets.push(comet);
     }
 
     // Spawn 4 Collectible Cosmic Anomalies / Exploration Relics around orbital landmarks!
@@ -1546,9 +1689,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       playerRoot.position.copy(flight.state.position);
       playerRoot.quaternion.copy(flight.state.quaternion);
       cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+      shipFlightVFX.reset();
     }
 
-    // Spawn system enemy waves (skip AI waves when inside an active Multiplayer Arena)
+    // Spawn system enemy waves & iconic Capital Ship Bosses (skip AI waves when inside an active Multiplayer Arena)
     const mpActive = multiplayer.getState().active;
     if (spawnEnemies && !mpActive && Array.isArray(sys.enemyWaves)) {
       for (const wave of sys.enemyWaves) {
@@ -1564,31 +1708,51 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
           includeCorvette: (wave.count || 3) >= 3,
         });
       }
-      // Auto-spawn iconic Capital Ship Bosses in major warfront sectors (or when explicitly requested)
-      const isBossSector = ['argus-system', 'void-reach', 'mardum-front'].includes(sys.id);
+      // Auto-spawn iconic Capital Ship Bosses in major warfront sectors (including Tempest Keep in Outland!)
+      const isBossSector = ['argus-system', 'void-reach', 'mardum-front', 'outland-nether'].includes(sys.id);
       if (spawnBoss === true || (spawnBoss !== false && isBossSector)) {
-        const primary = activeBodies[0];
-        const bossAnchor = primary
-          ? primary.position.clone().add(new THREE.Vector3(
-              (primary.radius || 500) * 1.45 + 320,
-              210,
-              (primary.radius || 500) * 0.95 + 240,
-            ))
-          : flight.state.position.clone().addScaledVector(flight.getForward(), 720);
-        combat.spawnCapitalBoss({ systemId: sys.id, center: bossAnchor });
+        let bossAnchor;
+        let forcedBossType = null;
+        if (sys.id === 'outland-nether') {
+          forcedBossType = 'tempest-keep';
+          const tkBody = bodyMap.get('tempest-keep-citadel') || activeBodies[0];
+          bossAnchor = tkBody
+            ? tkBody.position.clone().add(new THREE.Vector3(
+                (tkBody.radius || 220) * 1.4 + 260,
+                140,
+                (tkBody.radius || 220) * 0.9 + 220,
+              ))
+            : flight.state.position.clone().addScaledVector(flight.getForward(), 720);
+        } else {
+          const primary = activeBodies[0];
+          bossAnchor = primary
+            ? primary.position.clone().add(new THREE.Vector3(
+                (primary.radius || 500) * 1.45 + 320,
+                210,
+                (primary.radius || 500) * 0.95 + 240,
+              ))
+            : flight.state.position.clone().addScaledVector(flight.getForward(), 720);
+        }
+        combat.spawnCapitalBoss({ systemId: sys.id, type: forcedBossType, center: bossAnchor });
       }
+    }
+
+    // Spawn allied wingman escort when launching or warping into live solo flight
+    if (!mpActive && (spawnWingmen || phase === 'playing' || phase === 'warping')) {
+      spawnAlliedWingmen();
     }
 
     callbacks.onSystemChanged?.(sys);
   }
 
-  // ── WARP RINGS, DIRECT ORBITAL JUMP & HYPERSPACE ──────────────────────
+  // ── WARP RINGS, DIRECT ORBITAL JUMP & AAA VOLUMETRIC WARP TUNNEL ──────
   let warpState = null;
 
   function triggerWarp(targetSystemId, focusBodyId = null) {
     if (warpState) return;
     const dest = getSystemById(targetSystemId);
     if (!dest) return;
+    exitHangarPreviewIfNeeded();
     // Immediately close Star Map / overlays & clear lingering combat debris so Warp Rings play unobstructed!
     callbacks.onBeforeWarp?.();
     combat.clearAll();
@@ -1596,6 +1760,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     paused = false;
     audio.unlock();
     audio.playWarpCharge();
+    audio.playWarpTunnel?.('enter');
+    const [colA, colB] = getWarpThemeColors(dest, selectedShip);
+    warpTunnel.setThemeColors(colA, colB);
+    shipFlightVFX.reset();
     playerAnimController?.playOneShot('Roar', { fade: 0.14 });
     setPhase('warping');
     warpState = {
@@ -1613,13 +1781,17 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   function warpToBody(systemId, bodyId) {
     if (!systemId) return;
     if (systemId === currentSystem.id) {
+      exitHangarPreviewIfNeeded();
       callbacks.onBeforeWarp?.();
       paused = false;
       const target = activeBodies.find(b => b.id === bodyId);
       if (target) {
         audio.unlock();
-        audio.playWarpExit();
+        audio.playWarpTunnel?.('exit');
         positionPlayerAtBody(target);
+        if (!multiplayer.getState().active && (combat.getWingmen?.() || []).length === 0) {
+          spawnAlliedWingmen();
+        }
         setPhase('playing');
         callbacks.onBanner?.('ORBITAL APPROACH', `Arrived at ${target.name}`);
       }
@@ -1634,6 +1806,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   let cinematicRoared = false;
 
   function startCinematic() {
+    externalLaunchRequested = true;
+    exitHangarPreviewIfNeeded();
     audio.unlock();
     loadSystem('azeroth-system', { spawnEnemies: false });
     cinematicTimer = 0;
@@ -1658,14 +1832,20 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       });
     }
     cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+    shipFlightVFX.reset();
     setPhase('playing');
+    spawnAlliedWingmen();
     callbacks.onBanner?.('AZEROTH ORBITAL DEFENSE', 'Thrusters Online · Engage Hostiles or Scan Azeroth [F]');
   }
 
   function startImmediate() {
+    externalLaunchRequested = true;
+    exitHangarPreviewIfNeeded();
     audio.unlock();
     if (phase === 'loading' || phase === 'menu') {
-      loadSystem('azeroth-system', { spawnEnemies: true });
+      loadSystem('azeroth-system', { spawnEnemies: true, spawnWingmen: true });
+    } else if (!multiplayer.getState().active && (combat.getWingmen?.() || []).length === 0) {
+      spawnAlliedWingmen();
     }
     if (combat.enemies.filter(e => e.alive).length === 0) {
       const fwd = flight.getForward();
@@ -1676,6 +1856,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       });
     }
     cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+    shipFlightVFX.reset();
     setPhase('playing');
   }
 
@@ -1684,34 +1865,159 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     playerShield = effectiveMaxShield;
     weaponHeat = 0;
     bastionCooldown = 0;
-    loadSystem(currentSystem.id, { spawnEnemies: !multiplayer.getState().active });
+    loadSystem(currentSystem.id, {
+      spawnEnemies: !multiplayer.getState().active,
+      spawnWingmen: !multiplayer.getState().active,
+    });
+    shipFlightVFX.reset();
     setPhase('playing');
   }
 
   function setPhase(next) {
     phase = next;
+    if (next !== 'menu' && next !== 'loading') {
+      hangarPlinthGroup.visible = false;
+    }
     callbacks.onPhaseChange?.(phase);
   }
 
-  function triggerOrbitalDescent(targetBody = null, { useFlightSim = false } = {}) {
+  // ── SEAMLESS BIDIRECTIONAL ATMOSPHERIC RE-ENTRY <-> ORBITAL ASCENT ────
+  function triggerOrbitalDescent(targetBody = null, { useFlightSim = true } = {}) {
     const body = targetBody || lowOrbitState.body || findNearestScannableBody().body;
     if (!body || orbitalDescentState) return null;
     const locale = typeof document !== 'undefined'
       ? (document.querySelector('[data-space-root]')?.dataset?.locale || 'en')
       : 'en';
-    const route = getOrbitalDescentRoute(body, locale);
-    const destUrl = useFlightSim && route.flightUrl ? route.flightUrl : route.atlasUrl;
+    const route = getOrbitalDescentRoute(body, locale, {
+      shipId: selectedShip.id,
+      systemId: currentSystem.id,
+    });
+    const destUrl = route.supportsAtmosphericFlight && useFlightSim && route.flightUrl
+      ? route.flightUrl
+      : route.atlasUrl;
     audio.unlock();
     audio.playWarpCharge();
+    audio.playBoostSonicBoom?.();
+    warpTunnel.setThemeColors('#ff8838', body.atmosphereColor || '#54d0ff');
     orbitalDescentState = {
       body,
       destUrl,
       age: 0,
-      duration: 1.25,
+      duration: 1.45,
       navigated: false,
     };
-    callbacks.onBanner?.('ORBITAL DESCENT ENGAGED', `Entering ${body.name} Atmosphere...`, 2000);
+    callbacks.onTransitionFx?.({
+      kind: 'reentry',
+      progress: 0,
+      bodyName: body.name,
+      color: body.atmosphereColor || '#54d0ff',
+    });
+    callbacks.onBanner?.('ORBITAL DESCENT ENGAGED', `Entering ${body.name} Atmosphere...`, 2200);
     return route;
+  }
+
+  async function launchFromOrbit({ shipId = null, systemId = null, bodyId = null } = {}) {
+    externalLaunchRequested = true;
+    exitHangarPreviewIfNeeded();
+    multiplayer.leaveRoom();
+    audio.unlock();
+
+    const bodyInfo = bodyId ? getBodyById(bodyId) : null;
+    const resolvedSystemId = systemId || bodyInfo?.systemId || 'azeroth-system';
+
+    if (shipId) {
+      await selectShip(shipId);
+    }
+
+    loadSystem(resolvedSystemId, {
+      spawnEnemies: true,
+      focusBodyId: bodyId || null,
+      spawnWingmen: true,
+    });
+
+    const targetBody = (bodyId && activeBodies.find(b => b.id === bodyId)) || activeBodies[0] || null;
+    if (targetBody) {
+      const r = targetBody.radius || 320;
+      const isSlab = ['slab-outland', 'slab-fel', 'slab-void', 'titan-dais', 'sanctuary-isle'].includes(targetBody.renderStyle);
+      const radialUp = isSlab
+        ? new THREE.Vector3(0.18, 0.96, 0.22).normalize()
+        : new THREE.Vector3(0.28, 0.42, 0.86).normalize();
+      const orbitAltitude = isSlab ? r * 0.48 + 90 : r * 1.18 + 65;
+      const emergePos = targetBody.position.clone().addScaledVector(radialUp, orbitAltitude);
+      const skywardTarget = emergePos.clone().addScaledVector(radialUp, 800);
+
+      flight.reset(emergePos, skywardTarget);
+      flight.state.throttle = 0.82;
+      flight.state.velocity.copy(radialUp).multiplyScalar((selectedShip.maxSpeed || 290) * 1.18);
+      flight.state.speed = flight.state.velocity.length();
+      flight.state.forwardSpeed = flight.state.speed;
+
+      playerRoot.position.copy(flight.state.position);
+      playerRoot.quaternion.copy(flight.state.quaternion);
+      cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+      shipFlightVFX.reset();
+    }
+
+    playerHull = effectiveMaxHull;
+    playerShield = effectiveMaxShield;
+    setPhase('playing');
+    if ((combat.getWingmen?.() || []).length === 0) {
+      spawnAlliedWingmen();
+    }
+
+    const bodyName = targetBody?.name || currentSystem.name;
+    const bodyColor = targetBody?.atmosphereColor || '#68d4ff';
+    warpTunnel.setThemeColors(bodyColor, selectedShip.accentColor || '#ffdc7a');
+    warpTunnel.triggerExitFlash();
+    audio.playWarpTunnel?.('exit');
+
+    orbitalAscentState = {
+      age: 0,
+      duration: 1.4,
+      bodyName,
+      color: bodyColor,
+    };
+    callbacks.onTransitionFx?.({
+      mode: 'ascent-arrive',
+      kind: 'ascent-arrive',
+      progress: 0,
+      bodyName,
+      color: bodyColor,
+    });
+    callbacks.onBanner?.('ORBITAL ASCENT COMPLETE', `Cleared ${bodyName} Atmosphere — Entering Great Dark Beyond`, 3200);
+    return { shipId: selectedShip.id, systemId: currentSystem.id, bodyId: targetBody?.id || null };
+  }
+
+  // ── EVASIVE BARREL-ROLL & COUNTERMEASURE FLARES ───────────────────────
+  function triggerBarrelRoll(dir = 1) {
+    if (phase !== 'playing' || paused || photoMode.active || orbitalDescentState) return false;
+    const triggered = flight.triggerBarrelRoll(dir);
+    if (triggered) {
+      audio.unlock();
+      audio.playBarrelRoll?.();
+      cockpit.addTrauma(0.18);
+      gamepad.pulseRumble(0.28, 0.45, 160);
+      callbacks.onManeuver?.('barrel-roll');
+    }
+    return triggered;
+  }
+
+  function triggerFlare() {
+    if (phase !== 'playing' || paused || photoMode.active || orbitalDescentState) return false;
+    const triggered = flight.triggerFlare();
+    if (triggered) {
+      audio.unlock();
+      combat.deployFlares?.(
+        flight.state.position,
+        flight.state.quaternion,
+        flight.state.velocity,
+        selectedShip.faction || 'lightforged',
+      );
+      audio.playFlareDeploy?.();
+      gamepad.pulseRumble(0.22, 0.35, 110);
+      callbacks.onManeuver?.('flare');
+    }
+    return triggered;
   }
 
   // ── ORBITAL LORE LANDMARK SCANNER [F] ─────────────────────────────────
@@ -1766,7 +2072,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     const locale = typeof document !== 'undefined'
       ? (document.querySelector('[data-space-root]')?.dataset?.locale || 'en')
       : 'en';
-    const descentRoute = getOrbitalDescentRoute(target, locale);
+    const descentRoute = getOrbitalDescentRoute(target, locale, {
+      shipId: selectedShip.id,
+      systemId: currentSystem.id,
+    });
     callbacks.onLoreDossier?.(target, { voiceUrl, descentRoute });
     return target;
   }
@@ -1832,7 +2141,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
     }
     playerAnimController?.playOneShot('Attack', { fade: 0.12 });
-    cockpit.triggerRecoil(0.05);
+    cockpit.triggerWeaponFire?.(0.05);
     gamepad.pulseRumble(0.35, 0.55, 130);
     return true;
   }
@@ -1860,7 +2169,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         selectedShip.ultimateName || 'Ultimate',
       );
     }
-    cockpit.triggerRecoil(0.07);
+    cockpit.triggerWeaponFire?.(0.07);
     gamepad.pulseRumble(0.6, 0.9, 260);
     return true;
   }
@@ -1903,11 +2212,48 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   let hudTick = 0;
   let rafId = 0;
 
+  function updateStarLensFlareOcclusion(warpSuppress = 0) {
+    if (!activeSun || !activeStarLensFlare) return;
+    let occFactor = Math.max(0, 1 - warpSuppress);
+    if (occFactor > 0.01) {
+      _flareToSun.subVectors(activeSun.position, camera.position);
+      const sunDist = _flareToSun.length();
+      if (sunDist > 1) {
+        _flareToSun.multiplyScalar(1 / sunDist);
+        for (let i = 0; i < activeBodies.length; i++) {
+          const b = activeBodies[i];
+          const bRad = b.radius || 0;
+          if (bRad < 25) continue;
+          _flareToBody.subVectors(b.position, camera.position);
+          const proj = _flareToBody.dot(_flareToSun);
+          if (proj <= 0 || proj >= sunDist) continue;
+          const perpDistSq = _flareToBody.lengthSq() - proj * proj;
+          const isSlab = ['slab-outland', 'slab-fel', 'slab-void', 'titan-dais', 'sanctuary-isle'].includes(b.renderStyle);
+          const occR = bRad * (isSlab ? 0.62 : 0.96);
+          const outerR = occR * 1.08;
+          if (perpDistSq < outerR * outerR) {
+            const perp = Math.sqrt(Math.max(0, perpDistSq));
+            const edge = THREE.MathUtils.smoothstep(perp, occR * 0.90, outerR);
+            occFactor = Math.min(occFactor, edge);
+            if (occFactor <= 0.005) {
+              occFactor = 0;
+              break;
+            }
+          }
+        }
+      }
+    }
+    activeStarLensFlare.update(camera, activeSun.position, occFactor);
+  }
+
   function renderFrame() {
     if (bloomEnabled && composer) {
       if (bloomPass) {
         const baseStrength = (quality === 'ultra' ? 0.46 : 0.40) * (photoMode.active ? photoMode.bloomScale : 1.0);
-        const inCockpit = !photoMode.active && cockpit.mode === 'first' && (phase === 'playing' || phase === 'warping');
+        const inCockpit = !photoMode.active && (
+          (cockpit.mode === 'first' && (phase === 'playing' || phase === 'warping'))
+          || (hangarCockpitPreview && (phase === 'menu' || phase === 'loading'))
+        );
         bloomPass.strength = inCockpit ? baseStrength * 0.62 : baseStrength;
         bloomPass.threshold = inCockpit ? 0.94 : 0.85;
       }
@@ -1995,6 +2341,28 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
     }
 
+    // Update Interactive Aetheric Ley-Line Boost Gates & detect player fly-through overdrive!
+    for (const gate of activeLeyGates) {
+      gate.update(worldDt, elapsedSec);
+      if (phase === 'playing' && !paused && !photoMode.active && !orbitalDescentState && gate.cooldown <= 0) {
+        if (flight.state.position.distanceTo(gate.pos) <= gate.radius + 14) {
+          gate.cooldown = 5.0;
+          gate.triggerFlash();
+          flight.applyImpulseBoost(280, 3.0);
+          audio.playLeyGateChime?.();
+          audio.playBoostSonicBoom?.();
+          cockpit.addTrauma(0.28);
+          gamepad.pulseRumble(0.4, 0.7, 220);
+          callbacks.onBanner?.('LEY-LINE OVERDRIVE', `${gate.name} — Super-Boost Engaged!`, 2400);
+        }
+      }
+    }
+
+    // Update Shooting Cosmic Comets streaking across the star system
+    for (const comet of activeComets) {
+      comet.update(worldDt, elapsedSec);
+    }
+
     for (const an of activeAnomalies) {
       an.update(worldDt, elapsedSec);
       if (phase === 'playing' && !paused && !photoMode.active && !an.isCollected()) {
@@ -2057,27 +2425,80 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     }
     playerPlumesGroup.scale.set(1, 1, 1);
 
-    // ── PHASE: MENU / HANGAR LIVE 3D SHOWCASE ───────────────────────────
+    // ── PHASE: MENU / HANGAR LIVE 3D SHOWCASE (EXTERIOR OR LIVE COCKPIT) ─
     if (phase === 'menu' || phase === 'loading') {
-      cockpit.cockpitRoot.visible = false;
-      playerRoot.visible = true;
-      if (!hangarDragging) {
-        hangarYaw += dt * 0.24;
-      }
+      shipFlightVFX.trailGroup.visible = false;
+      shipFlightVFX.coneMesh.visible = false;
       const shipPos = flight.state.position;
-      playerRoot.position.copy(shipPos);
-      playerRoot.rotation.set(0, 0, Math.sin(now * 0.0012) * 0.05);
 
-      camera.position.set(
-        shipPos.x + Math.sin(hangarYaw) * Math.cos(hangarPitch) * hangarDist,
-        shipPos.y + Math.sin(hangarPitch) * hangarDist + 2.5,
-        shipPos.z + Math.cos(hangarYaw) * Math.cos(hangarPitch) * hangarDist,
-      );
-      camera.up.set(0, 1, 0);
-      camera.lookAt(shipPos.x, shipPos.y + 0.8, shipPos.z);
+      if (hangarCockpitPreview) {
+        playerRoot.visible = false;
+        hangarPlinthGroup.visible = false;
+        cockpit.cockpitRoot.visible = true;
+
+        // Aim live bridge interior cleanly toward Azeroth's sunlit crescent
+        const primaryBody = activeBodies[0];
+        if (primaryBody) {
+          _hangarLookTarget.copy(primaryBody.position);
+          _hangarLookTarget.x += (primaryBody.radius || 500) * 0.16;
+          _hangarLookTarget.y += (primaryBody.radius || 500) * 0.06;
+        } else {
+          _hangarLookTarget.set(0, 0, 0);
+        }
+        _hangarLookMat.lookAt(shipPos, _hangarLookTarget, _hangarUp);
+        _hangarPreviewQuat.setFromRotationMatrix(_hangarLookMat);
+
+        cockpit.update(dt, {
+          shipPosition: shipPos,
+          shipQuaternion: _hangarPreviewQuat,
+          throttle: 0.36,
+          boosting: false,
+          boostEnergy: 1.0,
+          weaponHeat: 0,
+          speed: 0,
+          shieldPct: 1.0,
+          hullPct: 1.0,
+          shipName: selectedShip.name,
+          systemName: currentSystem.name,
+          enemies: [],
+          planets: activeBodies,
+          wingmen: [],
+          lateralG: 0,
+          verticalG: 0,
+          evading: false,
+          superBoostIntensity: 0,
+        });
+      } else {
+        cockpit.cockpitRoot.visible = false;
+        playerRoot.visible = true;
+        hangarPlinthGroup.visible = true;
+        if (!hangarDragging) {
+          hangarYaw += dt * 0.24;
+        }
+        playerRoot.position.copy(shipPos);
+        playerRoot.rotation.set(0, 0, Math.sin(now * 0.0012) * 0.05);
+
+        // Gently hover & rotate golden holographic deck plinth ring beneath hero ship
+        hangarPlinthGroup.position.set(shipPos.x, shipPos.y - hangarPlinthDropY, shipPos.z);
+        plinthOuterRing.rotation.y += dt * 0.28;
+        plinthInnerRing.rotation.y -= dt * 0.46;
+
+        camera.position.set(
+          shipPos.x + Math.sin(hangarYaw) * Math.cos(hangarPitch) * hangarDist,
+          shipPos.y + Math.sin(hangarPitch) * hangarDist + 2.5,
+          shipPos.z + Math.cos(hangarYaw) * Math.cos(hangarPitch) * hangarDist,
+        );
+        camera.up.set(0, 1, 0);
+        camera.lookAt(shipPos.x, shipPos.y + 0.8, shipPos.z);
+      }
+
+      warpTunnel.update(dt, elapsedSec, camera);
+      updateStarLensFlareOcclusion(0);
       renderFrame();
       return;
     }
+
+    hangarPlinthGroup.visible = false;
 
     // ── PHASE: 9-SECOND CHOREOGRAPHED CINEMATIC INTRO ───────────────────
     if (phase === 'cinematic') {
@@ -2133,12 +2554,16 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         }
       }
 
-      combat.update(dt, { playerPos: flight.state.position, playerQuat: flight.state.quaternion, paused: false });
+      playerRoot.updateMatrixWorld(true);
+      shipFlightVFX.update(worldDt, elapsedSec, playerVisualHolder, playerWingOffsets, 0.35, 0, false, 0);
+      combat.update(dt, { playerPos: flight.state.position, playerQuat: flight.state.quaternion, paused: false, rawDt: dt });
+      warpTunnel.update(dt, elapsedSec, camera);
+      updateStarLensFlareOcclusion(0);
       renderFrame();
       return;
     }
 
-    // ── PHASE: WARP RINGS & HYPERSPACE JUMP ─────────────────────────────
+    // ── PHASE: WARP RINGS & AAA VOLUMETRIC WARP TUNNEL ──────────────────
     if (phase === 'warping' && warpState) {
       playerRoot.position.copy(flight.state.position);
       playerRoot.quaternion.copy(flight.state.quaternion);
@@ -2153,11 +2578,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       const ringProg = p < 0.65 ? Math.min(1, p / 0.42) : Math.max(0, 1 - (p - 0.65) / 0.25);
       warpRings.update(dt, ringProg, '#44ff78');
 
-      const tunnelProg = p > 0.28 ? Math.sin(Math.min(1, (p - 0.28) / 0.72) * Math.PI) : 0;
-      hyperspaceTunnel.group.position.copy(camera.position);
-      hyperspaceTunnel.group.quaternion.copy(camera.quaternion);
-      hyperspaceTunnel.setColor('#3eff78', '#2fd4ff');
-      hyperspaceTunnel.update(dt, tunnelProg);
+      const tunnelProg = p > 0.22 ? Math.sin(Math.min(1, (p - 0.22) / 0.78) * Math.PI) : 0;
+      warpTunnel.setIntensity(tunnelProg);
 
       if (!warpState.jumped && p >= 0.42) {
         warpState.jumped = true;
@@ -2165,8 +2587,14 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
       if (!warpState.swapped && p >= 0.68) {
         warpState.swapped = true;
-        loadSystem(warpState.targetSystemId, { spawnEnemies: true, focusBodyId: warpState.focusBodyId });
-        audio.playWarpExit();
+        loadSystem(warpState.targetSystemId, {
+          spawnEnemies: true,
+          focusBodyId: warpState.focusBodyId,
+          spawnWingmen: true,
+        });
+        shipFlightVFX.reset();
+        warpTunnel.triggerExitFlash();
+        audio.playWarpTunnel?.('exit');
         const m = getCurrentMission();
         if (m && m.objectiveType === 'warp-to-system' && m.targetSystemId === warpState.targetSystemId) {
           advanceMission(1);
@@ -2181,14 +2609,28 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         speed: selectedShip.boostSpeed * 3.5,
         systemName: warpState.targetName,
         shipName: selectedShip.name,
-        shieldPct: playerShield / selectedShip.maxShield,
-        hullPct: playerHull / selectedShip.maxHull,
+        shieldPct: playerShield / effectiveMaxShield,
+        hullPct: playerHull / effectiveMaxHull,
+        wingmen: combat.getWingmen?.() || [],
+        lateralG: 0,
+        verticalG: 0,
+        evading: false,
+        superBoostIntensity: tunnelProg,
       });
+
+      playerRoot.updateMatrixWorld(true);
+      shipFlightVFX.update(dt, elapsedSec, playerVisualHolder, playerWingOffsets, 1.4, 1.0, false, tunnelProg);
+      if (cockpit.mode === 'first') {
+        shipFlightVFX.coneMesh.visible = false;
+      }
+
+      warpTunnel.update(dt, elapsedSec, camera);
+      updateStarLensFlareOcclusion(tunnelProg);
 
       if (p >= 1) {
         const arrivedName = warpState.targetName;
         warpRings.setVisible(false);
-        hyperspaceTunnel.update(dt, 0);
+        warpTunnel.setIntensity(0);
         warpState = null;
         setPhase('playing');
         callbacks.onBanner?.('WARP COMPLETE', `Entered ${arrivedName}`);
@@ -2203,22 +2645,49 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     playerRoot.quaternion.copy(flight.state.quaternion);
     playerRoot.visible = photoMode.active || cockpit.mode !== 'first';
 
-    // Handle active Orbital Descent dive transition into Atlas / Flight Sim
+    // Handle active Orbital Ascent Emergence fade-in after climbing out of a world's atmosphere
+    if (orbitalAscentState) {
+      orbitalAscentState.age += dt;
+      const p = Math.min(1, orbitalAscentState.age / orbitalAscentState.duration);
+      callbacks.onTransitionFx?.({
+        mode: 'ascent-arrive',
+        kind: 'ascent-arrive',
+        progress: p,
+        bodyName: orbitalAscentState.bodyName,
+        color: orbitalAscentState.color,
+      });
+      if (p >= 1) {
+        orbitalAscentState = null;
+      }
+    }
+
+    // Handle active 1.45s Orbital Descent atmospheric re-entry dive into Flight Sim / Atlas
     if (orbitalDescentState) {
       orbitalDescentState.age += dt;
       const p = Math.min(1, orbitalDescentState.age / orbitalDescentState.duration);
       const diveTarget = orbitalDescentState.body.position;
       const toBody = diveTarget.clone().sub(flight.state.position).normalize();
-      flight.state.position.addScaledVector(toBody, dt * (220 + p * 420));
+      _diveMat.lookAt(flight.state.position, diveTarget, _hangarUp);
+      _diveQuat.setFromRotationMatrix(_diveMat);
+      flight.state.quaternion.slerp(_diveQuat, Math.min(1, dt * 4.5));
+      flight.state.position.addScaledVector(toBody, dt * (240 + p * 520));
       playerRoot.position.copy(flight.state.position);
-      hyperspaceTunnel.group.position.copy(camera.position);
-      hyperspaceTunnel.group.quaternion.copy(camera.quaternion);
-      hyperspaceTunnel.setColor(orbitalDescentState.body.atmosphereColor || '#54d0ff', '#ff9848');
-      hyperspaceTunnel.update(dt, Math.sin(p * Math.PI) * 0.92);
-      cockpit.addTrauma(0.18 * dt * 10);
+      playerRoot.quaternion.copy(flight.state.quaternion);
+
+      const reentryIntensity = Math.sin(p * Math.PI) * 0.94;
+      warpTunnel.setIntensity(reentryIntensity);
+      cockpit.addTrauma((0.12 + p * 0.34) * dt * 10);
+      callbacks.onTransitionFx?.({
+        mode: 'reentry',
+        kind: 'reentry',
+        progress: p,
+        bodyName: orbitalDescentState.body.name,
+        color: orbitalDescentState.body.atmosphereColor || '#54d0ff',
+      });
       if (p >= 1 && !orbitalDescentState.navigated) {
         orbitalDescentState.navigated = true;
         const url = orbitalDescentState.destUrl;
+        warpTunnel.setIntensity(0);
         orbitalDescentState = null;
         if (typeof window !== 'undefined' && url) {
           window.location.assign(url);
@@ -2232,6 +2701,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     bastionCooldown = Math.max(0, bastionCooldown - dt);
     blinkEvasionTimer = Math.max(0, blinkEvasionTimer - dt);
     collisionFeedbackCd = Math.max(0, collisionFeedbackCd - dt);
+
+    // Micro-hitstop time dilation on capital/ace kills (camera & UI stay unscaled buttery-smooth!)
+    const timeScale = (phase === 'playing' && !paused && !photoMode.active && combat.getTimeScale)
+      ? combat.getTimeScale()
+      : 1;
+    const simDt = dt * timeScale;
 
     if (phase === 'playing' && !paused && !photoMode.active && !orbitalDescentState) {
       // Poll Web Gamepad / HOTAS seamlessly alongside Keyboard & Mouse
@@ -2247,6 +2722,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         if (gp.scan) triggerOrbitalScan();
         if (gp.toggleCockpit) {
           const next = cockpit.toggleMode();
+          audio.setCameraMode?.(next);
           callbacks.onCameraChange?.(next);
         }
       }
@@ -2261,7 +2737,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       const combinedBrake = Boolean(input.brake || (gp.connected && gp.brake));
       const combinedFire = Boolean(input.firePrimary || (gp.connected && gp.firePrimary));
 
-      flight.update(dt, {
+      flight.update(simDt, {
         mouseX: input.mouseX,
         mouseY: mouseYVal,
         pitch: pitchVal,
@@ -2293,7 +2769,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
           intensity: normProx,
           color: col.isSun ? '#ff9d3b' : (wb?.atmosphereColor || '#52d2ff'),
           isSun: Boolean(col.isSun),
-          descentRoute: wb && wb.type !== 'sun' ? getOrbitalDescentRoute(wb, locale) : null,
+          descentRoute: wb && wb.type !== 'sun'
+            ? getOrbitalDescentRoute(wb, locale, { shipId: selectedShip.id, systemId: currentSystem.id })
+            : null,
         };
         if (normProx > 0.35) {
           cockpit.addTrauma(normProx * 0.08 * dt * 10);
@@ -2332,9 +2810,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         }
       }
 
-      // Trigger authentic WoW `Roar` glTF animation + Blink Afterburner capstone when hitting Boost!
+      // Trigger authentic WoW `Roar` glTF animation + Sonic Boom + Blink Afterburner capstone on Boost edge!
       if (flight.state.isBoosting && !prevBoosting) {
         playerAnimController?.playOneShot('Roar', { fade: 0.14 });
+        audio.playBoostSonicBoom?.();
         gamepad.pulseRumble(0.25, 0.4, 140);
         if (progression.getModifiers().hasBlinkBoost) {
           blinkEvasionTimer = 1.0;
@@ -2344,8 +2823,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
       playerRoot.position.copy(flight.state.position);
       playerRoot.quaternion.copy(flight.state.quaternion);
-      playerVisualHolder.rotation.set(flight.state.pitchAngle || 0, 0, -(flight.state.bankAngle || 0));
-      playerPlumesGroup.rotation.set(flight.state.pitchAngle || 0, 0, -(flight.state.bankAngle || 0));
+      const visualRoll = -(flight.state.bankAngle || 0) + (flight.state.barrelRollAngle || 0);
+      playerVisualHolder.rotation.set(flight.state.pitchAngle || 0, 0, visualRoll);
+      playerPlumesGroup.rotation.set(flight.state.pitchAngle || 0, 0, visualRoll);
       playerRoot.visible = cockpit.mode === 'third';
 
       // Power Triangle + Talent Progression Modifiers
@@ -2398,9 +2878,40 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
             }
           }
         }
-        cockpit.triggerRecoil(0.022);
+        cockpit.triggerWeaponFire?.(0.024);
       } else {
         weaponHeat = Math.max(0, weaponHeat - dt * 0.34 * wepCoolMul);
+      }
+
+      // Dynamic Missile Lock Tone when tracking an enemy inside forward seeker cone
+      const fwdForLock = flight.getForward();
+      const lockCandidate = missileCooldown <= 0 ? combat.getActiveTarget(flight.state.position, fwdForLock) : null;
+      const lockWorldPos = lockCandidate ? (lockCandidate.worldPos || lockCandidate.position) : null;
+      let lockingOn = false;
+      if (lockCandidate && lockCandidate.alive && lockWorldPos) {
+        _threatLocalDir.subVectors(lockWorldPos, flight.state.position);
+        const lockDist = _threatLocalDir.length();
+        if (lockDist > 18 && lockDist < 1350) {
+          const lockDot = _threatLocalDir.multiplyScalar(1 / lockDist).dot(fwdForLock);
+          if (lockDot > 0.88) {
+            lockingOn = true;
+            if (lockCandidate.id !== missileLockTargetId) {
+              missileLockTargetId = lockCandidate.id;
+              missileLockProgress = 0.16;
+            }
+            missileLockProgress = Math.min(1.0, missileLockProgress + dt * 0.85);
+            audio.playMissileLockTone?.(missileLockProgress);
+          }
+        }
+      }
+      if (!lockingOn) {
+        missileLockProgress = Math.max(0, missileLockProgress - dt * 2.2);
+        if (missileLockProgress <= 0.01) missileLockTargetId = null;
+      }
+
+      // Low-Hull Cockpit Emergency Klaxon Alarm
+      if (effectiveMaxHull > 0 && playerHull / effectiveMaxHull < 0.32) {
+        audio.playLowHullAlarm?.();
       }
 
       // Engine Audio (with maneuvering RCS thruster puff modulation!)
@@ -2411,14 +2922,32 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         flight.state.turnIntensity || 0,
       );
 
-      // Update Combat AI, Capital Boss, Projectiles, Shattering & Planet Obstacle Avoidance
-      combat.update(dt, {
+      // Update Combat AI, Capital Boss, Wingmen, Flares, Projectiles, Shattering & Planet Obstacle Avoidance
+      combat.update(simDt, {
         playerPos: flight.state.position,
         playerQuat: flight.state.quaternion,
         playerRadius: (selectedShip.baseLength || 16) * 0.34,
         paused: false,
         obstacles,
+        playerShield,
+        rawDt: dt,
       });
+    }
+
+    // Update Ship Wingtip Contrail Ribbons & Mach Boost Shock-Cone (hide cone in 1st-person cockpit!)
+    playerRoot.updateMatrixWorld(true);
+    shipFlightVFX.update(
+      worldDt,
+      elapsedSec,
+      playerVisualHolder,
+      playerWingOffsets,
+      flight.getSpeedRatio(),
+      flight.state.boostIntensity,
+      Boolean(flight.state.evading),
+      flight.state.superBoostIntensity || 0,
+    );
+    if (!photoMode.active && cockpit.mode === 'first') {
+      shipFlightVFX.coneMesh.visible = false;
     }
 
     // Update Camera, Photo Mode & 3D Interior Cockpit MFDs
@@ -2452,12 +2981,14 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     });
 
     const pwrState = flight.getPowerState();
+    const activeWingmen = combat.getWingmen?.() || [];
+    const cockpitBarrelSway = flight.state.evading ? Math.sin(flight.state.barrelRollAngle || 0) * 0.45 : 0;
     cockpit.update(dt, {
       shipPosition: flight.state.position,
       shipQuaternion: flight.state.quaternion,
       pitchInput: (invertPitch ? -input.pitch : input.pitch) - input.mouseY * 0.75,
       yawInput: input.yaw - input.mouseX * 0.75,
-      rollInput: input.roll,
+      rollInput: input.roll + cockpitBarrelSway,
       throttle: Math.max(0, flight.state.throttle),
       boosting: flight.state.isBoosting,
       boostEnergy: flight.state.boostEnergy / 100,
@@ -2469,11 +3000,16 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       shipName: selectedShip.name,
       systemName: currentSystem.name,
       enemies: combat.enemies,
+      wingmen: activeWingmen,
       planets: activeBodies,
       target: combatHud.target,
       targetDistance: combatHud.targetDistance,
       powerState: pwrState,
       boss: combatHud.boss,
+      lateralG: flight.state.lateralG || 0,
+      verticalG: flight.state.verticalG || 0,
+      evading: Boolean(flight.state.evading),
+      superBoostIntensity: flight.state.superBoostIntensity || 0,
       proximityWarning: lowOrbitState.active
         ? {
             active: true,
@@ -2484,6 +3020,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         : null,
       photoMode: photoMode.active ? photoMode : null,
     });
+
+    // Sync Warp Tunnel (for exit shockwave flash & orbital re-entry) + Star Lens Flare after camera update
+    warpTunnel.update(dt, elapsedSec, camera);
+    updateStarLensFlareOcclusion(orbitalDescentState ? 0.65 : 0);
 
     // Push HUD Telemetry at ~30 Hz for smooth zero-jank DOM updates
     hudTick += dt;
@@ -2569,6 +3109,14 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         projectedBodies,
         projectedAnomalies,
         cameraMode: cockpit.mode,
+        flareCharges: flight.state.flareCharges ?? 3,
+        flareMaxCharges: flight.state.flareMaxCharges ?? 3,
+        flareRechargePct: flight.state.flareRechargePct ?? 1,
+        evading: Boolean(flight.state.evading),
+        barrelRollCooldownPct: flight.state.barrelRollCooldownPct ?? 0,
+        superBoostIntensity: flight.state.superBoostIntensity ?? 0,
+        wingmenCount: activeWingmen.length,
+        hangarCockpitPreview,
         width: w,
         height: h,
       });
@@ -2577,16 +3125,20 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     renderFrame();
   }
 
-  // Initial boot sequence
+  // Initial boot sequence (gracefully yields if launchFromOrbit / immediate launch was invoked!)
   async function boot() {
     callbacks.onLoadProgress?.(25, 'Synthesizing Cosmic Nebulae & Starfields...');
-    await selectShip(PLAYABLE_SHIPS[0].id);
+    if (!externalLaunchRequested) {
+      await selectShip(PLAYABLE_SHIPS[0].id);
+    }
     callbacks.onLoadProgress?.(65, 'Charting Azeroth, Twin Moons & Orbital Spires...');
-    loadSystem('azeroth-system', { spawnEnemies: false });
+    if (!externalLaunchRequested) {
+      loadSystem('azeroth-system', { spawnEnemies: false });
+    }
     callbacks.onLoadProgress?.(100, 'Astrolabe Locked — Ready for Launch');
     rafId = requestAnimationFrame(tick);
     setTimeout(() => {
-      if (phase === 'loading') setPhase('menu');
+      if (phase === 'loading' && !externalLaunchRequested) setPhase('menu');
     }, 320);
   }
 
@@ -2615,6 +3167,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     get quality() { return quality; },
     get lowOrbit() { return lowOrbitState; },
     get photoMode() { return photoMode; },
+    get hangarCockpitPreview() { return hangarCockpitPreview; },
     setPhase,
     setPaused(v) { paused = Boolean(v); },
     setQuality: applyQuality,
@@ -2631,6 +3184,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     warpToBody,
     triggerOrbitalScan,
     triggerOrbitalDescent,
+    launchFromOrbit,
+    triggerBarrelRoll,
+    triggerFlare,
+    setHangarCockpitPreview,
     fireSecondaryMissile,
     fireSignatureUltimate,
     demoExplosion,
@@ -2651,6 +3208,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     },
     startDailySortie,
     joinMultiplayer({ roomId, systemId, callsign, fillBots = true } = {}) {
+      externalLaunchRequested = true;
+      exitHangarPreviewIfNeeded();
       sortieSession = null;
       const targetSys = systemId || currentSystem.id;
       loadSystem(targetSys, { spawnEnemies: false, spawnBoss: false });
@@ -2658,6 +3217,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       playerHull = effectiveMaxHull;
       playerShield = effectiveMaxShield;
       cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+      shipFlightVFX.reset();
       setPhase('playing');
       return multiplayer.joinRoom({
         roomId: roomId || targetSys,
@@ -2669,7 +3229,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     },
     leaveMultiplayer() {
       multiplayer.leaveRoom();
-      loadSystem(currentSystem.id, { spawnEnemies: true });
+      loadSystem(currentSystem.id, { spawnEnemies: true, spawnWingmen: true });
     },
     sendMpEmote(text) {
       multiplayer.sendEmote(text);
@@ -2712,15 +3272,21 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     },
     setCameraMode(m) {
       const next = cockpit.setMode(m);
+      audio.setCameraMode?.(next);
       callbacks.onCameraChange?.(next);
       return next;
     },
     toggleCameraMode() {
       const next = cockpit.toggleMode();
+      audio.setCameraMode?.(next);
       callbacks.onCameraChange?.(next);
       return next;
     },
     handleHangarDrag(dx, dy, active) {
+      if (hangarCockpitPreview) {
+        cockpit.handleOrbitPointer?.(dx, dy, active);
+        return;
+      }
       hangarDragging = Boolean(active);
       if (active) {
         hangarYaw -= dx * 0.008;
@@ -2728,6 +3294,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
     },
     handleHangarZoom(deltaY) {
+      if (hangarCockpitPreview) return;
       hangarDist = THREE.MathUtils.clamp(hangarDist + deltaY * 0.012, 5.5, 24);
     },
     spawnWave(opts = {}) {
@@ -2745,6 +3312,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       return {
         phase,
         cameraMode: cockpit.mode,
+        hangarCockpitPreview,
         shipId: selectedShip.id,
         shipName: selectedShip.name,
         systemId: currentSystem.id,
@@ -2760,6 +3328,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         shards: pState.shards,
         talentPoints: pState.talentPoints,
         powerMode: flight.getPowerState().mode,
+        flareCharges: flight.state.flareCharges ?? 3,
+        wingmenCount: (combat.getWingmen?.() || []).length,
         hasBoss: Boolean(combat.getActiveBoss()),
         lowOrbit: lowOrbitState.active ? lowOrbitState.body?.id : null,
         photoMode: photoMode.active,
@@ -2775,6 +3345,17 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       disposed = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      disposeSystem();
+      warpTunnel.dispose?.();
+      shipFlightVFX.dispose?.();
+      plinthOuterGeo.dispose();
+      plinthOuterMat.dispose();
+      plinthInnerGeo.dispose();
+      plinthInnerMat.dispose();
+      plinthDiscGeo.dispose();
+      plinthDiscMat.dispose();
+      plinthTickGeo.dispose();
+      plinthTickMat.dispose();
       multiplayer.dispose();
       audio.dispose();
       renderer.dispose();

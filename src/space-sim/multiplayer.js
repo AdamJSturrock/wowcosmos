@@ -67,12 +67,15 @@ export const MP_QUICK_COMMS = [
 
 const MP_API_PREFIX = '/api/space-mp';
 const WS_FALLBACK_TIMEOUT_MS = 1800;
-const HTTP_SYNC_INTERVAL_MS = 180;
+const HTTP_SYNC_ACTIVE_MS = 450; // ~2.2 Hz when human pilots are present
+const HTTP_SYNC_IDLE_MS = 3000; // 0.33 Hz heartbeat when flying solo vs bots
+const HTTP_SYNC_HIDDEN_MS = 10000; // Pause rapid polling when tab is hidden
 const WS_STATE_SEND_INTERVAL_MS = 65; // ~15 Hz
-const OFFLINE_RETRY_INTERVAL_MS = 3500;
+const OFFLINE_RETRY_BASE_MS = 15000;
+const OFFLINE_RETRY_MAX_MS = 60000;
 const MAX_DAMAGE_CAP = 450;
 const KILL_SCORE_AWARD = 250;
-const MAX_EXTRAPOLATION_SEC = 0.35;
+const MAX_EXTRAPOLATION_SEC = 0.55;
 
 const SHIP_CATALOG = {
   'the-vindicaar': {
@@ -1162,7 +1165,7 @@ export function createMultiplayerManager({
       wsHandshakeTimer = null;
     }
     if (httpSyncTimer) {
-      clearInterval(httpSyncTimer);
+      clearTimeout(httpSyncTimer);
       httpSyncTimer = null;
     }
     if (ws) {
@@ -1191,21 +1194,57 @@ export function createMultiplayerManager({
     return false;
   }
 
+  let offlineRetryFailures = 0;
+
+  function computeHttpSyncDelayMs() {
+    if (typeof document !== 'undefined' && document.hidden) {
+      return HTTP_SYNC_HIDDEN_MS;
+    }
+    if (transport === 'offline-arena') {
+      const exp = Math.min(offlineRetryFailures, 3);
+      return Math.min(OFFLINE_RETRY_MAX_MS, OFFLINE_RETRY_BASE_MS * (2 ** exp));
+    }
+    if (remotePlayers.size > 0 || pendingOutboxEvents.length > 0) {
+      return HTTP_SYNC_ACTIVE_MS;
+    }
+    return HTTP_SYNC_IDLE_MS;
+  }
+
+  function scheduleNextHttpSync() {
+    if (!active || (transport !== 'http-relay' && transport !== 'offline-arena')) return;
+    if (httpSyncTimer) {
+      clearTimeout(httpSyncTimer);
+      httpSyncTimer = null;
+    }
+    httpSyncTimer = setTimeout(() => {
+      httpSyncTimer = null;
+      performHttpSync();
+    }, computeHttpSyncDelayMs());
+  }
+
   function switchToHttpRelay() {
     if (!active) return;
     stopTimersAndSocket();
     transport = 'http-relay';
+    offlineRetryFailures = 0;
     emitStateChange();
-    // Kick off immediate sync + 180ms polling loop
+    // Kick off immediate sync + adaptive polling loop (450ms active / 3s solo)
     performHttpSync();
-    httpSyncTimer = setInterval(performHttpSync, HTTP_SYNC_INTERVAL_MS);
   }
 
   async function performHttpSync() {
     if (!active || httpSyncInFlight || !roomId) return;
+    if (typeof document !== 'undefined' && document.hidden) {
+      scheduleNextHttpSync();
+      return;
+    }
     if (transport === 'offline-arena') {
       const now = Date.now();
-      if (now - lastOfflineRetryAt < OFFLINE_RETRY_INTERVAL_MS) return;
+      const backoffMs = computeHttpSyncDelayMs();
+      if (now - lastOfflineRetryAt < backoffMs) {
+        scheduleNextHttpSync();
+        return;
+      }
       lastOfflineRetryAt = now;
     }
 
@@ -1238,6 +1277,7 @@ export function createMultiplayerManager({
       const wasConnected = connected;
       connected = true;
       transport = 'http-relay';
+      offlineRetryFailures = 0;
 
       if (data.self) applySelfServerUpdate(data.self);
       if (Array.isArray(data.scoreboard)) serverScoreboard = data.scoreboard;
@@ -1256,16 +1296,18 @@ export function createMultiplayerManager({
         emitStateChange();
       }
     } catch {
-      // Network offline or API unreachable — keep Ace Bot Arena running seamlessly
+      // Network offline or API rate-limited — keep Ace Bot Arena running seamlessly
       const wasConnected = connected;
       connected = false;
       transport = 'offline-arena';
+      offlineRetryFailures = Math.min(offlineRetryFailures + 1, 6);
       lastOfflineRetryAt = Date.now();
       if (wasConnected) {
         emitStateChange();
       }
     } finally {
       httpSyncInFlight = false;
+      scheduleNextHttpSync();
     }
   }
 

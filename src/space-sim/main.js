@@ -518,10 +518,9 @@ function initSpaceSim() {
 
   function showOrbitalTransition(fx = {}) {
     if (!orbitalTransitionEl) return;
-    const mode = fx?.mode === 'ascent-arrive' ? 'ascent-arrive' : 'reentry';
+    const rawMode = fx?.mode || fx?.kind;
+    const mode = (rawMode === 'ascent-arrive' || rawMode === 'ascent') ? 'ascent-arrive' : 'reentry';
     lastTransitionFxAt = performance.now();
-    clearTimeout(orbitalTransTimer);
-    clearTimeout(orbitalTransFadeTimer);
 
     orbitalTransitionEl.dataset.mode = mode;
     if (fx?.color) {
@@ -539,12 +538,37 @@ function initSpaceSim() {
     }
     if (orbitalTransSub) {
       orbitalTransSub.textContent = fx?.subtitle
-        || (fx?.bodyName ? `${String(fx.bodyName).toUpperCase()} · FLIGHT VECTOR LOCKED` : '');
+        || (fx?.bodyName
+          ? (mode === 'reentry'
+            ? `${String(fx.bodyName).toUpperCase()} · ATMOSPHERIC DESCENT VECTOR`
+            : `${String(fx.bodyName).toUpperCase()} · LOW ORBIT STABILIZED`)
+          : '');
     }
 
     orbitalTransitionEl.hidden = false;
-    orbitalTransitionEl.classList.remove('is-fading');
     orbitalTransitionEl.classList.add('is-active');
+
+    // Continuous progress updates from engine loop: smoothly fade out near completion instead of resetting timers every frame
+    if (typeof fx?.progress === 'number' && fx.progress > 0) {
+      if (fx.progress >= 0.78) {
+        orbitalTransitionEl.classList.add('is-fading');
+      } else {
+        orbitalTransitionEl.classList.remove('is-fading');
+      }
+      if (fx.progress >= 1) {
+        clearTimeout(orbitalTransTimer);
+        clearTimeout(orbitalTransFadeTimer);
+        orbitalTransTimer = setTimeout(() => {
+          orbitalTransitionEl.hidden = true;
+          orbitalTransitionEl.classList.remove('is-active', 'is-fading');
+        }, 280);
+      }
+      return;
+    }
+
+    clearTimeout(orbitalTransTimer);
+    clearTimeout(orbitalTransFadeTimer);
+    orbitalTransitionEl.classList.remove('is-fading');
 
     const totalMs = Number(fx?.duration) || (mode === 'reentry' ? 2400 : 1850);
     orbitalTransFadeTimer = setTimeout(() => {

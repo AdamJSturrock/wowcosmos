@@ -1945,13 +1945,14 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
         corner.position.set(s * (hw + 0.012), hh + 0.008, -0.003);
         f.add(corner);
       }
-      // Faceted hexagonal crystal holo-emitter pedestal + soft upward light cone
+      // Faceted hexagonal crystal holo-emitter pedestal + crisp recessed upward light fan (never clips screen)
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.068, 0.024, 6), m.gold);
       ped.position.set(0, -hh - 0.028, -0.012);
       f.add(ped);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(width3D * 0.44, 0.065, 6, 1, true), m.holoCone);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(width3D * 0.40, 0.036, 6, 1, true), m.holoCone);
       cone.rotation.x = Math.PI;
-      cone.position.set(0, -hh + 0.008, -0.006);
+      cone.scale.set(1, 1, 0.06);
+      cone.position.set(0, -hh - 0.013, -0.016);
       f.add(cone);
     }
 
@@ -1971,9 +1972,10 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.064, 0.022, 6), m.hull);
       ped.position.set(0, -hh - 0.026, -0.012);
       f.add(ped);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(width3D * 0.42, 0.065, 6, 1, true), m.holoCone);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(width3D * 0.38, 0.036, 6, 1, true), m.holoCone);
       cone.rotation.x = Math.PI;
-      cone.position.set(0, -hh + 0.008, -0.006);
+      cone.scale.set(1, 1, 0.06);
+      cone.position.set(0, -hh - 0.013, -0.016);
       f.add(cone);
     }
 
@@ -1993,9 +1995,10 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
         horn.rotation.z = -s * 0.45;
         f.add(horn);
       }
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(width3D * 0.42, 0.060, 4, 1, true), m.holoCone);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(width3D * 0.38, 0.034, 4, 1, true), m.holoCone);
       cone.rotation.x = Math.PI;
-      cone.position.set(0, -hh + 0.006, -0.006);
+      cone.scale.set(1, 1, 0.06);
+      cone.position.set(0, -hh - 0.014, -0.016);
       f.add(cone);
     }
 

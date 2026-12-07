@@ -62,10 +62,10 @@ export default {
       return handleCascProxyRequest(request, { ctx });
     }
     if (url.pathname === LEADERBOARD_API_PATH || url.pathname === `${LEADERBOARD_API_PATH}/`) {
-      return handleLeaderboardRequest(request, env);
+      return handleLeaderboardRequest(request, env, { ctx });
     }
     if (url.pathname === SPACE_MP_API_PREFIX || url.pathname.startsWith(`${SPACE_MP_API_PREFIX}/`)) {
-      return handleSpaceMpRequest(request, env);
+      return handleSpaceMpRequest(request, env, { ctx });
     }
     if (MODEL_OG_IMAGE_RE.test(url.pathname)) {
       return handleModelOgImageRequest(request, { ctx, assets: env?.ASSETS });

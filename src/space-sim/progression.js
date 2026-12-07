@@ -134,7 +134,7 @@ export const TALENT_TREES = Object.freeze({
   astromancy: Object.freeze({
     id: 'astromancy',
     name: 'Slipstream Astromancy',
-    subtitle: 'Dimensional thrust, zero-G agility & arcane phase shifts',
+    subtitle: 'Dimensional thrust, zero-G agility & phase shifts',
     theme: 'cyan',
     accentHex: '#4be4ff',
     secondaryHex: '#9d7dff',
@@ -193,7 +193,7 @@ export const TALENT_TREES = Object.freeze({
   aegis: Object.freeze({
     id: 'aegis',
     name: 'Naaru Aegis',
-    subtitle: 'Crystalline armor, harmonic shields & radiant resilience',
+    subtitle: 'Crystalline armor, harmonic shields & resilience',
     theme: 'emerald',
     accentHex: '#3ce8a4',
     secondaryHex: '#f5d469',
