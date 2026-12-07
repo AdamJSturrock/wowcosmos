@@ -262,15 +262,15 @@ export function createEarthControls({
     'aria-label': 'Map navigation',
   });
 
-  // Optional Azeroth Guesser button (shown when callback is provided).
+  // Optional WoWGuesser button (shown when callback is provided).
   let guesserBtn = null;
   if (typeof onPlayGuesser === 'function') {
     guesserBtn = createEl(doc, 'button', {
       type: 'button',
       className: 'earth-btn earth-btn--circle earth-btn--guesser',
       'data-earth-control': 'guesser',
-      'aria-label': 'Play Azeroth Guesser',
-      title: 'Play Azeroth Guesser',
+      'aria-label': 'Play WoWGuesser',
+      title: 'Play WoWGuesser',
     });
     guesserBtn.appendChild(icons.guesser());
     toolbar.appendChild(guesserBtn);
@@ -428,7 +428,7 @@ export function createEarthControls({
     listen(guesserBtn, 'click', () => {
       if (isAriaDisabled(guesserBtn)) return;
       onPlayGuesser();
-      announcer.announce('Azeroth Guesser opened');
+      announcer.announce('WoWGuesser opened');
     });
   }
 

@@ -4,6 +4,7 @@ import { atlasRoute, atlasUrl, tourSearch } from './atlas-url.js';
 import { createFinder } from './finder.js';
 import { createMobileUx } from './mobile-ux.js';
 import { getLocale, isSupportedLocale, loadLocale, localeFromPath, localeMeta, localizePath, renderLanguageSwitcher, setLocale, stripLocalePrefix, t, tr } from './i18n.js';
+import { playPath } from './library-paths.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
 import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
 import { routes, stops } from './travel.js';
@@ -3753,7 +3754,7 @@ const earthControls = earthControlsHost ? createEarthControls({
   container: earthControlsHost,
   statusEl: earthControlsStatus,
   onPlayGuesser: () => {
-    location.href = localizePath('/play/', activeLocale);
+    location.href = localizePath(playPath, activeLocale);
   },
   onFlightSim: () => {
     openFlightSimulator().catch(() => {
@@ -3786,6 +3787,11 @@ const earthControls = earthControlsHost ? createEarthControls({
   onZoomIn: () => globe.zoom(1.22),
   onZoomOut: () => globe.zoom(.82),
 }) : null;
+
+if (earthControls?.buttons?.guesser) {
+  earthControls.buttons.guesser.innerHTML =
+    '<img class="earth-icon earth-icon--guesser-emblem" src="/src/wowguesser-emblem.webp" alt="" width="28" height="28" decoding="async">';
+}
 
 if (earthControls?.buttons?.flightSim) {
   earthControls.buttons.flightSim.innerHTML =

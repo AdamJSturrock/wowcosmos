@@ -1,6 +1,8 @@
 import { getLocale, tr } from './i18n.js';
 import { fallenVessels, sightingDifficulties } from './celestial-sightings-data.js';
 
+const shipHuntLogoUrl = new URL('./ship-hunt-logo.webp', import.meta.url).href;
+
 export function isFallenVesselsUnlocked(foundIds, entries) {
   if (!Array.isArray(entries) || entries.length === 0) return false;
   const knownIds = new Set(entries.map(entry => entry.id));
@@ -10,6 +12,9 @@ export function isFallenVesselsUnlocked(foundIds, entries) {
 
 const collectionUi = {
   fr: {
+    'Draenei Ship Hunt': 'Chasse aux vaisseaux draeneï',
+    'Draenei Ship Hunt rules': 'Règles de la Chasse aux vaisseaux draeneï',
+    'Close Draenei Ship Hunt': 'Fermer la Chasse aux vaisseaux draeneï',
     'Hunt rules': 'Règles de la chasse',
     'Close collections': 'Fermer les collections',
     'Can you find them all?': 'Pouvez-vous tous les trouver ?',
@@ -73,12 +78,16 @@ const collectionUi = {
     'Azuremyst Isle · Kalimdor': 'Île de Brume-Azur · Kalimdor',
     'Visit Azuremyst Isle': 'Visiter l’île de Brume-Azur',
     'Detached satellite wing of Tempest Keep seized by Prophet Velen and the draenei to escape Kael’thas’s blood elves, crashing onto Azuremyst Isle with its crystalline districts of Trade, the Light, Shamanism, and a demon museum.': 'Aile satellite détachée du donjon de la Tempête dont s’emparèrent le prophète Velen et les Draeneï pour échapper aux elfes de sang de Kael’thas, avant de s’écraser sur l’île de Brume-Azur avec ses quartiers cristallins du Commerce, de la Lumière, du Chamanisme et son musée démoniaque.',
+    kicker: total => `Chasse aux vaisseaux draeneï · ${total} vaisseaux`,
     countLabel: (n, total) => `Collections, ${n} sur ${total} enregistrées`,
     clueFor: (n, tier) => tier ? `Afficher l’indice de l’observation ${n} (${tier})` : `Afficher l’indice de l’observation ${n}`,
-    openIn: name => `Ouvrir ${name} dans les Collections`,
+    openIn: name => `Ouvrir ${name} dans la Chasse aux vaisseaux draeneï`,
     recorded: (name, n, total) => `${name} enregistré. ${n} sur ${total} observations trouvées.`,
   },
   es: {
+    'Draenei Ship Hunt': 'Caza de naves draenei',
+    'Draenei Ship Hunt rules': 'Reglas de la Caza de naves draenei',
+    'Close Draenei Ship Hunt': 'Cerrar Caza de naves draenei',
     'Hunt rules': 'Reglas de la caza',
     'Close collections': 'Cerrar colecciones',
     'Can you find them all?': '¿Puedes encontrarlos todos?',
@@ -142,12 +151,16 @@ const collectionUi = {
     'Azuremyst Isle · Kalimdor': 'Isla Bruma Azur · Kalimdor',
     'Visit Azuremyst Isle': 'Visitar Isla Bruma Azur',
     'Detached satellite wing of Tempest Keep seized by Prophet Velen and the draenei to escape Kael’thas’s blood elves, crashing onto Azuremyst Isle with its crystalline districts of Trade, the Light, Shamanism, and a demon museum.': 'Ala satélite desprendida del Castillo de la Tempestad que tomaron el profeta Velen y los draenei para escapar de los elfos de sangre de Kael’thas, estrellándose en la Isla Bruma Azur con sus distritos cristalinos de Comercio, la Luz, el Chamanismo y un museo de demonios.',
+    kicker: total => `Caza de naves draenei · ${total} naves`,
     countLabel: (n, total) => `Colecciones, ${n} de ${total} registrados`,
     clueFor: (n, tier) => tier ? `Mostrar pista del avistamiento ${n} (${tier})` : `Mostrar pista del avistamiento ${n}`,
-    openIn: name => `Abrir ${name} en Colecciones`,
+    openIn: name => `Abrir ${name} en Caza de naves draenei`,
     recorded: (name, n, total) => `${name} registrado. ${n} de ${total} avistamientos encontrados.`,
   },
   de: {
+    'Draenei Ship Hunt': 'Draenei-Schiffsjagd',
+    'Draenei Ship Hunt rules': 'Regeln der Draenei-Schiffsjagd',
+    'Close Draenei Ship Hunt': 'Draenei-Schiffsjagd schließen',
     'Hunt rules': 'Jagdregeln',
     'Close collections': 'Sammlungen schließen',
     'Can you find them all?': 'Kannst du alle finden?',
@@ -211,12 +224,16 @@ const collectionUi = {
     'Azuremyst Isle · Kalimdor': 'Azurmythosinsel · Kalimdor',
     'Visit Azuremyst Isle': 'Azurmythosinsel besuchen',
     'Detached satellite wing of Tempest Keep seized by Prophet Velen and the draenei to escape Kael’thas’s blood elves, crashing onto Azuremyst Isle with its crystalline districts of Trade, the Light, Shamanism, and a demon museum.': 'Abgetrennter Satellitenflügel der Festung der Stürme, den Prophet Velen und die Draenei kaperten, um Kael’thas’ Blutelfen zu entkommen, und der auf der Azurmythosinsel mit seinen Kristallvierteln für Handel, Licht, Schamanismus und einem Dämonenmuseum abstürzte.',
+    kicker: total => `Draenei-Schiffsjagd · ${total} Raumschiffe`,
     countLabel: (n, total) => `Sammlungen, ${n} von ${total} aufgezeichnet`,
     clueFor: (n, tier) => tier ? `Hinweis für Sichtung ${n} anzeigen (${tier})` : `Hinweis für Sichtung ${n} anzeigen`,
-    openIn: name => `${name} in Sammlungen öffnen`,
+    openIn: name => `${name} in der Draenei-Schiffsjagd öffnen`,
     recorded: (name, n, total) => `${name} aufgezeichnet. ${n} von ${total} Sichtungen gefunden.`,
   },
   it: {
+    'Draenei Ship Hunt': 'Caccia alle navi draenei',
+    'Draenei Ship Hunt rules': 'Regole della Caccia alle navi draenei',
+    'Close Draenei Ship Hunt': 'Chiudi Caccia alle navi draenei',
     'Hunt rules': 'Regole della caccia',
     'Close collections': 'Chiudi collezioni',
     'Can you find them all?': 'Riesci a trovarle tutte?',
@@ -280,9 +297,10 @@ const collectionUi = {
     'Azuremyst Isle · Kalimdor': 'Isola Brumazzurra · Kalimdor',
     'Visit Azuremyst Isle': 'Visita Isola Brumazzurra',
     'Detached satellite wing of Tempest Keep seized by Prophet Velen and the draenei to escape Kael’thas’s blood elves, crashing onto Azuremyst Isle with its crystalline districts of Trade, the Light, Shamanism, and a demon museum.': 'Ala satellite staccata da Forte Tempesta e conquistata dal Profeta Velen e dai Draenei per sfuggire agli Elfi del Sangue di Kael’thas, precipitata sull’Isola Brumazzurra con i suoi quartieri cristallini del Commercio, della Luce, dello Sciamanesimo e un museo di demoni.',
+    kicker: total => `Caccia alle navi draenei · ${total} astronavi`,
     countLabel: (n, total) => `Collezioni, ${n} su ${total} registrati`,
     clueFor: (n, tier) => tier ? `Mostra indizio per l’avvistamento ${n} (${tier})` : `Mostra indizio per l’avvistamento ${n}`,
-    openIn: name => `Apri ${name} nelle Collezioni`,
+    openIn: name => `Apri ${name} in Caccia alle navi draenei`,
     recorded: (name, n, total) => `${name} registrato. ${n} su ${total} avvistamenti trovati.`,
   },
 };
@@ -368,36 +386,56 @@ export function createCollectionBook({
 }) {
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const launchers = [...document.querySelectorAll('.collection-launch')];
+  const initialLocale = getLocale();
+  const heroKicker = collectionUi[initialLocale]?.kicker
+    ? collectionUi[initialLocale].kicker(entries.length)
+    : `Draenei Ship Hunt · ${entries.length} Starships`;
   const dialog = document.createElement('dialog');
   dialog.className = 'collection-book';
   dialog.id = 'collection-book';
-  dialog.setAttribute('aria-labelledby', 'collection-title');
+  dialog.setAttribute('closedby', 'any');
+  dialog.setAttribute('aria-labelledby', 'collection-brand collection-title');
   dialog.setAttribute('aria-describedby', 'collection-intro');
   dialog.innerHTML = `
     <header class="collection-hero">
       <div class="collection-hero-actions">
-        <button class="collection-rules-toggle" type="button" aria-label="${label('Hunt rules')}" aria-controls="collection-rules" aria-expanded="false"><span aria-hidden="true">ⓘ</span></button>
-        <form method="dialog"><button class="collection-close" type="submit" aria-label="${label('Close collections')}" autofocus>×</button></form>
+        <button class="collection-rules-toggle" type="button" aria-label="${label('Draenei Ship Hunt rules')}" aria-controls="collection-rules" aria-expanded="false"><span aria-hidden="true">ⓘ</span></button>
+        <form method="dialog"><button class="collection-close" type="submit" aria-label="${label('Close Draenei Ship Hunt')}" autofocus>×</button></form>
       </div>
-      <span class="collection-hero-icon">${bookIcon}</span>
-      <h2 id="collection-title">${label('Can you find them all?')}</h2>
-      <p id="collection-intro">${label('Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.')}</p>
-      <div class="collection-hero-controls">
-        <div class="collection-progress">
-          <label for="collection-progress">${label('Sightings')}</label>
-          <output for="collection-progress"></output>
-          <progress id="collection-progress" max="${entries.length}" value="0"></progress>
+      <div class="collection-hero-brand">
+        <div class="collection-hero-emblem">
+          <img
+            class="collection-hero-logo"
+            src="${shipHuntLogoUrl}"
+            alt="${label('Draenei Ship Hunt')}"
+            width="920"
+            height="725"
+            fetchpriority="low"
+            decoding="async"
+          >
+        </div>
+        <div class="collection-hero-copy">
+          <p id="collection-brand" class="collection-hero-kicker">${heroKicker}</p>
+          <h1 id="collection-title">${label('Can you find them all?')}</h1>
+          <p id="collection-intro" class="collection-hero-intro">${label('Solve lore clues and explore the worlds they point to. Recovered ships gather beside Azeroth.')}</p>
+          <div class="collection-hero-controls">
+            <div class="collection-progress">
+              <label for="collection-progress">${label('Sightings')}</label>
+              <output for="collection-progress"></output>
+              <progress id="collection-progress" max="${entries.length}" value="0"></progress>
+            </div>
+          </div>
         </div>
       </div>
       <div id="collection-rules" class="collection-rules" hidden>
-        <h3>${label('Hunt rules')}</h3>
+        <h2>${label('Hunt rules')}</h2>
         <p>${label('Hunt in The Burning Crusade or any later expansion. Eight starships hide across the cosmos (3 Easy, 2 Medium, 3 Hard), while nine fixed vessels hold their canonical posts: Uluu, The Vindicaar, Micronax, Aurobos, The Fel Hammer, and the four wings of Tempest Keep.')}</p>
         <p>${label('Select any silhouette for a lore clue. Explore its world, moon, comet, or distant realm to discover the sighting.')}</p>
       </div>
     </header>
     <div class="collection-achievement" hidden>
       <div class="collection-achievement-crest">${awardIcon}</div>
-      <div><p>${label('Achievement unlocked')}</p><h3>${label('Keeper of the Starways')}</h3></div>
+      <div><p>${label('Achievement unlocked')}</p><h2>${label('Keeper of the Starways')}</h2></div>
       <div class="collection-rings" aria-hidden="true"><i></i><i></i><i></i></div>
     </div>
     <div class="collection-pages">
@@ -409,7 +447,7 @@ export function createCollectionBook({
             <span class="collection-scope"></span>
           </div>
           <p class="collection-category"></p>
-          <h3 id="collection-detail-title"></h3>
+          <h2 id="collection-detail-title"></h2>
           <p class="collection-description"></p>
           <div class="collection-landmark" hidden></div>
         </div>
@@ -419,7 +457,7 @@ export function createCollectionBook({
     <section class="collection-fallen" aria-labelledby="collection-fallen-title">
       <header class="collection-fallen-head">
         <p class="collection-fallen-kicker">${label('Crashed Dimensional Ships · Codex Reward')}</p>
-        <h3 id="collection-fallen-title">${label('Fallen Vessels of the Light')}</h3>
+        <h2 id="collection-fallen-title">${label('Fallen Vessels of the Light')}</h2>
       </header>
       <div class="collection-fallen-locked">
         <span class="collection-fallen-lock">${lockIcon}</span>
@@ -485,7 +523,7 @@ export function createCollectionBook({
   toast.hidden = true;
   toast.innerHTML = `<div class="collection-toast-art"></div>
     <div class="collection-toast-copy">
-      <p>${label('Sighting recorded')}</p>
+      <p class="collection-toast-kicker"><span class="collection-toast-brand">${label('Draenei Ship Hunt')}</span> · ${label('Sighting recorded')}</p>
       <button class="collection-toast-open" type="button"></button>
       <button class="collection-toast-hunt" type="button" hidden>${label('Continue the hunt')} <span aria-hidden="true">→</span></button>
     </div>
@@ -641,7 +679,7 @@ export function createCollectionBook({
       const role = document.createElement('p');
       role.className = 'collection-fallen-role';
       role.textContent = label(vessel.role, locale);
-      const title = document.createElement('h4');
+      const title = document.createElement('h3');
       title.textContent = label(vessel.name, locale);
       const loc = document.createElement('p');
       loc.className = 'collection-fallen-location';
@@ -847,7 +885,7 @@ export function createCollectionBook({
     toast.style.setProperty('--sighting', entry.accent || 'var(--chrome-focus)');
     toastArt.replaceChildren(artwork(entry));
     toastOpen.textContent = name;
-    toastOpen.setAttribute('aria-label', ui?.openIn ? ui.openIn(name) : `Open ${name} in Collections`);
+    toastOpen.setAttribute('aria-label', ui?.openIn ? ui.openIn(name) : `Open ${name} in Draenei Ship Hunt`);
     toastHunt.hidden = !openHunt;
     toast.hidden = false;
     toastAnimation?.cancel();
@@ -899,11 +937,18 @@ export function createCollectionBook({
       launchers.find(button => button.getClientRects().length)?.focus({ preventScroll: true });
     }
   });
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const { left, right, top, bottom } = dialog.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
-  });
+  if (typeof HTMLDialogElement === 'undefined' || !('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = event => {
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', event => { pressedOutside = outside(event); });
+    dialog.addEventListener('pointerup', event => {
+      if (pressedOutside && outside(event) && dialog.open) dialog.close();
+      pressedOutside = false;
+    });
+  }
   toastOpen.addEventListener('click', () => open(undefined, toastEntry));
   function goToHunt() {
     hideToast();

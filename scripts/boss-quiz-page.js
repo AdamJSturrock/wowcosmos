@@ -241,6 +241,14 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <div class="bq-qmark-3d bq-qmark-3d--hero" aria-hidden="true">?</div>
             <span class="bq-hero-pill" data-hero-pill>${escape(tr('LIVE 3D SILHOUETTE ARENA', locale))} · 4 ${escape(tr('VARIANTS', locale))} · ${total3DModels.toLocaleString('en-US')}+ ${escape(tr('MODELS', locale))}</span>
             <p class="bq-hero-lead" data-hero-lead>${escape(tr('Read the pitch-black 3D silhouette, lock in your pick before the clock burns out, and watch every Raid Boss, World Boss, Hero, or Battle Pet explode into a full Borderlands comic reveal!', locale))}</p>
+            <div class="bq-hero-actions">
+              <button type="button" class="bq-btn bq-btn--hero-play" data-start-game data-hero-quick-play>
+                <span class="bq-play-tri" aria-hidden="true">▶</span>
+                <span class="bq-launch-label" data-start-label>${escape(tr('QUICK PLAY · DAILY CHALLENGE', locale))}</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <a href="#bq-lobby-setup" class="bq-btn bq-btn--hero-customize">${escape(tr('Customize Mode', locale))} <span aria-hidden="true">↓</span></a>
+            </div>
             <div class="bq-hero-badge-strip">
               <span>439 RAID BOSSES</span>
               <span>80+ WORLD BOSSES</span>
@@ -251,7 +259,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
       </div>
 
-      <div class="bq-lobby-content">
+      <div id="bq-lobby-setup" class="bq-lobby-content">
         <!-- Incoming Friend Challenge Banner -->
         <div class="bq-challenge-banner" data-challenge-banner hidden role="region" aria-label="${escape(tr('Friend Challenge', locale))}">
           <div class="bq-challenge-icon" aria-hidden="true">⚔️</div>

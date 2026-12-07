@@ -3,6 +3,8 @@
 // with progressive R2 WebP upgrades + seamless procedural vista fallback, 3D projected walking
 // chevrons, gyroscope support, interactive FOV mini-map, and strict WEBGL_lose_context hygiene.
 
+import { localeFromPath, localizePath } from './i18n.js';
+import { playPath } from './library-paths.js';
 import {
   STREETVIEW_REGIONS,
   buildProceduralPanoramaCanvas,
@@ -79,7 +81,7 @@ function prewarmUrl(url) {
 
 /**
  * Standalone reusable Three.js 360° equirectangular panorama stage.
- * Shared by both the full Azeroth Street View modal and WoWGuesser (/play/).
+ * Shared by both the full Azeroth Street View modal and WoWGuesser (/wowguesser/).
  */
 export function createStandalonePanoStage(container, {
   onYawChange,
@@ -863,6 +865,10 @@ export function createStreetViewViewer({
     if (dialogEl.dataset.svBuilt === 'true') return dialogEl;
     dialogEl.dataset.svBuilt = 'true';
 
+    const wowguesserHref = typeof location !== 'undefined'
+      ? localizePath(playPath, localeFromPath(location.pathname))
+      : playPath;
+
     dialogEl.innerHTML = `
       <div class="sv-viewport">
         <div class="sv-stage-host"></div>
@@ -878,7 +884,7 @@ export function createStreetViewViewer({
           <p class="sv-lore-snippet" data-sv-lore></p>
           <div class="sv-header-actions">
             <button type="button" class="sv-pill-btn sv-pill-btn--gold" data-sv-action="read-lore">Read Lore</button>
-            <a class="sv-pill-btn sv-pill-btn--violet" href="/play/">Play WoWGuesser</a>
+            <a class="sv-pill-btn sv-pill-btn--violet" href="${escapeHtml(wowguesserHref)}">Play WoWGuesser</a>
           </div>
         </header>
 

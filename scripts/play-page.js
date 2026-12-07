@@ -6,7 +6,7 @@ import {
   ogLocaleMetaHtml,
   tr,
 } from '../src/i18n.js';
-import { atlasRootPath } from '../src/library-paths.js';
+import { atlasRootPath, playPath } from '../src/library-paths.js';
 import {
   DIFFICULTY_LIST,
   LORE_RIVALS,
@@ -17,12 +17,8 @@ import { renderSiteHeader } from './site-nav.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
 
 const productionOrigin = 'https://wowcosmos.com';
-export const playPath = '/play/';
-export const playSocialImagePath = '/social/play.png';
-
-function renderAstrolabeMark() {
-  return `<img class="play-crest-img" src="/src/wowguesser-emblem.webp" alt="" width="56" height="56" decoding="async" style="border-radius:999px;box-shadow:0 0 24px rgba(112,66,160,0.45)">`;
-}
+export { playPath };
+export const playSocialImagePath = '/social/wowguesser.png';
 
 export function renderPlayPage(origin = productionOrigin, locale = DEFAULT_LOCALE) {
   const canonical = new URL(localizePath(playPath, locale), origin).href;
@@ -157,12 +153,35 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
       <div class="play-lobby-inner">
         <header class="play-hero">
-          <div class="play-kicker">
-            ${renderAstrolabeMark()}
-            <span>${escape(tr('WoWCosmos Observatory Challenge', locale))}</span>
+          <div class="play-hero-backdrop" aria-hidden="true"></div>
+          <div class="play-hero-content">
+            <div class="play-kicker">
+              <span class="play-kicker-star" aria-hidden="true">✦</span>
+              <span>${escape(tr('WoWCosmos Observatory Challenge', locale))}</span>
+            </div>
+            <div class="play-hero-logo-stage">
+              <img
+                class="play-hero-logo"
+                src="/src/wowguesser-logo.webp"
+                alt=""
+                width="920"
+                height="475"
+                fetchpriority="high"
+                decoding="async"
+              >
+              <h1 id="play-hero-heading" class="play-sr-only" tabindex="-1">${escape(tr('WoWGuesser', locale))}</h1>
+            </div>
+            <p class="play-lead">${escape(tr('Step inside 360° Warcraft panoramas, read the skyline and flora, and pinpoint your exact coordinates across Azeroth, Outland, and Draenor.', locale))}</p>
+            <div class="play-hero-actions">
+              <button type="button" class="play-start-cta play-start-cta--hero" data-start-game>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>
+                </svg>
+                <span data-start-cta-label>${escape(tr('Start Expedition', locale))}</span>
+              </button>
+            </div>
           </div>
-          <h1 id="play-hero-heading" tabindex="-1">${escape(tr('WoWGuesser', locale))}</h1>
-          <p class="play-lead">${escape(tr('Step inside 360° Warcraft panoramas, read the skyline and flora, and pinpoint your exact coordinates across Azeroth, Outland, and Draenor.', locale))}</p>
         </header>
 
         <!-- Friend Challenge Banner (shown when ?challenge= is detected) -->

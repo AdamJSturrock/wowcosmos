@@ -119,7 +119,7 @@ test('sitemaps include both the homepage (/) and interactive atlas (/atlas/)', (
 test('every non-atlas website page shares the same site-masthead nav without Digital or Merchandise links', () => {
   const pages = [
     ['home', renderHomePage(productionOrigin, 'en'), null],
-    ['play', renderPlayPage(productionOrigin, 'en'), '/play/'],
+    ['play', renderPlayPage(productionOrigin, 'en'), '/wowguesser/'],
     ['boss quiz', renderBossQuizPage(productionOrigin, 'en'), '/boss-quiz/'],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
@@ -143,7 +143,9 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     assert.match(html, /<script type="module" src="\/src\/site-nav\.js"><\/script>/, `${label} loads site-nav.js`);
     assert.match(html, /<header class="site-masthead">/, `${label} renders shared site-masthead`);
     assert.match(html, /popovertarget="site-nav-menu"/, `${label} includes mobile popover toggle`);
+    assert.match(html, /popovertarget="site-lore-menu"/, `${label} includes Lore dropdown trigger`);
     assert.match(html, /popovertarget="site-games-menu"/, `${label} includes Games dropdown trigger`);
+    assert.match(html, /popovertarget="site-tools-menu"/, `${label} includes Tools dropdown trigger`);
     assert.doesNotMatch(html, /class="library-masthead"/, `${label} omits legacy library-masthead`);
     assert.doesNotMatch(html, /class="policy-header"/, `${label} omits legacy policy-header`);
     assert.doesNotMatch(html, /class="store-nav-menu"/, `${label} omits legacy store dropdown`);
@@ -154,7 +156,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/play/', '/boss-quiz/', '/space/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
+      ['/atlas/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

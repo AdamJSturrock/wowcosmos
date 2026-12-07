@@ -53,7 +53,7 @@
 
 /* Skip Link & Visually Hidden Utility */
 .play-skip-link,
-.play-sr-only:where(:not(:focus-within, :active)) {
+.play-sr-only {
   position: absolute !important;
   clip-path: inset(50%) !important;
   overflow: hidden !important;
@@ -304,8 +304,46 @@
 }
 
 .play-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(26px, 4.2vw, 44px) clamp(18px, 4vw, 40px) clamp(24px, 3.8vw, 38px);
+  border: 1px solid color-mix(in srgb, var(--wg-gold) 30%, var(--wg-edge));
+  border-radius: var(--wg-radius-lg);
+  background: linear-gradient(155deg, rgb(28 21 44 / 0.96), rgb(15 13 24 / 0.98));
+  box-shadow:
+    0 24px 56px -14px rgb(4 3 12 / 0.86),
+    inset 0 1px rgb(255 229 184 / 0.16),
+    0 0 0 1px rgb(139 86 196 / 0.2);
   text-align: center;
-  max-inline-size: 720px;
+}
+
+.play-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url('/src/home-feature-wowguesser.webp') center 40% / cover no-repeat;
+  opacity: 0.34;
+  filter: saturate(1.06);
+}
+
+.play-hero-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 64% 62% at 50% 42%, rgb(13 10 24 / 0.68), rgb(12 10 22 / 0.34) 56%, rgb(10 9 18 / 0.88) 100%),
+    radial-gradient(ellipse 52% 44% at 50% 34%, rgb(139 86 196 / 0.34), transparent 72%),
+    radial-gradient(ellipse 36% 28% at 50% 56%, rgb(239 201 142 / 0.16), transparent 74%),
+    linear-gradient(180deg, rgb(14 12 24 / 0.72) 0%, rgb(14 12 24 / 0.28) 46%, rgb(14 12 24 / 0.88) 100%);
+}
+
+.play-hero-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-inline-size: 680px;
   margin-inline: auto;
 }
 
@@ -314,37 +352,65 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 10px;
-  margin-block-end: 8px;
-  color: var(--wg-lavender);
-  font-size: 12px;
+  gap: 8px;
+  padding: 5px 14px;
+  border: 1px solid rgb(239 201 142 / 0.36);
+  border-radius: 999px;
+  background: rgb(16 14 28 / 0.78);
+  color: var(--wg-gold-bright);
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgb(4 3 12 / 0.45);
 }
 
-.play-crest-svg {
-  inline-size: 32px;
-  block-size: 32px;
+.play-kicker-star {
   color: var(--wg-focus);
+  font-size: 11px;
+  line-height: 1;
 }
 
-.play-hero h1 {
-  margin: 0 0 10px;
-  font-family: var(--wg-font-display);
-  font-size: clamp(32px, 5vw, 50px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: 0.04em;
-  color: var(--wg-text);
-  text-shadow: 0 0 36px rgb(112 66 160 / 0.48);
+.play-hero-logo-stage {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+}
+
+.play-hero-logo {
+  display: block;
+  inline-size: min(100%, 440px);
+  block-size: auto;
+  filter:
+    drop-shadow(0 14px 28px rgb(6 4 16 / 0.86))
+    drop-shadow(0 0 26px rgb(139 86 196 / 0.44))
+    drop-shadow(0 0 14px rgb(239 201 142 / 0.22));
 }
 
 .play-lead {
   margin: 0;
-  color: var(--wg-muted);
-  font-size: clamp(14px, 1.8vw, 16px);
-  line-height: 1.55;
+  max-inline-size: 58ch;
+  color: #e4dcf3;
+  font-size: clamp(14.5px, 1.8vw, 16.5px);
+  line-height: 1.56;
+  text-shadow: 0 2px 14px rgb(6 4 14 / 0.9);
+}
+
+.play-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-block-start: 4px;
+}
+
+.play-start-cta--hero {
+  border-color: color-mix(in srgb, var(--wg-gold) 58%, #d7beff);
+  box-shadow:
+    0 12px 32px -6px rgb(112 66 160 / 0.84),
+    0 0 22px -4px rgb(239 201 142 / 0.3),
+    inset 0 1px rgb(255 245 220 / 0.32);
 }
 
 /* Friend Challenge Banner */
@@ -2259,6 +2325,22 @@
     font-size: 15px;
   }
 
+  .play-hero {
+    padding: 22px 16px 20px;
+  }
+
+  .play-hero-content {
+    gap: 12px;
+  }
+
+  .play-hero-logo {
+    inline-size: min(100%, 340px);
+  }
+
+  .play-hero-actions {
+    inline-size: 100%;
+  }
+
   .play-rivals-preview {
     grid-template-columns: 1fr;
   }
@@ -2283,6 +2365,7 @@
 
 /* ── Forced Colors / High Contrast Support ─────────────────────────────── */
 @media (forced-colors: active) {
+  .play-hero,
   .play-panel-block,
   .play-mode-card,
   .play-map-panel,
@@ -2290,6 +2373,10 @@
   .play-dialog,
   .play-toast {
     border: 1px solid CanvasText;
+  }
+
+  .play-hero-backdrop {
+    display: none;
   }
 
   .play-mode-card[aria-pressed="true"],

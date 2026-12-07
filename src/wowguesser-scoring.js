@@ -605,7 +605,7 @@ function fromBase64Url(token) {
 }
 
 /**
- * Encode a seeded match challenge into a compact serverless `/play/?challenge=...` URL.
+ * Encode a seeded match challenge into a compact serverless `/wowguesser/?challenge=...` URL.
  */
 export function encodeChallengeUrl(
   origin = 'https://wowcosmos.com',
@@ -616,7 +616,7 @@ export function encodeChallengeUrl(
     rivalScore = null,
     rivalMax = null,
     rivalName = '',
-    path = '/play/',
+    path = '/wowguesser/',
   } = {},
 ) {
   const normalizedDifficulty = DIFFICULTIES[difficulty] ? difficulty : 'normal';
@@ -742,7 +742,7 @@ export function formatShareCard({
   if (challengeUrl) {
     lines.push('', `Beat my score: ${challengeUrl}`);
   } else {
-    lines.push('', 'Play on WoWCosmos: https://wowcosmos.com/play/');
+    lines.push('', 'Play on WoWCosmos: https://wowcosmos.com/wowguesser/');
   }
 
   return lines.join('\n');

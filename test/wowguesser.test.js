@@ -266,7 +266,7 @@ test('encodeChallengeUrl and decodeChallengeParams round-trip serverless friend 
     rivalMax: 750,
     rivalName: 'Brann',
   });
-  assert.ok(url.startsWith('https://wowcosmos.com/play/?challenge='));
+  assert.ok(url.startsWith('https://wowcosmos.com/wowguesser/?challenge='));
 
   const fromFull = decodeChallengeParams(url);
   assert.deepEqual(fromFull, {
@@ -300,22 +300,39 @@ test('formatShareCard renders clean copy-ready results with challenge link', () 
     ],
     totalScore: 282.45,
     maxTotal: 450,
-    challengeUrl: 'https://wowcosmos.com/play/?challenge=abc',
+    challengeUrl: 'https://wowcosmos.com/wowguesser/?challenge=abc',
   });
   assert.match(card, /Daily Azeroth #42/);
   assert.match(card, /Heroic · All of Azeroth/);
   assert.match(card, /282\.45 \/ 450\.00/);
   assert.match(card, /BULLSEYE/);
   assert.match(card, /Wrong Continent/);
-  assert.match(card, /https:\/\/wowcosmos\.com\/play\/\?challenge=abc/);
+  assert.match(card, /https:\/\/wowcosmos\.com\/wowguesser\/\?challenge=abc/);
+
+  const fallbackCard = formatShareCard({
+    mode: 'classic',
+    rounds: [{ score: 100, maxScore: 150, distanceYards: 220, bullseye: false }],
+    totalScore: 100,
+    maxTotal: 150,
+  });
+  assert.match(fallbackCard, /https:\/\/wowcosmos\.com\/wowguesser\//);
 });
 
 test('renderPlayPage generates valid localized HTML with semantic structure and required assets', () => {
   const enHtml = renderPlayPage(productionOrigin, 'en');
 
+  assert.equal(playPath, '/wowguesser/');
+  assert.equal(playSocialImagePath, '/social/wowguesser.png');
   assert.match(enHtml, /^<!doctype html>/i);
-  assert.match(enHtml, /<link rel="canonical" href="https:\/\/wowcosmos\.com\/play\/">/);
+  assert.match(enHtml, /<link rel="canonical" href="https:\/\/wowcosmos\.com\/wowguesser\/">/);
   assert.match(enHtml, new RegExp(`<meta property="og:image" content="https://wowcosmos\\.com${playSocialImagePath}">`));
+  const heroLogoImg = enHtml.match(/<img[^>]*class="play-hero-logo"[^>]*>/)?.[0] || '';
+  assert.ok(heroLogoImg.includes('src="/src/wowguesser-logo.webp"'), 'hero logo uses official wowguesser-logo.webp');
+  assert.ok(heroLogoImg.includes('fetchpriority="high"'), 'hero logo sets fetchpriority="high"');
+  assert.ok(!heroLogoImg.includes('loading="lazy"'), 'hero logo is not lazy-loaded');
+  assert.match(enHtml, /<h1 id="play-hero-heading" class="play-sr-only" tabindex="-1">WoWGuesser<\/h1>/);
+  assert.equal((enHtml.match(/data-start-game/g) || []).length, 2, 'renders hero and launch bar start CTAs');
+  assert.equal((enHtml.match(/data-start-cta-label/g) || []).length, 2, 'renders synced labels on both start CTAs');
   assert.match(enHtml, /<link rel="stylesheet" href="\/src\/site-nav\.css">/);
   assert.match(enHtml, /<link rel="stylesheet" href="\/src\/wowguesser\.css">/);
   assert.match(enHtml, /<script type="module" src="\/src\/wowguesser\.js"><\/script>/);

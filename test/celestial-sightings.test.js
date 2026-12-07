@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { clueForSighting, createSightingsProgress, huntAvailable, sightingRegionAnchor, sightingsKey } from '../src/celestial-sightings.js';
 import {
@@ -478,4 +479,28 @@ test('createSightingMarkers renders multiple Outland vessels simultaneously and 
   } finally {
     globalThis.document = prevDocument;
   }
+});
+
+test('Draenei Ship Hunt modal brands hero and toast with ship-hunt-logo.webp and modern dialog practices', async () => {
+  const bookJs = await readFile(new URL('../src/collection-book.js', import.meta.url), 'utf8');
+  const bookCss = await readFile(new URL('../src/collection-book.css', import.meta.url), 'utf8');
+
+  assert.match(bookJs, /new URL\('\.\/ship-hunt-logo\.webp', import\.meta\.url\)\.href/);
+  assert.match(bookJs, /class="collection-hero-logo"[\s\S]*width="920"[\s\S]*height="725"/);
+  assert.match(bookJs, /fetchpriority="low"/);
+  assert.match(bookJs, /decoding="async"/);
+  assert.match(bookJs, /Draenei Ship Hunt/);
+  assert.match(bookJs, /Close Draenei Ship Hunt/);
+  assert.match(bookJs, /collection-toast-brand/);
+  assert.match(bookJs, /dialog\.setAttribute\('closedby', 'any'\)/);
+  assert.match(bookJs, /'closedBy' in HTMLDialogElement\.prototype/);
+  assert.match(bookJs, /<h1 id="collection-title">/);
+  assert.doesNotMatch(bookJs, /—/, 'collection-book.js avoids em-dashes');
+
+  assert.match(bookCss, /\.collection-hero-brand\b/);
+  assert.match(bookCss, /\.collection-hero-logo\b/);
+  assert.match(bookCss, /\.collection-hero-kicker\b/);
+  assert.match(bookCss, /\.collection-toast-brand\b/);
+  assert.match(bookCss, /\.collection-book:modal\s*\{[\s\S]*overscroll-behavior:\s*contain;/);
+  assert.match(bookCss, /\.collection-book::backdrop\s*\{[\s\S]*overflow:\s*hidden;[\s\S]*overscroll-behavior:\s*contain;/);
 });

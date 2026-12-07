@@ -185,3 +185,93 @@ test('boss quiz page renders SEO metadata, all 4 variant logos, difficulty cards
   const enSitemap = siteDiscovery.get('/sitemap-en.xml').render('https://wowcosmos.com');
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/boss-quiz/</loc>'));
 });
+
+test('boss quiz hero includes Quick Play CTA, Customize Mode jump link, and synced start triggers', () => {
+  const html = renderBossQuizPage('https://wowcosmos.com', 'en');
+  assert.match(html, /class="bq-hero-actions"/);
+  assert.match(html, /data-start-game\s+data-hero-quick-play/);
+  assert.match(html, /href="#bq-lobby-setup"[^>]*class="bq-btn bq-btn--hero-customize"/);
+  assert.match(html, /id="bq-lobby-setup"\s+class="bq-lobby-content"/);
+
+  const startBtnCount = (html.match(/data-start-game\b/g) || []).length;
+  const startLabelCount = (html.match(/data-start-label\b/g) || []).length;
+  assert.equal(startBtnCount, 2, 'renders both hero Quick Play and bottom launch CTA');
+  assert.equal(startLabelCount, 2, 'renders synced start labels on both launch CTAs');
+});
+
+test('boss quiz lightning split CSS aligns .bq-split-red centerline strictly inside .bq-slash-seam on desktop and mobile', async () => {
+  const css = await readFile(new URL('../src/boss-quiz.css', import.meta.url), 'utf8');
+
+  const parsePolygon = (raw) => [...raw.matchAll(/(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%/g)]
+    .map((m) => [Number(m[1]), Number(m[2])]);
+
+  const pointInPolygon = (pt, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i];
+      const [xj, yj] = poly[j];
+      const intersect = ((yi > pt[1]) !== (yj > pt[1]))
+        && (pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  };
+
+  const assertCenterlineInsideBolt = (label, centerline, boltPoly) => {
+    assert.ok(centerline.length >= 4, `${label} has multi-segment lightning centerline`);
+    assert.ok(boltPoly.length >= 12, `${label} has full mitered lightning bolt polygon`);
+    for (let i = 0; i < centerline.length - 1; i++) {
+      const a = centerline[i];
+      const b = centerline[i + 1];
+      for (let k = 1; k < 40; k++) {
+        const t = k / 40;
+        const sample = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+        assert.ok(
+          pointInPolygon(sample, boltPoly),
+          `${label} centerline point (${sample[0].toFixed(2)}%, ${sample[1].toFixed(2)}%) lies strictly inside .bq-slash-seam`,
+        );
+      }
+    }
+  };
+
+  const mobileSplitIdx = css.indexOf('@media (max-width: 820px)');
+  assert.ok(mobileSplitIdx > 0, 'mobile 820px media query exists');
+  const desktopCss = css.slice(0, mobileSplitIdx);
+  const mobileCss = css.slice(mobileSplitIdx);
+
+  // Desktop split: cyan fills full container (no clip-path gap), seam is opaque, red centerline sits inside seam
+  const desktopCyanBlock = desktopCss.match(/\.bq-split-cyan\s*\{([^}]+)\}/)?.[1] || '';
+  assert.ok(!desktopCyanBlock.includes('clip-path'), 'desktop .bq-split-cyan fills full container with no subpixel clip gap');
+
+  const desktopRedRaw = desktopCss.match(/\.bq-split-red\s*\{[^}]*clip-path:\s*polygon\(([^)]+)\)/)?.[1];
+  const desktopSeamMatch = desktopCss.match(/\.bq-slash-seam\s*\{([^}]+)\}/);
+  assert.ok(desktopRedRaw && desktopSeamMatch, 'desktop .bq-split-red and .bq-slash-seam polygons exist');
+  assert.match(desktopSeamMatch[1], /opacity:\s*1\b/, 'desktop .bq-slash-seam is fully opaque');
+
+  const desktopRedPoly = parsePolygon(desktopRedRaw);
+  const desktopSeamPoly = parsePolygon(desktopSeamMatch[1].match(/polygon\(([^)]+)\)/)[1]);
+  // Desktop red centerline runs from first vertex (60%,0%) back through vertices 7..3 (excluding right-edge corners 100%,0% and 100%,100%)
+  const desktopCenterline = [
+    desktopRedPoly[0],
+    ...desktopRedPoly.slice(3).reverse(),
+  ];
+  assertCenterlineInsideBolt('desktop split', desktopCenterline, desktopSeamPoly);
+
+  // Mobile stage/summary split: red on top, centerline is vertices 2..7
+  const mobileRedRaw = mobileCss.match(/(?<!\.bq-split-bg--hero\s)\.bq-split-red\s*\{[^}]*clip-path:\s*polygon\(([^)]+)\)/)?.[1];
+  const mobileSeamRaw = mobileCss.match(/(?<!\.bq-split-bg--hero\s)\.bq-slash-seam\s*\{[^}]*clip-path:\s*polygon\(([^)]+)\)/)?.[1];
+  assert.ok(mobileRedRaw && mobileSeamRaw, 'mobile stage/summary .bq-split-red and .bq-slash-seam polygons exist');
+  const mobileRedPoly = parsePolygon(mobileRedRaw);
+  const mobileSeamPoly = parsePolygon(mobileSeamRaw);
+  const mobileStageCenterline = mobileRedPoly.slice(2).reverse();
+  assertCenterlineInsideBolt('mobile stage split', mobileStageCenterline, mobileSeamPoly);
+
+  // Mobile lobby hero split: cyan on top behind logo, red on bottom behind copy + Quick Play CTA
+  const mobileHeroRedRaw = mobileCss.match(/\.bq-split-bg--hero\s+\.bq-split-red\s*\{[^}]*clip-path:\s*polygon\(([^)]+)\)/)?.[1];
+  const mobileHeroSeamRaw = mobileCss.match(/\.bq-split-bg--hero\s+\.bq-slash-seam\s*\{[^}]*clip-path:\s*polygon\(([^)]+)\)/)?.[1];
+  assert.ok(mobileHeroRedRaw && mobileHeroSeamRaw, 'mobile hero .bq-split-red and .bq-slash-seam polygons exist');
+  const mobileHeroRedPoly = parsePolygon(mobileHeroRedRaw);
+  const mobileHeroSeamPoly = parsePolygon(mobileHeroSeamRaw);
+  const mobileHeroCenterline = mobileHeroRedPoly.slice(0, 6);
+  assertCenterlineInsideBolt('mobile hero split', mobileHeroCenterline, mobileHeroSeamPoly);
+});
