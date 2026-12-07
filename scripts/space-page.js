@@ -12,7 +12,7 @@ import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
 
 const productionOrigin = 'https://wowcosmos.com';
 export { spacePath };
-export const spaceSocialImagePath = '/social/home.png';
+export const spaceSocialImagePath = '/social/space.png';
 
 export function renderSpacePage(origin = productionOrigin, locale = DEFAULT_LOCALE) {
   const canonical = new URL(localizePath(spacePath, locale), origin).href;
@@ -170,7 +170,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
       <div class="space-hangar-layout">
         <!-- Left Panel: Starship Roster -->
-        <aside class="space-glass-panel space-roster-panel" aria-label="${escape(tr('Select starship', locale))}">
+        <aside class="space-glass-panel space-ornate-panel space-roster-panel" aria-label="${escape(tr('Select starship', locale))}">
+          <img class="space-panel-crest" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="210" height="58">
           <div class="space-panel-head">
             <span class="space-kicker">${escape(tr('Warcraft Fleet Registry', locale))}</span>
             <span class="space-discovery-count" data-atlas-count>0 Atlas Ships</span>
@@ -184,7 +185,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
 
         <!-- Right Panel: Active Ship Dossier & Stats -->
-        <aside class="space-glass-panel space-dossier-panel" aria-label="${escape(tr('Selected starship telemetry', locale))}">
+        <aside class="space-glass-panel space-ornate-panel space-dossier-panel" aria-label="${escape(tr('Selected starship telemetry', locale))}">
+          <img class="space-panel-crest" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="210" height="58">
           <div class="space-ship-header">
             <div>
               <span class="space-faction-tag" data-ship-faction>Army of the Light</span>
@@ -216,7 +218,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           </dl>
 
           <div class="space-ultimate-box">
-            <span class="space-kicker">Signature Ultimate [E]</span>
+            <span class="space-kicker">Signature Ultimate [X]</span>
             <strong data-ship-ultimate-name>Light’s Judgment</strong>
             <p data-ship-ultimate-desc></p>
           </div>
@@ -225,13 +227,16 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
       <footer class="space-menu-footer">
         <div class="space-controls-strip" aria-hidden="true">
-          <span><kbd>WASD / Arrows</kbd> Fly</span>
-          <span><kbd>Drag</kbd> Orbit Camera</span>
+          <span><kbd>Mouse</kbd> Steer</span>
+          <span><kbd>W/S</kbd> Thrust</span>
+          <span><kbd>A/D</kbd> Turn</span>
+          <span><kbd>Q/E</kbd> Roll</span>
           <span><kbd>Shift</kbd> Boost</span>
-          <span><kbd>Space</kbd> Fire</span>
-          <span><kbd>R</kbd> Missile</span>
-          <span><kbd>E</kbd> Ultimate</span>
-          <span><kbd>V</kbd> 3D Cockpit</span>
+          <span><kbd>LMB</kbd> Fire</span>
+          <span><kbd>RMB/R</kbd> Missile</span>
+          <span><kbd>X</kbd> Ultimate</span>
+          <span><kbd>F</kbd> Scan</span>
+          <span><kbd>V</kbd> Cockpit</span>
           <span><kbd>M</kbd> Star Map</span>
         </div>
         <div class="space-launch-actions">
@@ -247,6 +252,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     <section class="space-cinematic" data-space-cinematic hidden aria-label="${escape(tr('Orbital Cinematic Intro', locale))}">
       <div class="space-letterbox space-letterbox--top"></div>
       <div class="space-cinematic-caption">
+        <div class="space-cinematic-voice" data-cinematic-voice aria-hidden="true">
+          <span class="space-voice-bars"><i></i><i></i><i></i><i></i></span>
+          <span>ASTRAL CHRONICLE NARRATION</span>
+        </div>
         <span class="space-cinematic-kicker" data-cinematic-kicker>AZEROTH HIGH ORBIT</span>
         <p class="space-cinematic-line" data-cinematic-line>Legion warp signatures detected beyond the White Lady...</p>
       </div>
@@ -259,27 +268,39 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
     <!-- ── SCREEN 4: IN-FLIGHT DIEGETIC HUD ────────────────────────── -->
     <section class="space-hud" data-space-hud hidden aria-label="${escape(tr('Flight Instruments and Combat HUD', locale))}">
-      <!-- 3D Projected Markers Layer (Target Lock, Lead Pip, Off-Screen Arrows, Planet Beacons) -->
+      <!-- 3D Projected Markers Layer (Target Lock, Lead Pip, Off-Screen Arrows, Planet Beacons, Relics) -->
       <div class="space-markers-layer" data-markers-layer aria-hidden="true"></div>
 
-      <!-- Center Reticle -->
+      <!-- Dynamic Mouse-Aim Flight Vector Tether & Cursor Ring -->
+      <svg class="space-aim-tether-svg" data-aim-tether-svg aria-hidden="true">
+        <line class="space-aim-tether-line" data-aim-tether-line x1="50%" y1="50%" x2="50%" y2="50%"/>
+      </svg>
+      <div class="space-aim-cursor" data-aim-cursor hidden aria-hidden="true"></div>
+
+      <!-- Center Astral Gun-Sight Reticle -->
       <div class="space-reticle" data-reticle aria-hidden="true">
-        <svg viewBox="0 0 80 80" width="72" height="72">
-          <circle class="reticle-ring" cx="40" cy="40" r="24"/>
-          <path class="reticle-ticks" d="M40 8 V16 M40 64 V72 M8 40 H16 M64 40 H72"/>
-          <circle class="reticle-dot" cx="40" cy="40" r="2.2"/>
+        <svg viewBox="0 0 96 96" width="84" height="84">
+          <circle class="reticle-ring-outer" cx="48" cy="48" r="34"/>
+          <circle class="reticle-ring" cx="48" cy="48" r="22"/>
+          <path class="reticle-ticks" d="M48 6 V16 M48 80 V90 M6 48 H16 M80 48 H90"/>
+          <path class="reticle-chevrons" d="M29 36 L23 48 L29 60 M67 36 L73 48 L67 60"/>
+          <circle class="reticle-dot" cx="48" cy="48" r="2.2"/>
         </svg>
       </div>
 
-      <!-- Top Header: Sector Compass + Quick Actions -->
+      <!-- Top Header: Ornate Sector Compass + Quick Actions -->
       <header class="space-hud-top">
         <div class="space-hud-left-cluster">
           <button type="button" class="space-hud-pill-btn" data-open-hangar title="Return to Hangar">Hangar</button>
           <a class="space-hud-pill-btn" href="${escape(locAtlas)}" title="Return to WoWCosmos Atlas">Atlas</a>
+          <button type="button" class="space-hud-pill-btn space-hud-pill-btn--mode" data-toggle-steer aria-pressed="true" title="Toggle Mouse-Aim Flight / Free-Cam [Tab]">
+            <span data-steer-label>Mouse Aim</span><span class="space-kbd-hint"> [Tab]</span>
+          </button>
           <span class="space-fps-pill" data-fps-pill hidden>60 FPS</span>
         </div>
 
         <div class="space-compass-wrap">
+          <img class="space-compass-crest" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="144" height="40">
           <div class="space-sector-title">
             <span class="space-sector-name" data-hud-sector>AZEROTH SYSTEM</span>
             <span class="space-sector-sub" data-hud-nearest>Orbiting Azeroth</span>
@@ -294,7 +315,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <button type="button" class="space-hud-pill-btn" data-toggle-camera title="Toggle 3D Cockpit / 3rd Person [V]">
             <span data-camera-label>Cockpit</span><span class="space-kbd-hint"> [V]</span>
           </button>
-          <button type="button" class="space-hud-pill-btn space-hud-pill-btn--gold" data-open-starmap title="Open Cosmic Star Map [M]">Map<span class="space-kbd-hint"> [M]</span></button>
+          <button type="button" class="space-hud-pill-btn space-hud-pill-btn--gold" data-open-starmap title="Open Fel Hammer Star Map [M]">
+            <img class="space-btn-mini-icon" src="/src/space-sim/ui/icon-warp.webp" alt="" aria-hidden="true" width="18" height="18">
+            <span>Map</span><span class="space-kbd-hint"> [M]</span>
+          </button>
           <button type="button" class="space-hud-icon-btn" data-toggle-audio aria-pressed="true" title="Toggle Audio">🔊</button>
           <button type="button" class="space-hud-icon-btn" data-open-settings title="Settings & Controls [Esc]">⚙</button>
         </div>
@@ -313,7 +337,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <span class="space-mob-stat space-mob-stat--spd"><strong data-mob-speed>0</strong> <small data-mob-speed-unit>M/S</small></span>
       </div>
 
-      <!-- Top-Right Mission Tracker -->
+      <!-- Top-Right Ornate Mission & Quest Directive Card -->
       <aside class="space-mission-card" data-mission-card aria-label="${escape(tr('Active Mission Objective', locale))}">
         <div class="space-mission-head">
           <span class="space-kicker" data-mission-tag>COSMIC DIRECTIVE</span>
@@ -321,13 +345,18 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
         <h2 class="space-mission-title" data-mission-title>Defend Azeroth Orbit</h2>
         <p class="space-mission-obj" data-mission-obj>Intercept the Burning Legion vanguard approaching the White Lady.</p>
+        <div class="space-mission-meta">
+          <span class="space-exploration-stat" data-hud-exploration>0 Scanned · 0 Relics</span>
+          <span class="space-mission-step" data-mission-step>0 / 1</span>
+        </div>
         <div class="space-mission-progress">
           <div class="space-mission-progress-fill" data-mission-fill></div>
         </div>
       </aside>
 
-      <!-- Event Banner (Wave Clear, Warp Arrival, System Discovered) -->
+      <!-- Event Banner (Wave Clear, Warp Arrival, System Discovered, Relic Collected) -->
       <div class="space-banner" data-hud-banner hidden role="status" aria-live="polite">
+        <img class="space-banner-crest" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="160" height="44">
         <span class="space-banner-kicker" data-banner-kicker>WARP COMPLETE</span>
         <strong class="space-banner-title" data-banner-title>Entered Argus System</strong>
       </div>
@@ -338,7 +367,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <span data-scan-label>Press [F] to Scan Azeroth</span>
       </button>
 
-      <!-- Bottom Flight & Weapons Telemetry (minimized cleanly in 1st-person cockpit mode) -->
+      <!-- Bottom Ornate Vindicaar Flight & Weapons Console (minimized cleanly in 1st-person cockpit mode) -->
       <footer class="space-hud-bottom" data-hud-bottom>
         <div class="space-telemetry-group space-telemetry-group--vitals">
           <div class="space-meter space-meter--shield">
@@ -369,32 +398,48 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
 
         <div class="space-telemetry-group space-telemetry-group--weapons">
-          <div class="space-weapon-pill" data-weapon-primary>
+          <button type="button" class="space-weapon-slot" data-weapon-primary title="Fire Primary Cannons [Left-Click / Space]">
+            <img class="space-weapon-icon" src="/src/space-sim/ui/icon-cannons.webp" alt="" width="44" height="44">
             <span class="space-weapon-key">LMB</span>
-            <strong>CANNONS</strong>
-            <div class="space-mini-heat"><span data-hud-heat-bar></span></div>
-          </div>
-          <div class="space-weapon-pill" data-weapon-missile>
+            <div class="space-weapon-meta">
+              <strong>CANNONS</strong>
+              <div class="space-mini-heat"><span data-hud-heat-bar></span></div>
+            </div>
+          </button>
+          <button type="button" class="space-weapon-slot" data-weapon-missile title="Launch Homing Missiles [R / Right-Click]">
+            <img class="space-weapon-icon" src="/src/space-sim/ui/icon-missiles.webp" alt="" width="44" height="44">
             <span class="space-weapon-key">R</span>
-            <strong>MISSILE</strong>
-            <small data-hud-missile-cd>READY</small>
-          </div>
-          <div class="space-weapon-pill space-weapon-pill--ult" data-weapon-ult>
-            <span class="space-weapon-key">E</span>
-            <strong data-hud-ult-name>ULTIMATE</strong>
-            <small data-hud-ult-cd>READY</small>
-          </div>
+            <div class="space-weapon-meta">
+              <strong>MISSILE</strong>
+              <small data-hud-missile-cd>READY</small>
+            </div>
+          </button>
+          <button type="button" class="space-weapon-slot space-weapon-slot--ult" data-weapon-ult title="Activate Signature Ultimate [X]">
+            <img class="space-weapon-icon" src="/src/space-sim/ui/icon-ultimate.webp" alt="" width="44" height="44">
+            <span class="space-weapon-key">X</span>
+            <div class="space-weapon-meta">
+              <strong data-hud-ult-name>JUDGMENT</strong>
+              <small data-hud-ult-cd>READY</small>
+            </div>
+          </button>
         </div>
       </footer>
 
-      <!-- Slide-In Orbital Lore Landmark Dossier -->
+      <!-- Slide-In Ornate Orbital Lore Landmark Dossier + Real Narrated Voiceover -->
       <aside class="space-lore-drawer" data-space-dossier hidden aria-label="${escape(tr('Orbital Lore Landmark Dossier', locale))}">
+        <img class="space-panel-crest space-panel-crest--sm" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="160" height="44">
         <div class="space-lore-drawer-head">
           <span class="space-kicker" data-dossier-type>PLANETARY SCAN</span>
           <button type="button" class="space-hud-icon-btn" data-dossier-close aria-label="Close dossier">✕</button>
         </div>
         <h2 class="space-dossier-title" data-dossier-title>Azeroth</h2>
         <p class="space-dossier-sub" data-dossier-sub>World-Soul Sanctuary</p>
+        <div class="space-dossier-voice" data-dossier-voice-bar hidden>
+          <button type="button" class="space-voice-toggle" data-dossier-voice-btn aria-pressed="true">
+            <span class="space-voice-bars" data-dossier-voice-bars><i></i><i></i><i></i><i></i></span>
+            <span data-dossier-voice-label>Playing Lore Narration</span>
+          </button>
+        </div>
         <p class="space-dossier-body" data-dossier-body></p>
         <dl class="space-dossier-facts" data-dossier-facts></dl>
         <div class="space-dossier-actions">
@@ -410,6 +455,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     <!-- ── SETTINGS & CONTROLS MODAL ───────────────────────────────── -->
     <section class="space-modal-backdrop" data-space-settings hidden aria-label="${escape(tr('Flight Simulator Settings', locale))}">
       <div class="space-modal-card">
+        <img class="space-panel-crest space-panel-crest--sm" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="160" height="44">
         <div class="space-modal-head">
           <h2>Flight Systems &amp; Controls</h2>
           <button type="button" class="space-hud-icon-btn" data-close-settings aria-label="Close settings">✕</button>
@@ -417,8 +463,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
         <div class="space-settings-grid">
           <label class="space-setting-row">
-            <span>Mouse Cursor Steering (Off = Drag Orbits Camera)</span>
-            <input type="checkbox" data-setting-mouse-steer>
+            <span>Mouse Aim-Follow Flight Steering (Tab to toggle)</span>
+            <input type="checkbox" data-setting-mouse-steer checked>
           </label>
           <label class="space-setting-row">
             <span>Post-Processing Bloom</span>
@@ -443,17 +489,18 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
 
         <div class="space-keybind-table">
-          <div><kbd>W / S</kbd><span>Throttle Up / Brake</span></div>
-          <div><kbd>Mouse / Arrows</kbd><span>Pitch &amp; Yaw Steering</span></div>
-          <div><kbd>A / D or Q / E</kbd><span>Strafe / Barrel Roll</span></div>
+          <div><kbd>Mouse</kbd><span>Smooth Aim-Follow Steering</span></div>
+          <div><kbd>W / S</kbd><span>Thrust Forward / Reverse Brake</span></div>
+          <div><kbd>A / D</kbd><span>Banked Yaw Turn (or Arrows)</span></div>
+          <div><kbd>Q / E</kbd><span>Manual Barrel Roll</span></div>
+          <div><kbd>Right-Drag</kbd><span>Free-Orbit Chase Camera</span></div>
           <div><kbd>Shift</kbd><span>Afterburner Boost</span></div>
-          <div><kbd>Left Click / Space</kbd><span>Primary Energy Cannons</span></div>
-          <div><kbd>Right Click / R</kbd><span>Homing Missile Lock</span></div>
-          <div><kbd>E / X</kbd><span>Signature Ultimate Ability</span></div>
-          <div><kbd>T</kbd><span>Cycle Enemy Target Lock</span></div>
-          <div><kbd>V</kbd><span>Toggle 3D Cockpit / 3rd-Person</span></div>
-          <div><kbd>F</kbd><span>Scan Nearby Planet / Landmark</span></div>
-          <div><kbd>M</kbd><span>Open Cosmic Star Map &amp; Warp</span></div>
+          <div><kbd>Left Click / Space</kbd><span>Primary Plasma Cannons</span></div>
+          <div><kbd>Right Click / R</kbd><span>Homing Seeker Missiles</span></div>
+          <div><kbd>X</kbd><span>Signature Ultimate Ability</span></div>
+          <div><kbd>T</kbd><span>Cycle Hostile Target Lock</span></div>
+          <div><kbd>F</kbd><span>Orbital Lore Scan + Voiceover</span></div>
+          <div><kbd>V / M / Tab</kbd><span>Cockpit / Star Map / Aim Mode</span></div>
         </div>
 
         <div class="space-modal-actions">

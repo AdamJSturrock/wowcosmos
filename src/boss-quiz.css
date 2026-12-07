@@ -145,7 +145,6 @@ html {
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at 31% 50%, #ffffff 0%, #c6f3ff 18%, #3ec8f8 46%, #1384c8 85%, #0b5a94 100%);
-  clip-path: polygon(0 0, 62% 0, 49% 100%, 0 100%);
 }
 
 .bq-sunburst {
@@ -166,12 +165,22 @@ html {
   animation: bq-sunburst-spin 34s linear infinite;
 }
 
+/* Shared jagged lightning centerline: (60.0,0) -> (53.8,32.5) -> (57.6,34.0) -> (50.6,66.5) -> (54.4,68.0) -> (47.4,100) */
 .bq-split-red {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(128deg, #ff3d3d 0%, #df1822 45%, #aa0a16 100%);
-  clip-path: polygon(59% 0, 100% 0, 100% 100%, 46% 100%);
+  clip-path: polygon(
+    60.0% 0%,
+    100% 0%,
+    100% 100%,
+    47.4% 100%,
+    54.4% 68.0%,
+    50.6% 66.5%,
+    57.6% 34.0%,
+    53.8% 32.5%
+  );
 }
 
 .bq-speedlines {
@@ -197,26 +206,26 @@ html {
   opacity: 0.55;
 }
 
-/* Jagged Borderlands ink slash down the cyan/crimson divide */
+/* Jagged Borderlands ink slash symmetrically wrapping the exact cyan/crimson centerline */
 .bq-slash-seam {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #09070f, #171024, #09070f);
+  background: linear-gradient(180deg, #0a0710 0%, #160f24 50%, #0a0710 100%);
   clip-path: polygon(
-    61.4% 0%,
-    63.2% 0%,
-    56.5% 32%,
-    59.2% 33%,
-    52.4% 66%,
-    55.0% 67%,
-    48.6% 100%,
-    46.4% 100%,
-    52.2% 68%,
-    49.6% 67%,
-    56.2% 34%,
-    53.5% 33%
+    61.1% 0%,
+    55.2% 31.2%,
+    59.0% 32.7%,
+    52.0% 65.2%,
+    55.8% 66.7%,
+    48.5% 100%,
+    46.3% 100%,
+    53.0% 69.3%,
+    49.2% 67.8%,
+    56.2% 35.3%,
+    52.4% 33.8%,
+    58.9% 0%
   );
-  opacity: 0.92;
+  opacity: 1;
 }
 
 /* Iconic 3D Extruded Golden-Yellow & Cobalt "?" Mark */
@@ -288,8 +297,8 @@ html {
 }
 
 .bq-qmark-3d--hero {
-  font-size: clamp(64px, 7.5vw, 96px);
-  margin-block-end: -6px;
+  font-size: clamp(56px, 6.8vw, 84px);
+  margin-block-end: -4px;
 }
 
 /* 4-Variant Mashup Logo Selector Grid */
@@ -424,7 +433,7 @@ html {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
-  margin-block-end: 10px;
+  margin-block-end: 0;
 }
 
 .bq-hero-title {
@@ -462,7 +471,7 @@ html {
 
 .bq-hero-lead {
   max-inline-size: 56ch;
-  margin: 14px 0 0;
+  margin: 0;
   padding: 10px 14px;
   border: 2.5px solid var(--bq-ink);
   border-radius: 10px;
@@ -471,6 +480,15 @@ html {
   font-size: clamp(14px, 1.35vw, 16px);
   font-weight: 500;
   box-shadow: 4px 4px 0 var(--bq-ink);
+}
+
+.bq-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-block: 4px 2px;
 }
 
 .bq-hero-emblem {
@@ -505,6 +523,7 @@ html {
 .bq-lobby-content {
   display: grid;
   gap: 20px;
+  scroll-margin-top: 76px;
 }
 
 .bq-panel {
@@ -886,6 +905,39 @@ html {
   box-shadow: 6px 6px 0 var(--bq-ink), 0 12px 28px rgba(245, 166, 22, 0.35);
 }
 
+.bq-btn--hero-play {
+  min-block-size: 50px;
+  padding: 10px 22px;
+  font-family: var(--bq-font-comic);
+  font-size: clamp(19px, 1.9vw, 23px);
+  letter-spacing: 0.055em;
+  background: linear-gradient(180deg, #ffe556 0%, #f5a616 100%);
+  color: var(--bq-ink);
+  box-shadow: 5px 5px 0 var(--bq-ink), 0 10px 24px rgba(0, 0, 0, 0.38);
+}
+
+.bq-btn--hero-play .bq-play-tri {
+  font-size: 0.78em;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
+.bq-btn--hero-customize {
+  min-block-size: 46px;
+  padding: 9px 16px;
+  font-size: 14.5px;
+  letter-spacing: 0.06em;
+  background: rgba(12, 9, 22, 0.86);
+  color: #fff6d6;
+  border-color: var(--bq-ink);
+  box-shadow: 4px 4px 0 var(--bq-ink);
+}
+
+.bq-btn--hero-customize:hover {
+  background: rgba(24, 18, 44, 0.96);
+  color: var(--bq-gold);
+}
+
 .bq-btn--comic-gold {
   background: linear-gradient(180deg, #ffe24a 0%, #f5a616 100%);
   color: var(--bq-ink);
@@ -1160,10 +1212,6 @@ html {
     "model callout";
 }
 
-.bq-model-lane {
-  grid-area: model;
-}
-
 .bq-callout-lane {
   grid-area: callout;
 }
@@ -1252,10 +1300,11 @@ html {
   animation: bq-shockwave-ring 620ms cubic-bezier(0.12, 0.85, 0.2, 1) forwards;
 }
 
-/* Left Lane: Live 3D Boss Silhouette / Reveal */
+/* Full-Bleed Live 3D Boss Layer on Desktop — sweeps smoothly behind Borderlands text on zoom! */
 .bq-model-lane {
-  position: relative;
-  z-index: 4;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   min-block-size: 340px;
   display: flex;
   align-items: center;
@@ -1265,7 +1314,9 @@ html {
 
 .bq-model-halo {
   position: absolute;
-  inset: 8%;
+  inset-block: 6%;
+  inset-inline-start: 4%;
+  inset-inline-end: 44%;
   border-radius: 999px;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.94) 0%, rgba(190, 245, 255, 0.45) 45%, transparent 72%);
   pointer-events: none;
@@ -1411,13 +1462,24 @@ html {
 /* ── Right Lane: Mystery Question Lockup / Borderlands Reveal Slam ─────── */
 .bq-callout-lane {
   position: relative;
-  z-index: 5;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   padding: clamp(18px, 2.8vw, 34px) clamp(18px, 3vw, 36px);
   text-align: center;
+  pointer-events: none;
+}
+
+.bq-callout-lane button,
+.bq-callout-lane a,
+.bq-stage-timer-dock button {
+  pointer-events: auto;
+}
+
+.bq-stage-timer-dock {
+  pointer-events: none;
 }
 
 .bq-mystery-lockup {
@@ -2485,6 +2547,28 @@ html {
     line-height: 1.4;
   }
 
+  .bq-hero-actions {
+    inline-size: 100%;
+    gap: 8px;
+    margin-block: 2px 0;
+  }
+
+  .bq-btn--hero-play {
+    flex: 1 1 100%;
+    min-block-size: 46px;
+    padding: 9px 16px;
+    font-size: 18px;
+    box-shadow: 4px 4px 0 var(--bq-ink);
+  }
+
+  .bq-btn--hero-customize {
+    flex: 0 1 auto;
+    min-block-size: 38px;
+    padding: 6px 14px;
+    font-size: 13px;
+    box-shadow: 3px 3px 0 var(--bq-ink);
+  }
+
   .bq-hero-badge-strip {
     gap: 5px;
   }
@@ -2704,75 +2788,157 @@ html {
     padding: 0;
   }
 
-  /* Mystery Stage: Side-by-side Pokémon Split + Bottom Full-Width Timer! */
+  /* Mystery Stage: Full-Width 3D Boss Silhouette + Compact Top Crimson Pokémon Strip + Bottom Timer! */
   .bq-stage {
     flex: 1 1 0;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "model callout"
-      "timer timer";
-    min-block-size: 190px;
+      "callout"
+      "model"
+      "timer";
+    min-block-size: 240px;
     max-block-size: none;
     border-width: 3px;
     border-radius: 14px;
     box-shadow: 4px 4px 0 var(--bq-ink);
   }
 
-  /* Keep iconic diagonal Pokémon split on mobile mystery phase! */
+  /* Iconic diagonal Pokémon split flipped horizontally on portrait so the 3D boss gets 100% width! */
+  /* Shared mobile stage/summary centerline: (0,21.0) -> (34.5,19.2) -> (36.5,17.0) -> (67.5,18.0) -> (69.5,15.8) -> (100,14.5) */
   .bq-split-cyan {
-    clip-path: polygon(0 0, 64% 0, 52% 100%, 0 100%);
+    clip-path: none;
+    background: radial-gradient(circle at 50% 54%, #ffffff 0%, #c6f3ff 18%, #3ec8f8 46%, #1384c8 85%, #0b5a94 100%);
   }
 
   .bq-split-red {
-    clip-path: polygon(61% 0, 100% 0, 100% 100%, 49% 100%);
+    clip-path: polygon(
+      0% 0%,
+      100% 0%,
+      100% 14.5%,
+      69.5% 15.8%,
+      67.5% 18.0%,
+      36.5% 17.0%,
+      34.5% 19.2%,
+      0% 21.0%
+    );
   }
 
   .bq-slash-seam {
     display: block;
     clip-path: polygon(
-      62.8% 0%, 64.5% 0%, 58% 35%, 60.5% 36%,
-      53.5% 68%, 56% 69%, 50.8% 100%, 48.8% 100%,
-      54% 70%, 51.5% 69%, 57.8% 37%, 55.2% 36%
+      0% 20.0%,
+      34.0% 18.2%,
+      36.0% 16.0%,
+      67.0% 17.0%,
+      69.0% 14.8%,
+      100% 13.5%,
+      100% 15.5%,
+      70.0% 16.8%,
+      68.0% 19.0%,
+      37.0% 18.0%,
+      35.0% 20.2%,
+      0% 22.0%
     );
   }
 
-  .bq-model-lane,
+  /* Mobile Lobby Hero: cyan sunburst behind stacked logo (top), crimson speedlines behind copy + Quick Play CTA (bottom) */
+  /* Shared mobile hero centerline: (0,44.5) -> (34.5,42.5) -> (36.5,40.0) -> (67.5,41.2) -> (69.5,38.8) -> (100,37.5) */
+  .bq-split-bg--hero .bq-split-cyan {
+    clip-path: none;
+    background: radial-gradient(circle at 50% 22%, #ffffff 0%, #c6f3ff 18%, #3ec8f8 46%, #1384c8 85%, #0b5a94 100%);
+  }
+
+  .bq-split-bg--hero .bq-split-red {
+    clip-path: polygon(
+      0% 44.5%,
+      34.5% 42.5%,
+      36.5% 40.0%,
+      67.5% 41.2%,
+      69.5% 38.8%,
+      100% 37.5%,
+      100% 100%,
+      0% 100%
+    );
+  }
+
+  .bq-split-bg--hero .bq-slash-seam {
+    clip-path: polygon(
+      0% 43.3%,
+      33.8% 41.4%,
+      35.8% 38.8%,
+      66.8% 40.0%,
+      68.8% 37.7%,
+      100% 36.3%,
+      100% 38.7%,
+      70.2% 39.9%,
+      68.2% 42.4%,
+      37.2% 41.2%,
+      35.2% 43.6%,
+      0% 45.7%
+    );
+  }
+
+  .bq-model-lane {
+    grid-area: model;
+    position: relative;
+    inset: auto;
+    z-index: 4;
+    min-block-size: 210px;
+    block-size: 100%;
+  }
+
+  .bq-model-halo {
+    inset: 6%;
+  }
+
   .bq-model-host {
-    min-block-size: 170px;
+    min-block-size: 210px;
     block-size: 100%;
   }
 
   .bq-callout-lane {
-    padding: 8px 8px 4px;
+    padding: 6px 10px 4px;
+    pointer-events: auto;
   }
 
   .bq-mystery-lockup {
-    gap: 5px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     max-inline-size: 100%;
   }
 
   .bq-qmark-3d--stage {
-    font-size: clamp(42px, 11vw, 60px);
-    -webkit-text-stroke: 2.5px var(--bq-cobalt);
+    font-size: clamp(32px, 8vw, 44px);
+    line-height: 0.9;
+    flex: none;
+    -webkit-text-stroke: 2px var(--bq-cobalt);
     text-shadow:
       2px 2px 0 var(--bq-cobalt),
-      4px 4px 0 #0d2b82,
-      6px 6px 0 var(--bq-ink);
+      3px 3px 0 #0d2b82,
+      5px 5px 0 var(--bq-ink);
   }
 
   .bq-stage-mashup-logo {
-    inline-size: min(100%, 145px);
-    margin-block: -4px 0;
+    inline-size: clamp(104px, 32vw, 152px);
+    margin: 0;
+    flex: none;
   }
 
   .bq-mystery-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 4px;
+    margin-inline-start: auto;
   }
 
   .bq-era-hint,
   .bq-twist-badge {
-    padding: 2px 7px;
+    padding: 2px 6px;
     font-size: 10px;
     border-width: 2px;
     box-shadow: 2px 2px 0 var(--bq-ink);
@@ -2782,7 +2948,8 @@ html {
     padding: 4px 8px;
     min-block-size: 36px;
     gap: 4px;
-    font-size: 12.5px;
+    flex: none;
+    font-size: 12px;
     border-width: 2px;
     box-shadow: 2px 2px 0 var(--bq-ink);
   }
@@ -2816,7 +2983,7 @@ html {
     block-size: 8px;
   }
 
-  /* Reveal Phase on Mobile: Stacked Showcase so 3D Boss + Borderlands Title both shine! */
+  /* Reveal Phase on Mobile: Full-Width Heroic 3D Boss Stage Above Clean Borderlands Card! */
   .bq-stage[data-phase="reveal"] {
     flex: none;
     max-block-size: none;
@@ -2829,12 +2996,12 @@ html {
 
   .bq-stage[data-phase="reveal"] .bq-model-lane,
   .bq-stage[data-phase="reveal"] .bq-model-host {
-    min-block-size: 215px;
-    block-size: 230px;
+    min-block-size: 270px;
+    block-size: clamp(275px, 42dvh, 365px);
   }
 
   .bq-stage[data-phase="reveal"] .bq-callout-lane {
-    padding: 10px 14px 16px;
+    padding: 12px 14px 18px;
   }
 
   .bq-reveal-lockup {
@@ -2891,7 +3058,7 @@ html {
   }
 
   .bq-choice-btn {
-    min-block-size: 58px;
+    min-block-size: 56px;
     padding: 8px 9px;
     gap: 8px;
     border-width: 2.5px;
@@ -2922,10 +3089,12 @@ html {
     font-size: 18px;
   }
 
-  /* Sticky Next Boss Bar on Reveal so you never have to scroll to advance */
+  /* Non-overlapping Next Boss Bar placed cleanly at top of Reveal Dock right below the stage */
   .bq-reveal-dock {
+    display: flex;
+    flex-direction: column;
     gap: 12px;
-    padding-block-end: 72px;
+    padding-block-end: max(18px, env(safe-area-inset-bottom, 0px));
   }
 
   .bq-dossier-card,
@@ -2940,17 +3109,15 @@ html {
   }
 
   .bq-next-bar {
-    position: fixed;
-    inset-block-end: 0;
-    inset-inline: 0;
-    z-index: 45;
-    padding: 10px 14px max(12px, env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(180deg, rgba(12, 10, 20, 0) 0%, rgba(12, 10, 20, 0.94) 26%, #0c0a14 100%);
+    order: -1;
+    position: static;
+    padding: 2px 0 0;
+    background: none;
     justify-content: center;
   }
 
   .bq-btn--next {
-    inline-size: min(100%, 440px);
+    inline-size: 100%;
     min-block-size: 50px;
     font-size: 21px;
   }

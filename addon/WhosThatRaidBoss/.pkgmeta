@@ -1,0 +1,5 @@
+package-as: WhosThatRaidBoss
+
+ignore:
+  - README.md
+  - .DS_Store

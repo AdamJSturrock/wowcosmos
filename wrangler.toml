@@ -39,3 +39,7 @@ run_worker_first = [
 [triggers]
 # Twice daily (UTC): 09:00 Atlas Region Spotlight, 18:00 Audio Tour Spotlight
 crons = ["0 9 * * *", "0 18 * * *"]
+
+[[kv_namespaces]]
+binding = "LEADERBOARD"
+id = "cee44d289b974241a3a5513887b20770"

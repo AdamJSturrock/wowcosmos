@@ -120,6 +120,64 @@
   border-color: rgba(148, 163, 184, 0.35);
 }
 
+.addon-btn--crimson {
+  background: linear-gradient(135deg, #c9263c, #8a1627);
+  color: #fff6dc;
+  border-color: #ffd836cc;
+  box-shadow: 0 8px 24px -8px rgba(217, 28, 60, 0.55);
+}
+
+.addon-btn--crimson:hover {
+  background: linear-gradient(135deg, #df2f47, #a11b2f);
+  border-color: #ffe885;
+}
+
+.addon-wtrb-showcase {
+  padding: clamp(1.4rem, 3vw, 2.2rem);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 86% 14%, rgba(230, 30, 42, 0.18), transparent 52%),
+    radial-gradient(circle at 12% 88%, rgba(255, 216, 54, 0.12), transparent 55%),
+    linear-gradient(160deg, rgba(22, 13, 30, 0.96), rgba(11, 8, 18, 0.98));
+  border: 1px solid rgba(255, 216, 54, 0.42);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.5);
+  display: grid;
+  gap: 1.4rem;
+}
+
+.addon-wtrb-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.addon-wtrb-header > div {
+  flex: 1 1 320px;
+}
+
+.addon-wtrb-header h2 {
+  margin: 0.25rem 0 0.55rem;
+}
+
+.addon-wtrb-icon {
+  border-radius: 50%;
+  border: 2px solid rgba(255, 216, 54, 0.65);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  flex: none;
+}
+
+.addon-wtrb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.addon-wtrb-features {
+  grid-template-columns: 1fr !important;
+}
+
 .addon-btn--secondary:hover {
   border-color: #d4af37;
   color: #fef3c7;
@@ -343,6 +401,10 @@
   border-radius: 14px;
   border: 1px solid rgba(148, 163, 184, 0.25);
   background: rgba(11, 16, 29, 0.94);
+}
+
+.addon-table-wrapper--spaced {
+  margin-top: 1.5rem;
 }
 
 .addon-table {

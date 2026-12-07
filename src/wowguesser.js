@@ -2,6 +2,13 @@ import { FALLBACK_STREETVIEW_CATALOG, loadStreetViewCatalog, buildProceduralPano
 import { createStandalonePanoStage } from './streetview-viewer.js';
 import { retailRegions, retailWorldImage, retailZones } from './retail-maps.js';
 import {
+  fetchGlobalLeaderboard,
+  getSavedCallsign,
+  saveCallsign,
+  shareScoreText,
+  submitGlobalScore,
+} from './leaderboard-client.js';
+import {
   BULLSEYE_RADIUS_YARDS,
   DEFAULT_BASE_POINTS,
   DIFFICULTIES,
@@ -1246,36 +1253,9 @@ function createFallbackPanoStage(host, { allowZoom = true, onHeadingChange } = {
   };
 }
 
-// ── Copy Helper with Legacy Fallback & VoiceOver Dedup ─────────────────────
+// ── VoiceOver Announcement Dedup ──────────────────────────────────────────
 
 let lastLiveAnnouncement = '';
-
-function legacyCopy(text) {
-  const previousFocus = document.activeElement;
-  const field = Object.assign(document.createElement('textarea'), { value: text });
-  field.setAttribute('readonly', '');
-  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
-  document.body.append(field);
-  field.select();
-  try {
-    return document.execCommand('copy');
-  } finally {
-    field.remove();
-    previousFocus?.focus?.({ preventScroll: true });
-  }
-}
-
-async function copyTextSafe(text) {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fall through to legacy copy
-  }
-  return legacyCopy(text);
-}
 
 // ── Main WoWGuesser Controller ─────────────────────────────────────────────
 
@@ -1291,7 +1271,7 @@ function initWoWGuesser() {
   sound.setEnabled(stats.soundEnabled !== false);
 
   const origin = window.location.origin || shell.dataset.productionOrigin || 'https://wowcosmos.com';
-  const playPath = shell.dataset.playPath || '/play/';
+  const playPath = shell.dataset.playPath || '/wowguesser/';
 
   // Elements
   const screens = {
@@ -1316,8 +1296,8 @@ function initWoWGuesser() {
     rivalsPreview: qs('[data-rivals-preview]'),
     poolSection: qs('[data-pool-section]'),
     poolNote: qs('[data-pool-note]'),
-    startBtn: qs('[data-start-game]'),
-    startCtaLabel: qs('[data-start-cta-label]'),
+    startBtns: qsa('[data-start-game]'),
+    startCtaLabels: qsa('[data-start-cta-label]'),
     statBest: qs('[data-stat-best]'),
     statAvg: qs('[data-stat-avg]'),
     statStreak: qs('[data-stat-streak]'),
@@ -1430,6 +1410,13 @@ function initWoWGuesser() {
     headingDeg: 0,
     headingRaf: 0,
     scoreCounterRaf: 0,
+    lbTab: 'rivals', // 'rivals' | 'daily' | 'alltime'
+    lastSummaryContext: null,
+    globalDailyEntries: [],
+    globalAllTimeEntries: [],
+    globalRank: null,
+    globalOffline: false,
+    globalLoading: false,
   };
 
   let panoStage = null;
@@ -1645,14 +1632,15 @@ function initWoWGuesser() {
       btn.disabled = lockPool;
     });
 
-    if (els.startCtaLabel) {
-      if (state.mode === 'daily') {
-        els.startCtaLabel.textContent = `Start Daily #${dailyNumberForDate(new Date())}`;
-      } else if (state.mode === 'streak') {
-        els.startCtaLabel.textContent = 'Start Endless Streak';
-      } else {
-        els.startCtaLabel.textContent = 'Start Expedition';
-      }
+    if (els.startCtaLabels.length > 0) {
+      const ctaText = state.mode === 'daily'
+        ? `Start Daily #${dailyNumberForDate(new Date())}`
+        : state.mode === 'streak'
+          ? 'Start Endless Streak'
+          : 'Start Expedition';
+      els.startCtaLabels.forEach((labelEl) => {
+        labelEl.textContent = ctaText;
+      });
     }
 
     if (els.soundToggle) {
@@ -2367,6 +2355,208 @@ function initWoWGuesser() {
     }
   }
 
+  function monogramFromCallsign(name) {
+    const clean = String(name || 'AE').replace(/[^a-zA-Z0-9\s]/g, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return (clean.slice(0, 2) || 'AE').toUpperCase();
+  }
+
+  function ensureSummaryLeaderboardControls() {
+    if (!els.summaryLeaderboard || !els.summaryLeaderboardList) return null;
+    let controls = els.summaryLeaderboard.querySelector('[data-global-lb-controls]');
+    if (!controls) {
+      controls = document.createElement('div');
+      controls.setAttribute('data-global-lb-controls', '');
+      controls.style.cssText = 'display:grid;gap:8px;margin-block-end:10px;';
+      controls.innerHTML = `
+        <div class="play-continent-pills" data-lb-tabs role="tablist" aria-label="Leaderboard scope"></div>
+        <form data-global-callsign-form style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <input
+            type="text"
+            maxlength="24"
+            autocomplete="nickname"
+            data-global-callsign-input
+            aria-label="Explorer callsign for global leaderboard"
+            placeholder="Explorer Callsign"
+            style="flex:1 1 130px;min-inline-size:0;min-block-size:32px;padding:4px 10px;border:1px solid var(--wg-edge-soft);border-radius:8px;background:rgb(16 14 28 / 0.85);color:var(--wg-text);font:600 12.5px/1.2 var(--wg-font-body);"
+          >
+          <button type="submit" class="play-continent-pill" data-global-submit-btn style="min-block-size:32px;padding:4px 12px;border-color:var(--wg-focus);color:var(--wg-lavender);">Post Score</button>
+          <span data-global-rank-status style="font-size:11.5px;color:var(--wg-muted);margin-inline-start:auto;"></span>
+        </form>
+      `;
+      els.summaryLeaderboard.insertBefore(controls, els.summaryLeaderboardList);
+
+      const input = controls.querySelector('[data-global-callsign-input]');
+      if (input) input.value = getSavedCallsign('Azeroth Explorer');
+
+      controls.querySelector('[data-lb-tabs]')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-lb-tab]');
+        if (!btn) return;
+        const tab = btn.dataset.lbTab;
+        if (!tab || tab === state.lbTab) return;
+        state.lbTab = tab;
+        renderSummaryLeaderboard();
+        if (tab === 'daily' || tab === 'alltime') {
+          refreshGlobalTab(tab);
+        }
+      });
+
+      controls.querySelector('[data-global-callsign-form]')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nameInput = controls.querySelector('[data-global-callsign-input]');
+        const typed = String(nameInput?.value || '').trim() || 'Azeroth Explorer';
+        const saved = saveCallsign(typed) || 'Azeroth Explorer';
+        if (nameInput) nameInput.value = saved;
+        if (state.lastSummaryContext) {
+          await submitSummaryToGlobal(state.lastSummaryContext, saved, { announceRank: true });
+        }
+      });
+    }
+    return {
+      controls,
+      tabs: controls.querySelector('[data-lb-tabs]'),
+      input: controls.querySelector('[data-global-callsign-input]'),
+      status: controls.querySelector('[data-global-rank-status]'),
+    };
+  }
+
+  function renderSummaryLeaderboard() {
+    if (!els.summaryLeaderboard || !els.summaryLeaderboardList || !state.lastSummaryContext) return;
+    const ui = ensureSummaryLeaderboardControls();
+    const { rivalRows, hasRivals, mode, dailyNum } = state.lastSummaryContext;
+
+    if (!hasRivals && state.lbTab === 'rivals') {
+      state.lbTab = mode === 'daily' ? 'daily' : 'alltime';
+    }
+
+    if (ui?.tabs) {
+      const tabDefs = [];
+      if (hasRivals) tabDefs.push({ id: 'rivals', label: 'Match Rivals' });
+      tabDefs.push({ id: 'daily', label: dailyNum ? `Daily #${dailyNum} Global` : 'Daily Global' });
+      tabDefs.push({ id: 'alltime', label: 'All-Time Global' });
+      ui.tabs.innerHTML = tabDefs.map(t => (
+        `<button type="button" class="play-continent-pill" role="tab" aria-selected="${state.lbTab === t.id ? 'true' : 'false'}" data-lb-tab="${escapeHtml(t.id)}">${escapeHtml(t.label)}</button>`
+      )).join('');
+    }
+
+    if (ui?.status) {
+      if (state.globalLoading) {
+        ui.status.textContent = 'Syncing global board...';
+      } else if (state.globalOffline) {
+        ui.status.textContent = 'Offline · Local stats saved';
+      } else if (Number.isFinite(state.globalRank)) {
+        ui.status.textContent = `Global Rank #${state.globalRank}`;
+      } else {
+        ui.status.textContent = '';
+      }
+    }
+
+    if (state.lbTab === 'rivals') {
+      els.summaryLeaderboardList.innerHTML = rivalRows.map((row, idx) => `
+        <li class="play-lb-row${row.isPlayer ? ' play-lb-row--player' : ''}">
+          <span class="play-lb-rank">#${idx + 1}</span>
+          <span class="play-rival-monogram" style="--rival-accent:${escapeHtml(row.accent)}" aria-hidden="true">${escapeHtml(row.monogram)}</span>
+          <div class="play-lb-name">
+            <strong>${escapeHtml(row.name)}</strong>
+            <small>${escapeHtml(row.title)}</small>
+          </div>
+          <strong class="play-lb-score">${row.score.toFixed(2)}</strong>
+        </li>`).join('');
+      return;
+    }
+
+    const entries = state.lbTab === 'daily' ? state.globalDailyEntries : state.globalAllTimeEntries;
+    if (state.globalLoading && entries.length === 0) {
+      els.summaryLeaderboardList.innerHTML = `<li class="play-lb-row"><span class="play-lb-rank">·</span><span class="play-rival-monogram" aria-hidden="true">…</span><div class="play-lb-name"><strong>Loading Global Leaderboard</strong><small>Fetching top explorers across Azeroth...</small></div><strong class="play-lb-score"></strong></li>`;
+      return;
+    }
+
+    if (!entries.length) {
+      const emptyCopy = state.globalOffline
+        ? 'Global leaderboard unavailable offline — your local record is saved.'
+        : 'Be the first explorer on this global board!';
+      els.summaryLeaderboardList.innerHTML = `<li class="play-lb-row"><span class="play-lb-rank">·</span><span class="play-rival-monogram" aria-hidden="true">WC</span><div class="play-lb-name"><strong>No Global Entries Yet</strong><small>${escapeHtml(emptyCopy)}</small></div><strong class="play-lb-score"></strong></li>`;
+      return;
+    }
+
+    els.summaryLeaderboardList.innerHTML = entries.slice(0, 15).map((entry, idx) => {
+      const diffLabel = DIFFICULTIES[entry.difficulty]?.label || entry.difficulty || 'Normal';
+      const modeLabel = entry.mode === 'daily' ? 'Daily' : entry.mode === 'streak' ? 'Streak' : 'Classic';
+      const subtitle = entry.rankTitle
+        ? `${entry.rankTitle} · ${diffLabel}`
+        : `${modeLabel} · ${diffLabel}`;
+      const isSelf = Boolean(entry.isSelf);
+      const accent = isSelf ? '#c9a6ff' : '#efc98e';
+      return `
+        <li class="play-lb-row${isSelf ? ' play-lb-row--player' : ''}">
+          <span class="play-lb-rank">#${idx + 1}</span>
+          <span class="play-rival-monogram" style="--rival-accent:${accent}" aria-hidden="true">${escapeHtml(monogramFromCallsign(entry.callsign))}</span>
+          <div class="play-lb-name">
+            <strong>${escapeHtml(entry.callsign)}${isSelf ? ' (You)' : ''}</strong>
+            <small>${escapeHtml(subtitle)}</small>
+          </div>
+          <strong class="play-lb-score">${Number(entry.score || 0).toFixed(2)}</strong>
+        </li>`;
+    }).join('');
+  }
+
+  async function refreshGlobalTab(tab) {
+    state.globalLoading = true;
+    renderSummaryLeaderboard();
+    const todayKey = utcDateKey(new Date());
+    const res = await fetchGlobalLeaderboard({
+      game: 'wowguesser',
+      mode: tab === 'daily' ? 'daily' : 'all',
+      dateKey: tab === 'daily' ? todayKey : 'all',
+      limit: 25,
+    });
+    state.globalLoading = false;
+    state.globalOffline = Boolean(res.offline);
+    if (res.ok) {
+      if (tab === 'daily') state.globalDailyEntries = res.entries;
+      else state.globalAllTimeEntries = res.entries;
+    }
+    renderSummaryLeaderboard();
+  }
+
+  async function submitSummaryToGlobal(ctx, callsign, { announceRank = false } = {}) {
+    state.globalLoading = true;
+    renderSummaryLeaderboard();
+    const res = await submitGlobalScore({
+      game: 'wowguesser',
+      callsign,
+      variant: ctx.pool,
+      mode: ctx.mode,
+      difficulty: ctx.difficulty,
+      score: ctx.totalScore,
+      maxScore: ctx.maxTotal,
+      accuracy: ctx.accuracyPct,
+      bestStreak: ctx.bestStreak,
+      rankTitle: ctx.rankTitle,
+      dateKey: ctx.dateKey,
+    });
+    state.globalLoading = false;
+    state.globalOffline = Boolean(res.offline);
+    if (res.ok) {
+      state.globalRank = res.rank;
+      if (ctx.mode === 'daily') {
+        state.globalDailyEntries = res.entries;
+      } else {
+        state.globalAllTimeEntries = res.entries;
+      }
+      if (announceRank) {
+        const msg = Number.isFinite(res.rank)
+          ? `Score posted as ${callsign} · Global Rank #${res.rank}!`
+          : `Score posted as ${callsign}!`;
+        showToast(msg);
+      }
+    } else if (announceRank) {
+      showToast(res.offline ? 'Leaderboard offline — saved locally' : 'Could not post score right now');
+    }
+    renderSummaryLeaderboard();
+  }
+
   async function showMatchSummary() {
     setView('summary');
     const totalScore = roundToHundredth(state.runningScore);
@@ -2386,7 +2576,8 @@ function initWoWGuesser() {
           : '5-Round Classic';
       els.summaryMeta.textContent = `${modeText} · ${diff.label} · ${pool.label}`;
     }
-    if (els.summaryRank) els.summaryRank.textContent = rankForAccuracy(ratio);
+    const rankTitle = rankForAccuracy(ratio);
+    if (els.summaryRank) els.summaryRank.textContent = rankTitle;
     if (els.summaryScore) els.summaryScore.textContent = totalScore.toFixed(2);
     if (els.summaryMax) els.summaryMax.textContent = `/ ${maxTotal.toFixed(2)}`;
 
@@ -2428,22 +2619,61 @@ function initWoWGuesser() {
       }).join('');
     }
 
-    // Leaderboard
+    // Leaderboard (Lore Rivals + Global Daily & All-Time)
     const rows = buildLeaderboardRows(totalScore);
     const beatAllRivals = rows[0]?.isPlayer === true;
-    const showLb = rows.length > 1;
-    if (els.summaryLeaderboard) els.summaryLeaderboard.hidden = !showLb;
-    if (showLb && els.summaryLeaderboardList) {
-      els.summaryLeaderboardList.innerHTML = rows.map((row, idx) => `
-        <li class="play-lb-row${row.isPlayer ? ' play-lb-row--player' : ''}">
-          <span class="play-lb-rank">#${idx + 1}</span>
-          <span class="play-rival-monogram" style="--rival-accent:${escapeHtml(row.accent)}" aria-hidden="true">${escapeHtml(row.monogram)}</span>
-          <div class="play-lb-name">
-            <strong>${escapeHtml(row.name)}</strong>
-            <small>${escapeHtml(row.title)}</small>
-          </div>
-          <strong class="play-lb-score">${row.score.toFixed(2)}</strong>
-        </li>`).join('');
+    const hasRivals = rows.length > 1;
+    const todayKey = utcDateKey(new Date());
+    const survivedStreak = state.mode === 'streak'
+      ? state.rounds.filter(r => r.sameRegion).length
+      : bullseyes;
+
+    state.globalRank = null;
+    state.lastSummaryContext = {
+      rivalRows: rows,
+      hasRivals,
+      mode: state.mode,
+      dailyNum: state.dailyNum,
+      difficulty: state.difficulty,
+      pool: state.pool,
+      totalScore,
+      maxTotal,
+      accuracyPct: roundToHundredth(ratio * 100),
+      bestStreak: survivedStreak,
+      rankTitle,
+      dateKey: todayKey,
+    };
+    state.lbTab = hasRivals ? 'rivals' : (state.mode === 'daily' ? 'daily' : 'alltime');
+    if (els.summaryLeaderboard) els.summaryLeaderboard.hidden = false;
+    renderSummaryLeaderboard();
+
+    const savedName = getSavedCallsign('Azeroth Explorer');
+    // Submit current match score in the background and pre-fetch the companion global board
+    submitSummaryToGlobal(state.lastSummaryContext, savedName);
+    if (state.mode !== 'daily') {
+      fetchGlobalLeaderboard({
+        game: 'wowguesser',
+        mode: 'daily',
+        dateKey: todayKey,
+        limit: 25,
+      }).then((dailyRes) => {
+        if (dailyRes.ok) {
+          state.globalDailyEntries = dailyRes.entries;
+          if (state.lbTab === 'daily') renderSummaryLeaderboard();
+        }
+      });
+    } else {
+      fetchGlobalLeaderboard({
+        game: 'wowguesser',
+        mode: 'all',
+        dateKey: 'all',
+        limit: 25,
+      }).then((allRes) => {
+        if (allRes.ok) {
+          state.globalAllTimeEntries = allRes.entries;
+          if (state.lbTab === 'alltime') renderSummaryLeaderboard();
+        }
+      });
     }
 
     // Summary Map tabs: All Rounds (World) + each unique continent visited
@@ -2503,12 +2733,14 @@ function initWoWGuesser() {
   }
 
   function currentChallengeUrl() {
+    const savedCallsign = getSavedCallsign('');
     return encodeChallengeUrl(origin, {
       seed: state.matchSeed,
       difficulty: state.difficulty,
       pool: state.pool,
       rivalScore: state.runningScore,
       rivalMax: state.runningMax,
+      rivalName: savedCallsign || undefined,
       path: playPath,
     });
   }
@@ -2570,7 +2802,9 @@ function initWoWGuesser() {
       });
     });
 
-    els.startBtn?.addEventListener('click', () => startMatch());
+    els.startBtns.forEach((btn) => {
+      btn.addEventListener('click', () => startMatch());
+    });
 
     els.challengeAccept?.addEventListener('click', () => {
       if (state.incomingChallenge) {
@@ -2675,6 +2909,7 @@ function initWoWGuesser() {
 
     els.copyResultsBtn?.addEventListener('click', async () => {
       const pool = REGION_POOLS[state.pool] || REGION_POOLS.all;
+      const challengeUrl = currentChallengeUrl();
       const card = formatShareCard({
         mode: state.mode,
         dailyNum: state.dailyNum,
@@ -2683,26 +2918,36 @@ function initWoWGuesser() {
         rounds: state.rounds,
         totalScore: state.runningScore,
         maxTotal: state.runningMax,
-        challengeUrl: currentChallengeUrl(),
+        challengeUrl,
       });
-      const ok = await copyTextSafe(card);
+      const outcome = await shareScoreText({
+        title: state.mode === 'daily'
+          ? `WoWGuesser Daily #${state.dailyNum} · ${state.runningScore.toFixed(2)}`
+          : `WoWGuesser · ${state.runningScore.toFixed(2)} / ${state.runningMax.toFixed(2)}`,
+        text: card,
+        url: challengeUrl,
+      });
       reportCopyTip(
         els.copyResultsBtn.closest('.play-copy-wrap'),
         els.copyResultsStatus,
-        ok,
-        'Results copied to clipboard',
+        outcome !== 'failed',
+        outcome === 'shared' ? 'Results shared!' : 'Results copied to clipboard',
         'Copy failed',
       );
     });
 
     els.copyChallengeBtn?.addEventListener('click', async () => {
       const url = currentChallengeUrl();
-      const ok = await copyTextSafe(url);
+      const outcome = await shareScoreText({
+        title: `Beat my WoWGuesser score (${state.runningScore.toFixed(2)}) · WoWCosmos`,
+        text: '',
+        url,
+      });
       reportCopyTip(
         els.copyChallengeBtn.closest('.play-copy-wrap'),
         els.copyChallengeStatus,
-        ok,
-        'Challenge link copied!',
+        outcome !== 'failed',
+        outcome === 'shared' ? 'Challenge shared!' : 'Challenge link copied!',
         'Copy failed',
       );
     });

@@ -55,6 +55,7 @@ function cacheFor(root) {
       libraryCovers: new Map(),
       logo: sharp(join(root, 'src/brand-lockup.webp')).resize(415, 139, { fit: 'inside' }).png().toBuffer(),
       panoramaLogo: sharp(join(root, 'src/brand-lockup.webp')).resize(252, 84, { fit: 'inside' }).png().toBuffer(),
+      badgeLogo: sharp(join(root, 'src/brand-lockup.webp')).resize(205, 68, { fit: 'inside', withoutEnlargement: true }).png().toBuffer(),
       font: readFile(join(root, 'brand/social/cinzel.ttf')).then(bytes => opentype.parse(Uint8Array.from(bytes).buffer)),
     });
   }
@@ -193,7 +194,7 @@ function layoutType(font, value, { size, width, height, tracking = 0 }) {
   const top = Math.min(...boxes.map(box => box.y1));
   const bottom = Math.max(...boxes.map(box => box.y2));
   const scale = Math.min(1, width / (right - left), height / (bottom - top));
-  return { paths, left, top, scale, height: (bottom - top) * scale };
+  return { paths, left, top, scale, width: (right - left) * scale, height: (bottom - top) * scale };
 }
 
 function typeLayer(layout, x, y, color, weight) {
@@ -839,10 +840,27 @@ export const sectionSocialCards = [
   },
   {
     path: '/social/boss-quiz.png',
+    layout: 'boss-quiz',
     kicker: '3D SILHOUETTE QUIZ · 4 VARIANTS',
     title: "Who's That Raid Boss?!",
-    subtitle: 'Raid Bosses, World Bosses, Heroes & Battle Pets · Daily & Ranked',
+    subtitle: '3D Silhouette Quiz · 439+ Raid Bosses · 2,982 Pets · Daily & Ranked',
     backdrop: 'src/audio-tours/art/raid-icecrown-frozen-throne.webp',
+  },
+  {
+    path: '/social/wowguesser.png',
+    layout: 'wowguesser',
+    kicker: '360° AZEROTH CHALLENGE',
+    title: 'WoWGuesser',
+    subtitle: '360° Azeroth Panoramas · Daily Challenge · Lore Rivals',
+    backdrop: 'src/home-feature-wowguesser.webp',
+  },
+  {
+    path: '/social/space.png',
+    layout: 'space-sim',
+    kicker: 'WARCRAFT COSMOS SIMULATOR',
+    title: 'Great Dark Beyond',
+    subtitle: '3D Warcraft Space Flight Simulator · 8 Starships · 12 Star Systems',
+    backdrop: 'src/home-hero-cosmos.webp',
   },
   {
     path: '/social/merchandise.png',
@@ -861,12 +879,362 @@ const SECTION_THEMES = {
   '/social/store.png': themes.astral,
   '/social/digital-store.png': themes.ember,
   '/social/boss-quiz.png': themes.ember,
+  '/social/wowguesser.png': themes.gilded,
+  '/social/space.png': themes.tide,
   '/social/merchandise.png': themes.verdant,
 };
+
+const gameCardPngOptions = { compressionLevel: 9, palette: false };
+
+function centeredTypeLayer(layout, centerX, y, color, weight) {
+  return typeLayer(layout, Math.round(centerX - layout.width / 2), y, color, weight);
+}
+
+function sunburstWedges(cx, cy, radius, count, fill, opacity) {
+  const step = (Math.PI * 2) / count;
+  return Array.from({ length: count }, (_, i) => {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.46;
+    const x1 = (cx + Math.cos(a0) * radius).toFixed(1);
+    const y1 = (cy + Math.sin(a0) * radius).toFixed(1);
+    const x2 = (cx + Math.cos(a1) * radius).toFixed(1);
+    const y2 = (cy + Math.sin(a1) * radius).toFixed(1);
+    return `<polygon points="${cx},${cy} ${x1},${y1} ${x2},${y2}" fill="${fill}" fill-opacity="${opacity}"/>`;
+  }).join('');
+}
+
+async function loadLogoContain(root, relPath, width, height) {
+  return sharp(join(root, relPath))
+    .resize(width, height, { fit: 'inside', withoutEnlargement: true })
+    .png()
+    .toBuffer({ resolveWithObject: true });
+}
+
+async function renderBossQuizCard(section, root, cache) {
+  const [badgeLogo, font, mainLogo, worldBossLogo, heroLogo, battlePetLogo] = await Promise.all([
+    cache.badgeLogo,
+    cache.font,
+    loadLogoContain(root, 'src/quiz-logo-raid-boss.webp', 640, 410),
+    loadLogoContain(root, 'src/quiz-logo-world-boss.webp', 224, 108),
+    loadLogoContain(root, 'src/quiz-logo-hero.webp', 224, 108),
+    loadLogoContain(root, 'src/quiz-logo-battle-pet.webp', 172, 110),
+  ]);
+
+  const variants = [
+    { logo: worldBossLogo, count: '80+', label: 'WORLD BOSSES', accent: '#35e07d', countColor: '#76ffb0', glow: '#147a44', y: 92 },
+    { logo: heroLogo, count: '103', label: 'LORE HEROES', accent: '#4cb8ff', countColor: '#8ad8ff', glow: '#155799', y: 228 },
+    { logo: battlePetLogo, count: '2,982', label: 'BATTLE PETS', accent: '#ff9d2e', countColor: '#ffcb70', glow: '#994b0c', y: 364 },
+  ];
+
+  const cardX = 762;
+  const cardW = 396;
+  const cardH = 122;
+  const logoSlotW = 238;
+
+  const modesKicker = layoutType(font, '4 PLAYABLE 3D VARIANTS', { size: 18, width: 340, height: 22, tracking: 2.0 });
+  const taglineText = (section.subtitle || '3D Silhouette Quiz · 439+ Raid Bosses · 2,982 Pets · Daily & Ranked').toUpperCase();
+  const tagline = layoutType(font, taglineText, { size: 22, width: 874, height: 26, tracking: 0.85 });
+  const domain = layoutType(font, 'WOWCOSMOS.COM', { size: 19, width: 195, height: 22, tracking: 1.4 });
+
+  const variantCardsSvg = variants.map((v, idx) => {
+    const countLayout = layoutType(font, v.count, { size: 32, width: 132, height: 34, tracking: 0.8 });
+    const labelLayout = layoutType(font, v.label, { size: 14.5, width: 138, height: 20, tracking: 1.1 });
+    const textCenterX = cardX + logoSlotW + Math.round((cardW - logoSlotW - 8) / 2);
+    const totalH = countLayout.height + 10 + labelLayout.height;
+    const countY = Math.round(v.y + (cardH - totalH) / 2);
+    const labelY = countY + Math.round(countLayout.height) + 10;
+    return `
+      <rect x="${cardX + 6}" y="${v.y + 6}" width="${cardW}" height="${cardH}" rx="12" fill="#06070d" fill-opacity=".86"/>
+      <rect x="${cardX}" y="${v.y}" width="${cardW}" height="${cardH}" rx="12" fill="#0b1020" fill-opacity=".93" stroke="#08090f" stroke-width="5"/>
+      <rect x="${cardX + 2.5}" y="${v.y + 2.5}" width="${cardW - 5}" height="${cardH - 5}" rx="10" fill="url(#bq-card-glow-${idx})" stroke="${v.accent}" stroke-width="2.5"/>
+      <line x1="${cardX + logoSlotW}" y1="${v.y + 18}" x2="${cardX + logoSlotW}" y2="${v.y + cardH - 18}" stroke="${v.accent}" stroke-opacity=".35" stroke-width="1.5"/>
+      ${centeredTypeLayer(countLayout, textCenterX, countY, v.countColor, .95)}
+      ${centeredTypeLayer(labelLayout, textCenterX, labelY, '#f3f7ff', .45)}
+    `;
+  }).join('');
+
+  const backgroundSvg = svgCard(`
+    <defs>
+      <radialGradient id="bq-cyan" cx=".30" cy=".45" r=".58">
+        <stop offset="0" stop-color="#3de6ff"/>
+        <stop offset=".42" stop-color="#0b8ae0"/>
+        <stop offset="1" stop-color="#06285e"/>
+      </radialGradient>
+      <linearGradient id="bq-red" x1=".55" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ff2e45"/>
+        <stop offset=".52" stop-color="#b81028"/>
+        <stop offset="1" stop-color="#4e0614"/>
+      </linearGradient>
+      <radialGradient id="bq-hero-spot" cx="358" cy="288" r="355" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#fff4c4" stop-opacity=".28"/>
+        <stop offset=".45" stop-color="#45e2ff" stop-opacity=".14"/>
+        <stop offset="1" stop-color="#0a1633" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="bq-badge-back" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#060914" stop-opacity=".68"/>
+        <stop offset=".55" stop-color="#060914" stop-opacity=".28"/>
+        <stop offset="1" stop-color="#060914" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="bq-vignette" cx=".5" cy=".5" r=".72">
+        <stop offset=".55" stop-color="#05070e" stop-opacity="0"/>
+        <stop offset="1" stop-color="#05070e" stop-opacity=".48"/>
+      </radialGradient>
+      <pattern id="bq-halftone" width="12" height="12" patternUnits="userSpaceOnUse">
+        <circle cx="6" cy="6" r="2.1" fill="#070812" fill-opacity=".18"/>
+      </pattern>
+      <clipPath id="bq-left-clip"><polygon points="0,0 792,0 608,630 0,630"/></clipPath>
+      <clipPath id="bq-right-clip"><polygon points="792,0 1200,0 1200,630 608,630"/></clipPath>
+      ${variants.map((v, idx) => `
+        <linearGradient id="bq-card-glow-${idx}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="${v.glow}" stop-opacity=".30"/>
+          <stop offset=".55" stop-color="#0b1020" stop-opacity=".10"/>
+          <stop offset="1" stop-color="${v.glow}" stop-opacity=".22"/>
+        </linearGradient>
+      `).join('')}
+    </defs>
+
+    <g clip-path="url(#bq-left-clip)">
+      <rect width="1200" height="630" fill="url(#bq-cyan)"/>
+      ${sunburstWedges(356, 282, 920, 18, '#8bf4ff', .24)}
+      ${sunburstWedges(356, 282, 920, 9, '#031c45', .15)}
+    </g>
+
+    <g clip-path="url(#bq-right-clip)">
+      <rect width="1200" height="630" fill="url(#bq-red)"/>
+      ${sunburstWedges(1140, 180, 980, 22, '#ff8e96', .14)}
+      ${sunburstWedges(1140, 180, 980, 11, '#2d030b', .26)}
+    </g>
+
+    <rect width="1200" height="630" fill="url(#bq-halftone)"/>
+    <rect width="1200" height="630" fill="url(#bq-vignette)"/>
+
+    <line x1="792" y1="-12" x2="608" y2="642" stroke="#08090f" stroke-width="24"/>
+    <line x1="792" y1="-12" x2="608" y2="642" stroke="#ffd93d" stroke-width="7"/>
+    <line x1="792" y1="-12" x2="608" y2="642" stroke="#fff7c2" stroke-width="2"/>
+
+    <circle cx="358" cy="288" r="355" fill="url(#bq-hero-spot)"/>
+    <ellipse cx="140" cy="58" rx="172" ry="64" fill="url(#bq-badge-back)"/>
+
+    <rect x="766" y="40" width="396" height="38" rx="19" fill="#07080f" fill-opacity=".86"/>
+    <rect x="762" y="36" width="396" height="38" rx="19" fill="#0d1122" fill-opacity=".95" stroke="#ffd93d" stroke-width="2.2"/>
+    ${centeredTypeLayer(modesKicker, cardX + cardW / 2, 46, '#ffd93d', .65)}
+
+    ${variantCardsSvg}
+
+    <rect x="40" y="524" width="1132" height="74" rx="12" fill="#05060b" fill-opacity=".88"/>
+    <rect x="34" y="518" width="1132" height="74" rx="12" fill="#0b0e18" fill-opacity=".95" stroke="#ffd93d" stroke-width="2.6"/>
+    ${centeredTypeLayer(tagline, 492, Math.round(518 + (74 - tagline.height) / 2), '#fff9e6', .6)}
+    <line x1="946" y1="534" x2="946" y2="576" stroke="#ffd93d" stroke-opacity=".48" stroke-width="1.8"/>
+    ${centeredTypeLayer(domain, 1054, Math.round(518 + (74 - domain.height) / 2), '#ffd93d', .65)}
+
+    <rect x="5" y="5" width="1190" height="620" fill="none" stroke="#08090f" stroke-width="10"/>
+    <rect x="16" y="16" width="1168" height="598" rx="4" fill="none" stroke="#ffd93d" stroke-opacity=".55" stroke-width="1.5"/>
+  `);
+
+  const mainLeft = Math.round(358 - mainLogo.info.width / 2);
+  const mainTop = Math.round(290 - mainLogo.info.height / 2);
+
+  const composites = [
+    { input: mainLogo.data, left: mainLeft, top: mainTop },
+    { input: badgeLogo, left: 36, top: 24 },
+    ...variants.map(v => ({
+      input: v.logo.data,
+      left: Math.round(cardX + (logoSlotW - v.logo.info.width) / 2),
+      top: Math.round(v.y + (cardH - v.logo.info.height) / 2),
+    })),
+  ];
+
+  return sharp(backgroundSvg)
+    .composite(composites)
+    .png(gameCardPngOptions)
+    .toBuffer();
+}
+
+async function renderWowGuesserCard(section, root, cache) {
+  const [backdrop, badgeLogo, font, heroLogo] = await Promise.all([
+    sharp(join(root, section.backdrop || 'src/home-feature-wowguesser.webp'))
+      .resize(SOCIAL_CARD_WIDTH, SOCIAL_CARD_HEIGHT, { fit: 'cover', position: 'center' })
+      .modulate({ brightness: 0.72, saturation: 1.06 })
+      .png()
+      .toBuffer(),
+    cache.badgeLogo,
+    cache.font,
+    loadLogoContain(root, 'src/wowguesser-logo.webp', 750, 388),
+  ]);
+
+  const metaText = (section.subtitle || '360° Azeroth Panoramas · Daily Challenge · Lore Rivals').toUpperCase();
+  const metaLine = layoutType(font, metaText, { size: 23.5, width: 880, height: 28, tracking: 1.25 });
+  const domain = layoutType(font, 'WOWCOSMOS.COM', { size: 19, width: 190, height: 22, tracking: 1.4 });
+
+  const pillW = 924;
+  const pillX = Math.round((SOCIAL_CARD_WIDTH - pillW) / 2);
+  const pillY = 478;
+  const pillH = 62;
+
+  const overlay = svgCard(`
+    <defs>
+      <radialGradient id="wg-vignette" cx=".5" cy=".46" r=".66">
+        <stop offset=".28" stop-color="#0b0816" stop-opacity=".14"/>
+        <stop offset=".72" stop-color="#090714" stop-opacity=".56"/>
+        <stop offset="1" stop-color="#06040e" stop-opacity=".86"/>
+      </radialGradient>
+      <radialGradient id="wg-gold-aura" cx=".5" cy=".41" r=".38">
+        <stop offset="0" stop-color="#ffcf6b" stop-opacity=".40"/>
+        <stop offset=".45" stop-color="#a66cf0" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#090714" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="wg-logo-core" cx=".5" cy=".42" r=".31">
+        <stop offset="0" stop-color="#0b0718" stop-opacity=".62"/>
+        <stop offset=".75" stop-color="#0b0718" stop-opacity=".22"/>
+        <stop offset="1" stop-color="#0b0718" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="wg-badge-back" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#070512" stop-opacity=".76"/>
+        <stop offset=".55" stop-color="#070512" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#070512" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="wg-bottom-fade" x2="0" y2="1">
+        <stop offset="0" stop-color="#070510" stop-opacity="0"/>
+        <stop offset=".68" stop-color="#070510" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#070510" stop-opacity=".86"/>
+      </linearGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#wg-vignette)"/>
+    <rect width="1200" height="630" fill="url(#wg-bottom-fade)"/>
+    <rect width="1200" height="630" fill="url(#wg-gold-aura)"/>
+    <ellipse cx="600" cy="264" rx="400" ry="188" fill="url(#wg-logo-core)"/>
+    <ellipse cx="144" cy="66" rx="176" ry="64" fill="url(#wg-badge-back)"/>
+
+    <g fill="none" stroke="#f0cc82" opacity=".24">
+      <circle cx="600" cy="262" r="245" stroke-dasharray="2 8"/>
+      <circle cx="600" cy="262" r="292" stroke-opacity=".55"/>
+    </g>
+    ${star(234, 152, 11, '#ffe8b0', .86)}
+    ${star(968, 146, 13, '#ffe8b0', .88)}
+    ${star(1056, 286, 9, '#d8b7ff', .76)}
+
+    <rect x="20" y="20" width="1160" height="590" rx="6" fill="none" stroke="#e9c47a" stroke-opacity=".52" stroke-width="1.5"/>
+    <rect x="30" y="30" width="1140" height="570" rx="3" fill="none" stroke="#bd8be7" stroke-opacity=".22"/>
+    <path d="M20 82V20H82M1118 20h62v62M20 548v62h62m1036 0h62v-62" fill="none" stroke="#f5d288" stroke-opacity=".90" stroke-width="2.5"/>
+
+    <rect x="${pillX}" y="${pillY + 4}" width="${pillW}" height="${pillH}" rx="31" fill="#05040c" fill-opacity=".68"/>
+    <rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="31" fill="#0b0816" fill-opacity=".86" stroke="#ebca80" stroke-opacity=".82" stroke-width="1.8"/>
+    ${centeredTypeLayer(metaLine, 600, Math.round(pillY + (pillH - metaLine.height) / 2), '#fff4d6', .55)}
+
+    ${centeredTypeLayer(domain, 600, 566, '#f6e7c4', .55)}
+  `);
+
+  const heroLeft = Math.round((SOCIAL_CARD_WIDTH - heroLogo.info.width) / 2);
+  const heroTop = Math.round(264 - heroLogo.info.height / 2);
+
+  return sharp(backdrop)
+    .composite([
+      { input: overlay, top: 0, left: 0 },
+      { input: heroLogo.data, left: heroLeft, top: heroTop },
+      { input: badgeLogo, left: 42, top: 32 },
+    ])
+    .png(gameCardPngOptions)
+    .toBuffer();
+}
+
+async function renderSpaceSimCard(section, root, cache) {
+  const [backdrop, badgeLogo, font, heroLogo] = await Promise.all([
+    sharp(join(root, section.backdrop || 'src/home-hero-cosmos.webp'))
+      .resize(SOCIAL_CARD_WIDTH, SOCIAL_CARD_HEIGHT, { fit: 'cover', position: 'center' })
+      .png()
+      .toBuffer(),
+    cache.badgeLogo,
+    cache.font,
+    loadLogoContain(root, 'src/space-sim-logo.webp', 688, 430),
+  ]);
+
+  const metaText = (section.subtitle || '3D Warcraft Space Flight Simulator · 8 Starships · 12 Star Systems').toUpperCase();
+  const metaLine = layoutType(font, metaText, { size: 22.5, width: 938, height: 28, tracking: 1.05 });
+  const domain = layoutType(font, 'WOWCOSMOS.COM', { size: 19, width: 190, height: 22, tracking: 1.4 });
+
+  const pillW = 984;
+  const pillX = Math.round((SOCIAL_CARD_WIDTH - pillW) / 2);
+  const pillY = 486;
+  const pillH = 60;
+
+  const overlay = svgCard(`
+    <defs>
+      <radialGradient id="sp-fel-bloom" cx=".34" cy=".42" r=".32">
+        <stop offset="0" stop-color="#22e088" stop-opacity=".28"/>
+        <stop offset=".48" stop-color="#2ac7ff" stop-opacity=".14"/>
+        <stop offset="1" stop-color="#040712" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="sp-light-bloom" cx=".67" cy=".39" r=".34">
+        <stop offset="0" stop-color="#ffd06b" stop-opacity=".34"/>
+        <stop offset=".48" stop-color="#8b62ff" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#040712" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="sp-vignette" cx=".5" cy=".48" r=".70">
+        <stop offset=".42" stop-color="#040610" stop-opacity="0"/>
+        <stop offset="1" stop-color="#03050d" stop-opacity=".78"/>
+      </radialGradient>
+      <radialGradient id="sp-badge-back" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#040610" stop-opacity=".76"/>
+        <stop offset=".55" stop-color="#040610" stop-opacity=".30"/>
+        <stop offset="1" stop-color="#040610" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="sp-pill-stroke" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5ae8a8" stop-opacity=".82"/>
+        <stop offset=".45" stop-color="#6dd4ff" stop-opacity=".86"/>
+        <stop offset="1" stop-color="#f5ce7c" stop-opacity=".90"/>
+      </linearGradient>
+      <linearGradient id="sp-frame-stroke" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6dd4ff" stop-opacity=".58"/>
+        <stop offset=".5" stop-color="#bd8be7" stop-opacity=".42"/>
+        <stop offset="1" stop-color="#f5ce7c" stop-opacity=".62"/>
+      </linearGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#sp-fel-bloom)"/>
+    <rect width="1200" height="630" fill="url(#sp-light-bloom)"/>
+    <rect width="1200" height="630" fill="url(#sp-vignette)"/>
+    <ellipse cx="144" cy="66" rx="176" ry="64" fill="url(#sp-badge-back)"/>
+
+    <g fill="none" stroke="#8ad8ff" opacity=".22">
+      <circle cx="600" cy="256" r="246" stroke-dasharray="1 7"/>
+      <ellipse cx="600" cy="256" rx="390" ry="126" transform="rotate(-11 600 256)" stroke="#f5ce7c" stroke-opacity=".34"/>
+    </g>
+    ${star(224, 178, 12, '#8ef5ff', .85)}
+    ${star(988, 166, 15, '#ffe8ae', .92)}
+    ${star(1042, 396, 10, '#a8dfff', .78)}
+    ${star(178, 404, 9, '#7cffbe', .74)}
+
+    <rect x="20" y="20" width="1160" height="590" rx="6" fill="none" stroke="url(#sp-frame-stroke)" stroke-width="1.6"/>
+    <rect x="30" y="30" width="1140" height="570" rx="3" fill="none" stroke="#8ad8ff" stroke-opacity=".16"/>
+    <path d="M20 82V20H82M1118 20h62v62M20 548v62h62m1036 0h62v-62" fill="none" stroke="#f5ce7c" stroke-opacity=".88" stroke-width="2.4"/>
+
+    <rect x="${pillX}" y="${pillY + 4}" width="${pillW}" height="${pillH}" rx="30" fill="#03050c" fill-opacity=".70"/>
+    <rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="30" fill="#070b18" fill-opacity=".88" stroke="url(#sp-pill-stroke)" stroke-width="1.8"/>
+    ${centeredTypeLayer(metaLine, 600, Math.round(pillY + (pillH - metaLine.height) / 2), '#f2f7ff', .55)}
+
+    ${centeredTypeLayer(domain, 600, 568, '#d9e8ff', .55)}
+  `);
+
+  const heroLeft = Math.round((SOCIAL_CARD_WIDTH - heroLogo.info.width) / 2);
+  const heroTop = Math.round(256 - heroLogo.info.height / 2);
+
+  return sharp(backdrop)
+    .composite([
+      { input: overlay, top: 0, left: 0 },
+      { input: heroLogo.data, left: heroLeft, top: heroTop },
+      { input: badgeLogo, left: 42, top: 32 },
+    ])
+    .png(gameCardPngOptions)
+    .toBuffer();
+}
 
 export async function renderSectionCard(section, projectRoot) {
   const root = projectRoot instanceof URL ? fileURLToPath(projectRoot) : projectRoot;
   const cache = cacheFor(root);
+  if (section.layout === 'boss-quiz') return renderBossQuizCard(section, root, cache);
+  if (section.layout === 'wowguesser') return renderWowGuesserCard(section, root, cache);
+  if (section.layout === 'space-sim') return renderSpaceSimCard(section, root, cache);
   const theme = SECTION_THEMES[section.path] || themeFor({ title: section.title || '', kicker: section.kicker || '' });
 
   const [logo, font, backdrop] = await Promise.all([

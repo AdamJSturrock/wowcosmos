@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { loadAllLocales, localeFromPath, stripLocalePrefix } from './src/i18n.js';
 import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
+import { createMemoryKv, handleLeaderboardRequest, LEADERBOARD_API_PATH } from './server/leaderboard-api.js';
 import {
   handleModelOgImageRequest,
   MODEL_DOSSIER_MANIFEST,
@@ -61,7 +62,9 @@ const port = Number(process.env.PORT ?? 4173);
 const coverVariants = new Map();
 const publishedMaps = new Map();
 const staticFiles = new Map();
-const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/models\/[a-z0-9-]+\.glb|src\/space-sim\/[a-z0-9-]+\.(?:css|js)|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
+const devLeaderboardKv = createMemoryKv();
+const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/models\/[a-z0-9-]+\.glb|src\/space-sim\/(?:ui\/)?[a-z0-9-]+\.(?:css|js|webp)|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
+const PLAY_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/play\/?$/;
 const indexTemplateUrl = new URL('index.html', root);
 let indexTemplateCache = { mtimeMs: -1, text: '' };
 
@@ -162,6 +165,11 @@ async function handleRequest(request, response) {
     }
     return;
   }
+  const playAlias = PLAY_ALIAS_RE.exec(path);
+  if (playAlias) {
+    response.writeHead(301, { Location: `${playAlias[1] || ''}${playPath}${url.search}` }).end();
+    return;
+  }
   const legacyKey = legacyAtlasKey(path);
   if (legacyKey && Object.hasOwn(legacyAtlasPaths, legacyKey)) {
     const redirect = atlasRedirect(url, legacyAtlasPaths[legacyKey]);
@@ -171,6 +179,29 @@ async function handleRequest(request, response) {
   if (path === '/published-map') {
     const result = await cachedPublishedMap(url);
     response.writeHead(result.status, result.headers).end(result.body);
+    return;
+  }
+  if (path === LEADERBOARD_API_PATH || path === `${LEADERBOARD_API_PATH}/`) {
+    const method = (request.method || 'GET').toUpperCase();
+    let bodyText;
+    if (method === 'POST') {
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of request) {
+        bytes += chunk.length;
+        if (bytes > 20 * 1024) break;
+        chunks.push(chunk);
+      }
+      bodyText = Buffer.concat(chunks).toString('utf8');
+    }
+    const webReq = new Request(url.href, {
+      method,
+      headers: method === 'POST' ? { 'Content-Type': request.headers['content-type'] || 'application/json' } : undefined,
+      body: method === 'POST' ? bodyText : undefined,
+    });
+    const apiRes = await handleLeaderboardRequest(webReq, { LEADERBOARD: devLeaderboardKv });
+    const resBuf = Buffer.from(await apiRes.arrayBuffer());
+    response.writeHead(apiRes.status, Object.fromEntries(apiRes.headers)).end(resBuf);
     return;
   }
   if (path === MODEL_DOSSIER_MANIFEST) {

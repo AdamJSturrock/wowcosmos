@@ -1,0 +1,144 @@
+-- Who's That Raid Boss?! — Queue Companion & Combat-Safe Auto-Pause
+-- Detects Dungeon Finder (LFD), Raid Finder (LFR), and PvP/Arena queues so you can
+-- play while waiting, and auto-pauses/hides the instant a queue pops or combat begins.
+
+local _, NS = ...
+local WTRB = NS.Addon
+local QC = {}
+WTRB.QueueCompanion = QC
+
+QC.inQueue = false
+QC.queueLabel = nil
+QC.queueStart = 0
+QC.inCombat = false
+QC.wasAutoHidden = false
+
+local LFG_CATEGORIES = {
+  { id = LE_LFG_CATEGORY_LFD or 1,       label = "Dungeon" },
+  { id = LE_LFG_CATEGORY_RF or 3,        label = "LFR Raid" },
+  { id = LE_LFG_CATEGORY_SCENARIO or 4,  label = "Scenario" },
+  { id = LE_LFG_CATEGORY_FLEXRAID or 5,  label = "Raid" },
+  { id = LE_LFG_CATEGORY_WORLDPVP or 6,  label = "World PvP" },
+}
+
+function QC:CheckQueues()
+  local foundLabel = nil
+
+  -- Check Dungeon / LFR / Scenario queues
+  if GetLFGMode then
+    for i = 1, #LFG_CATEGORIES do
+      local cat = LFG_CATEGORIES[i]
+      local ok, mode = pcall(GetLFGMode, cat.id)
+      if ok and mode == "queued" then
+        foundLabel = cat.label
+        break
+      end
+    end
+  end
+
+  -- Check Battleground / Arena / Solo Shuffle PvP queues
+  if not foundLabel and GetBattlefieldStatus then
+    local maxQueues = GetMaxBattlefieldID and GetMaxBattlefieldID() or 3
+    for i = 1, maxQueues do
+      local ok, status, mapName = pcall(GetBattlefieldStatus, i)
+      if ok and status == "queued" then
+        foundLabel = (mapName and mapName ~= "" and ("PvP: " .. mapName)) or "PvP Queue"
+        break
+      end
+    end
+  end
+
+  local wasQueued = self.inQueue
+  self.inQueue = foundLabel ~= nil
+  self.queueLabel = foundLabel
+
+  if self.inQueue and not wasQueued then
+    self.queueStart = GetTime()
+    self:OnQueueEntered(foundLabel)
+  elseif not self.inQueue and wasQueued then
+    self.queueStart = 0
+    WTRB:Fire("QUEUE_CHANGED", false, nil, 0)
+  elseif self.inQueue then
+    WTRB:Fire("QUEUE_CHANGED", true, self.queueLabel, math.max(0, GetTime() - self.queueStart))
+  end
+end
+
+function QC:GetWaitSeconds()
+  if not self.inQueue or self.queueStart <= 0 then return 0 end
+  return math.max(0, math.floor(GetTime() - self.queueStart))
+end
+
+function QC:FormatTime(sec)
+  sec = math.max(0, math.floor(sec or 0))
+  local m = math.floor(sec / 60)
+  local s = sec % 60
+  return string.format("%02d:%02d", m, s)
+end
+
+function QC:OnQueueEntered(label)
+  WTRB:Fire("QUEUE_CHANGED", true, label, 0)
+  if self.inCombat or not WTRB.db then return end
+  local behavior = WTRB.db.queueAutoBehavior or "toast"
+  if behavior == "open" then
+    if WTRB.ShowMainFrame and not (WTRB.mainFrame and WTRB.mainFrame:IsShown()) then
+      WTRB:ShowMainFrame()
+    end
+  elseif behavior == "toast" then
+    if WTRB.ShowQueueToast and not (WTRB.mainFrame and WTRB.mainFrame:IsShown()) then
+      WTRB:ShowQueueToast(label)
+    end
+  end
+end
+
+function QC:PauseAndHideForUrgent(reason)
+  if WTRB.HideQueueToast then WTRB:HideQueueToast() end
+  if WTRB.mainFrame and WTRB.mainFrame:IsShown() then
+    self.wasAutoHidden = true
+    if WTRB.SetPaused then WTRB:SetPaused(true, reason) end
+    WTRB.mainFrame:Hide()
+  end
+end
+
+local frame = CreateFrame("Frame")
+frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+frame:RegisterEvent("UPDATE_BATTLEFIELD_STATUS")
+pcall(frame.RegisterEvent, frame, "LFG_UPDATE")
+pcall(frame.RegisterEvent, frame, "LFG_PROPOSAL_SHOW")
+pcall(frame.RegisterEvent, frame, "LFG_PROPOSAL_FAILED")
+pcall(frame.RegisterEvent, frame, "LFG_PROPOSAL_SUCCEEDED")
+pcall(frame.RegisterEvent, frame, "LFG_QUEUE_STATUS_UPDATE")
+
+frame:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_REGEN_DISABLED" then
+    QC.inCombat = true
+    if WTRB.db and WTRB.db.pauseInCombat then
+      QC:PauseAndHideForUrgent("Paused for combat")
+    end
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    QC.inCombat = false
+    if QC.wasAutoHidden and WTRB.SetPaused then
+      WTRB:SetPaused(false)
+    end
+  elseif event == "LFG_PROPOSAL_SHOW" then
+    if WTRB.db and WTRB.db.pauseOnQueuePop then
+      QC:PauseAndHideForUrgent("Queue popped!")
+    end
+  elseif event == "UPDATE_BATTLEFIELD_STATUS" then
+    -- Check if any PvP queue is now "confirm" (popped!)
+    if GetBattlefieldStatus and WTRB.db and WTRB.db.pauseOnQueuePop then
+      local maxQueues = GetMaxBattlefieldID and GetMaxBattlefieldID() or 3
+      for i = 1, maxQueues do
+        local ok, status = pcall(GetBattlefieldStatus, i)
+        if ok and status == "confirm" then
+          QC:PauseAndHideForUrgent("PvP queue popped!")
+          break
+        end
+      end
+    end
+    QC:CheckQueues()
+  else
+    QC:CheckQueues()
+  end
+end)

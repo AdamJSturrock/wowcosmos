@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
 import { libraryPaths } from '../scripts/library-catalog.js';
+import { bossQuizSocialImagePath, renderBossQuizPage } from '../scripts/boss-quiz-page.js';
+import { playSocialImagePath, renderPlayPage } from '../scripts/play-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
-import { modelDetailPaths, siteDiscovery } from '../scripts/site-discovery.js';
+import { siteDiscovery, modelDetailPaths } from '../scripts/site-discovery.js';
+import { renderSpacePage, spaceSocialImagePath } from '../scripts/space-page.js';
 import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
@@ -116,6 +119,12 @@ test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths
     ['https://wowcosmos.com/es/store/library/', 'https://wowcosmos.com/es/library/'],
     ['https://wowcosmos.com/it/store/merchandise/', 'https://wowcosmos.com/it/merchandise/'],
     ['https://www.wowcosmos.com/fr/store/library/?q=lore', 'https://wowcosmos.com/fr/library/?q=lore'],
+    ['https://wowcosmos.com/play/', 'https://wowcosmos.com/wowguesser/'],
+    ['https://wowcosmos.com/play', 'https://wowcosmos.com/wowguesser/'],
+    ['https://wowcosmos.com/play/?challenge=abc', 'https://wowcosmos.com/wowguesser/?challenge=abc'],
+    ['https://wowcosmos.com/fr/play/?challenge=abc', 'https://wowcosmos.com/fr/wowguesser/?challenge=abc'],
+    ['https://wowcosmos.com/de/play', 'https://wowcosmos.com/de/wowguesser/'],
+    ['https://www.wowcosmos.com/es/play/?challenge=xyz', 'https://wowcosmos.com/es/wowguesser/?challenge=xyz'],
   ];
 
   for (const [input, expectedLocation] of cases) {
@@ -130,7 +139,7 @@ test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths
   assert.equal(digitalStore.status, 200);
 });
 
-test('section social cards render valid 1200x630 PNG images for all hub sections including 3D Embed Docs', async () => {
+test('section social cards render valid 1200x630 PNG images for all hub sections including game pages and 3D Embed Docs', async () => {
   assert.deepEqual(
     sectionSocialCards.map(card => card.path),
     [
@@ -141,6 +150,8 @@ test('section social cards render valid 1200x630 PNG images for all hub sections
       '/social/store.png',
       '/social/digital-store.png',
       '/social/boss-quiz.png',
+      '/social/wowguesser.png',
+      '/social/space.png',
       '/social/merchandise.png',
     ],
   );
@@ -151,5 +162,19 @@ test('section social cards render valid 1200x630 PNG images for all hub sections
     assert.equal(meta.format, 'png', section.path);
     assert.equal(meta.width, SOCIAL_CARD_WIDTH, section.path);
     assert.equal(meta.height, SOCIAL_CARD_HEIGHT, section.path);
+  }
+
+  // Verify every game page points both og:image and twitter:image at its dedicated social card
+  const gamePages = [
+    [bossQuizSocialImagePath, '/social/boss-quiz.png', renderBossQuizPage(productionOrigin, 'en')],
+    [playSocialImagePath, '/social/wowguesser.png', renderPlayPage(productionOrigin, 'en')],
+    [spaceSocialImagePath, '/social/space.png', renderSpacePage(productionOrigin, 'en')],
+  ];
+  for (const [actualPath, expectedPath, html] of gamePages) {
+    assert.equal(actualPath, expectedPath);
+    const expectedUrl = `${productionOrigin}${expectedPath}`;
+    assert.ok(html.includes(`<meta property="og:image" content="${expectedUrl}">`), `og:image for ${expectedPath}`);
+    assert.ok(html.includes(`<meta name="twitter:image" content="${expectedUrl}">`), `twitter:image for ${expectedPath}`);
+    assert.ok(sectionSocialCards.some(card => card.path === expectedPath), `sectionSocialCards generates ${expectedPath}`);
   }
 });

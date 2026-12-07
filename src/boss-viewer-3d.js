@@ -3742,6 +3742,25 @@ export async function createBoss3DStage(container, options = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 250);
   camera.position.set(0, 1.4, 4.2);
+  let viewOffsetX = 0;
+  let viewOffsetY = 0;
+
+  function applyCameraViewOffset(w, h) {
+    const safeW = Math.max(1, Math.round(w));
+    const safeH = Math.max(1, Math.round(h));
+    if (Math.abs(viewOffsetX) > 1e-4 || Math.abs(viewOffsetY) > 1e-4) {
+      camera.setViewOffset(
+        safeW,
+        safeH,
+        Math.round(viewOffsetX * safeW),
+        Math.round(viewOffsetY * safeH),
+        safeW,
+        safeH,
+      );
+    } else {
+      camera.clearViewOffset();
+    }
+  }
 
   let renderer;
   try {
@@ -4796,12 +4815,67 @@ export async function createBoss3DStage(container, options = {}) {
     return canvas;
   }
 
-  function setCameraAngle({ yaw = defaultYaw, pitch = defaultPitch, distScale = 1, targetYOffset = 0, fov = 36 } = {}) {
+  function setViewOffset(offsetX = 0, offsetY = 0) {
+    viewOffsetX = clamp(Number(offsetX) || 0, -0.42, 0.42);
+    viewOffsetY = clamp(Number(offsetY) || 0, -0.42, 0.42);
+    const rect = container.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    camera.aspect = w / h;
+    applyCameraViewOffset(w, h);
+    camera.updateProjectionMatrix();
+    renderFrame();
+  }
+
+  function setCameraAngle({
+    yaw = defaultYaw,
+    pitch = defaultPitch,
+    distScale = 1,
+    targetYOffset = 0,
+    fov = 36,
+    refit = false,
+    viewportFracX = 1,
+    viewportFracY = 1,
+  } = {}) {
     cameraTween = null;
+    const rect = container.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    if (w > 1 && h > 1) {
+      camera.aspect = w / h;
+      applyCameraViewOffset(w, h);
+    }
     camera.fov = fov;
     camera.updateProjectionMatrix();
+
+    let baseDist = defaultDist;
+    if (refit && primaryNormSize && primaryNormSize.lengthSq() > 1e-5) {
+      const aspect = clamp(camera.aspect || 1.25, 0.42, 2.8);
+      const halfTanV = Math.tan(((fov * Math.PI) / 180) * 0.5);
+      const fracX = clamp(Number(viewportFracX) || 1, 0.35, 1.0);
+      const fracY = clamp(Number(viewportFracY) || 1, 0.35, 1.0);
+      const effHalfTanV = halfTanV * fracY;
+      const effHalfTanH = halfTanV * aspect * fracX;
+
+      const cY = Math.abs(Math.cos(yaw));
+      const sY = Math.abs(Math.sin(yaw));
+      const projW = primaryNormSize.x * cY + primaryNormSize.z * sY;
+      const projD = primaryNormSize.x * sY + primaryNormSize.z * cY;
+      const cP = Math.abs(Math.cos(pitch));
+      const sP = Math.abs(Math.sin(pitch));
+      const projH = primaryNormSize.y * cP + projD * sP;
+
+      const pad = 1.14;
+      const distV = ((projH * 0.5) * pad) / effHalfTanV + projD * 0.36;
+      const distH = ((projW * 0.5) * pad) / effHalfTanH + projD * 0.36;
+      baseDist = Math.max(1.15, distV, distH);
+      defaultDist = baseDist;
+      controls.minDistance = Math.max(0.22, baseDist * 0.16);
+      controls.maxDistance = Math.max(9, baseDist * 3.4);
+    }
+
     const targetY = defaultTarget.y + targetYOffset;
-    const dist = Math.max(0.6, defaultDist * distScale);
+    const dist = Math.max(0.55, baseDist * distScale);
     const cosPitch = Math.cos(pitch);
     controls.target.set(defaultTarget.x, targetY, defaultTarget.z);
     camera.position.set(
@@ -5238,16 +5312,22 @@ export async function createBoss3DStage(container, options = {}) {
       : 1;
 
     // Auto-pick heroic default yaw when manifest doesn't override:
+    // - Paired dual-wield / off-hand artifacts are composed side-by-side along X facing +Z -> gentle 7 deg hero angle.
     // - WoW weapons are authored edge-on along YZ -> rotate ~76 deg to display full broad blade face.
     // - Long quadrupeds, mounts, and dragons (Z > X) -> rotate ~33 deg into a dramatic 3/4 silhouette.
+    const isPairedArtifact = Boolean(entry?.dualPresentation?.mode);
     let autoYaw = 0.14;
-    const isWeaponShape = entry?.category === 'weapon'
-      || (boxSize.y > Math.max(boxSize.x, boxSize.z) * 1.65 && boxSize.z > boxSize.x * 1.3);
-    const isLongCreature = !isWeaponShape && (
+    const isWeaponShape = !isPairedArtifact && (
+      entry?.category === 'weapon'
+      || (boxSize.y > Math.max(boxSize.x, boxSize.z) * 1.65 && boxSize.z > boxSize.x * 1.3)
+    );
+    const isLongCreature = !isPairedArtifact && !isWeaponShape && (
       entry?.category === 'mount'
       || boxSize.z > Math.max(boxSize.x, 0.1) * 1.22
     );
-    if (isWeaponShape && boxSize.z > boxSize.x * 1.12) {
+    if (isPairedArtifact) {
+      autoYaw = 0.12;
+    } else if (isWeaponShape && boxSize.z > boxSize.x * 1.12) {
       autoYaw = Math.PI * 0.42;
     } else if (isLongCreature) {
       autoYaw = 0.58;
@@ -5268,11 +5348,16 @@ export async function createBoss3DStage(container, options = {}) {
     const sP = Math.abs(Math.sin(defaultPitch));
     const projH = boxSize.y * cP + projD * sP;
 
-    const distV = ((projH * 0.5) * 1.26) / halfTanV + projD * 0.48;
-    const distH = ((projW * 0.5) * 1.22) / halfTanH + projD * 0.48;
+    // Give paired weapons extra horizontal/vertical breathing room so both weapons sit centered
+    // between the title overlay, bottom toolbar, and desktop Artifact Forge inspector without edge clipping.
+    const padV = isPairedArtifact ? (aspect >= 1.0 ? 1.58 : 1.44) : 1.26;
+    const padH = isPairedArtifact ? (aspect >= 1.0 ? 1.76 : 1.32) : 1.22;
+    const distV = ((projH * 0.5) * padV) / halfTanV + projD * 0.48;
+    const distH = ((projW * 0.5) * padH) / halfTanH + projD * 0.48;
     const baseDist = Math.max(2.25, distV, distH);
     defaultDist = Math.max(1.4, baseDist / zoomScale);
-    defaultTarget.set(boxCenter.x * 0.45, boxCenter.y * 0.94, boxCenter.z * 0.45);
+    const targetYFactor = isPairedArtifact && aspect >= 1.0 ? 1.04 : 0.94;
+    defaultTarget.set(boxCenter.x * 0.45, boxCenter.y * targetYFactor, boxCenter.z * 0.45);
     computeCameraPosition(defaultYaw, defaultPitch, defaultDist, defaultCamPos);
     controls.minDistance = Math.max(0.22, defaultDist * 0.16);
     controls.maxDistance = Math.max(9, defaultDist * 3.4);
@@ -5411,15 +5496,47 @@ export async function createBoss3DStage(container, options = {}) {
     return Promise.all([loadGltfUrl(url), loadGltfUrl(url)]);
   }
 
+  function tetherFloatingClipOrbit(clip, { maxDrift = 0.25, damp = 0.04 } = {}) {
+    if (!clip || typeof clip.clone !== 'function') return clip;
+    const cloned = clip.clone();
+    for (const track of cloned.tracks || []) {
+      if (!track?.name?.endsWith('.position') || !track.values || track.values.length < 6) continue;
+      const vals = track.values;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (let i = 0; i < vals.length; i += 3) {
+        const x = vals[i];
+        const z = vals[i + 2];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      if ((maxX - minX) > maxDrift || (maxZ - minZ) > maxDrift) {
+        const baseX = vals[0];
+        const baseZ = vals[2];
+        for (let i = 0; i < vals.length; i += 3) {
+          vals[i] = baseX + (vals[i] - baseX) * damp;
+          vals[i + 2] = baseZ + (vals[i + 2] - baseZ) * damp;
+        }
+      }
+    }
+    return cloned;
+  }
+
   function composeDualWeaponPair(primaryScene, companionScene, dualPresentation) {
     const pairGroup = new THREE.Group();
     const pivotA = new THREE.Group();
     const pivotB = new THREE.Group();
 
+    // Use tight posed solid-geometry bounds (ignoring additive/transparent VFX aura quads like
+    // wide flame halos on Claws of Ursoc or smoke planes on Spine of Thal'kiel).
     primaryScene.updateMatrixWorld(true);
     companionScene.updateMatrixWorld(true);
-    const boxA = new THREE.Box3().setFromObject(primaryScene);
-    const boxB = new THREE.Box3().setFromObject(companionScene);
+    const boxA = computeSkinnedBounds(primaryScene, THREE);
+    const boxB = computeSkinnedBounds(companionScene, THREE);
     const sizeA = new THREE.Vector3();
     const centerA = new THREE.Vector3();
     const sizeB = new THREE.Vector3();
@@ -5444,65 +5561,89 @@ export async function createBoss3DStage(container, options = {}) {
     const layout = dualPresentation?.layout || 'blades';
     const isMirror = dualPresentation?.mode === 'mirror';
 
+    // WoW shield M2s are authored on the forearm normal (ornate front crest along +X, arm straps along -X).
+    // Rotate flat-faced shields -90° around Y so the ornate front crest faces the camera (+Z) squarely.
+    if (layout === 'shield-pair' && sizeB.z > sizeB.x * 1.25) {
+      companionScene.rotation.y = -Math.PI * 0.5;
+      companionScene.updateMatrixWorld(true);
+      const rotShieldBox = computeSkinnedBounds(companionScene, THREE);
+      const rotShieldCenter = new THREE.Vector3();
+      rotShieldBox.getCenter(rotShieldCenter);
+      rotShieldBox.getSize(sizeB);
+      companionScene.position.x -= rotShieldCenter.x;
+      companionScene.position.y -= rotShieldBox.min.y;
+      companionScene.position.z -= rotShieldCenter.z;
+    }
+
+    let liftA = 0;
+    let liftB = 0;
+    let zA = 0;
+    let zB = 0;
+    let gap = Math.max(0.07, maxH * 0.09);
+
     if (layout === 'glaives') {
-      const sep = Math.max(spanA * 0.44 + hA * 0.14, 0.36);
-      pivotA.position.set(-sep, 0, 0);
-      pivotA.rotation.set(0, 0.24, 0.15);
-      pivotB.position.set(sep, 0, 0);
-      pivotB.rotation.set(0, Math.PI - 0.24, -0.15);
+      pivotA.rotation.set(0, 0.22, 0.13);
+      pivotB.rotation.set(0, Math.PI - 0.22, -0.13);
+      gap = Math.max(0.02, maxH * 0.025);
     } else if (layout === 'daggers') {
-      const sep = Math.max(spanA * 0.52 + hA * 0.15, 0.22);
-      pivotA.position.set(-sep, 0, 0);
-      pivotA.rotation.set(0, 0.18, 0.20);
-      pivotB.position.set(sep, 0, 0);
-      pivotB.rotation.set(0, Math.PI - 0.18, -0.20);
+      pivotA.rotation.set(0, 0.16, 0.17);
+      pivotB.rotation.set(0, Math.PI - 0.16, -0.17);
+      gap = Math.max(0.05, maxH * 0.07);
     } else if (layout === 'fists') {
-      const sep = Math.max(spanA * 0.56 + hA * 0.12, 0.26);
-      pivotA.position.set(-sep, 0, 0);
-      pivotA.rotation.set(0, 0.30, 0.10);
-      pivotB.position.set(sep, 0, 0);
-      pivotB.rotation.set(0, Math.PI - 0.30, -0.10);
+      pivotA.rotation.set(0, 0.26, 0.08);
+      pivotB.rotation.set(0, Math.PI - 0.26, -0.08);
+      gap = Math.max(0.07, maxH * 0.14);
     } else if (layout === 'shield-pair') {
-      const halfSpanA = Math.max(sizeA.x * 0.5, spanA * 0.36);
-      const halfSpanB = Math.max(sizeB.x * 0.5, spanB * 0.44);
-      const gap = Math.max(0.14, maxH * 0.08);
-      const totalHalf = (halfSpanA + halfSpanB + gap) * 0.5;
-      const liftA = hA < hB * 0.85 ? (hB - hA) * 0.22 : 0;
-      const liftB = hB < hA * 0.85 ? (hA - hB) * 0.22 : 0;
-      pivotA.position.set(-totalHalf + halfSpanA * 0.18, liftA, 0.06);
-      pivotA.rotation.set(0, 0.22, 0.11);
-      pivotB.position.set(totalHalf - halfSpanB * 0.08, liftB, -0.06);
-      pivotB.rotation.set(0, -0.24, -0.04);
+      liftA = hA < hB * 0.88 ? (hB - hA) * 0.24 : 0;
+      liftB = hB < hA * 0.88 ? (hA - hB) * 0.24 : 0;
+      zA = 0.06;
+      zB = -0.04;
+      pivotA.rotation.set(0, 0.20, 0.10);
+      pivotB.rotation.set(0, -0.18, -0.03);
+      gap = Math.max(0.05, maxH * 0.055);
     } else if (layout === 'floating-offhand') {
-      const sep = Math.max((spanA + spanB) * 0.42, maxH * 0.28);
-      const floatY = Math.max(0.16, hA * 0.52 - hB * 0.35);
-      pivotA.position.set(-sep * 0.88, 0, 0);
-      pivotA.rotation.set(0, 0.16, 0.11);
-      pivotB.position.set(sep * 0.96, floatY, 0.08);
-      pivotB.rotation.set(0, -0.22, 0);
+      liftB = Math.max(0.14, hA * 0.42 - hB * 0.24);
+      zB = 0.06;
+      pivotA.rotation.set(0, 0.48, 0.10);
+      pivotB.rotation.set(0, -0.18, 0);
+      gap = Math.max(0.07, maxH * 0.09);
     } else if (layout === 'quiver-pair') {
-      const sep = Math.max((spanA + spanB) * 0.36, maxH * 0.18);
-      const liftB = Math.max(0.06, (hA - hB) * 0.36);
-      pivotA.position.set(-sep * 0.72, 0, 0.04);
+      liftB = Math.max(0.06, (hA - hB) * 0.34);
+      zA = 0.04;
+      zB = -0.06;
       pivotA.rotation.set(0, 0.12, 0.04);
-      pivotB.position.set(sep * 1.05, liftB, -0.08);
-      pivotB.rotation.set(0, -0.30, -0.16);
+      pivotB.rotation.set(0, -0.24, -0.14);
+      gap = Math.max(0.05, maxH * 0.06);
     } else if (layout === 'offhand-pair') {
-      const sep = Math.max((spanA + spanB) * 0.44, maxH * 0.24);
-      const floatY = hB < hA * 0.72 ? Math.max(0.10, hA * 0.42 - hB * 0.45) : 0;
-      pivotA.position.set(-sep * 0.85, 0, 0);
-      pivotA.rotation.set(0, 0.16, 0.09);
-      pivotB.position.set(sep * 0.98, floatY, 0.05);
-      pivotB.rotation.set(0, -0.22, -0.05);
+      liftB = hB < hA * 0.72 ? Math.max(0.10, hA * 0.40 - hB * 0.40) : 0;
+      zB = 0.05;
+      pivotA.rotation.set(0, 0.14, 0.08);
+      pivotB.rotation.set(0, -0.18, -0.04);
+      gap = Math.max(0.05, maxH * 0.07);
     } else {
       // 'blades' (twin swords / twin hammers / Doomhammer + Fury of the Stonemother)
-      const sep = Math.max((spanA + spanB) * 0.34 + maxH * 0.13, 0.30);
-      const liftA = hA < hB * 0.88 ? (hB - hA) * 0.18 : 0;
-      const liftB = hB < hA * 0.88 ? (hA - hB) * 0.18 : 0;
-      pivotA.position.set(-sep, liftA, 0);
-      pivotA.rotation.set(0, 0.16, 0.14);
-      pivotB.position.set(sep, liftB, 0);
-      pivotB.rotation.set(0, isMirror ? Math.PI - 0.16 : -0.16, -0.14);
+      liftA = hA < hB * 0.88 ? (hB - hA) * 0.16 : 0;
+      liftB = hB < hA * 0.88 ? (hA - hB) * 0.16 : 0;
+      pivotA.rotation.set(0, 0.16, 0.11);
+      pivotB.rotation.set(0, isMirror ? Math.PI - 0.16 : -0.16, -0.11);
+      gap = Math.max(0.07, maxH * 0.09);
+    }
+
+    // Measure post-rotation solid bounds of each pivot so side-by-side weapons keep an exact,
+    // tight edge-to-edge gap with zero overlap and zero oversized VFX-inflated chasm.
+    pivotA.position.set(0, liftA, zA);
+    pivotB.position.set(0, liftB, zB);
+    pivotA.updateMatrixWorld(true);
+    pivotB.updateMatrixWorld(true);
+    const rotBoxA = computeSkinnedBounds(pivotA, THREE);
+    const rotBoxB = computeSkinnedBounds(pivotB, THREE);
+    if (Number.isFinite(rotBoxA.max.x) && Number.isFinite(rotBoxB.min.x)) {
+      pivotA.position.x = -gap * 0.5 - rotBoxA.max.x;
+      pivotB.position.x = gap * 0.5 - rotBoxB.min.x;
+    } else {
+      const fallbackSep = Math.max(spanA, spanB, 0.25) * 0.65;
+      pivotA.position.x = -fallbackSep;
+      pivotB.position.x = fallbackSep;
     }
 
     pairGroup.add(pivotA, pivotB);
@@ -5591,7 +5732,10 @@ export async function createBoss3DStage(container, options = {}) {
       normScale: 1,
       rawPhysics,
     });
-    clips = gltf.animations || [];
+    const isSoloFloatingOffhand = entry?.category === 'artifact'
+      && entry?.wieldLayout === 'floating-offhand'
+      && entry?.activeWieldMode === 'offhand';
+    clips = (gltf.animations || []).map(c => (isSoloFloatingOffhand ? tetherFloatingClipOrbit(c) : c));
     const idleClip = clips.length ? pickDefaultTurntableClip(clips) : null;
     if (clips.length) {
       mixer = new THREE.AnimationMixer(primaryModel);
@@ -5604,7 +5748,10 @@ export async function createBoss3DStage(container, options = {}) {
         mixer.update(0.05);
       }
     }
-    const companionClips = companionGltf?.animations || [];
+    const rawCompanionClips = companionGltf?.animations || [];
+    const companionClips = dualPres?.layout === 'floating-offhand'
+      ? rawCompanionClips.map(c => tetherFloatingClipOrbit(c))
+      : rawCompanionClips;
     const companionIdleClip = companionClips.length ? pickDefaultTurntableClip(companionClips) : null;
     if (companionModel && companionClips.length) {
       companionMixer = new THREE.AnimationMixer(companionModel);
@@ -5629,25 +5776,41 @@ export async function createBoss3DStage(container, options = {}) {
     const wrapper = new THREE.Group();
     wrapper.add(model);
 
-    // Normalize true animated bounding box to a clean ~2.15-unit hero height, centered by stance footprint & resting squarely on y = 0
+    // Normalize true animated bounding box to a clean ~2.15-unit hero height, centered by stance footprint & resting squarely on y = 0.
+    // For paired dual-wield weapons, center horizontally on the true geometric pair center so elevated/asymmetric off-hands never shift off-plinth!
     const rawPlacement = computeModelPlacement(model, THREE);
     const rawBox = rawPlacement.box;
     const rawSize = new THREE.Vector3();
+    const rawGeoCenter = new THREE.Vector3();
     rawBox.getSize(rawSize);
+    rawBox.getCenter(rawGeoCenter);
     const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
     const targetSpan = 2.15;
     const normScale = targetSpan / maxDim;
 
+    const anchorX = companionModel ? rawGeoCenter.x : rawPlacement.stanceX;
+    const anchorZ = companionModel ? rawGeoCenter.z : rawPlacement.stanceZ;
+    const anchorY = companionModel ? rawBox.min.y : rawPlacement.groundY;
+
     model.scale.setScalar(normScale);
     model.position.set(
-      -rawPlacement.stanceX * normScale,
-      -rawPlacement.groundY * normScale,
-      -rawPlacement.stanceZ * normScale,
+      -anchorX * normScale,
+      -anchorY * normScale,
+      -anchorZ * normScale,
     );
     wrapper.updateMatrixWorld(true);
 
     let normPlacement = computeModelPlacement(wrapper, THREE);
-    if (
+    if (companionModel) {
+      const pairNormBox = normPlacement.box;
+      const pairNormCenter = new THREE.Vector3();
+      pairNormBox.getCenter(pairNormCenter);
+      if (Math.abs(pairNormBox.min.y) > 0.001) model.position.y -= pairNormBox.min.y;
+      if (Math.abs(pairNormCenter.x) > 0.005) model.position.x -= pairNormCenter.x;
+      if (Math.abs(pairNormCenter.z) > 0.005) model.position.z -= pairNormCenter.z;
+      wrapper.updateMatrixWorld(true);
+      normPlacement = computeModelPlacement(wrapper, THREE);
+    } else if (
       (Number.isFinite(normPlacement.groundY) && Math.abs(normPlacement.groundY) > 0.001)
       || (Number.isFinite(normPlacement.stanceX) && Math.abs(normPlacement.stanceX) > 0.005)
       || (Number.isFinite(normPlacement.stanceZ) && Math.abs(normPlacement.stanceZ) > 0.005)
@@ -6412,6 +6575,7 @@ export async function createBoss3DStage(container, options = {}) {
     const w = Math.max(1, Math.round(rect.width));
     const h = Math.max(1, Math.round(rect.height));
     camera.aspect = w / h;
+    applyCameraViewOffset(w, h);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     const pr = Math.min(window.devicePixelRatio || 1, 2);
@@ -6661,6 +6825,7 @@ export async function createBoss3DStage(container, options = {}) {
     setTurntable,
     resetCamera,
     setCameraAngle,
+    setViewOffset,
     setCameraPreset,
     getCameraView,
     setCameraView,

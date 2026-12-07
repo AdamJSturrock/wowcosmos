@@ -4,12 +4,13 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
-import { renderAddonPage, ADDON_RELEASE_VERSION } from '../scripts/addon-page.js';
+import { renderAddonPage, ADDON_RELEASE_VERSION, WTRB_RELEASE_VERSION, WTRB_ZIP_FILE } from '../scripts/addon-page.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { addonPath } from '../src/library-paths.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CORE_DIR = join(ROOT, 'addon', 'WoWCosmos');
+const WTRB_DIR = join(ROOT, 'addon', 'WhosThatRaidBoss');
 
 test('WoWCosmos .toc files exist and reference valid Lua source files', async () => {
   const tocFiles = [
@@ -139,13 +140,90 @@ test('/addon/ web page renders download packs, slash command table, and appears 
   const stopCount = audioTours.reduce((sum, tour) => sum + tour.stops.length, 0);
   assert.ok(html.includes(`<dt>Voice Chapters</dt><dd>${stopCount}</dd>`));
   assert.doesNotMatch(html, />,\s*<(?:link rel="alternate"|meta property="og:locale)/);
-  assert.match(html, /href="\/addon\/" aria-current="page">WoW Addon<\/a>/);
+  assert.match(html, /href="\/addon\/" aria-current="page"[\s\S]*?WoW Addons/);
   assert.match(html, /role="region" aria-labelledby="addon-commands-caption"/);
   assert.match(html, /\/wc tours/);
+  assert.match(html, /Who’s That Raid Boss\?! — In-Game 3D Silhouette Quiz/);
+  assert.match(html, new RegExp(WTRB_ZIP_FILE.replaceAll('.', '\\.')));
+  assert.match(html, /\/wtrb/);
 
   const sitemapEn = siteDiscovery.get('/sitemap-en.xml').render(origin);
   assert.ok(sitemapEn.includes(`<loc>${origin}${addonPath}</loc>`), 'sitemap-en.xml includes /addon/');
 
   const llms = siteDiscovery.get('/llms.txt').render(origin);
   assert.ok(llms.includes(`${origin}${addonPath}`), 'llms.txt includes /addon/');
+});
+
+test('WhosThatRaidBoss standalone WoW addon has valid TOCs, Lua modules, 3,500+ 3D roster entries, and power-of-two TGA media', async () => {
+  const tocFiles = [
+    'WhosThatRaidBoss.toc',
+    'WhosThatRaidBoss_Mainline.toc',
+    'WhosThatRaidBoss_Classic.toc',
+    'WhosThatRaidBoss_TBC.toc',
+    'WhosThatRaidBoss_Mists.toc',
+  ];
+
+  for (const name of tocFiles) {
+    const content = await readFile(join(WTRB_DIR, name), 'utf8');
+    assert.match(content, /^## Interface:\s+\d+/m, `${name} declares Interface version`);
+    assert.match(content, new RegExp(`^## Version:\\s+${WTRB_RELEASE_VERSION.replaceAll('.', '\\.')}`, 'm'), `${name} declares Version`);
+    assert.match(content, /^## SavedVariables:\s+WhosThatRaidBossDB/m, `${name} declares SavedVariables`);
+
+    const referencedFiles = content
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('#'));
+
+    assert.ok(referencedFiles.length >= 7, `${name} lists all core, engine, queue, comms, UI & data Lua files`);
+    for (const rel of referencedFiles) {
+      const normalized = rel.replace(/\\/g, '/');
+      const info = await stat(join(WTRB_DIR, normalized));
+      assert.ok(info.size > 0, `${name} -> ${normalized} exists and is non-empty`);
+    }
+  }
+
+  const rosterLua = await readFile(join(WTRB_DIR, 'Data', 'RosterData.lua'), 'utf8');
+  assert.match(rosterLua, /Data\.Rosters\["raid-boss"\]/, 'exports Raid Boss roster');
+  assert.match(rosterLua, /Data\.Rosters\["world-boss"\]/, 'exports World Boss roster');
+  assert.match(rosterLua, /Data\.Rosters\["hero"\]/, 'exports Hero roster');
+  assert.match(rosterLua, /Data\.Rosters\["battle-pet"\]/, 'exports Battle Pet roster');
+  assert.match(rosterLua, /Data\.Rivals\s*=/, 'exports Lore Rivals with 3D displayIds');
+  const totalMatch = rosterLua.match(/total=(\d+)/);
+  assert.ok(totalMatch && Number(totalMatch[1]) >= 3500, `exports 3,500+ total 3D entries (got ${totalMatch?.[1]})`);
+
+  const expectedTgas = [
+    ['StageFrame.tga', 1024, 1024],
+    ['StageSunburst.tga', 1024, 512],
+    ['AddonIcon.tga', 256, 256],
+    ['BrandMasthead.tga', 256, 128],
+    ['LogoRaidBoss.tga', 512, 512],
+    ['LogoWorldBoss.tga', 512, 512],
+    ['LogoHero.tga', 512, 512],
+    ['LogoBattlePet.tga', 512, 512],
+  ];
+  for (const [file, w, h] of expectedTgas) {
+    const data = await readFile(join(WTRB_DIR, 'Media', file));
+    assert.equal(data[2], 2, `${file} is uncompressed true-color TGA`);
+    assert.equal(data.readUInt16LE(12), w, `${file} width is ${w}`);
+    assert.equal(data.readUInt16LE(14), h, `${file} height is ${h}`);
+    assert.equal(data[16], 32, `${file} is 32-bit BGRA`);
+    assert.equal(data.length, 18 + w * h * 4, `${file} byte length matches ${w}x${h}x4`);
+  }
+
+  for (const rel of [
+    'addon/listing-wtrb/wtrb-icon-400x400.png',
+    'addon/listing-wtrb/wtrb-banner-1200x400.png',
+    'addon/listing-wtrb/wtrb-screenshot-01-ingame.png',
+    'addon/listing-wtrb/wtrb-screenshot-02-reveal.png',
+    'addon/listing-wtrb/wtrb-screenshot-03-variants.png',
+    'addon/listing-wtrb/CURSEFORGE_DESCRIPTION.md',
+    'src/addon/wtrb-icon-400x400.webp',
+    'src/addon/wtrb-banner-1200x400.webp',
+    'src/addon/wtrb-screenshot-01-ingame.webp',
+    'src/addon/wtrb-screenshot-02-reveal.webp',
+    'src/addon/wtrb-screenshot-03-variants.webp',
+  ]) {
+    const info = await stat(join(ROOT, rel));
+    assert.ok(info.size > 500, `${rel} exists and is non-empty`);
+  }
 });

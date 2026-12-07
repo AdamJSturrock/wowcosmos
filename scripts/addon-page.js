@@ -8,12 +8,19 @@ export const ADDON_RELEASE_TAG = `addon-v${ADDON_RELEASE_VERSION}`;
 export const ADDON_GITHUB_RELEASE_BASE = `https://github.com/AdamJSturrock/wowcosmos/releases/download/${ADDON_RELEASE_TAG}`;
 export const ADDON_GITHUB_RELEASE_PAGE = `https://github.com/AdamJSturrock/wowcosmos/releases/tag/${ADDON_RELEASE_TAG}`;
 
+export const WTRB_RELEASE_VERSION = '1.0.0';
+export const WTRB_RELEASE_TAG = `wtrb-v${WTRB_RELEASE_VERSION}`;
+export const WTRB_GITHUB_RELEASE_BASE = `https://github.com/AdamJSturrock/wowcosmos/releases/download/${WTRB_RELEASE_TAG}`;
+export const WTRB_GITHUB_RELEASE_PAGE = `https://github.com/AdamJSturrock/wowcosmos/releases/tag/${WTRB_RELEASE_TAG}`;
+export const WTRB_ZIP_FILE = `WhosThatRaidBoss-${WTRB_RELEASE_VERSION}.zip`;
+
 // These counts belong to the published ZIPs linked above. Update them when the downloads change.
 const TOTAL_TOURS = 106;
 const TOTAL_STOPS = 619;
 const RAID_TOURS = 64;
 const CHRONICLE_TOURS = TOTAL_TOURS - RAID_TOURS;
 const TOTAL_LORE_ENTRIES = 540;
+const WTRB_TOTAL_MODELS = 3550;
 
 const PACKS = [
   {
@@ -104,11 +111,20 @@ const SLASH_COMMANDS = [
   { cmd: '/wc settings', action: 'Configure audio channel, auto-prompts & inspect installed packs', notes: 'Supports Dialog, Master, and SFX channels' },
 ];
 
+const WTRB_SLASH_COMMANDS = [
+  { cmd: '/wtrb', action: 'Toggle the Who’s That Raid Boss?! 3D quiz stage', notes: 'Aliases: /raidboss, /bossquiz' },
+  { cmd: '/wtrb daily | ranked | endless | chill', action: 'Launch directly into a specific game mode', notes: 'Daily 5 uses a shared UTC seed across all players' },
+  { cmd: '/wtrb raid | world | hero | pet', action: 'Switch quiz variant and start immediately', notes: '439 Raid Bosses, 80 World Bosses, 103 Heroes, 2,928 Pets' },
+  { cmd: '/wtrb minimap', action: 'Show or hide the draggable minimap button', notes: 'Also registered in Retail’s Addon Compartment menu' },
+  { cmd: '/wtrb sound', action: 'Mute or unmute quiz sound effects', notes: 'Instant combat & queue-pop auto-pause always stays active' },
+  { cmd: '/wtrb web', action: 'Copy the wowcosmos.com/boss-quiz/ browser link', notes: 'Play the full Borderlands web edition & ranked leaderboards' },
+];
+
 export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAULT_LOCALE) {
   const canonical = new URL(localizePath(addonPath, locale), origin).href;
   const socialImage = new URL('/src/addon/banner-1200x400.webp', origin).href;
-  const title = tr('WoWCosmos World of Warcraft Addon — In-Game Audio Tours & Lore Atlas', locale);
-  const description = `Download the free WoWCosmos addon for World of Warcraft Retail and Classic with ${TOTAL_TOURS} narrated tours, ${TOTAL_STOPS} chapters, a World Map lore drawer and ${TOTAL_LORE_ENTRIES} searchable lore dossiers.`;
+  const title = tr('WoWCosmos World of Warcraft Addons — Atlas, Audio Tours & Who’s That Raid Boss?!', locale);
+  const description = `Download free World of Warcraft addons from WoWCosmos: the In-Game Atlas & ${TOTAL_TOURS} Audio Tours plus Who’s That Raid Boss?!, a standalone 3D silhouette quiz with ${WTRB_TOTAL_MODELS.toLocaleString('en-US')}+ bosses, heroes & battle pets.`;
 
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -180,6 +196,14 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
     </tr>
   `).join('');
 
+  const wtrbCommandsHtml = WTRB_SLASH_COMMANDS.map(row => `
+    <tr>
+      <th scope="row"><code>${escape(row.cmd)}</code></th>
+      <td>${escape(row.action)}</td>
+      <td>${escape(row.notes)}</td>
+    </tr>
+  `).join('');
+
   const body = `
   <div class="addon-page">
     <section class="addon-hero">
@@ -192,6 +216,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
       <div class="addon-hero-actions">
         <a class="addon-btn addon-btn--primary" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/WoWCosmos-${ADDON_RELEASE_VERSION}.zip`)}" download>Download Core Add-on</a>
         <a class="addon-btn addon-btn--secondary" href="#addon-downloads-heading">Get the Audio Packs</a>
+        <a class="addon-btn addon-btn--crimson" href="#whos-that-raid-boss">New: Who’s That Raid Boss?! Addon</a>
       </div>
 
       <img class="addon-hero-banner" src="/src/addon/banner-1200x400.webp" alt="" width="1200" height="400" fetchpriority="high" decoding="async">
@@ -218,6 +243,65 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
       <p class="addon-note"><strong>Important audio tip:</strong> WoW only indexes newly added <code>.mp3</code> sound files on a cold client start. After extracting an Audio Pack into <code>Interface/AddOns/</code>, fully quit and relaunch World of Warcraft (a simple <code>/reload</code> will not register brand-new audio files).</p>
     </section>
 
+    <section class="addon-section addon-wtrb-showcase" id="whos-that-raid-boss" aria-labelledby="wtrb-addon-heading">
+      <div class="addon-wtrb-header">
+        <img class="addon-wtrb-icon" src="/src/addon/wtrb-icon-400x400.webp" alt="Who’s That Raid Boss?! World of Warcraft standalone addon icon" width="88" height="88" loading="lazy" decoding="async">
+        <div>
+          <p class="addon-hero-kicker">Standalone 3D Trivia &amp; Silhouette Quiz Addon · v${escape(WTRB_RELEASE_VERSION)}</p>
+          <h2 id="wtrb-addon-heading">Who’s That Raid Boss?! — In-Game 3D Silhouette Quiz</h2>
+          <p class="addon-section-intro">Challenge yourself and your guild anytime right inside World of Warcraft. Guess <strong>${WTRB_TOTAL_MODELS.toLocaleString('en-US')}+ live 3D Warcraft Raid Bosses, World Bosses, Heroes &amp; Battle Pets</strong> from their native in-game 3D silhouettes, then burst them into full color with 360° drag rotation.</p>
+        </div>
+      </div>
+
+      <img class="addon-hero-banner" src="/src/addon/wtrb-banner-1200x400.webp" alt="Who’s That Raid Boss?! standalone World of Warcraft addon banner" width="1200" height="400" loading="lazy" decoding="async">
+
+      <div class="addon-hero-actions">
+        <a class="addon-btn addon-btn--crimson" href="${escape(`${WTRB_GITHUB_RELEASE_BASE}/${WTRB_ZIP_FILE}`)}" download>Download Who’s That Raid Boss?! (v${escape(WTRB_RELEASE_VERSION)})</a>
+        <a class="addon-btn addon-btn--secondary" href="/boss-quiz/">Play in Browser Now →</a>
+        <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_GITHUB_RELEASE_PAGE)}">Release on GitHub</a>
+        <a class="addon-btn addon-btn--secondary" href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon/WhosThatRaidBoss">View Addon Source</a>
+      </div>
+
+      <div class="addon-wtrb-grid">
+        <article class="addon-shot-card">
+          <a href="/src/addon/wtrb-screenshot-01-ingame.webp" target="_blank" rel="noopener" aria-label="View full-size in-game silhouette stage preview of Who’s That Raid Boss?! addon">
+            <img src="/src/addon/wtrb-screenshot-01-ingame.webp" alt="Who’s That Raid Boss?! in-game addon showing the official mashup logo, live 3D Illidan silhouette on the cyan-crimson split sunburst stage, Guild Leaderboard, and Brann Bronzebeard Lore Rival" width="1600" height="900" loading="lazy" decoding="async">
+          </a>
+          <header><h3>Live In-Game 3D Silhouettes &amp; Instant Play</h3></header>
+          <p>Renders WoW’s own local 3D models via <code>PlayerModel</code> as crisp silhouettes over the electric cyan-crimson sunburst dais. Launch anytime with <code>/wtrb</code>, with instant combat-safe auto-pause and optional queue tracking.</p>
+        </article>
+        <article class="addon-shot-card">
+          <a href="/src/addon/wtrb-screenshot-02-reveal.webp" target="_blank" rel="noopener" aria-label="View full-size dramatic 3D reveal preview of Who’s That Raid Boss?! addon">
+            <img src="/src/addon/wtrb-screenshot-02-reveal.webp" alt="Who’s That Raid Boss?! full-color 3D reveal state showing Illidan Stormrage illuminated with +1,420 PTS, green answer confirmation, 360-degree drag rotation, and Lore Rival reaction" width="1600" height="900" loading="lazy" decoding="async">
+          </a>
+          <header><h3>Full-Color 3D Reveal &amp; 360° Model Inspection</h3></header>
+          <p>Lock in your guess to burst the boss into full 3D studio lighting with Battle Roar animations, magical particle effects, drag-to-spin 360° camera controls, and live Guild &amp; Party leaderboard updates.</p>
+        </article>
+        <article class="addon-shot-card">
+          <a href="/src/addon/wtrb-screenshot-03-variants.webp" target="_blank" rel="noopener" aria-label="View full-size 4 playable variants preview of Who’s That Raid Boss?! addon">
+            <img src="/src/addon/wtrb-screenshot-03-variants.webp" alt="All 4 official Pokémon x Warcraft mashup logos inside the Who’s That Raid Boss?! addon: 439 Raid Bosses, 80 World Bosses, 103 Iconic Heroes, and 2,928 Battle Pets" width="1600" height="900" loading="lazy" decoding="async">
+          </a>
+          <header><h3>4 Official Variants · 3,550+ Native 3D Models</h3></header>
+          <p>Swap seamlessly between Raid Bosses, World Bosses, Iconic Heroes, and Battle Pets — complete with all 4 official mashup logos, Daily 5 UTC seeds, Ranked 10, Endless Survival, and untimed Chill Mode.</p>
+        </article>
+        <article class="addon-pack-card addon-wtrb-features">
+          <header>
+            <h3>Everything Packed Into One Standalone Addon</h3>
+            <p class="addon-pack-meta">Zero Dependencies · Retail &amp; Classic · /wtrb</p>
+          </header>
+          <div class="addon-pack-content">
+            <ul>
+              <li><strong>100% Native In-Game 3D Models:</strong> Uses WoW’s local client models via <code>SetDisplayInfo()</code> &amp; <code>SetModel()</code> — zero bloated model packs required.</li>
+              <li><strong>4 Playable Variants:</strong> 439 Raid Bosses, 80 World Bosses, 103 Iconic Heroes &amp; 2,928 Battle Pets with all 4 official mashup logos.</li>
+              <li><strong>Guild &amp; Party Ladder + 3D Rivals:</strong> Live addon channel sync (<code>WTRB1</code>), one-click chat score sharing, and animated 3D portraits of Brann, Chromie, Khadgar, Cho &amp; Millhouse.</li>
+              <li><strong>Play Anytime, Combat-Safe:</strong> Open in cities, during raid breaks, or between pulls—with instant auto-pause on combat and an optional LFD/LFR/PvP queue companion.</li>
+              <li><strong>Slash Commands:</strong> <code>/wtrb</code>, <code>/wtrb daily</code>, <code>/wtrb endless</code>, <code>/wtrb chill</code>, <code>/wtrb raid|world|hero|pet</code>, <code>/wtrb web</code>.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="addon-section" aria-labelledby="addon-screenshots-heading">
       <h2 id="addon-screenshots-heading">Illustrated Interface Previews</h2>
       <div class="addon-gallery">
@@ -230,8 +314,8 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
       <ol class="addon-steps">
         <li>
           <span class="addon-step-num">Step 1</span>
-          <h3>Download Core + Packs</h3>
-          <p>Download <code>WoWCosmos-${escape(ADDON_RELEASE_VERSION)}.zip</code> and optionally <code>WoWCosmos_Audio_Chronicles</code> and/or <code>WoWCosmos_Audio_Raids</code>.</p>
+          <h3>Download Your Addons</h3>
+          <p>Download <code>WoWCosmos-${escape(ADDON_RELEASE_VERSION)}.zip</code> (plus optional audio packs) and/or standalone <code>${escape(WTRB_ZIP_FILE)}</code>.</p>
         </li>
         <li>
           <span class="addon-step-num">Step 2</span>
@@ -241,12 +325,12 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
         <li>
           <span class="addon-step-num">Step 3</span>
           <h3>Relaunch World of Warcraft</h3>
-          <p>Fully restart WoW, verify all WoWCosmos entries are enabled in the character-select AddOns menu, and make sure your in-game <strong>Dialog</strong> sound channel is enabled.</p>
+          <p>Fully restart WoW, verify your addons are enabled in the character-select AddOns menu, and make sure your in-game <strong>Dialog</strong> sound channel is enabled for narrated tours.</p>
         </li>
         <li>
           <span class="addon-step-num">Step 4</span>
-          <h3>Explore &amp; Listen</h3>
-          <p>Type <code>/wc</code>, click the WoWCosmos minimap icon, or open your World Map (<code>M</code>) to browse lore dossiers and play audio tours as you travel Azeroth.</p>
+          <h3>Explore, Listen &amp; Play</h3>
+          <p>Type <code>/wc</code> or open the World Map (<code>M</code>) for WoWCosmos lore &amp; audio tours, or type <code>/wtrb</code> anytime to jump into Who’s That Raid Boss?!.</p>
         </li>
       </ol>
     </section>
@@ -265,6 +349,22 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
           </thead>
           <tbody>
             ${commandsHtml}
+          </tbody>
+        </table>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="wtrb-commands-caption" class="addon-table-wrapper addon-table-wrapper--spaced">
+        <table class="addon-table">
+          <caption id="wtrb-commands-caption">Who’s That Raid Boss?! in-game slash commands</caption>
+          <thead>
+            <tr>
+              <th scope="col">Command</th>
+              <th scope="col">Action</th>
+              <th scope="col">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${wtrbCommandsHtml}
           </tbody>
         </table>
       </div>
