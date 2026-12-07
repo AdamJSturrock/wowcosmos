@@ -7,6 +7,7 @@ dist/
 .dist-backup-*/
 data/video-transcripts/
 data/video-exports/
+data/youtube-auth/
 data/plinths/
 data/model-sheets/
 data/model-og/

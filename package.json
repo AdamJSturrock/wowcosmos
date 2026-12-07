@@ -12,7 +12,13 @@
     "deploy": "node scripts/verify-dist.js && npx wrangler deploy",
     "start": "node serve.js",
     "test": "node --test",
-    "verify:dist": "node scripts/verify-dist.js"
+    "verify:dist": "node scripts/verify-dist.js",
+    "youtube:plan": "node scripts/youtube/plan-queue.mjs",
+    "youtube:render": "node scripts/youtube/render-videos.mjs",
+    "youtube:auth": "node scripts/youtube/upload-youtube.mjs --auth",
+    "youtube:status": "node scripts/youtube/upload-youtube.mjs --status",
+    "youtube:upload": "node scripts/youtube/upload-youtube.mjs",
+    "youtube:autopilot": "node scripts/youtube/autopilot.mjs"
   },
   "engines": {
     "node": ">=20.9.0"

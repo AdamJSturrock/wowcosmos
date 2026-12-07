@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  buildVideoMetadata,
+  generateVideoQueue,
+  pickThemeForItem,
+} from '../scripts/youtube/lib/catalog.mjs';
+import {
+  CHANNEL_HANDLE,
+  EXPECTED_CHANNEL_ID,
+  GAME_URL,
+  THEMES_DIR,
+} from '../scripts/youtube/lib/paths.mjs';
+import { decodeBossChallengeParams } from '../src/boss-quiz-logic.js';
+import { hasRecordedQuizNameAudio } from '../src/boss-quiz-audio.js';
+
+test('YouTube Factory queue generates diverse Shorts & 16:9 videos across all variants and difficulties with valid playable links', () => {
+  const queue = generateVideoQueue({
+    singleShortsCount: 24,
+    gauntletShortsCount: 8,
+    dailyVideosCount: 4,
+    rankedVideosCount: 4,
+    includeTrailer: false,
+  });
+
+  assert.equal(queue.channelHandle, CHANNEL_HANDLE);
+  assert.equal(queue.channelId, EXPECTED_CHANNEL_ID);
+  assert.equal(queue.gameUrl, GAME_URL);
+  assert.equal(queue.items.length, 40);
+
+  const seenIds = new Set();
+  const seenSingleTargets = new Set();
+  const variants = new Set();
+  const difficulties = new Set();
+  const formats = new Set();
+
+  for (const item of queue.items) {
+    assert.ok(!seenIds.has(item.id), `Duplicate queue id: ${item.id}`);
+    seenIds.add(item.id);
+    variants.add(item.variant);
+    difficulties.add(item.difficulty);
+    formats.add(item.format);
+
+    // Theme audio file must exist on disk
+    assert.ok(fs.existsSync(path.join(THEMES_DIR, item.theme)), `Missing theme file: ${item.theme}`);
+
+    // Every round must have a recorded Kai announcer audio clip
+    assert.ok(item.rounds.length >= 1);
+    for (const r of item.rounds) {
+      assert.ok(hasRecordedQuizNameAudio(r.name), `Missing announcer audio for ${r.name}`);
+    }
+
+    if (item.format === 'short-single') {
+      const targetKey = `${item.variant}:${item.rounds[0].id}`;
+      assert.ok(!seenSingleTargets.has(targetKey), `Duplicate single Short target: ${targetKey}`);
+      seenSingleTargets.add(targetKey);
+      assert.equal(item.aspect, '9:16');
+      assert.ok(item.meta.title.includes('#Shorts'));
+    }
+
+    // Playable URLs & deterministic Challenge URL must round-trip cleanly
+    assert.equal(item.meta.playUrl, 'https://wowcosmos.com/boss-quiz/');
+    assert.ok(item.meta.description.includes('https://wowcosmos.com/boss-quiz/'));
+    assert.ok(item.meta.title.length <= 100, `Title too long (${item.meta.title.length}): ${item.meta.title}`);
+
+    const decoded = decodeBossChallengeParams(item.meta.challengeUrl);
+    assert.ok(decoded, `Invalid challengeUrl: ${item.meta.challengeUrl}`);
+    assert.equal(decoded.seed, item.seed);
+    assert.equal(decoded.variant, item.variant);
+    assert.equal(decoded.difficulty, item.difficulty);
+  }
+
+  assert.equal(variants.size, 4, 'Should cover all 4 variants');
+  assert.ok(difficulties.has('easy') && difficulties.has('medium') && difficulties.has('hard'), 'Should cover progressive difficulties');
+  assert.deepEqual([...formats].sort(), ['short-gauntlet', 'short-single', 'video-daily', 'video-ranked']);
+});
+
+test('pickThemeForItem resolves raid-specific and expansion-specific audio themes', () => {
+  assert.equal(pickThemeForItem({ raidId: 'black-temple', expansion: 'burning-crusade' }, 'raid-boss'), 'raid-black-temple.mp3');
+  assert.equal(pickThemeForItem({ raidId: 'icecrown-citadel', expansion: 'wrath' }, 'raid-boss'), 'raid-icecrown-citadel.mp3');
+  assert.equal(pickThemeForItem({ slug: 'arthas-lich-king', expansion: 'wrath' }, 'hero'), 'arthas-menethil.mp3');
+});
+
+test('buildVideoMetadata enforces YouTube title and tag limits', () => {
+  const meta = buildVideoMetadata({
+    id: 'test-1',
+    format: 'video-ranked',
+    variant: 'raid-boss',
+    difficulty: 'insane',
+    mode: 'ranked',
+    seed: 999,
+    episodeNumber: 1,
+    rounds: [
+      { id: '1590', name: 'Illidan Stormrage', expansionLabel: 'The Burning Crusade', modelPath: '/models/illidan-stormrage/' },
+    ],
+  });
+  assert.ok(meta.title.length <= 100);
+  const tagBudget = meta.tags.reduce((acc, t) => acc + t.length + 2, 0);
+  assert.ok(tagBudget <= 480);
+});
