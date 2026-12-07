@@ -35,9 +35,9 @@ const DEFAULT_SERVE_PORT = 4288;
 const DEFAULT_WIDTH = 4096;
 const DEFAULT_HEIGHT = 2048;
 const DEFAULT_CUBE_SIZE = 1536;
-const DEFAULT_WAIT_MS = 30_000;
-const MOUNT_TIMEOUT_MS = 15_000;
-const SETTLE_MS = 1400;
+const DEFAULT_WAIT_MS = 75_000;
+const MOUNT_TIMEOUT_MS = 18_000;
+const SETTLE_MS = 1800;
 const R2_BUCKET = 'wowcosmos-models';
 const CDN_BASE = STREETVIEW_CDN_BASE.replace(/\/$/, '');
 const DATA_URL_CHUNK_CHARS = 4 * 1024 * 1024;
@@ -93,6 +93,7 @@ function parseArgs(argv) {
     cubeSize: DEFAULT_CUBE_SIZE,
     waitMs: DEFAULT_WAIT_MS,
     port: DEFAULT_SERVE_PORT,
+    serverUrl: '',
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -137,6 +138,8 @@ function parseArgs(argv) {
       opts.waitMs = parsePositiveInt(argv[++i], DEFAULT_WAIT_MS);
     } else if (a === '--port' && argv[i + 1]) {
       opts.port = parsePositiveInt(argv[++i], DEFAULT_SERVE_PORT);
+    } else if (a === '--server-url' && argv[i + 1]) {
+      opts.serverUrl = String(argv[++i]).replace(/\/$/, '');
     } else if (a === '--help' || a === '-h') {
       printHelp();
       process.exit(0);
@@ -696,6 +699,9 @@ async function bakeSingleNode(cdp, baseUrl, node, opts) {
         tiles: Number(statsObj.tiles ?? statsObj.tilesLoaded ?? statsObj.terrainTiles ?? 0),
         wmos: Number(statsObj.wmos ?? statsObj.wmosLoaded ?? statsObj.wmoCount ?? 0),
         props: Number(statsObj.props ?? statsObj.doodads ?? statsObj.m2s ?? statsObj.doodadCount ?? 0),
+        unbuiltInnerTiles: Number(statsObj.unbuiltInnerTiles ?? 0),
+        inFlight: Number(statsObj.inFlight ?? 0),
+        queued: Number(statsObj.queued ?? 0),
       };
     })()`,
     { awaitPromise: true, returnByValue: true, timeoutMs: evalTimeoutMs },
@@ -740,6 +746,9 @@ async function bakeSingleNode(cdp, baseUrl, node, opts) {
       tiles: renderMeta.tiles,
       wmos: renderMeta.wmos,
       props: renderMeta.props,
+      unbuiltInnerTiles: renderMeta.unbuiltInnerTiles || 0,
+      inFlight: renderMeta.inFlight || 0,
+      queued: renderMeta.queued || 0,
     },
   };
 }
@@ -973,8 +982,13 @@ async function main() {
     const chromePath = needsRender ? findChrome() : null;
 
     if (needsRender) {
-      serverHandle = await startLocalServer(opts.port);
-      console.log(`[bake-v3] Local server ready at ${serverHandle.baseUrl}`);
+      if (opts.serverUrl) {
+        serverHandle = { proc: null, port: 0, baseUrl: opts.serverUrl };
+        console.log(`[bake-v3] Using external server at ${serverHandle.baseUrl}`);
+      } else {
+        serverHandle = await startLocalServer(opts.port);
+        console.log(`[bake-v3] Local server ready at ${serverHandle.baseUrl}`);
+      }
 
       chromeSession = await launchChromeCdp(chromePath);
       const glRenderer = await chromeSession.cdp.evaluate(
@@ -1065,8 +1079,8 @@ async function main() {
               .toBuffer(),
           ]);
 
-          if ((stats.tiles < 1 && stats.wmos < 1) || fullBuf.byteLength < 95_000) {
-            throw new Error(`Low-detail capture (tiles=${stats.tiles}, wmos=${stats.wmos}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
+          if ((stats.tiles < 1 && stats.wmos < 1) || stats.unbuiltInnerTiles > 0 || fullBuf.byteLength < 105_000) {
+            throw new Error(`Low-detail capture (tiles=${stats.tiles}, unbuilt=${stats.unbuiltInnerTiles}, wmos=${stats.wmos}, q=${stats.queued}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
           }
 
           fs.writeFileSync(fullPath, fullBuf);

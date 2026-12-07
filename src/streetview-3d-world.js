@@ -157,6 +157,59 @@ function setUniformColor(uniform, val) {
   else uniform.value.set(val);
 }
 
+// Subtle ambient & interior bounce floors for dark/moody biomes so shadowed stone walls
+// and dungeon/cavern interiors keep their dark atmosphere while remaining clearly textured.
+const DARK_BIOME_AMBIENT_FLOORS = {
+  fel:        { sky: '#6ea35c', ground: '#3e5237', interior: '#5c7550' },
+  shadowmoon: { sky: '#6ea35c', ground: '#3e5237', interior: '#5c7550' },
+  volcanic:   { sky: '#bf724e', ground: '#59362c', interior: '#91513a' },
+  tirisfal:   { sky: '#7c9690', ground: '#4a5951', interior: '#6c7a6e' },
+  duskwood:   { sky: '#6a879e', ground: '#3e4d4c', interior: '#7d6856' },
+  void:       { sky: '#835ac2', ground: '#422e5c', interior: '#694796' },
+};
+
+const darkBiomeFloorColorCache = new Map();
+function getDarkBiomeFloorThree(THREE, key) {
+  const spec = DARK_BIOME_AMBIENT_FLOORS[key];
+  if (!spec || !THREE) return null;
+  let cached = darkBiomeFloorColorCache.get(key);
+  if (!cached) {
+    cached = {
+      sky: new THREE.Color(spec.sky),
+      ground: new THREE.Color(spec.ground),
+      interior: new THREE.Color(spec.interior),
+    };
+    darkBiomeFloorColorCache.set(key, cached);
+  }
+  return cached;
+}
+
+function applyDarkBiomeAmbientFloor(THREE, uniforms, biomeKey, nightFactor = 0) {
+  if (!uniforms || !biomeKey) return;
+  const floor = getDarkBiomeFloorThree(THREE, String(biomeKey).toLowerCase());
+  if (!floor) return;
+  const nf = Number.isFinite(nightFactor) ? clamp(nightFactor, 0, 1) : 0;
+  const scale = 1.0 - nf * 0.25;
+  if (uniforms.uAmbientSky?.value) {
+    const c = uniforms.uAmbientSky.value;
+    c.r = Math.max(c.r, floor.sky.r * scale);
+    c.g = Math.max(c.g, floor.sky.g * scale);
+    c.b = Math.max(c.b, floor.sky.b * scale);
+  }
+  if (uniforms.uAmbientGround?.value) {
+    const c = uniforms.uAmbientGround.value;
+    c.r = Math.max(c.r, floor.ground.r * scale);
+    c.g = Math.max(c.g, floor.ground.g * scale);
+    c.b = Math.max(c.b, floor.ground.b * scale);
+  }
+  if (uniforms.uInteriorAmbient?.value) {
+    const c = uniforms.uInteriorAmbient.value;
+    c.r = Math.max(c.r, floor.interior.r);
+    c.g = Math.max(c.g, floor.interior.g);
+    c.b = Math.max(c.b, floor.interior.b);
+  }
+}
+
 function toLerpAtmo(THREE, src) {
   const s = src || ATMOSPHERE_PRESETS.elwynn;
   const sd = s.sunDir || [0.5, 0.45, -0.7];
@@ -855,9 +908,13 @@ function createTerrainSplatMaterial(THREE, {
         vec3 n = normalize(vNormal);
         vec3 sDir = normalize(uSunDir);
         float ndl = max(0.0, (dot(n, sDir) + 0.18) / 1.18);
-        vec3 hemi = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
+        vec3 hemiRaw = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
+        float hemiLuma = dot(hemiRaw, vec3(0.299, 0.587, 0.114));
+        vec3 hemiTint = hemiLuma > 0.005 ? (hemiRaw / hemiLuma) : vec3(1.0);
+        float minTerrainAmbient = 0.14 * (1.0 - uNightFactor * 0.30);
+        vec3 hemi = max(hemiRaw, hemiTint * (minTerrainAmbient * 0.65) + vec3(minTerrainAmbient * 0.35));
         vec3 localLight = computeLocalPointLights(vWorldPos, n, uNightFactor, 0.0);
-        vec3 lit = albedo * (hemi * 0.82 + uSunColor * ndl * 0.92 + localLight);
+        vec3 lit = albedo * (hemi * 0.85 + uSunColor * ndl * 0.92 + localLight);
 
         float fogFactor = computeHorizonFog(vDist, uFogStart, uFogEnd);
         float sunScatter = pow(max(dot(normalize(vWorldDir), sDir), 0.0), 6.0);
@@ -1115,6 +1172,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
   isInterior = false,
   minY = 0,
   isTwoLayer = false,
+  invertLayerBlend = false,
   emissive = 0,
   uvScroll = [0, 0],
   noFog = false,
@@ -1162,6 +1220,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uTexFailed: { value: 0.0 },
       uMap2: { value: null },
       uHasMap2: { value: 0.0 },
+      uInvertLayerBlend: { value: invertLayerBlend ? 1.0 : 0.0 },
       uAlphaTest: { value: alphaTest },
       uOpaque: { value: effectiveTransparent ? 0.0 : 1.0 },
       uUnlit: { value: effectiveUnlit ? 1.0 : 0.0 },
@@ -1185,8 +1244,9 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uMinY: { value: Number.isFinite(minY) ? minY : 0.0 },
       uSunDir: { value: sunDir },
       uSunColor: { value: toThreeColor(THREE, atmo.diffuseColor || atmo.sunColor, '#fff2cc') },
-      uAmbientSky: { value: toThreeColor(THREE, atmo.ambientSky, '#7ab4f0') },
+      uAmbientSky: { value: toThreeColor(THREE, atmo.ambientSky || atmo.ambientColor, '#7ab4f0') },
       uAmbientGround: { value: toThreeColor(THREE, atmo.ambientGround, '#4a5c35') },
+      uInteriorAmbient: { value: toThreeColor(THREE, atmo.interiorAmbient, '#665242') },
       uFogColor: { value: toThreeColor(THREE, atmo.fogColor, '#b9d4cd') },
       uFogStart: { value: Number.isFinite(atmo.fogStart) ? atmo.fogStart : FOG_START },
       uFogEnd: { value: Number.isFinite(atmo.fogEnd) ? atmo.fogEnd : FOG_END },
@@ -1251,6 +1311,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uniform float uTexFailed;
       uniform sampler2D uMap2;
       uniform float uHasMap2;
+      uniform float uInvertLayerBlend;
       uniform float uAlphaTest;
       uniform float uOpaque;
       uniform float uUnlit;
@@ -1273,6 +1334,7 @@ function createWowMeshMaterial(THREE, texture, atmo, {
       uniform vec3 uSunColor;
       uniform vec3 uAmbientSky;
       uniform vec3 uAmbientGround;
+      uniform vec3 uInteriorAmbient;
       uniform vec3 uFogColor;
       uniform float uFogStart;
       uniform float uFogEnd;
@@ -1296,24 +1358,35 @@ function createWowMeshMaterial(THREE, texture, atmo, {
         if (uFade < 0.99 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > uFade) discard;
 
         // Never draw untextured foliage cards, transparent/additive/modulate quads, or loading placeholders;
-        // only render warm stone fallback on opaque non-alphaTest geometry after permanent texture 404.
+        // render a soft atmosphere-tinted stone/wood neutral fallback on opaque geometry after permanent 404.
         if (uHasMap < 0.5) {
           if (uAlphaTest > 0.01 || uAdditive > 0.5 || uModulate > 0.5 || uOpaque < 0.5 || uTexFailed < 0.5) discard;
         }
-        vec4 tex = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(0.56, 0.53, 0.48, 1.0);
+        vec3 fallbackCol = mix(vec3(0.42, 0.39, 0.35), clamp(uAmbientSky * 0.65 + uFogColor * 0.35, 0.22, 0.72), 0.35);
+        vec4 tex = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(fallbackCol, 1.0);
         if (uAlphaTest > 0.01 && tex.a < uAlphaTest) discard;
         vec3 albedo = tex.rgb;
 
         #ifdef USE_TWO_LAYER
           if (uHasMap2 > 0.5) {
             vec4 tex2 = texture2D(uMap2, vUv2);
-            albedo = mix(albedo, tex2.rgb, clamp(vBlendAlpha, 0.0, 1.0));
+            float layer2Weight = uInvertLayerBlend > 0.5
+              ? (1.0 - clamp(vBlendAlpha, 0.0, 1.0))
+              : clamp(vBlendAlpha, 0.0, 1.0);
+            // Ignore blank/black 0x00000000 placeholder overlay textures so gold & stone never darken to black
+            if (max(tex2.r, max(tex2.g, tex2.b)) > 0.004 || tex2.a > 0.01) {
+              albedo = mix(albedo, tex2.rgb, layer2Weight);
+            }
           }
         #endif
 
         #ifdef USE_VERTEX_COLOR
           if (uUseVC > 0.5) {
-            albedo *= clamp(vColor, 0.45, 1.35);
+            // In WoW, MOCV baked shadow/ambient combines with ambient + directional light rather than
+            // crushing dark dungeon/shadow stonework to black; apply a WoW-faithful lift & interior floor.
+            vec3 vc = mix(vec3(0.38), clamp(vColor * 1.45, 0.0, 1.35), 0.76);
+            vec3 vcFloor = mix(vec3(0.54), vec3(0.64), uIsInterior);
+            albedo *= max(vc, vcFloor);
           }
         #endif
 
@@ -1324,20 +1397,25 @@ function createWowMeshMaterial(THREE, texture, atmo, {
         } else {
           vec3 n = normalize(vNormal);
           if (!gl_FrontFacing) n = -n;
-          vec3 hemi = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
+          vec3 hemiRaw = mix(uAmbientGround, uAmbientSky, n.y * 0.5 + 0.5);
+          float hemiLuma = dot(hemiRaw, vec3(0.299, 0.587, 0.114));
+          vec3 hemiTint = hemiLuma > 0.005 ? (hemiRaw / hemiLuma) : vec3(1.0);
+          float minAmbient = mix(0.16, 0.24, uIsInterior) * (1.0 - uNightFactor * 0.30);
+          vec3 hemi = max(hemiRaw, hemiTint * (minAmbient * 0.65) + vec3(minAmbient * 0.35));
           if (uFoliage > 0.5) {
             // Warm sunlit wrap-lighting + leaf translucency for foliage
             float ndl = max(0.0, (dot(n, sDir) + 0.32) / 1.32);
             float backTrans = pow(max(dot(n, -sDir), 0.0), 1.5) * 0.24;
-            lit = albedo * (hemi * 0.78 + uSunColor * (ndl * 0.92 + backTrans * vec3(1.08, 1.04, 0.86)));
+            lit = albedo * (hemi * 0.80 + uSunColor * (ndl * 0.92 + backTrans * vec3(1.08, 1.04, 0.86)));
           } else {
             float ndl = max(0.0, (dot(n, sDir) + 0.26) / 1.26);
-            float backFill = max(dot(n, -sDir), 0.0) * 0.22;
-            lit = albedo * (hemi * 0.86 + uSunColor * (ndl * 0.90 + backFill));
+            float backFill = max(dot(n, -sDir), 0.0) * 0.26;
+            lit = albedo * (hemi * 0.92 + uSunColor * (ndl * 0.90 + backFill));
           }
           if (uIsInterior > 0.5) {
-            // Warm torch/forge bounce so indoor halls remain warm & readable even at Midnight
-            lit += vec3(0.16, 0.12, 0.08) * albedo;
+            // Warm torch/forge + biome interior bounce so dark dungeon/raid stonework stays richly textured
+            vec3 intBounce = max(uInteriorAmbient * 0.65, vec3(0.14, 0.11, 0.09));
+            lit += (intBounce + vec3(0.14, 0.11, 0.08)) * albedo;
           }
           vec3 localLight = computeLocalPointLights(vWorldPos, n, uNightFactor, uIsInterior);
           lit += albedo * localLight;
@@ -1567,7 +1645,15 @@ export function createLive3DWorldStage(container, {
   allowMovement = true,
   allowZoom = true,
   initialFov = 70,
+  bake360 = false,
 } = {}) {
+  const isBake360 = Boolean(
+    bake360
+    || (typeof window !== 'undefined'
+      && new URLSearchParams(window.location?.search || '').get('svbake') === '1'),
+  );
+  const maxActiveWmos = isBake360 ? 72 : MAX_ACTIVE_WMOS;
+  const maxActiveDoodads = isBake360 ? 3600 : MAX_ACTIVE_DOODADS;
   let movementEnabled = Boolean(allowMovement);
   let zoomEnabled = Boolean(allowZoom);
   let THREE = null;
@@ -1738,25 +1824,34 @@ export function createLive3DWorldStage(container, {
   function registerTrackedAtmoMaterial(mat) {
     if (!mat) return;
     trackedAtmoMaterials.add(mat);
+    const biomeKey = currentMeta?.skyBiomeKey || baseAtmoKey;
     if (skyboxController) {
+      const nightFactor = skyboxController.getDisplayState().nightFactor;
       skyboxController.syncMaterialUniforms(mat);
       if (mat.uniforms?.uNightFactor) {
-        mat.uniforms.uNightFactor.value = skyboxController.getDisplayState().nightFactor;
+        mat.uniforms.uNightFactor.value = nightFactor;
       }
-    } else if (mat.uniforms?.uNightFactor) {
-      mat.uniforms.uNightFactor.value = getNightFactor();
+      applyDarkBiomeAmbientFloor(THREE, mat.uniforms, biomeKey, nightFactor);
+    } else {
+      const nightFactor = getNightFactor();
+      if (mat.uniforms?.uNightFactor) {
+        mat.uniforms.uNightFactor.value = nightFactor;
+      }
+      applyDarkBiomeAmbientFloor(THREE, mat.uniforms, biomeKey, nightFactor);
     }
   }
 
   function syncTrackedAtmoFromSkybox() {
     if (!skyboxController) return;
     const nightFactor = skyboxController.getDisplayState().nightFactor;
+    const biomeKey = currentMeta?.skyBiomeKey || baseAtmoKey;
     currentAtmo = skyboxController.getAtmosphereState();
     for (const mat of trackedAtmoMaterials) {
       skyboxController.syncMaterialUniforms(mat);
       if (mat?.uniforms?.uNightFactor) {
         mat.uniforms.uNightFactor.value = nightFactor;
       }
+      applyDarkBiomeAmbientFloor(THREE, mat?.uniforms, biomeKey, nightFactor);
     }
   }
 
@@ -1773,6 +1868,7 @@ export function createLive3DWorldStage(container, {
     const sny = sd[1] / slen;
     const snz = sd[2] / slen;
     const nightFactor = getNightFactor();
+    const biomeKey = currentMeta?.skyBiomeKey || baseAtmoKey;
 
     for (const mat of trackedAtmoMaterials) {
       const u = mat?.uniforms;
@@ -1781,11 +1877,13 @@ export function createLive3DWorldStage(container, {
       if (u.uSunColor) setUniformColor(u.uSunColor, atmo.sunColor);
       if (u.uAmbientSky) setUniformColor(u.uAmbientSky, atmo.ambientSky);
       if (u.uAmbientGround) setUniformColor(u.uAmbientGround, atmo.ambientGround);
+      if (u.uInteriorAmbient && atmo.interiorAmbient) setUniformColor(u.uInteriorAmbient, atmo.interiorAmbient);
       if (u.uFogColor) setUniformColor(u.uFogColor, atmo.fogColor);
       if (u.uDeep) setUniformColor(u.uDeep, atmo.waterDeep);
       if (u.uShallow) setUniformColor(u.uShallow, atmo.waterShallow);
       if (u.uSkyHorizon) setUniformColor(u.uSkyHorizon, atmo.skyHorizon);
       if (u.uNightFactor) u.uNightFactor.value = nightFactor;
+      applyDarkBiomeAmbientFloor(THREE, u, biomeKey, nightFactor);
     }
   }
 
@@ -1930,6 +2028,7 @@ export function createLive3DWorldStage(container, {
   }
 
   function headingPriorityBias(targetWX, targetWY) {
+    if (isBake360) return 0;
     if (!Number.isFinite(targetWX) || !Number.isFinite(targetWY)) return 0;
     const dx = targetWX - camWorldX;
     const dy = targetWY - camWorldY;
@@ -1941,6 +2040,7 @@ export function createLive3DWorldStage(container, {
   }
 
   function computeViewConeBoost(targetWX, targetWY) {
+    if (isBake360) return 1.0;
     if (!Number.isFinite(targetWX) || !Number.isFinite(targetWY)) return 1.0;
     const dx = targetWX - camWorldX;
     const dy = targetWY - camWorldY;
@@ -1972,6 +2072,9 @@ export function createLive3DWorldStage(container, {
   }
 
   function evaluateWorldAabbVisibility(minWX, maxWX, minWY, maxWY, minWZ, maxWZ, centerWX, centerWY, dist) {
+    if (isBake360) {
+      return { inFrustum: true, isBehind: false, importanceMult: 1.0, fetchPrioDelta: 0 };
+    }
     const dx = centerWX - camWorldX;
     const dy = centerWY - camWorldY;
     const len = Math.hypot(dx, dy);
@@ -2002,6 +2105,9 @@ export function createLive3DWorldStage(container, {
   }
 
   function evaluateWorldPointVisibility(wx, wy, wz, dist) {
+    if (isBake360) {
+      return { inFrustum: true, isBehind: false, importanceMult: 1.0, fetchPrioDelta: 0 };
+    }
     const dx = wx - camWorldX;
     const dy = wy - camWorldY;
     const len = Math.hypot(dx, dy);
@@ -2031,6 +2137,9 @@ export function createLive3DWorldStage(container, {
   }
 
   function evaluateTileVisibility(tx, ty) {
+    if (isBake360) {
+      return { inFrustum: true, isBehind: false, importanceMult: 1.0, fetchPrioDelta: 0 };
+    }
     const corner = tileToWorld(tx, ty);
     const minWX = corner.worldX - TILE_SIZE;
     const maxWX = corner.worldX;
@@ -3124,6 +3233,7 @@ export function createLive3DWorldStage(container, {
         blendMode,
         isInterior: effectiveInterior,
         isTwoLayer: hasTwoLayer,
+        invertLayerBlend: Boolean(mDef.invertLayerBlend),
         emissive: mDef.emissiveStrength || 0,
       });
       registerTrackedAtmoMaterial(mat);
@@ -3233,7 +3343,10 @@ export function createLive3DWorldStage(container, {
 
       let gVisDelta = visPrioDelta;
       let gInFrustum = false;
-      if (hasWb && cameraFrustum?.valid && tmpBox3) {
+      if (isBake360) {
+        gInFrustum = true;
+        gVisDelta = 0;
+      } else if (hasWb && cameraFrustum?.valid && tmpBox3) {
         tmpBox3.min.set(minX, minY, minZ);
         tmpBox3.max.set(maxX, maxY, maxZ);
         gInFrustum = cameraFrustum.intersectsBox(tmpBox3);
@@ -3336,7 +3449,7 @@ export function createLive3DWorldStage(container, {
             }
             if (hasTwoLayer) {
               uv2.push(srcUv2[sv * 2], srcUv2[sv * 2 + 1]);
-              blendAlphas.push(parsed.blendAlphas ? parsed.blendAlphas[sv] : 0.0);
+              blendAlphas.push(parsed.blendAlphas ? parsed.blendAlphas[sv] : (mDef.invertLayerBlend ? 1.0 : 0.0));
             }
           }
           idx.push(dv);
@@ -3793,12 +3906,12 @@ export function createLive3DWorldStage(container, {
 
           const sortedWmos = [...wmoCandidates.values()]
             .sort((a, b) => b.importance - a.importance)
-            .slice(0, MAX_ACTIVE_WMOS);
+            .slice(0, maxActiveWmos);
           const keepWmoUids = new Set(sortedWmos.map(w => w.uid));
 
           const topDoodads = [...allDoodadCandidates.values()]
             .sort((a, b) => b.m2Score - a.m2Score)
-            .slice(0, MAX_ACTIVE_DOODADS);
+            .slice(0, maxActiveDoodads);
 
           // Group exterior M2 placements by m2Fid for GPU-instanced rendering (THREE.InstancedMesh)
           const groupsByFid = new Map();
@@ -3838,18 +3951,22 @@ export function createLive3DWorldStage(container, {
           const m2Groups = [];
           for (const g of groupsByFid.values()) {
             const pad = Math.min(40, g.maxScale * 8 + 4);
-            const vis = g.anyInFrustum
-              ? { inFrustum: true, importanceMult: 2.6, fetchPrioDelta: -0.45 }
-              : evaluateWorldAabbVisibility(
-                g.minWX - pad, g.maxWX + pad,
-                g.minWY - pad, g.maxWY + pad,
-                g.minWZ - pad, g.maxWZ + pad * 2,
-                (g.minWX + g.maxWX) * 0.5,
-                (g.minWY + g.maxWY) * 0.5,
-                g.minDist,
-              );
+            const vis = isBake360
+              ? { inFrustum: true, isBehind: false, importanceMult: 1.0, fetchPrioDelta: 0 }
+              : (g.anyInFrustum
+                ? { inFrustum: true, importanceMult: 2.6, fetchPrioDelta: -0.45 }
+                : evaluateWorldAabbVisibility(
+                  g.minWX - pad, g.maxWX + pad,
+                  g.minWY - pad, g.maxWY + pad,
+                  g.minWZ - pad, g.maxWZ + pad * 2,
+                  (g.minWX + g.maxWX) * 0.5,
+                  (g.minWY + g.maxWY) * 0.5,
+                  g.minDist,
+                ));
             g.prioDelta = vis.fetchPrioDelta;
-            g.rankScore = g.maxScore * (vis.inFrustum ? 1.35 : (vis.fetchPrioDelta > 0 ? 0.5 : 1.0));
+            g.rankScore = isBake360
+              ? g.maxScore
+              : g.maxScore * (vis.inFrustum ? 1.35 : (vis.fetchPrioDelta > 0 ? 0.5 : 1.0));
             m2Groups.push(g);
           }
           m2Groups.sort((a, b) => b.rankScore - a.rankScore);
@@ -3860,7 +3977,7 @@ export function createLive3DWorldStage(container, {
             const d = pointToAabbDist2D(camWorldX, camWorldY, rec.placement.boundsWorld);
             if (
               d > WMO_VIEW_DIST + 100
-              || (!keepWmoUids.has(uid) && (activeWmos.size > MAX_ACTIVE_WMOS - 6 || d > 280))
+              || (!keepWmoUids.has(uid) && (activeWmos.size > maxActiveWmos - 6 || d > 280))
             ) {
               unloadWmo(uid);
             }
@@ -4572,6 +4689,7 @@ export function createLive3DWorldStage(container, {
       ...meta,
       wdtFid,
       atmosphere: baseAtmoKey,
+      skyBiomeKey,
       isInstance: Boolean(meta.isInstance || meta.isWmoOnly || meta.category === 'raid' || meta.category === 'dungeon' || meta.category === 'cave'),
     };
 
@@ -4993,6 +5111,14 @@ export function createLive3DWorldStage(container, {
     }
   }
 
+  function countUnbuiltInnerTiles() {
+    let count = 0;
+    for (const rec of loadedTiles.values()) {
+      if (rec.detail === 'inner' && !rec.built) count++;
+    }
+    return count;
+  }
+
   function getStreamingMetrics() {
     return {
       tiles: loadedTiles.size,
@@ -5001,19 +5127,30 @@ export function createLive3DWorldStage(container, {
       inFlight: fetcher.inFlight,
       queued: fetcher.queue.length,
       activeTileKey,
+      unbuiltInnerTiles: countUnbuiltInnerTiles(),
+      pendingTexRetries: failedTexRetries.length,
+      activeBlpDecodes: blpDecodePromises.size,
+      activeM2Builds: m2PoolPromises.size,
     };
   }
 
-  async function waitUntilIdle({ timeoutMs = 28000, settleMs = 1200 } = {}) {
+  async function waitUntilIdle({ timeoutMs = 75000, settleMs = 1800 } = {}) {
     const start = Date.now();
     let idleSince = 0;
 
     while (!disposed) {
       const now = Date.now();
-      const isIdle = fetcher.inFlight === 0
+      const unbuiltInnerTiles = countUnbuiltInnerTiles();
+      const hasLoadedWorld = loadedTiles.size > 0 || activeWmos.size > 0;
+      const isIdle = hasLoadedWorld
+        && fetcher.inFlight === 0
         && fetcher.queue.length === 0
         && !proximityPumpRunning
-        && !proximityDirty;
+        && !proximityDirty
+        && failedTexRetries.length === 0
+        && blpDecodePromises.size === 0
+        && m2PoolPromises.size === 0
+        && unbuiltInnerTiles === 0;
 
       if (isIdle) {
         if (idleSince === 0) idleSince = now;

@@ -883,18 +883,31 @@ export function parseWMORoot(input) {
         const sidnColor = [bytes[o + 18] / 255, bytes[o + 17] / 255, bytes[o + 16] / 255];
         const tex2 = dv.getUint32(o + 24, true);
         const tex3 = dv.getUint32(o + 36, true);
-        // Modern Retail WMO shaders 22 (Parallax) & 23 (MapObj2LayerEnv used across
-        // Dragon Isles, Khaz Algar & Midnight) store an optional env/height map in tex1
-        // and the primary diffuse texture in tex2 (with secondary blend diffuse in tex3).
-        const diffuseTexFid = (shader === 22 || shader === 23)
-          ? (tex2 || tex3 || tex1 || 0)
-          : (tex1 || tex2 || tex3 || 0);
+        // Retail WoW WMOs frequently place blank 0x00000000 placeholder BLPs (987458 64x64,
+        // 903711 128x128) in unused tex1/tex2 slots on Dragonflight/Legion/TWW materials.
+        const isDummyTex = fid => fid === 987458 || fid === 903711;
+        const pickDiffuse = (a, b, c) => {
+          for (const cand of [a, b, c]) {
+            if (cand > 0 && !isDummyTex(cand)) return cand;
+          }
+          return a || b || c || 0;
+        };
+        // Modern Retail WMO shaders >= 22 (22 MapObjParallax, 23 MapObj2LayerEnv / UnkDFShader,
+        // 24..28 TWW/Midnight) store an optional env/height/parallax/dummy map in tex1 and the
+        // true primary diffuse texture in tex2 (with secondary blend diffuse in tex3).
+        const diffuseTexFid = shader >= 22
+          ? pickDiffuse(tex2, tex3, tex1)
+          : pickDiffuse(tex1, tex2, tex3);
         let overlayTexFid = 0;
-        if (shader === 23) {
-          overlayTexFid = (tex3 && tex3 !== diffuseTexFid) ? tex3 : 0;
-        } else if (shader === 6 || shader === 7 || shader === 13 || shader === 18) {
-          overlayTexFid = (tex2 && tex2 !== diffuseTexFid) ? tex2 : 0;
+        if (shader >= 23) {
+          overlayTexFid = (tex3 > 0 && tex3 !== diffuseTexFid && !isDummyTex(tex3)) ? tex3 : 0;
+        } else if (shader === 6 || shader === 7 || shader === 8 || shader === 13 || shader === 18) {
+          overlayTexFid = (tex2 > 0 && tex2 !== diffuseTexFid && !isDummyTex(tex2)) ? tex2 : 0;
         }
+        // WoW MapObjPS blend polarity: shader 6 (TwoLayerDiffuse) uses vColor2.a = 0 -> tex1, 1 -> tex2;
+        // shaders 7 (TwoLayerEnvMetal), 8 (TwoLayerTerrain), 13 (TwoLayerDiffuseOpaque),
+        // 18 (TwoLayerDiffuseEmf), and 23+ (DF/TWW/Midnight) use vColor2.a = 1 -> primary, 0 -> overlay.
+        const invertLayerBlend = shader === 7 || shader === 8 || shader === 13 || shader === 18 || shader >= 23;
         const brightAtNight = (flags & 0x10) !== 0;
         const isWindow = (flags & 0x20) !== 0;
         const emissiveStrength = shader === 9 ? 0.65 : (brightAtNight ? 0.45 : 0);
@@ -908,6 +921,7 @@ export function parseWMORoot(input) {
           diffuseTexFid,
           overlayTexFid,
           isTwoLayer: Boolean(overlayTexFid > 0),
+          invertLayerBlend,
           sidnColor,
           emissiveStrength,
           unlit: (flags & 0x01) !== 0 || shader === 9,
@@ -1123,15 +1137,53 @@ export function parseWMOGroup(input) {
     }
   }
 
+  const indices = new Uint16Array(indexCount);
+  for (let i = 0; i < indexCount; i++) {
+    indices[i] = dv.getUint16(movi.dataOffset + i * 2, true);
+  }
+
+  const batches = [];
+  const batchCount = Math.floor(moba.size / 24);
+  for (let i = 0; i < batchCount; i++) {
+    const o = moba.dataOffset + i * 24;
+    const flags = bytes[o + 22];
+    const isLargeMat = (flags & 0x02) !== 0;
+    const matId = isLargeMat ? dv.getUint16(o + 10, true) : bytes[o + 23];
+    const startIndex = dv.getUint32(o + 12, true);
+    const count = dv.getUint16(o + 16, true);
+    if ((!isLargeMat && matId === 0xff) || (isLargeMat && matId === 0xffff) || count < 3 || startIndex + count > indexCount) continue;
+    batches.push({ matId, startIndex, count });
+  }
+
   let colors = null;
   const mocv0 = mocvs[0] || null;
-  if ((groupFlags & 0x04) !== 0 && mocv0 && mocv0.size >= vertCount * 4) {
+  // In WoW, exterior (0x08) and exterior-lit (0x40) WMO groups store (0,0,0,255) in MOCV[0]
+  // to mean "zero local interior light, use full outdoor sun + sky ambient" (e.g. Valdrakken's
+  // Seat of the Aspects has 100% zero RGB on all 54 visible MOBA batches, with only unreferenced
+  // LOD vertices non-zero). Never multiply exterior groups by MOCV[0] dark/zero values!
+  const isExteriorGroup = (groupFlags & 0x08) !== 0 || (groupFlags & 0x40) !== 0;
+  if (!isExteriorGroup && (groupFlags & 0x04) !== 0 && mocv0 && mocv0.size >= vertCount * 4) {
     let hasNonZeroRgb = false;
-    for (let i = 0; i < vertCount; i++) {
-      const o = mocv0.dataOffset + i * 4;
-      if (bytes[o] > 0 || bytes[o + 1] > 0 || bytes[o + 2] > 0) {
-        hasNonZeroRgb = true;
-        break;
+    if (batches.length > 0) {
+      outer: for (let bi = 0; bi < batches.length; bi++) {
+        const b = batches[bi];
+        for (let k = b.startIndex; k < b.startIndex + b.count; k++) {
+          const v = indices[k];
+          if (v >= vertCount) continue;
+          const o = mocv0.dataOffset + v * 4;
+          if (bytes[o] > 0 || bytes[o + 1] > 0 || bytes[o + 2] > 0) {
+            hasNonZeroRgb = true;
+            break outer;
+          }
+        }
+      }
+    } else {
+      for (let i = 0; i < vertCount; i++) {
+        const o = mocv0.dataOffset + i * 4;
+        if (bytes[o] > 0 || bytes[o + 1] > 0 || bytes[o + 2] > 0) {
+          hasNonZeroRgb = true;
+          break;
+        }
       }
     }
     if (hasNonZeroRgb) {
@@ -1157,24 +1209,6 @@ export function parseWMOGroup(input) {
     for (let i = 0; i < vertCount; i++) {
       blendAlphas[i] = bytes[alphaMocv.dataOffset + i * 4 + 3] / 255;
     }
-  }
-
-  const indices = new Uint16Array(indexCount);
-  for (let i = 0; i < indexCount; i++) {
-    indices[i] = dv.getUint16(movi.dataOffset + i * 2, true);
-  }
-
-  const batches = [];
-  const batchCount = Math.floor(moba.size / 24);
-  for (let i = 0; i < batchCount; i++) {
-    const o = moba.dataOffset + i * 24;
-    const flags = bytes[o + 22];
-    const isLargeMat = (flags & 0x02) !== 0;
-    const matId = isLargeMat ? dv.getUint16(o + 10, true) : bytes[o + 23];
-    const startIndex = dv.getUint32(o + 12, true);
-    const count = dv.getUint16(o + 16, true);
-    if ((!isLargeMat && matId === 0xff) || (isLargeMat && matId === 0xffff) || count < 3 || startIndex + count > indexCount) continue;
-    batches.push({ matId, startIndex, count });
   }
 
   return { groupFlags, vertCount, positions, normals, uvs, uvs2, colors, blendAlphas, indices, batches };
