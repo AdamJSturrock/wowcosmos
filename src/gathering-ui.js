@@ -1,23 +1,80 @@
-// Interactive Gathering Resources Panel, Node Inspector Card, & Zone Lore Summary UI.
-// Uses native Popover API (popover="auto") + CSS Anchor Positioning with clean fallbacks.
+// Full-height Left Sidebar Discovery & Gathering Panel + Rich Node/POI/Item Inspector Card
+// + Live Search helper for Finder (/).
+// Uses authentic Blizzard World of Warcraft icons from /src/gathering/icons-atlas.webp.
 
 import { escape } from './cartography.js';
 import {
   GATHERING_CATEGORIES,
   GATHERING_CAT_BY_ID,
+  POI_CATEGORIES,
+  POI_CAT_BY_ID,
+  ROUTE_DENSITY_STOPS,
   formatSingleWaypoint,
   formatTomTomRoute,
   getCachedCatalog,
+  getCachedIconAtlas,
+  getCachedPoiShard,
   getCachedShard,
   getZoneMatchingNodes,
+  hasActiveGatheringNodes,
+  hasActivePoiCategories,
   isGatheringActive,
   loadGatheringShard,
+  loadIconAtlas,
+  loadPoiShard,
+  matchesPoiFilter,
+  resolveRoutePlan,
   shardForState,
   summarizeResources,
 } from './gathering.js';
 import { availableAtExpansion } from './expansion-timeline.js';
 
-const STORAGE_KEY = 'atlas-gathering-prefs';
+const STORAGE_KEY = 'atlas-gathering-prefs-v2';
+
+export const CLASS_TRAINERS = [
+  { id: 'druid', label: 'Druid', color: '#ff7c0a', icon: 'class_druid' },
+  { id: 'hunter', label: 'Hunter', color: '#aad372', icon: 'class_hunter' },
+  { id: 'mage', label: 'Mage', color: '#3fc7eb', icon: 'class_mage' },
+  { id: 'paladin', label: 'Paladin', color: '#f48cba', icon: 'class_paladin' },
+  { id: 'priest', label: 'Priest', color: '#ffffff', icon: 'class_priest' },
+  { id: 'rogue', label: 'Rogue', color: '#fff468', icon: 'class_rogue' },
+  { id: 'shaman', label: 'Shaman', color: '#0070dd', icon: 'class_shaman' },
+  { id: 'warlock', label: 'Warlock', color: '#8788ee', icon: 'class_warlock' },
+  { id: 'warrior', label: 'Warrior', color: '#c69b6d', icon: 'class_warrior' },
+];
+
+export const PROF_TRAINERS = [
+  { id: 'alchemy', label: 'Alchemy', icon: 'prof_alchemy' },
+  { id: 'blacksmithing', label: 'Blacksmithing', icon: 'prof_blacksmithing' },
+  { id: 'cooking', label: 'Cooking', icon: 'prof_cooking' },
+  { id: 'enchanting', label: 'Enchanting', icon: 'prof_enchanting' },
+  { id: 'engineering', label: 'Engineering', icon: 'prof_engineering' },
+  { id: 'first-aid', label: 'First Aid', icon: 'prof_first-aid' },
+  { id: 'fishing', label: 'Fishing', icon: 'prof_fishing' },
+  { id: 'herbalism', label: 'Herbalism', icon: 'prof_herbalism' },
+  { id: 'leatherworking', label: 'Leatherworking', icon: 'prof_leatherworking' },
+  { id: 'mining', label: 'Mining', icon: 'prof_mining' },
+  { id: 'skinning', label: 'Skinning', icon: 'prof_skinning' },
+  { id: 'tailoring', label: 'Tailoring', icon: 'prof_tailoring' },
+];
+
+const GENERAL_POI_LIST = [
+  { id: 'quest', label: 'Quests', icon: 'poi_quest', color: '#ffd84d' },
+  { id: 'flightmaster', label: 'Flightmaster', icon: 'poi_flightmaster', color: '#8ecae6' },
+  { id: 'innkeeper', label: 'Innkeeper', icon: 'poi_innkeeper', color: '#9be5ff' },
+  { id: 'banker', label: 'Banker', icon: 'poi_banker', color: '#f4cf67' },
+  { id: 'auctioneer', label: 'Auctioneer', icon: 'poi_auctioneer', color: '#ffcb47' },
+  { id: 'repair', label: 'Repair', icon: 'poi_repair', color: '#d9c39e' },
+  { id: 'vendor', label: 'Vendor', icon: 'poi_vendor', color: '#e5ba73' },
+  { id: 'mailbox', label: 'Mailbox', icon: 'poi_mailbox', color: '#f2e0b6' },
+  { id: 'spirit-healer', label: 'Spirit Healer', icon: 'poi_spirit', color: '#c5e4ff' },
+  { id: 'stablemaster', label: 'Stablemaster', icon: 'poi_stable', color: '#d4a373' },
+  { id: 'forge', label: 'Forge', icon: 'poi_forge', color: '#ff8a4c' },
+  { id: 'book', label: 'Book', icon: 'poi_book', color: '#9ed2ff' },
+  { id: 'rare', label: 'Rare Mob', icon: 'poi_rare', color: '#d7e2ec' },
+];
+
+const EYE_SVG = '<svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 9S4.5 4.2 9 4.2 16.2 9 16.2 9 13.5 13.8 9 13.8 1.8 9 1.8 9Z"/><circle cx="9" cy="9" r="2.2"/></svg>';
 
 export const CATEGORY_SVG = {
   herb: '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M3.2 12.8C2.9 7.6 6.4 3.4 13 2.8c-.4 6.6-4.5 10.1-9.8 10Zm1.2-1.2 5.4-5.4"/></svg>',
@@ -27,6 +84,58 @@ export const CATEGORY_SVG = {
   gas: '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><circle cx="5.6" cy="9.4" r="3"/><circle cx="10.4" cy="9.6" r="2.6"/><circle cx="8" cy="6.6" r="3.3"/></svg>',
 };
 
+function wowIconStyle(atlas, iconKey, size = 18) {
+  const pos = atlas?.icons?.[iconKey];
+  if (!pos) return null;
+  const [col, row] = pos;
+  const scale = size / (atlas.tileSize || 40);
+  const bgW = Math.round((atlas.width || 560) * scale);
+  const bgH = Math.round((atlas.height || 520) * scale);
+  const bx = -Math.round(col * size);
+  const by = -Math.round(row * size);
+  return `width:${size}px;height:${size}px;background-size:${bgW}px ${bgH}px;background-position:${bx}px ${by}px;`;
+}
+
+function wowIconHtml(atlas, iconKey, size = 18, fallbackSvg = '') {
+  const style = wowIconStyle(atlas, iconKey, size);
+  if (style) {
+    return `<span class="wow-ico" style="${style}" aria-hidden="true"></span>`;
+  }
+  return `<span class="wow-ico wow-ico--fallback" style="width:${size}px;height:${size}px" aria-hidden="true">${fallbackSvg || '◆'}</span>`;
+}
+
+function nodeIconKey(atlas, nodeId, cat) {
+  const mapped = atlas?.nodeIcons?.[nodeId];
+  if (mapped && atlas?.icons?.[mapped]) return mapped;
+  if (cat === 'herb') return 'trade_herbalism';
+  if (cat === 'mine') return 'trade_mining';
+  if (cat === 'fish') return 'trade_fishing';
+  if (cat === 'treasure') return 'inv_box_01';
+  if (cat === 'gas') return 'inv_elemental_mote_air01';
+  return 'trade_herbalism';
+}
+
+function poiIconKey(poi) {
+  if (poi.t === 'class-trainer' && poi.s) return `class_${poi.s}`;
+  if (poi.t === 'prof-trainer' && poi.s) return `prof_${poi.s}`;
+  const map = {
+    quest: 'poi_quest',
+    flightmaster: 'poi_flightmaster',
+    innkeeper: 'poi_innkeeper',
+    banker: 'poi_banker',
+    auctioneer: 'poi_auctioneer',
+    repair: 'poi_repair',
+    vendor: 'poi_vendor',
+    mailbox: 'poi_mailbox',
+    'spirit-healer': 'poi_spirit',
+    stablemaster: 'poi_stable',
+    forge: 'poi_forge',
+    book: 'poi_book',
+    rare: 'poi_rare',
+  };
+  return map[poi.t] || 'poi_vendor';
+}
+
 async function copyToClipboard(text) {
   if (!text) return false;
   try {
@@ -34,7 +143,7 @@ async function copyToClipboard(text) {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch { /* Fall through to execCommand fallback */ }
+  } catch { /* fallback */ }
   try {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -58,12 +167,15 @@ export function loadSavedGatheringPrefs(defaultState) {
     return {
       ...defaultState,
       enabled: Boolean(parsed.enabled),
-      categories: {
-        ...defaultState.categories,
-        ...(parsed.categories || {}),
-      },
+      categories: { ...defaultState.categories, ...(parsed.categories || {}) },
+      poiCategories: { ...defaultState.poiCategories, ...(parsed.poiCategories || {}) },
+      classTrainers: parsed.classTrainers && typeof parsed.classTrainers === 'object' ? parsed.classTrainers : {},
+      profTrainers: parsed.profTrainers && typeof parsed.profTrainers === 'object' ? parsed.profTrainers : {},
+      poiFaction: ['all', 'A', 'H'].includes(parsed.poiFaction) ? parsed.poiFaction : 'all',
       rareOnly: Boolean(parsed.rareOnly),
       showRoute: Boolean(parsed.showRoute),
+      routeTarget: typeof parsed.routeTarget === 'string' ? parsed.routeTarget : 'auto',
+      routeDensity: ['fast', 'balanced', 'full'].includes(parsed.routeDensity) ? parsed.routeDensity : 'balanced',
       maxSkill: Number.isFinite(parsed.maxSkill) ? parsed.maxSkill : null,
     };
   } catch {
@@ -76,35 +188,53 @@ function saveGatheringPrefs(gs) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       enabled: Boolean(gs.enabled),
       categories: gs.categories,
+      poiCategories: gs.poiCategories,
+      classTrainers: gs.classTrainers,
+      profTrainers: gs.profTrainers,
+      poiFaction: gs.poiFaction,
       rareOnly: Boolean(gs.rareOnly),
       showRoute: Boolean(gs.showRoute),
+      routeTarget: gs.routeTarget,
+      routeDensity: gs.routeDensity,
       maxSkill: gs.maxSkill,
     }));
-  } catch { /* Ignore storage quota / privacy errors */ }
+  } catch { /* ignore */ }
 }
 
-function getScopedZoneIds(state, shard) {
-  if (!shard?.zones) return { zoneIds: [], scopeLabel: '' };
+function getScopedZoneIds(state, shard, poiShard) {
   const mapCatalog = state.catalog;
-  const focusedZoneId = state.zone || (state.region && shard.zones[state.region] ? state.region : null);
-  if (focusedZoneId && shard.zones[focusedZoneId]) {
+  const allZoneKeys = new Set([
+    ...Object.keys(shard?.zones || {}),
+    ...Object.keys(poiShard?.zones || {}),
+  ]);
+  if (!allZoneKeys.size) {
+    return { zoneIds: [], scopeLabel: shardForState(state.edition, state.expansion).label, focusedZoneId: null };
+  }
+
+  const focusedZoneId =
+    state.city && allZoneKeys.has(state.city) ? state.city
+    : state.zone && allZoneKeys.has(state.zone) ? state.zone
+    : state.region && allZoneKeys.has(state.region) ? state.region
+    : null;
+
+  if (focusedZoneId) {
     const place = mapCatalog.zoneById.get(focusedZoneId) || mapCatalog.regionById.get(focusedZoneId);
     return { zoneIds: [focusedZoneId], scopeLabel: place?.name || focusedZoneId, focusedZoneId };
   }
   if (state.region) {
     const reg = mapCatalog.regionById.get(state.region);
     const ids = [];
-    for (const pid of Object.keys(shard.zones)) {
+    for (const pid of allZoneKeys) {
       const z = mapCatalog.zoneById.get(pid);
-      if (z && z.region === state.region) ids.push(pid);
-      else if (pid === state.region) ids.push(pid);
+      if ((z && z.region === state.region) || pid === state.region) ids.push(pid);
     }
     if (ids.length) {
       return { zoneIds: ids, scopeLabel: reg?.name || state.region, focusedZoneId: null };
     }
   }
+
   const ids = [];
-  for (const pid of Object.keys(shard.zones)) {
+  for (const pid of allZoneKeys) {
     const z = mapCatalog.zoneById.get(pid);
     const reg = z ? mapCatalog.regionById.get(z.region) : mapCatalog.regionById.get(pid);
     if (!reg) continue;
@@ -118,6 +248,179 @@ function getScopedZoneIds(state, shard) {
   };
 }
 
+function summarizePois(poiShard, zoneIds, gs) {
+  const counts = {};
+  const classCounts = {};
+  const profCounts = {};
+  let generalTotal = 0;
+  let classTotal = 0;
+  let profTotal = 0;
+  let visiblePois = 0;
+
+  if (!poiShard?.zones) {
+    return { counts, classCounts, profCounts, generalTotal, classTotal, profTotal, visiblePois };
+  }
+  const keys = zoneIds?.length ? zoneIds : Object.keys(poiShard.zones);
+  const factionFilter = gs?.poiFaction || 'all';
+
+  for (const zid of keys) {
+    const z = poiShard.zones[zid];
+    if (!z?.pois?.length) continue;
+    for (const poi of z.pois) {
+      if (factionFilter !== 'all' && poi.f && poi.f !== 'N' && poi.f !== 'AH' && poi.f !== factionFilter) {
+        continue;
+      }
+      counts[poi.t] = (counts[poi.t] || 0) + 1;
+      if (poi.t === 'class-trainer') {
+        classTotal++;
+        if (poi.s) classCounts[poi.s] = (classCounts[poi.s] || 0) + 1;
+      } else if (poi.t === 'prof-trainer') {
+        profTotal++;
+        if (poi.s) profCounts[poi.s] = (profCounts[poi.s] || 0) + 1;
+      } else {
+        generalTotal++;
+      }
+      if (gs && matchesPoiFilter(poi, gs)) visiblePois++;
+    }
+  }
+  return { counts, classCounts, profCounts, generalTotal, classTotal, profTotal, visiblePois };
+}
+
+function summarizeItems(poiShard, zoneIds, query) {
+  if (!poiShard?.items?.length) return [];
+  const q = (query || '').trim().toLowerCase();
+  const zoneSet = zoneIds?.length ? new Set(zoneIds) : null;
+  const out = [];
+
+  for (const item of poiShard.items) {
+    if (q && !item.n.toLowerCase().includes(q) && !(item.c || '').toLowerCase().includes(q)) continue;
+    let dropCount = 0;
+    let zonesMatched = 0;
+    for (const [zid, spawns] of Object.entries(item.z || {})) {
+      if (zoneSet && !zoneSet.has(zid)) continue;
+      dropCount += spawns.length;
+      if (spawns.length) zonesMatched++;
+    }
+    if (dropCount === 0 && zoneSet) continue;
+    out.push({ item, dropCount, zonesMatched });
+  }
+  out.sort((a, b) => b.dropCount - a.dropCount || a.item.n.localeCompare(b.item.n));
+  return out;
+}
+
+/**
+ * Live search across all Herbs, Ores, Fish, Treasures, Quests, NPCs, Trainers, Rares, and Items
+ * for the global Finder (/) modal.
+ */
+export function searchWorldDiscovery(state, rawQuery, limit = 30) {
+  const q = (rawQuery || '').trim().toLowerCase();
+  if (q.length < 2) return [];
+  const info = shardForState(state.edition, state.expansion);
+  const catalog = getCachedCatalog();
+  const shard = getCachedShard(info.id);
+  const poiShard = getCachedPoiShard(info.id);
+  const mapCatalog = state.catalog;
+  const results = [];
+
+  // 1. Gathering resources (Herbs, Mining, Fishing, Treasures, Gas)
+  if (catalog?.nodes && shard?.zones) {
+    const nodeZones = new Map();
+    for (const [zid, z] of Object.entries(shard.zones)) {
+      const arr = z.nodes;
+      for (let i = 0; i < arr.length; i += 3) {
+        const nid = arr[i];
+        let rec = nodeZones.get(nid);
+        if (!rec) { rec = { total: 0, bestZone: zid, bestCount: 0, counts: new Map() }; nodeZones.set(nid, rec); }
+        rec.total++;
+        const c = (rec.counts.get(zid) || 0) + 1;
+        rec.counts.set(zid, c);
+        if (c > rec.bestCount) { rec.bestCount = c; rec.bestZone = zid; }
+      }
+    }
+    for (const [nid, rec] of nodeZones) {
+      const meta = catalog.nodes[nid];
+      if (!meta || !meta.name.toLowerCase().includes(q)) continue;
+      const catLabel = GATHERING_CAT_BY_ID.get(meta.cat)?.label || meta.cat;
+      const bestZoneName = mapCatalog.zoneById.get(rec.bestZone)?.name || mapCatalog.regionById.get(rec.bestZone)?.name || rec.bestZone;
+      results.push({
+        id: `gather-node:${nid}`,
+        name: meta.name,
+        subtitle: `${catLabel} · ${rec.total.toLocaleString()} spawns · Top: ${bestZoneName} (${rec.bestCount})`,
+        category: 'discover',
+        discovery: { kind: 'node', nodeId: Number(nid), zoneId: rec.bestZone, meta },
+        score: meta.name.toLowerCase().startsWith(q) ? 100 : 75,
+      });
+    }
+  }
+
+  // 2. Farmable Items & Drop Sources
+  if (poiShard?.items?.length) {
+    for (const item of poiShard.items) {
+      if (!item.n.toLowerCase().includes(q)) continue;
+      let bestZone = null;
+      let bestCount = 0;
+      let total = 0;
+      for (const [zid, list] of Object.entries(item.z || {})) {
+        total += list.length;
+        if (list.length > bestCount) { bestCount = list.length; bestZone = zid; }
+      }
+      if (!bestZone) continue;
+      const zoneName = mapCatalog.zoneById.get(bestZone)?.name || bestZone;
+      results.push({
+        id: `discover-item:${item.id}`,
+        name: item.n,
+        subtitle: `Item Drop (${item.c || 'loot'}) · ${total} drops · Top: ${zoneName}`,
+        category: 'discover',
+        discovery: { kind: 'item', itemId: item.id, zoneId: bestZone, item },
+        score: item.n.toLowerCase().startsWith(q) ? 95 : 70,
+      });
+    }
+  }
+
+  // 3. NPCs, Quests, Trainers, Flightmasters, Rares
+  if (poiShard?.zones) {
+    let poiMatches = 0;
+    for (const [zid, z] of Object.entries(poiShard.zones)) {
+      const zoneName = mapCatalog.zoneById.get(zid)?.name || mapCatalog.regionById.get(zid)?.name || zid;
+      for (const poi of z.pois || []) {
+        const nameHit = poi.n.toLowerCase().includes(q);
+        const subHit = poi.s && poi.s.toLowerCase().includes(q);
+        const questHit = !nameHit && poi.q?.find(([qn]) => qn.toLowerCase().includes(q));
+        if (!nameHit && !subHit && !questHit) continue;
+        const roleLabel =
+          poi.t === 'class-trainer' && poi.s ? `${poi.s[0].toUpperCase()}${poi.s.slice(1)} Trainer`
+          : poi.t === 'prof-trainer' && poi.s ? `${poi.s[0].toUpperCase()}${poi.s.slice(1)} Trainer`
+          : POI_CAT_BY_ID.get(poi.t)?.label || poi.t;
+
+        if (questHit) {
+          results.push({
+            id: `discover-quest:${zid}:${poi.n}:${questHit[0]}`,
+            name: questHit[0],
+            subtitle: `Quest (Lvl ${questHit[1] || '?'}) · ${poi.n} · ${zoneName}`,
+            category: 'discover',
+            discovery: { kind: 'poi', poi, zoneId: zid, mapId: z.mapId, zoneName, questName: questHit[0] },
+            score: questHit[0].toLowerCase().startsWith(q) ? 92 : 68,
+          });
+        } else {
+          results.push({
+            id: `discover-poi:${zid}:${poi.t}:${poi.n}:${poi.x}:${poi.y}`,
+            name: poi.n,
+            subtitle: `${roleLabel}${poi.l ? ` (Lvl ${poi.l})` : ''} · ${zoneName}`,
+            category: 'discover',
+            discovery: { kind: 'poi', poi, zoneId: zid, mapId: z.mapId, zoneName },
+            score: poi.n.toLowerCase().startsWith(q) ? 90 : 62,
+          });
+        }
+        if (++poiMatches >= 120) break;
+      }
+      if (poiMatches >= 120) break;
+    }
+  }
+
+  results.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  return results.slice(0, limit);
+}
+
 export function createGatheringController({
   state,
   toggleBtn,
@@ -125,36 +428,49 @@ export function createGatheringController({
   nodeCardEl,
   onStateChange,
   onNavigateZone,
+  onOpenSidebarTab,
 }) {
   let loadingShardId = null;
   let loadError = null;
-  let activeNodeHit = null;
+  let activeHit = null;
   let copyTimer = null;
+
+  // Which accordion sections are expanded in the left sidebar
+  const openSections = new Set(['general', 'herb', 'mine']);
 
   function ensureLoaded(triggerRender = true) {
     const info = shardForState(state.edition, state.expansion);
-    if (getCachedCatalog() && getCachedShard(info.id)) {
+    loadIconAtlas().then(() => {
+      if (state.tab === 'resources') renderPanel();
+      onStateChange();
+    }).catch(() => {});
+
+    const haveGather = Boolean(getCachedCatalog() && getCachedShard(info.id));
+    const havePois = Boolean(getCachedPoiShard(info.id));
+    if (haveGather && havePois) {
       loadingShardId = null;
       loadError = null;
-      return Promise.resolve({ catalog: getCachedCatalog(), shard: getCachedShard(info.id) });
+      return Promise.resolve({ catalog: getCachedCatalog(), shard: getCachedShard(info.id), poiShard: getCachedPoiShard(info.id) });
     }
+
     loadingShardId = info.id;
     loadError = null;
     if (triggerRender) renderPanel();
-    return loadGatheringShard(info.id)
-      .then(result => {
-        if (loadingShardId === info.id) loadingShardId = null;
-        renderPanel();
-        renderToggle();
-        onStateChange();
-        return result;
-      })
-      .catch(err => {
-        if (loadingShardId === info.id) loadingShardId = null;
-        loadError = err?.message || 'Unable to load gathering data.';
-        renderPanel();
-        return null;
-      });
+    return Promise.all([
+      loadGatheringShard(info.id),
+      loadPoiShard(info.id).catch(() => null),
+    ]).then(([gatherRes, poiShard]) => {
+      if (loadingShardId === info.id) loadingShardId = null;
+      renderPanel();
+      renderToggle();
+      onStateChange();
+      return { ...gatherRes, poiShard };
+    }).catch(err => {
+      if (loadingShardId === info.id) loadingShardId = null;
+      loadError = err?.message || 'Unable to load discovery data.';
+      renderPanel();
+      return null;
+    });
   }
 
   function commit(options = {}) {
@@ -171,7 +487,7 @@ export function createGatheringController({
     if (!toggleBtn) return;
     const gs = state.gathering;
     const active = isGatheringActive(gs);
-    toggleBtn.setAttribute('aria-pressed', String(active));
+    toggleBtn.setAttribute('aria-pressed', String(active || state.tab === 'resources'));
     toggleBtn.classList.toggle('is-active', active);
 
     const dotsEl = toggleBtn.querySelector('.gathering-toggle-dots');
@@ -180,14 +496,21 @@ export function createGatheringController({
         dotsEl.innerHTML = '';
         dotsEl.hidden = true;
       } else {
-        const activeCats = gs.nodeId != null
-          ? [getCachedCatalog()?.nodes?.[gs.nodeId]?.cat].filter(Boolean)
-          : GATHERING_CATEGORIES.filter(c => gs.categories[c.id]).map(c => c.id);
-        dotsEl.innerHTML = activeCats.slice(0, 4).map(cid => {
-          const c = GATHERING_CAT_BY_ID.get(cid);
-          return `<span class="gathering-dot" style="--dot-color:${c?.color || '#58df7c'}"></span>`;
-        }).join('');
-        dotsEl.hidden = activeCats.length === 0;
+        const colors = [];
+        if (gs.nodeId != null) {
+          const cat = getCachedCatalog()?.nodes?.[gs.nodeId]?.cat;
+          if (cat) colors.push(GATHERING_CAT_BY_ID.get(cat)?.color || '#58df7c');
+        } else if (gs.enabled) {
+          for (const c of GATHERING_CATEGORIES) {
+            if (gs.categories[c.id]) colors.push(c.color);
+          }
+        }
+        if (hasActivePoiCategories(gs)) colors.push('#ffd84d');
+        if (gs.activeItemId != null) colors.push('#c084fc');
+        dotsEl.innerHTML = colors.slice(0, 4).map(col =>
+          `<span class="gathering-dot" style="--dot-color:${col}"></span>`
+        ).join('');
+        dotsEl.hidden = colors.length === 0;
       }
     }
   }
@@ -198,29 +521,228 @@ export function createGatheringController({
     const info = shardForState(state.edition, state.expansion);
     const catalog = getCachedCatalog();
     const shard = getCachedShard(info.id);
-    const isLoading = loadingShardId === info.id && !shard;
+    const poiShard = getCachedPoiShard(info.id);
+    const atlas = getCachedIconAtlas();
+    const isLoading = loadingShardId === info.id && !shard && !poiShard;
 
-    const { zoneIds, scopeLabel, focusedZoneId } = getScopedZoneIds(state, shard);
-    const summary = summarizeResources(shard, catalog, zoneIds, gs);
-    const activeNodeMeta = gs.nodeId != null && catalog?.nodes ? catalog.nodes[gs.nodeId] : null;
+    const { zoneIds, scopeLabel, focusedZoneId } = getScopedZoneIds(state, shard, poiShard);
+    const summary = summarizeResources(shard, catalog, zoneIds, { ...gs, enabled: true });
+    const allNodesSummary = summarizeResources(shard, catalog, zoneIds, null);
+    const poiSummary = summarizePois(poiShard, zoneIds, gs);
+    const itemsList = summarizeItems(poiShard, zoneIds, gs.query);
     const active = isGatheringActive(gs);
+    const totalShown = (hasActiveGatheringNodes(gs) ? summary.visibleTotal : 0) + poiSummary.visiblePois;
+    const activeNodeMeta = gs.nodeId != null && catalog?.nodes ? catalog.nodes[gs.nodeId] : null;
+    const activeItemObj = gs.activeItemId != null ? poiShard?.items?.find(it => it.id === gs.activeItemId) : null;
+    const q = (gs.query || '').trim().toLowerCase();
 
-    const categoriesHtml = GATHERING_CATEGORIES
-      .filter(cat => cat.id !== 'gas' || summary.hasGas || gs.categories.gas)
-      .map(cat => {
-        const pressed = Boolean(gs.enabled && gs.categories[cat.id] && gs.nodeId == null);
-        const count = summary.catCounts[cat.id] || 0;
-        return `<button type="button" class="gath-cat-btn${pressed ? ' is-on' : ''}" data-gath-cat="${cat.id}" aria-pressed="${pressed}" style="--cat-color:${cat.color};--cat-bg:${cat.bg}">
-          <span class="gath-cat-ico">${CATEGORY_SVG[cat.id]}</span>
-          <span class="gath-cat-name">${escape(cat.short)}</span>
-          <span class="gath-cat-count">${count.toLocaleString()}</span>
-        </button>`;
-      }).join('');
+    // Tailored Farming Route Plan
+    const routePlan = focusedZoneId && shard && catalog
+      ? resolveRoutePlan(shard, catalog, focusedZoneId, gs)
+      : null;
+
+    // Available zone resources for the Route Target dropdown
+    const zoneResourceOptions = focusedZoneId && allNodesSummary.items.length
+      ? allNodesSummary.items.slice(0, 40).map(it => {
+          const val = `node:${it.nodeId}`;
+          const selected = gs.routeTarget === val || (gs.nodeId != null && Number(gs.nodeId) === it.nodeId);
+          return `<option value="${val}"${selected ? ' selected' : ''}>${escape(it.name)} (${it.count})</option>`;
+        }).join('')
+      : '';
+
+    const routeProfButtons = [
+      { id: 'auto', label: 'Auto' },
+      { id: 'herb', label: 'Herbs', ok: allNodesSummary.catCounts.herb > 0 },
+      { id: 'mine', label: 'Mining', ok: allNodesSummary.catCounts.mine > 0 },
+      { id: 'fish', label: 'Fishing', ok: allNodesSummary.catCounts.fish > 0 },
+      { id: 'herb+mine', label: 'Herb+Mine', ok: allNodesSummary.catCounts.herb > 0 && allNodesSummary.catCounts.mine > 0 },
+    ].filter(b => b.id === 'auto' || b.ok || gs.routeTarget === b.id);
+
+    const routeCardHtml = `
+      <div class="gath-route-card${gs.showRoute ? ' is-open' : ''}">
+        <div class="gath-route-head">
+          <button type="button" class="gath-route-toggle${gs.showRoute ? ' is-on' : ''}" data-gath-route aria-pressed="${Boolean(gs.showRoute)}">
+            <span class="gath-route-glyph" aria-hidden="true">⟁</span>
+            <span>Farming Route</span>
+            <span class="gath-route-pill">${gs.showRoute ? 'ON' : 'OFF'}</span>
+          </button>
+          ${focusedZoneId && routePlan?.loop?.length >= 2 && gs.showRoute
+            ? `<button type="button" class="gath-route-copy-mini" data-gath-copy-route title="Copy TomTom /way commands for this tailored loop">Copy /way (${routePlan.loop.length})</button>`
+            : ''}
+        </div>
+        ${gs.showRoute ? `
+          <div class="gath-route-body">
+            <div class="gath-route-pills" role="group" aria-label="Route profession">
+              ${routeProfButtons.map(b => `<button type="button" class="gath-rt-pill${gs.routeTarget === b.id ? ' is-on' : ''}" data-gath-route-target="${b.id}">${b.label}</button>`).join('')}
+            </div>
+            ${focusedZoneId && zoneResourceOptions ? `
+              <select class="gath-route-select" data-gath-route-select aria-label="Tailor route to specific resource">
+                <option value="${gs.routeTarget.startsWith('node:') ? 'auto' : escape(gs.routeTarget)}">Tailor to specific resource…</option>
+                ${zoneResourceOptions}
+              </select>` : ''}
+            <div class="gath-route-density" role="group" aria-label="Route stop density">
+              ${[
+                ['fast', `Fast (${ROUTE_DENSITY_STOPS.fast})`],
+                ['balanced', `Balanced (${ROUTE_DENSITY_STOPS.balanced})`],
+                ['full', `Full (${ROUTE_DENSITY_STOPS.full})`],
+              ].map(([id, lbl]) => `<button type="button" class="gath-rt-pill${gs.routeDensity === id ? ' is-on' : ''}" data-gath-route-density="${id}">${lbl}</button>`).join('')}
+            </div>
+            <div class="gath-route-meta">
+              ${focusedZoneId && routePlan?.loop?.length >= 2
+                ? `<span class="gath-route-swatch" style="background:${routePlan.color}"></span><strong>${escape(routePlan.label)}</strong> · ${routePlan.loop.length} stops in ${escape(scopeLabel)}`
+                : focusedZoneId
+                  ? 'No matching nodes for this route in this zone.'
+                  : 'Zoom into any zone to draw & export its tailored farming loop.'}
+            </div>
+          </div>` : ''}
+      </div>
+    `;
+
+    // Helper for collapsible accordion sections
+    const renderSection = (secId, title, count, isSectionOn, bodyHtml, extraHeader = '') => {
+      const isOpen = openSections.has(secId) || Boolean(q);
+      return `
+        <section class="gath-sec${isOpen ? ' is-open' : ''}" data-gath-sec="${secId}">
+          <div class="gath-sec-head">
+            <button type="button" class="gath-sec-chev" data-gath-sec-toggle="${secId}" aria-expanded="${isOpen}">
+              <span class="gath-chev" aria-hidden="true">${isOpen ? '▾' : '▸'}</span>
+              <span class="gath-sec-title">${escape(title)}</span>
+            </button>
+            <span class="gath-sec-count">${count.toLocaleString()}</span>
+            ${extraHeader}
+            <button type="button" class="gath-sec-eye${isSectionOn ? ' is-on' : ''}" data-gath-sec-eye="${secId}" aria-pressed="${isSectionOn}" title="Toggle all ${escape(title)}">${EYE_SVG}</button>
+          </div>
+          ${isOpen ? `<div class="gath-sec-body">${bodyHtml}</div>` : ''}
+        </section>
+      `;
+    };
+
+    // 1. General POIs (2-col grid with authentic WoW icons)
+    const generalItems = GENERAL_POI_LIST.filter(p => !q || p.label.toLowerCase().includes(q));
+    const generalAnyOn = GENERAL_POI_LIST.some(p => gs.poiCategories?.[p.id]);
+    const generalHtml = generalItems.length ? `
+      <div class="gath-grid2">
+        ${generalItems.map(p => {
+          const on = Boolean(gs.poiCategories?.[p.id]);
+          const cnt = poiSummary.counts[p.id] || 0;
+          return `<button type="button" class="gath-poi-btn${on ? ' is-on' : ''}${cnt === 0 ? ' is-zero' : ''}" data-gath-poi="${p.id}" aria-pressed="${on}" style="--poi-color:${p.color}">
+            ${wowIconHtml(atlas, p.icon, 18)}
+            <span class="gath-poi-label">${escape(p.label)}</span>
+            <span class="gath-poi-cnt">${cnt}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    ` : '<div class="gath-empty-sm">No matching POIs</div>';
+
+    // 2. Class Trainers (2-col grid with authentic WoW Class icons)
+    const filteredClasses = CLASS_TRAINERS.filter(c => !q || c.label.toLowerCase().includes(q) || 'class trainer'.includes(q));
+    const classSectionOn = Boolean(gs.poiCategories?.['class-trainer']);
+    const hasSpecificClasses = Object.values(gs.classTrainers || {}).some(Boolean);
+    const classHtml = filteredClasses.length ? `
+      <div class="gath-grid2">
+        ${filteredClasses.map(c => {
+          const on = classSectionOn && (!hasSpecificClasses || Boolean(gs.classTrainers?.[c.id]));
+          const cnt = poiSummary.classCounts[c.id] || 0;
+          return `<button type="button" class="gath-poi-btn${on ? ' is-on' : ''}${cnt === 0 ? ' is-zero' : ''}" data-gath-class="${c.id}" aria-pressed="${on}" style="--poi-color:${c.color}">
+            ${wowIconHtml(atlas, c.icon, 18)}
+            <span class="gath-poi-label">${escape(c.label)}</span>
+            <span class="gath-poi-cnt">${cnt}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    ` : '';
+
+    // 3. Profession Trainers (2-col grid with authentic WoW Profession icons)
+    const filteredProfs = PROF_TRAINERS.filter(p => !q || p.label.toLowerCase().includes(q) || 'profession trainer'.includes(q));
+    const profSectionOn = Boolean(gs.poiCategories?.['prof-trainer']);
+    const hasSpecificProfs = Object.values(gs.profTrainers || {}).some(Boolean);
+    const profHtml = filteredProfs.length ? `
+      <div class="gath-grid2">
+        ${filteredProfs.map(p => {
+          const on = profSectionOn && (!hasSpecificProfs || Boolean(gs.profTrainers?.[p.id]));
+          const cnt = poiSummary.profCounts[p.id] || 0;
+          return `<button type="button" class="gath-poi-btn${on ? ' is-on' : ''}${cnt === 0 ? ' is-zero' : ''}" data-gath-prof="${p.id}" aria-pressed="${on}" style="--poi-color:#e7c683">
+            ${wowIconHtml(atlas, p.icon, 18)}
+            <span class="gath-poi-label">${escape(p.label)}</span>
+            <span class="gath-poi-cnt">${cnt}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    ` : '';
+
+    // Helper for Herb / Mining / Fishing / Treasure resource rows with authentic per-resource WoW icons + 1-click route!
+    const renderNodeList = catId => {
+      const list = allNodesSummary.items.filter(it => {
+        if (it.cat !== catId) return false;
+        if (gs.rareOnly && !it.rare) return false;
+        if (gs.maxSkill != null && it.skill != null && it.skill > gs.maxSkill) return false;
+        if (q && !it.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!list.length) return '<div class="gath-empty-sm">None in this view</div>';
+      const catColor = GATHERING_CAT_BY_ID.get(catId)?.color || '#58df7c';
+      const catOn = Boolean(gs.enabled && gs.categories?.[catId] && gs.nodeId == null);
+      return `<div class="gath-res-list">
+        ${list.slice(0, 60).map(item => {
+          const selected = gs.nodeId != null && Number(gs.nodeId) === Number(item.nodeId);
+          const isOn = selected || catOn;
+          const isRouted = gs.showRoute && gs.routeTarget === `node:${item.nodeId}`;
+          const iconKey = nodeIconKey(atlas, item.nodeId, catId);
+          return `<div class="gath-res-row${selected ? ' is-selected' : isOn ? ' is-on' : ''}" style="--cat-color:${catColor}">
+            <button type="button" class="gath-res-main" data-gath-node="${item.nodeId}">
+              ${wowIconHtml(atlas, iconKey, 18, CATEGORY_SVG[catId])}
+              <span class="gath-item-name">${escape(item.name)}${item.rare ? '<span class="gath-rare-star" title="Rare spawn">★</span>' : ''}</span>
+              ${item.skill != null ? `<span class="gath-item-skill" title="Required skill ${item.skill}">${item.skill}</span>` : ''}
+              <span class="gath-item-count">${item.count.toLocaleString()}</span>
+            </button>
+            <button type="button" class="gath-res-route-btn${isRouted ? ' is-on' : ''}" data-gath-route-node="${item.nodeId}" title="Plot tailored farming route for ${escape(item.name)}">⟁</button>
+          </div>`;
+        }).join('')}
+      </div>`;
+    };
+
+    // 4. Items & Drop Sources section
+    const itemsHtml = itemsList.length ? `
+      <div class="gath-res-list">
+        ${itemsList.slice(0, 45).map(({ item, dropCount }) => {
+          const on = gs.activeItemId === item.id;
+          return `<button type="button" class="gath-item-drop-btn${on ? ' is-selected' : ''}" data-gath-item="${item.id}">
+            ${wowIconHtml(atlas, 'poi_item', 18)}
+            <span class="gath-item-name">${escape(item.n)}</span>
+            <span class="gath-item-tag">${escape(item.c || 'drop')}</span>
+            <span class="gath-item-count">${dropCount}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    ` : '<div class="gath-empty-sm">No matching item drops in this view</div>';
+
+    // Active isolation banners
+    const banners = [];
+    if (activeNodeMeta) {
+      banners.push(`<div class="gath-isolated-chip" style="--cat-color:${GATHERING_CAT_BY_ID.get(activeNodeMeta.cat)?.color || '#f2b84b'}">
+        ${wowIconHtml(atlas, nodeIconKey(atlas, gs.nodeId, activeNodeMeta.cat), 16)}
+        <span>Only <strong>${escape(activeNodeMeta.name)}</strong></span>
+        <button type="button" data-gath-clear-node aria-label="Clear filter">×</button>
+      </div>`);
+    }
+    if (activeItemObj) {
+      banners.push(`<div class="gath-isolated-chip" style="--cat-color:#c084fc">
+        ${wowIconHtml(atlas, 'poi_item', 16)}
+        <span>Drops: <strong>${escape(activeItemObj.n)}</strong></span>
+        <button type="button" data-gath-clear-item aria-label="Clear item drops">×</button>
+      </div>`);
+    }
+    if (gs.pinnedSearch) {
+      banners.push(`<div class="gath-isolated-chip" style="--cat-color:#ffd84d">
+        <span>Pinned: <strong>${escape(gs.pinnedSearch.label)}</strong></span>
+        <button type="button" data-gath-clear-pin aria-label="Clear search pin">×</button>
+      </div>`);
+    }
 
     const skillHtml = info.supportsSkillFilter ? `
       <div class="gath-skill-row">
         <label class="gath-skill-label" for="gath-skill-range">
-          <span>Max skill</span>
+          <span>Max gathering skill</span>
           <strong class="gath-skill-val">${gs.maxSkill != null ? `≤ ${gs.maxSkill}` : 'All levels'}</strong>
         </label>
         <div class="gath-skill-controls">
@@ -229,93 +751,53 @@ export function createGatheringController({
         </div>
       </div>` : '';
 
-    const activeFilterChip = activeNodeMeta ? `
-      <div class="gath-isolated-chip" style="--cat-color:${GATHERING_CAT_BY_ID.get(activeNodeMeta.cat)?.color || '#f2b84b'}">
-        <span class="gath-cat-ico">${CATEGORY_SVG[activeNodeMeta.cat] || ''}</span>
-        <span>Showing only <strong>${escape(activeNodeMeta.name)}</strong></span>
-        <button type="button" data-gath-clear-node aria-label="Clear resource filter">×</button>
-      </div>` : '';
-
-    let listBodyHtml = '';
-    if (isLoading) {
-      listBodyHtml = '<div class="gath-empty">Loading gathering nodes…</div>';
-    } else if (loadError) {
-      listBodyHtml = `<div class="gath-empty">${escape(loadError)}</div>`;
-    } else if (!summary.items.length) {
-      listBodyHtml = `<div class="gath-empty">${
-        !active
-          ? 'Enable a profession above to reveal nodes on the map.'
-          : 'No matching resources in this view.'
-      }</div>`;
-    } else {
-      listBodyHtml = summary.items.slice(0, 80).map(item => {
-        const c = GATHERING_CAT_BY_ID.get(item.cat);
-        return `<button type="button" class="gath-item${item.selected ? ' is-selected' : ''}" data-gath-node="${item.nodeId}" style="--cat-color:${c?.color || '#58df7c'}">
-          <span class="gath-item-dot" aria-hidden="true">${CATEGORY_SVG[item.cat] || ''}</span>
-          <span class="gath-item-name">${escape(item.name)}${item.rare ? '<span class="gath-rare-star" title="Rare spawn">★</span>' : ''}</span>
-          ${item.skill != null ? `<span class="gath-item-skill" title="Required skill ${item.skill}">${item.skill}</span>` : ''}
-          <span class="gath-item-count">${item.count.toLocaleString()}</span>
-        </button>`;
-      }).join('');
-    }
-
-    const canCopyRoute = Boolean(focusedZoneId && active && summary.visibleTotal > 0);
+    // Preserve search caret & scroll position cleanly on re-render
     const searchEl = panelEl.querySelector('[data-gath-search]');
     const wasSearchFocused = searchEl && document.activeElement === searchEl;
     const selStart = wasSearchFocused ? searchEl.selectionStart : null;
     const selEnd = wasSearchFocused ? searchEl.selectionEnd : null;
+    const prevScrollTop = panelEl.scrollTop;
 
     panelEl.innerHTML = `
-      <div class="gath-head">
-        <div class="gath-head-title">
-          <h3>Resources</h3>
+      <div class="gath-sidebar-sticky">
+        <div class="gath-sb-top">
           <span class="gath-edition-pill">${escape(info.label)}</span>
+          <span class="gath-scope-count">${active ? `${totalShown.toLocaleString()} shown` : `${(allNodesSummary.allTotal + poiSummary.generalTotal + poiSummary.classTotal + poiSummary.profTotal).toLocaleString()} indexed`}</span>
+          ${active ? '<button type="button" class="gath-clear-all" data-gath-clear-all title="Hide all overlays">Clear</button>' : ''}
         </div>
-        <div class="gath-head-actions">
-          <button type="button" class="gath-power-btn${active ? ' is-on' : ''}" data-gath-power aria-pressed="${active}">
-            ${active ? 'On' : 'Off'}
-          </button>
-          <button type="button" class="gath-close-btn" data-gath-close aria-label="Close resources panel">×</button>
+        <div class="gath-sb-scope">
+          <span class="gath-scope-place">${escape(scopeLabel)}</span>
+          <div class="gath-faction-pills" role="group" aria-label="Faction filter">
+            ${[['all', 'All'], ['A', 'Ally'], ['H', 'Horde']].map(([id, lbl]) =>
+              `<button type="button" class="gath-fac-btn${(gs.poiFaction || 'all') === id ? ' is-on' : ''}" data-gath-faction="${id}" aria-pressed="${(gs.poiFaction || 'all') === id}">${lbl}</button>`
+            ).join('')}
+          </div>
         </div>
+        <div class="gath-search-wrap">
+          <input type="search" class="gath-search" data-gath-search placeholder="Filter herbs, ores, NPCs, items…" value="${escape(gs.query || '')}" aria-label="Filter resources and POIs">
+          <button type="button" class="gath-rare-btn${gs.rareOnly ? ' is-on' : ''}" data-gath-rare aria-pressed="${Boolean(gs.rareOnly)}" title="Show only rare herbs & veins (Black Lotus, Rich Thorium, Gold/Silver…)">★</button>
+        </div>
+        ${banners.join('')}
       </div>
 
-      <div class="gath-scope">
-        <span class="gath-scope-place">${escape(scopeLabel || info.label)}</span>
-        <span class="gath-scope-count">${active ? `${summary.visibleTotal.toLocaleString()} shown` : `${summary.allTotal.toLocaleString()} nodes`}</span>
-      </div>
-
-      <div class="gath-cats" role="group" aria-label="Gathering professions">
-        ${categoriesHtml}
-      </div>
-
-      <div class="gath-toggles">
-        <button type="button" class="gath-chip-toggle${gs.rareOnly ? ' is-on' : ''}" data-gath-rare aria-pressed="${Boolean(gs.rareOnly)}">
-          <span aria-hidden="true">★</span> Rare only
-        </button>
-        <button type="button" class="gath-chip-toggle${gs.showRoute ? ' is-on' : ''}" data-gath-route aria-pressed="${Boolean(gs.showRoute)}" title="${focusedZoneId ? 'Draw optimal farming circuit in this zone' : 'Zoom into a zone to draw a farming circuit'}">
-          <span aria-hidden="true">⟁</span> Farming loop
-        </button>
-      </div>
-
-      ${skillHtml}
-      ${activeFilterChip}
-
-      <div class="gath-search-wrap">
-        <input type="search" class="gath-search" data-gath-search placeholder="Filter herb, ore, fish…" value="${escape(gs.query || '')}" aria-label="Filter resources by name">
-      </div>
-
-      <div class="gath-list" role="region" aria-label="Matching resources">
-        ${listBodyHtml}
-      </div>
-
-      <div class="gath-foot">
-        <button type="button" class="gath-route-copy" data-gath-copy-route ${canCopyRoute ? '' : 'disabled'} title="${focusedZoneId ? 'Copy TomTom /way farming loop for this zone' : 'Select a zone first to export its farming loop'}">
-          ${focusedZoneId ? `Copy /way Loop · ${escape(scopeLabel)}` : 'Zoom into a zone to copy /way loop'}
-        </button>
-        <span class="gath-foot-hint">${focusedZoneId ? 'Click any pin for /way coords' : 'Click a zone badge to zoom in'}</span>
+      <div class="gath-sb-scroll">
+        ${isLoading ? '<div class="gath-empty">Loading world data &amp; WoW icons…</div>' : loadError ? `<div class="gath-empty">${escape(loadError)}</div>` : `
+          ${routeCardHtml}
+          ${skillHtml}
+          ${renderSection('general', 'General & NPCs', poiSummary.generalTotal, generalAnyOn, generalHtml)}
+          ${classHtml ? renderSection('class-trainer', 'Class Trainers', poiSummary.classTotal, classSectionOn, classHtml) : ''}
+          ${profHtml ? renderSection('prof-trainer', 'Profession Trainers', poiSummary.profTotal, profSectionOn, profHtml) : ''}
+          ${renderSection('herb', 'Herbalism', allNodesSummary.catCounts.herb, Boolean(gs.enabled && gs.categories.herb), renderNodeList('herb'))}
+          ${renderSection('mine', 'Mining Veins', allNodesSummary.catCounts.mine, Boolean(gs.enabled && gs.categories.mine), renderNodeList('mine'))}
+          ${renderSection('fish', 'Fishing', allNodesSummary.catCounts.fish, Boolean(gs.enabled && gs.categories.fish), renderNodeList('fish'))}
+          ${allNodesSummary.catCounts.treasure > 0 ? renderSection('treasure', 'Treasures', allNodesSummary.catCounts.treasure, Boolean(gs.enabled && gs.categories.treasure), renderNodeList('treasure')) : ''}
+          ${allNodesSummary.hasGas ? renderSection('gas', 'Gas Clouds', allNodesSummary.catCounts.gas, Boolean(gs.enabled && gs.categories.gas), renderNodeList('gas')) : ''}
+          ${poiShard?.items?.length ? renderSection('items', 'Items & Drop Sources', itemsList.length, gs.activeItemId != null, itemsHtml) : ''}
+        `}
       </div>
     `;
 
+    panelEl.scrollTop = prevScrollTop;
     if (wasSearchFocused) {
       const nextSearch = panelEl.querySelector('[data-gath-search]');
       if (nextSearch) {
@@ -328,141 +810,287 @@ export function createGatheringController({
   }
 
   function showNodeCard(hit, clientX, clientY) {
-    if (!nodeCardEl || !hit || hit.kind !== 'node') return;
-    activeNodeHit = hit;
-    const meta = hit.meta;
-    const cat = GATHERING_CAT_BY_ID.get(meta.cat);
+    if (!nodeCardEl || !hit) return;
+    activeHit = hit;
+    const atlas = getCachedIconAtlas();
+    const coordStr = `${(hit.ux * 100).toFixed(1)}, ${(hit.uy * 100).toFixed(1)}`;
     const info = shardForState(state.edition, state.expansion);
     const shard = getCachedShard(info.id);
-    const catalog = getCachedCatalog();
 
-    // Count how many spawns of this exact node exist in this zone
-    let sameCount = 0;
-    const zNodes = shard?.zones?.[hit.zoneId]?.nodes;
-    if (zNodes) {
-      for (let i = 0; i < zNodes.length; i += 3) {
-        if (zNodes[i] === hit.nodeId) sameCount++;
+    if (hit.kind === 'node') {
+      const meta = hit.meta;
+      const cat = GATHERING_CAT_BY_ID.get(meta.cat);
+      let sameCount = 0;
+      const zNodes = shard?.zones?.[hit.zoneId]?.nodes;
+      if (zNodes) {
+        for (let i = 0; i < zNodes.length; i += 3) if (zNodes[i] === hit.nodeId) sameCount++;
       }
+      const isIsolated = state.gathering.nodeId != null && Number(state.gathering.nodeId) === Number(hit.nodeId);
+      const wayCmd = formatSingleWaypoint({ x: hit.ux, y: hit.uy, mapId: hit.mapId, meta });
+
+      nodeCardEl.style.setProperty('--cat-color', cat?.color || '#58df7c');
+      nodeCardEl.style.setProperty('--cat-bg', cat?.bg || '#10351f');
+      nodeCardEl.innerHTML = `
+        <div class="gath-card-head">
+          <span class="gath-card-ico">${wowIconHtml(atlas, nodeIconKey(atlas, hit.nodeId, meta.cat), 24, CATEGORY_SVG[meta.cat])}</span>
+          <div class="gath-card-titles">
+            <h4>${escape(meta.name)}${meta.rare ? ' <span class="gath-rare-star">★</span>' : ''}</h4>
+            <p>${escape(cat?.label || meta.cat)} · ${escape(hit.zoneName)}</p>
+          </div>
+          <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
+        </div>
+        <div class="gath-card-meta">
+          <span>Coords <strong>${coordStr}</strong></span>
+          ${meta.skill != null ? `<span>Skill <strong>${meta.skill}+</strong></span>` : ''}
+          <span><strong>${sameCount}</strong> in zone</span>
+        </div>
+        <code class="gath-card-way">${escape(wayCmd)}</code>
+        <div class="gath-card-actions">
+          <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
+          <button type="button" class="gath-card-btn" data-gath-card-isolate>${isIsolated ? 'Show all' : 'Only this'}</button>
+          <button type="button" class="gath-card-btn" data-gath-card-loop>Route &amp; copy</button>
+        </div>
+      `;
+      nodeCardEl.dataset.way = wayCmd;
+      nodeCardEl.dataset.zoneId = hit.zoneId;
+      nodeCardEl.dataset.nodeId = String(hit.nodeId);
+      nodeCardEl.dataset.zoneName = hit.zoneName;
+    } else if (hit.kind === 'poi') {
+      const poi = hit.poi;
+      const pType = poi.t || poi.cat;
+      const pSub = poi.s || poi.sub || '';
+      const pName = poi.n || poi.name || 'NPC';
+      const pFac = poi.f || poi.fac || 'N';
+      const pLvl = poi.l || poi.level || '';
+      const pQuests = poi.q || poi.quests || null;
+      const cat = POI_CAT_BY_ID.get(pType);
+      const roleLabel =
+        pType === 'class-trainer' && pSub ? `${pSub[0].toUpperCase()}${pSub.slice(1)} Trainer`
+        : pType === 'prof-trainer' && pSub ? `${pSub[0].toUpperCase()}${pSub.slice(1)} Trainer`
+        : cat?.label || pType;
+      const facLabel = pFac === 'A' ? 'Alliance' : pFac === 'H' ? 'Horde' : 'Neutral';
+      const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${pName}`;
+      const questsHtml = pQuests?.length ? `
+        <div class="gath-card-quests">
+          <div class="gath-card-quests-head">Quests started (${pQuests.length})</div>
+          <ul>${pQuests.map(([qn, ql]) => `<li><span>${escape(qn)}</span>${ql ? `<small>Lvl ${ql}</small>` : ''}</li>`).join('')}</ul>
+        </div>
+      ` : '';
+
+      nodeCardEl.style.setProperty('--cat-color', cat?.color || '#ffd84d');
+      nodeCardEl.style.setProperty('--cat-bg', cat?.bg || '#2c2210');
+      nodeCardEl.innerHTML = `
+        <div class="gath-card-head">
+          <span class="gath-card-ico">${wowIconHtml(atlas, poiIconKey({ t: pType, s: pSub }), 24)}</span>
+          <div class="gath-card-titles">
+            <h4>${escape(pName)}</h4>
+            <p>${escape(roleLabel)} · ${escape(hit.zoneName)}</p>
+          </div>
+          <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
+        </div>
+        <div class="gath-card-meta">
+          <span>Coords <strong>${coordStr}</strong></span>
+          <span>Faction <strong>${facLabel}</strong></span>
+          ${pLvl ? `<span>Level <strong>${escape(pLvl)}</strong></span>` : ''}
+        </div>
+        ${questsHtml}
+        <code class="gath-card-way">${escape(wayCmd)}</code>
+        <div class="gath-card-actions gath-card-actions--2">
+          <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
+          <button type="button" class="gath-card-btn" data-gath-card-close>Done</button>
+        </div>
+      `;
+      nodeCardEl.dataset.way = wayCmd;
+      nodeCardEl.dataset.zoneId = hit.zoneId;
+      nodeCardEl.dataset.nodeId = '';
+      nodeCardEl.dataset.zoneName = hit.zoneName;
+    } else if (hit.kind === 'item-drop') {
+      const item = hit.item;
+      const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${hit.mobName} (${item.n})`;
+      nodeCardEl.style.setProperty('--cat-color', '#c084fc');
+      nodeCardEl.style.setProperty('--cat-bg', '#2a153a');
+      nodeCardEl.innerHTML = `
+        <div class="gath-card-head">
+          <span class="gath-card-ico">${wowIconHtml(atlas, 'poi_item', 24)}</span>
+          <div class="gath-card-titles">
+            <h4>${escape(item.n)}</h4>
+            <p>Dropped by ${escape(hit.mobName)} · ${escape(hit.zoneName)}</p>
+          </div>
+          <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
+        </div>
+        <div class="gath-card-meta">
+          <span>Coords <strong>${coordStr}</strong></span>
+          <span>Category <strong>${escape(item.c || 'Loot')}</strong></span>
+        </div>
+        <code class="gath-card-way">${escape(wayCmd)}</code>
+        <div class="gath-card-actions gath-card-actions--2">
+          <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
+          <button type="button" class="gath-card-btn" data-gath-clear-item>Clear drops</button>
+        </div>
+      `;
+      nodeCardEl.dataset.way = wayCmd;
+    } else if (hit.kind === 'pinned') {
+      const p = hit.pinned;
+      const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${p.label}`;
+      nodeCardEl.style.setProperty('--cat-color', '#ffd84d');
+      nodeCardEl.style.setProperty('--cat-bg', '#2d2310');
+      nodeCardEl.innerHTML = `
+        <div class="gath-card-head">
+          <span class="gath-card-ico">${wowIconHtml(atlas, p.iconKey || 'poi_quest', 24)}</span>
+          <div class="gath-card-titles">
+            <h4>${escape(p.label)}</h4>
+            <p>${escape(p.sub || hit.zoneName)}</p>
+          </div>
+          <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
+        </div>
+        <div class="gath-card-meta">
+          <span>Coords <strong>${coordStr}</strong></span>
+        </div>
+        <code class="gath-card-way">${escape(wayCmd)}</code>
+        <div class="gath-card-actions gath-card-actions--2">
+          <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
+          <button type="button" class="gath-card-btn" data-gath-clear-pin>Unpin</button>
+        </div>
+      `;
+      nodeCardEl.dataset.way = wayCmd;
     }
 
-    const isIsolated = state.gathering.nodeId != null && Number(state.gathering.nodeId) === Number(hit.nodeId);
-    const coordStr = `${(hit.ux * 100).toFixed(1)}, ${(hit.uy * 100).toFixed(1)}`;
-    const wayCmd = formatSingleWaypoint({
-      x: hit.ux,
-      y: hit.uy,
-      mapId: hit.mapId,
-      meta,
-    });
-
-    nodeCardEl.style.setProperty('--cat-color', cat?.color || '#58df7c');
-    nodeCardEl.style.setProperty('--cat-bg', cat?.bg || '#10351f');
-    nodeCardEl.innerHTML = `
-      <div class="gath-card-head">
-        <span class="gath-card-ico">${CATEGORY_SVG[meta.cat] || ''}</span>
-        <div class="gath-card-titles">
-          <h4>${escape(meta.name)}${meta.rare ? ' <span class="gath-rare-star">★</span>' : ''}</h4>
-          <p>${escape(cat?.label || meta.cat)} · ${escape(hit.zoneName)}</p>
-        </div>
-        <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close node details">×</button>
-      </div>
-      <div class="gath-card-meta">
-        <span>Coords <strong>${coordStr}</strong></span>
-        ${meta.skill != null ? `<span>Skill <strong>${meta.skill}+</strong></span>` : ''}
-        <span><strong>${sameCount}</strong> in zone</span>
-      </div>
-      <code class="gath-card-way">${escape(wayCmd)}</code>
-      <div class="gath-card-actions">
-        <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
-        <button type="button" class="gath-card-btn" data-gath-card-isolate>${isIsolated ? 'Show all' : 'Only this'}</button>
-        <button type="button" class="gath-card-btn" data-gath-card-loop>Copy loop</button>
-      </div>
-    `;
-
     nodeCardEl.hidden = false;
-    // Clamp inside viewport so it never clips off-screen
     const cardRect = nodeCardEl.getBoundingClientRect();
     const pad = 14;
-    let left = clientX + 14;
-    let top = clientY - cardRect.height / 2;
+    let left = (clientX ?? window.innerWidth / 2) + 14;
+    let top = (clientY ?? window.innerHeight / 2) - cardRect.height / 2;
     if (left + cardRect.width > window.innerWidth - pad) {
-      left = clientX - cardRect.width - 14;
+      left = (clientX ?? window.innerWidth / 2) - cardRect.width - 14;
     }
     left = Math.max(pad, Math.min(window.innerWidth - cardRect.width - pad, left));
     top = Math.max(pad + 48, Math.min(window.innerHeight - cardRect.height - pad - 56, top));
     nodeCardEl.style.left = `${Math.round(left)}px`;
     nodeCardEl.style.top = `${Math.round(top)}px`;
-
-    // Store copy payload for click actions
-    nodeCardEl.dataset.way = wayCmd;
-    nodeCardEl.dataset.zoneId = hit.zoneId;
-    nodeCardEl.dataset.nodeId = String(hit.nodeId);
-    nodeCardEl.dataset.zoneName = hit.zoneName;
-    if (catalog) onStateChange();
+    onStateChange();
   }
 
   function closeNodeCard() {
     if (!nodeCardEl) return;
-    const wasOpen = !nodeCardEl.hidden || activeNodeHit != null;
-    activeNodeHit = null;
+    const wasOpen = !nodeCardEl.hidden || activeHit != null;
+    activeHit = null;
     nodeCardEl.hidden = true;
     if (wasOpen) onStateChange();
   }
 
   function getSelectedNodeKey() {
-    return activeNodeHit?.key || null;
+    return activeHit?.key || null;
   }
 
-  // Event wiring on toggle button (auto-load shard on open!)
+  // Clicking the top-right Resources pill opens the left sidebar directly onto the Resources tab!
   toggleBtn?.addEventListener('click', () => {
-    if (!state.gathering.enabled) {
-      state.gathering.enabled = true;
-      saveGatheringPrefs(state.gathering);
-      renderToggle();
-    }
-    ensureLoaded(true).then(() => {
-      renderPanel();
-      onStateChange();
-    });
+    onOpenSidebarTab?.();
+    ensureLoaded(true);
   });
 
-  // Panel click & input delegation
+  // Panel click delegation
   panelEl?.addEventListener('click', async event => {
-    const closeBtn = event.target.closest('[data-gath-close]');
-    if (closeBtn) {
-      try { panelEl.hidePopover?.(); } catch { panelEl.hidden = true; }
+    const secToggle = event.target.closest('[data-gath-sec-toggle]');
+    if (secToggle) {
+      const id = secToggle.dataset.gathSecToggle;
+      if (openSections.has(id)) openSections.delete(id);
+      else openSections.add(id);
+      renderPanel();
       return;
     }
 
-    const powerBtn = event.target.closest('[data-gath-power]');
-    if (powerBtn) {
-      const next = !isGatheringActive(state.gathering);
-      state.gathering.enabled = next;
-      if (next && !Object.values(state.gathering.categories).some(Boolean)) {
-        state.gathering.categories.herb = true;
-        state.gathering.categories.mine = true;
-        state.gathering.categories.fish = true;
+    const secEye = event.target.closest('[data-gath-sec-eye]');
+    if (secEye) {
+      const id = secEye.dataset.gathSecEye;
+      if (['herb', 'mine', 'fish', 'treasure', 'gas'].includes(id)) {
+        const nextOn = !(state.gathering.enabled && state.gathering.categories[id]);
+        if (nextOn && !state.gathering.enabled) {
+          for (const k of Object.keys(state.gathering.categories)) state.gathering.categories[k] = false;
+        }
+        state.gathering.enabled = true;
+        state.gathering.nodeId = null;
+        state.gathering.categories[id] = nextOn;
+        if (!Object.values(state.gathering.categories).some(Boolean)) state.gathering.enabled = false;
+      } else if (id === 'general') {
+        const anyOn = GENERAL_POI_LIST.some(p => state.gathering.poiCategories[p.id]);
+        for (const p of GENERAL_POI_LIST) state.gathering.poiCategories[p.id] = !anyOn;
+      } else if (id === 'class-trainer') {
+        state.gathering.poiCategories['class-trainer'] = !state.gathering.poiCategories['class-trainer'];
+        state.gathering.classTrainers = {};
+      } else if (id === 'prof-trainer') {
+        state.gathering.poiCategories['prof-trainer'] = !state.gathering.poiCategories['prof-trainer'];
+        state.gathering.profTrainers = {};
+      } else if (id === 'items') {
+        state.gathering.activeItemId = null;
       }
-      if (next) await ensureLoaded(true);
+      await ensureLoaded(false);
       commit();
       return;
     }
 
-    const catBtn = event.target.closest('[data-gath-cat]');
-    if (catBtn) {
-      const cid = catBtn.dataset.gathCat;
-      if (!state.gathering.enabled) {
-        state.gathering.enabled = true;
-        for (const k of Object.keys(state.gathering.categories)) state.gathering.categories[k] = false;
-        state.gathering.categories[cid] = true;
-      } else if (state.gathering.nodeId != null) {
-        state.gathering.nodeId = null;
-        state.gathering.categories[cid] = true;
+    if (event.target.closest('[data-gath-clear-all]')) {
+      state.gathering.enabled = false;
+      state.gathering.nodeId = null;
+      state.gathering.activeItemId = null;
+      state.gathering.pinnedSearch = null;
+      state.gathering.showRoute = false;
+      for (const k of Object.keys(state.gathering.poiCategories)) state.gathering.poiCategories[k] = false;
+      state.gathering.classTrainers = {};
+      state.gathering.profTrainers = {};
+      commit();
+      return;
+    }
+
+    const facBtn = event.target.closest('[data-gath-faction]');
+    if (facBtn) {
+      state.gathering.poiFaction = facBtn.dataset.gathFaction;
+      commit();
+      return;
+    }
+
+    const poiBtn = event.target.closest('[data-gath-poi]');
+    if (poiBtn) {
+      const pid = poiBtn.dataset.gathPoi;
+      state.gathering.poiCategories[pid] = !state.gathering.poiCategories[pid];
+      await ensureLoaded(false);
+      commit();
+      return;
+    }
+
+    const clsBtn = event.target.closest('[data-gath-class]');
+    if (clsBtn) {
+      const cid = clsBtn.dataset.gathClass;
+      const wasAll = state.gathering.poiCategories['class-trainer'] && !Object.values(state.gathering.classTrainers || {}).some(Boolean);
+      if (wasAll) {
+        state.gathering.classTrainers = { [cid]: true };
       } else {
-        state.gathering.categories[cid] = !state.gathering.categories[cid];
-        if (!Object.values(state.gathering.categories).some(Boolean)) {
-          state.gathering.enabled = false;
-        }
+        state.gathering.classTrainers = { ...(state.gathering.classTrainers || {}), [cid]: !state.gathering.classTrainers?.[cid] };
+        state.gathering.poiCategories['class-trainer'] = Object.values(state.gathering.classTrainers).some(Boolean);
       }
+      await ensureLoaded(false);
+      commit();
+      return;
+    }
+
+    const profBtn = event.target.closest('[data-gath-prof]');
+    if (profBtn) {
+      const pid = profBtn.dataset.gathProf;
+      const wasAll = state.gathering.poiCategories['prof-trainer'] && !Object.values(state.gathering.profTrainers || {}).some(Boolean);
+      if (wasAll) {
+        state.gathering.profTrainers = { [pid]: true };
+      } else {
+        state.gathering.profTrainers = { ...(state.gathering.profTrainers || {}), [pid]: !state.gathering.profTrainers?.[pid] };
+        state.gathering.poiCategories['prof-trainer'] = Object.values(state.gathering.profTrainers).some(Boolean);
+      }
+      await ensureLoaded(false);
+      commit();
+      return;
+    }
+
+    const itemBtn = event.target.closest('[data-gath-item]');
+    if (itemBtn) {
+      const iid = Number(itemBtn.dataset.gathItem);
+      state.gathering.activeItemId = state.gathering.activeItemId === iid ? null : iid;
       await ensureLoaded(false);
       commit();
       return;
@@ -478,8 +1106,42 @@ export function createGatheringController({
     }
 
     if (event.target.closest('[data-gath-route]')) {
-      state.gathering.enabled = true;
       state.gathering.showRoute = !state.gathering.showRoute;
+      if (state.gathering.showRoute && !state.gathering.enabled) {
+        state.gathering.enabled = true;
+      }
+      await ensureLoaded(false);
+      commit();
+      return;
+    }
+
+    const rtTarget = event.target.closest('[data-gath-route-target]');
+    if (rtTarget) {
+      const t = rtTarget.dataset.gathRouteTarget;
+      state.gathering.routeTarget = t;
+      state.gathering.showRoute = true;
+      state.gathering.enabled = true;
+      state.gathering.nodeId = null;
+      if (t === 'herb' || t === 'mine' || t === 'fish') state.gathering.categories[t] = true;
+      if (t === 'herb+mine') { state.gathering.categories.herb = true; state.gathering.categories.mine = true; }
+      commit();
+      return;
+    }
+
+    const rtDensity = event.target.closest('[data-gath-route-density]');
+    if (rtDensity) {
+      state.gathering.routeDensity = rtDensity.dataset.gathRouteDensity;
+      commit();
+      return;
+    }
+
+    const routeNodeBtn = event.target.closest('[data-gath-route-node]');
+    if (routeNodeBtn) {
+      const nid = Number(routeNodeBtn.dataset.gathRouteNode);
+      state.gathering.enabled = true;
+      state.gathering.nodeId = nid;
+      state.gathering.showRoute = true;
+      state.gathering.routeTarget = `node:${nid}`;
       await ensureLoaded(false);
       commit();
       return;
@@ -490,9 +1152,19 @@ export function createGatheringController({
       commit();
       return;
     }
-
     if (event.target.closest('[data-gath-clear-node]')) {
       state.gathering.nodeId = null;
+      if (state.gathering.routeTarget?.startsWith('node:')) state.gathering.routeTarget = 'auto';
+      commit();
+      return;
+    }
+    if (event.target.closest('[data-gath-clear-item]')) {
+      state.gathering.activeItemId = null;
+      commit();
+      return;
+    }
+    if (event.target.closest('[data-gath-clear-pin]')) {
+      state.gathering.pinnedSearch = null;
       commit();
       return;
     }
@@ -503,6 +1175,9 @@ export function createGatheringController({
       state.gathering.enabled = true;
       state.gathering.hoveredNodeId = null;
       state.gathering.nodeId = state.gathering.nodeId === nid ? null : nid;
+      if (state.gathering.nodeId != null && state.gathering.showRoute) {
+        state.gathering.routeTarget = `node:${nid}`;
+      }
       await ensureLoaded(false);
       commit();
       return;
@@ -513,15 +1188,14 @@ export function createGatheringController({
       const info = shardForState(state.edition, state.expansion);
       const shard = getCachedShard(info.id);
       const catalog = getCachedCatalog();
-      const { focusedZoneId, scopeLabel } = getScopedZoneIds(state, shard);
+      const { focusedZoneId, scopeLabel } = getScopedZoneIds(state, shard, getCachedPoiShard(info.id));
       if (!focusedZoneId || !shard || !catalog) return;
-      const nodes = getZoneMatchingNodes(shard, catalog, focusedZoneId, state.gathering);
-      const text = formatTomTomRoute(nodes, scopeLabel);
+      const plan = resolveRoutePlan(shard, catalog, focusedZoneId, state.gathering);
+      const text = formatTomTomRoute(plan.nodes, `${scopeLabel} · ${plan.label}`, plan.stopLimit);
       const ok = await copyToClipboard(text);
       if (ok) {
-        const stopCount = Math.min(24, nodes.length);
         const orig = copyBtn.textContent;
-        copyBtn.textContent = `✓ Copied ${stopCount} /way stops!`;
+        copyBtn.textContent = `✓ Copied ${plan.loop.length} /way!`;
         copyBtn.classList.add('is-copied');
         clearTimeout(copyTimer);
         copyTimer = setTimeout(() => {
@@ -533,7 +1207,22 @@ export function createGatheringController({
     }
   });
 
-  // Hovering a resource in the list pulses & highlights its pins live on the map!
+  panelEl?.addEventListener('change', event => {
+    const sel = event.target.closest('[data-gath-route-select]');
+    if (sel) {
+      const val = sel.value;
+      state.gathering.routeTarget = val;
+      state.gathering.showRoute = true;
+      state.gathering.enabled = true;
+      if (val.startsWith('node:')) {
+        state.gathering.nodeId = Number(val.slice(5));
+      } else {
+        state.gathering.nodeId = null;
+      }
+      commit();
+    }
+  });
+
   panelEl?.addEventListener('pointerover', event => {
     const nodeBtn = event.target.closest('[data-gath-node]');
     const nextHover = nodeBtn ? Number(nodeBtn.dataset.gathNode) : null;
@@ -553,12 +1242,7 @@ export function createGatheringController({
     const search = event.target.closest('[data-gath-search]');
     if (search) {
       state.gathering.query = search.value;
-      if (search.value.trim() && !state.gathering.enabled) {
-        state.gathering.enabled = true;
-      }
-      state.gathering.nodeId = null;
       renderPanel();
-      renderToggle();
       onStateChange();
       return;
     }
@@ -575,10 +1259,21 @@ export function createGatheringController({
     }
   });
 
-  // Node inspector card events
   nodeCardEl?.addEventListener('click', async event => {
     if (event.target.closest('[data-gath-card-close]')) {
       closeNodeCard();
+      return;
+    }
+    if (event.target.closest('[data-gath-clear-item]')) {
+      state.gathering.activeItemId = null;
+      closeNodeCard();
+      commit();
+      return;
+    }
+    if (event.target.closest('[data-gath-clear-pin]')) {
+      state.gathering.pinnedSearch = null;
+      closeNodeCard();
+      commit();
       return;
     }
     const copyOne = event.target.closest('[data-gath-card-copy]');
@@ -607,27 +1302,22 @@ export function createGatheringController({
       const shard = getCachedShard(info.id);
       const catalog = getCachedCatalog();
       if (!shard || !catalog) return;
-      const nodes = getZoneMatchingNodes(shard, catalog, zoneId, {
-        ...state.gathering,
-        nodeId: nid,
-      });
-      const text = formatTomTomRoute(nodes, `${zoneName} · ${catalog.nodes[nid]?.name || ''}`);
+      state.gathering.nodeId = nid;
+      state.gathering.showRoute = true;
+      state.gathering.routeTarget = `node:${nid}`;
+      const plan = resolveRoutePlan(shard, catalog, zoneId, state.gathering);
+      const text = formatTomTomRoute(plan.nodes, `${zoneName} · ${plan.label}`, plan.stopLimit);
       const ok = await copyToClipboard(text);
+      commit({ keepNodeCard: true });
       if (ok) {
-        state.gathering.nodeId = nid;
-        state.gathering.showRoute = true;
-        commit({ keepNodeCard: true });
-        loopBtn.textContent = '✓ Copied loop!';
-        setTimeout(() => { loopBtn.textContent = 'Copy loop'; }, 1800);
+        loopBtn.textContent = `✓ ${plan.loop.length} stops!`;
+        setTimeout(() => { loopBtn.textContent = 'Route & copy'; }, 1800);
       }
     }
   });
 
-  // Close node card on Escape or outside click
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && activeNodeHit) {
-      closeNodeCard();
-    }
+    if (event.key === 'Escape' && activeHit) closeNodeCard();
   });
 
   function onMapSelectNode(hit, clientX, clientY) {
@@ -643,33 +1333,57 @@ export function createGatheringController({
     showNodeCard(hit, clientX, clientY);
   }
 
+  function applyFinderSelection(discovery) {
+    if (!discovery) return;
+    ensureLoaded(false);
+    if (discovery.kind === 'node') {
+      state.gathering.enabled = true;
+      state.gathering.nodeId = discovery.nodeId;
+      state.gathering.pinnedSearch = null;
+      state.gathering.activeItemId = null;
+      openSections.add(discovery.meta?.cat || 'herb');
+    } else if (discovery.kind === 'item') {
+      state.gathering.activeItemId = discovery.itemId;
+      state.gathering.pinnedSearch = null;
+      openSections.add('items');
+    } else if (discovery.kind === 'poi') {
+      const poi = discovery.poi;
+      state.gathering.poiCategories[poi.t] = true;
+      state.gathering.pinnedSearch = {
+        key: `pin:${discovery.zoneId}:${poi.n}:${poi.x}:${poi.y}`,
+        label: discovery.questName ? `${discovery.questName} (${poi.n})` : poi.n,
+        sub: `${discovery.zoneName}`,
+        zoneId: discovery.zoneId,
+        mapId: discovery.mapId,
+        ux: poi.x / 1000,
+        uy: poi.y / 1000,
+        iconKey: poiIconKey(poi),
+      };
+    }
+    commit({ keepNodeCard: true });
+    if (discovery.zoneId) onNavigateZone?.(discovery.zoneId);
+  }
+
   function sync() {
     renderToggle();
-    if (isGatheringActive(state.gathering)) {
+    if (isGatheringActive(state.gathering) || state.tab === 'resources') {
       ensureLoaded(false);
     }
-    // Refresh panel contents if it is currently open
-    const isOpen = panelEl && (panelEl.matches?.(':popover-open') || panelEl.classList?.contains(':popover-open'));
-    if (isOpen) {
-      ensureLoaded(false);
+    if (state.tab === 'resources') {
       renderPanel();
     }
-    // Hide node card if edition/zone switched away from the inspected node
-    if (activeNodeHit && state.zone && activeNodeHit.zoneId !== state.zone) {
+    if (activeHit && state.zone && activeHit.zoneId !== state.zone) {
       closeNodeCard();
     }
   }
 
-  /**
-   * Builds an inline "Gathering Resources" summary block for the Place Lore drawer.
-   */
   function buildLoreResourcesHtml(placeId) {
     if (!placeId) return '';
     const info = shardForState(state.edition, state.expansion);
     const shard = getCachedShard(info.id);
     const catalog = getCachedCatalog();
+    const atlas = getCachedIconAtlas();
     if (!shard || !catalog) {
-      // Trigger background prefetch so opening lore populates effortlessly
       ensureLoaded(false);
       return '';
     }
@@ -687,7 +1401,7 @@ export function createGatheringController({
           ${topItems.map(it => {
             const c = GATHERING_CAT_BY_ID.get(it.cat);
             return `<button type="button" class="lore-gath-chip" data-lore-gather-node="${it.nodeId}" style="--cat-color:${c?.color || '#58df7c'}">
-              <span class="gath-cat-ico">${CATEGORY_SVG[it.cat] || ''}</span>
+              ${wowIconHtml(atlas, nodeIconKey(atlas, it.nodeId, it.cat), 16, CATEGORY_SVG[it.cat])}
               <span>${escape(it.name)}</span>
               <small>${it.count}</small>
             </button>`;
@@ -707,5 +1421,6 @@ export function createGatheringController({
     closeNodeCard,
     getSelectedNodeKey,
     buildLoreResourcesHtml,
+    applyFinderSelection,
   };
 }

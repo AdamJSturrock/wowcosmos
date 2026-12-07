@@ -32,7 +32,7 @@ function label(text, locale = getLocale()) {
   return finderUi[locale]?.[text] || text;
 }
 
-export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, shortcutEnabled }) {
+export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, shortcutEnabled, searchDiscovery, onOpenDiscovery }) {
   const launchers = [...document.querySelectorAll('[data-open-finder]')];
   const search = dialog.querySelector('input');
   const filters = dialog.querySelector('.finder-filters');
@@ -50,7 +50,10 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   let category = 'all';
   let limit = pageSize;
 
-  for (const [id, name] of finderCategories) {
+  const allCategories = searchDiscovery
+    ? [...finderCategories, ['discover', 'Resources & NPCs']]
+    : finderCategories;
+  for (const [id, name] of allCategories) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label(name);
@@ -88,10 +91,23 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   function render() {
     const locale = getLocale();
     const current = getExpansion();
-    const entries = findAtlasEntries(index, search.value, category, current);
+    const rawQuery = search.value;
+    const baseEntries = category === 'discover' ? [] : findAtlasEntries(index, rawQuery, category, current);
+    const liveDiscovery = searchDiscovery && (category === 'all' || category === 'discover') && rawQuery.trim().length >= 2
+      ? searchDiscovery(rawQuery)
+      : [];
+    const entries = category === 'discover'
+      ? liveDiscovery
+      : liveDiscovery.length
+        ? [...baseEntries.slice(0, 14), ...liveDiscovery, ...baseEntries.slice(14)]
+        : baseEntries;
     for (const filter of filters.children) filter.setAttribute('aria-pressed', String(filter.dataset.category === category));
-    if (!entries.length) status.textContent = tr('No matches found.', locale);
-    else if (category === 'all' && !search.value.trim()) status.textContent = tr('Explore the atlas', locale);
+    if (!entries.length) {
+      status.textContent = category === 'discover' && rawQuery.trim().length < 2
+        ? 'Type at least 2 letters to search herbs, ores, quests, NPCs, trainers & items…'
+        : tr('No matches found.', locale);
+    }
+    else if (category === 'all' && !rawQuery.trim()) status.textContent = tr('Explore the atlas', locale);
     else if (locale === 'en') status.textContent = entries.length + (entries.length === 1 ? ' result' : ' results');
     else status.textContent = finderUi[locale]?.result(entries.length) || `${entries.length}`;
     more.hidden = entries.length <= limit;
@@ -134,6 +150,9 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
     browse.hidden = false;
     detail.hidden = true;
     returnTo = undefined;
+    onOpenDiscovery?.()?.then?.(() => {
+      if (dialog.open && search.value.trim().length >= 2) render();
+    });
     update();
     dialog.showModal();
     search.focus();

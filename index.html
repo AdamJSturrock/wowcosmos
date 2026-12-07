@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap">
-  <script>(function(){var d=document.documentElement;d.dataset.atlasBoot='loading';if(window.matchMedia('(max-width:780px)').matches)d.dataset.atlasMobile='true';var t=new URLSearchParams(location.search).has('tour');if(!t){try{var r=sessionStorage.getItem('wowcosmos-pending-tour');if(r){var p=JSON.parse(r);if(p&&typeof p.tourId==='string'&&Date.now()-Number(p.at||0)<30000)t=true;}}catch(e){}}if(t)d.dataset.audioTourLaunching='true';})();</script>
+  <script>(function(){var d=document.documentElement;d.dataset.atlasBoot='loading';if(window.matchMedia('(max-width:780px)').matches)d.dataset.atlasMobile='true';var q=new URLSearchParams(location.search);if(q.get('flight')==='1'){d.dataset.flightLaunching='true';d.dataset.flightEntry=q.get('entry')||'orbital';try{var fh=sessionStorage.getItem('wowcosmos-orbital-handoff');if(fh){var fo=JSON.parse(fh);if(fo&&fo.color&&Date.now()-Number(fo.at||0)<20000)d.style.setProperty('--flight-boot-color',String(fo.color));}}catch(e){}}var t=q.has('tour');if(!t){try{var r=sessionStorage.getItem('wowcosmos-pending-tour');if(r){var p=JSON.parse(r);if(p&&typeof p.tourId==='string'&&Date.now()-Number(p.at||0)<30000)t=true;}}catch(e){}}if(t)d.dataset.audioTourLaunching='true';})();</script>
   <link rel="stylesheet" href="/src/atlas.css">
   <link rel="stylesheet" href="/src/worlds-scene.css">
   <link rel="stylesheet" href="/src/region-soundtrack.css">
@@ -68,10 +68,12 @@
         <button type="button" data-open-finder aria-haspopup="dialog" aria-controls="atlas-finder" aria-keyshortcuts="Control+K Meta+K /" class="finder-launch"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25"/><path d="m12.4 12.4 4.1 4.1"/></svg><span>Finder</span><kbd aria-hidden="true">/</kbd></button>
         <div class="tabs" aria-label="Directory">
           <button type="button" data-tab="places" aria-pressed="true">Places</button>
+          <button type="button" data-tab="resources" aria-pressed="false">Resources</button>
           <button type="button" data-tab="travel" aria-pressed="false">Travel</button>
         </div>
       </div>
       <div id="directory" class="directory"></div>
+      <div id="gathering-panel" class="directory gathering-sidebar-panel" aria-label="Resources and points of interest" hidden></div>
       <footer class="index-footer">
         <a class="index-github" href="https://github.com/AdamJSturrock/wowcosmos" target="_blank" rel="noopener noreferrer">Fan-made atlas
           <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
@@ -134,7 +136,7 @@
         <button id="labels-toggle" class="labels-toggle" type="button" aria-pressed="true">Labels</button>
         <button id="faction-toggle" type="button" aria-pressed="false"><span class="faction-icon" aria-hidden="true">◐</span> Factions</button>
         <button id="hubs-toggle" type="button" aria-pressed="true"><span aria-hidden="true">◆</span> Places</button>
-        <button id="gathering-toggle" class="gathering-toggle" type="button" popovertarget="gathering-panel" aria-pressed="false" title="Toggle herbalism, mining, fishing, and treasure nodes">
+        <button id="gathering-toggle" class="gathering-toggle" type="button" aria-pressed="false" title="Open Resources, NPCs, Quests, and Farming Routes">
           <span class="gathering-toggle-ico" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3.2 12.8C2.9 7.6 6.4 3.4 13 2.8c-.4 6.6-4.5 10.1-9.8 10Z"/></svg></span>
           Resources
           <span class="gathering-toggle-dots" aria-hidden="true" hidden></span>
@@ -179,7 +181,6 @@
         <svg class="globe-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
         <button class="globe-inset" type="button" data-action="region" data-id="zephras-isle"><span aria-hidden="true">✦</span> Zephras Isle · Skywall</button>
       </div>
-      <div id="gathering-panel" class="gathering-panel" popover="auto" aria-label="Gathering resources"></div>
       <div id="gathering-node-card" class="gathering-node-card" role="dialog" aria-label="Resource node details" hidden></div>
       <div id="atlas-cinematic-brand" class="atlas-cinematic-brand" aria-hidden="true">
         <img src="/src/brand-masthead.webp" width="138" height="46" alt="" decoding="async">

@@ -1,12 +1,14 @@
-// WoWCosmos Gathering Nodes Engine:
-//   - Edition/era-accurate lazy shard loader (Forever, Classic Era, TBC/Wrath, Retail)
-//   - Fast filtering by profession, specific resource, search query, rare flag, & skill cap
-//   - Nearest-neighbor + 2-opt farming loop generator & TomTom /way export
-//   - 60 FPS HiDPI Canvas 2D renderer with zoom-adaptive Zone Summary Pills & crisp node icons
+// WoWCosmos Gathering Nodes, Tailored Farming Routes, & World POI Engine:
+//   - Edition/era-accurate lazy shard loaders (Forever, Classic Era, TBC/Wrath, Retail)
+//   - Satellite minimap affine calibration (Pre-Cataclysm -> Retail CASC minimap)
+//   - Tailored farming loop engine (nearest-neighbor + 2-opt, density stops, TomTom /way export)
+//   - Authentic WoW WebP icon atlas with zero-latency crisp vector glyph fallbacks
+//   - 60 FPS HiDPI Canvas 2D renderer for gathering nodes, World POIs, item drops, & Finder pins
 
-import { chartPoint, localZoneChart, regionChart } from './map-projection.js';
+import { chartPoint, chartRect, localZoneChart, regionChart } from './map-projection.js';
 import { flatMapExtent } from './flat-map.js';
 import { availableAtExpansion } from './expansion-timeline.js';
+import { isZaralekSurface } from './dragon-isles-layout.js';
 
 export const GATHERING_CATEGORIES = [
   { id: 'herb', label: 'Herbalism', short: 'Herbs', color: '#58df7c', bg: '#10351f' },
@@ -17,6 +19,62 @@ export const GATHERING_CATEGORIES = [
 ];
 
 export const GATHERING_CAT_BY_ID = new Map(GATHERING_CATEGORIES.map(c => [c.id, c]));
+
+export const POI_CATEGORIES = [
+  { id: 'quest', label: 'Quests', short: 'Quests', color: '#ffd43b', bg: '#3a2c06', atlasKey: 'poi_quest' },
+  { id: 'flightmaster', label: 'Flight Masters', short: 'Flights', color: '#63d2ff', bg: '#0a2b3d', atlasKey: 'poi_flightmaster' },
+  { id: 'innkeeper', label: 'Innkeepers', short: 'Inns', color: '#ffab5e', bg: '#3a1f08', atlasKey: 'poi_innkeeper' },
+  { id: 'banker', label: 'Bankers', short: 'Banks', color: '#ffe074', bg: '#382c08', atlasKey: 'poi_banker' },
+  { id: 'auctioneer', label: 'Auctioneers', short: 'AH', color: '#f5b841', bg: '#382507', atlasKey: 'poi_auctioneer' },
+  { id: 'repair', label: 'Repair', short: 'Repair', color: '#b8c4d0', bg: '#1e262e', atlasKey: 'poi_repair' },
+  { id: 'vendor', label: 'Vendors', short: 'Vendors', color: '#9ee07a', bg: '#183310', atlasKey: 'poi_vendor' },
+  { id: 'stablemaster', label: 'Stable Masters', short: 'Stables', color: '#d4a373', bg: '#332010', atlasKey: 'poi_stable' },
+  { id: 'spirit-healer', label: 'Spirit Healers', short: 'Spirit', color: '#b7d4ff', bg: '#16243b', atlasKey: 'poi_spirit' },
+  { id: 'mailbox', label: 'Mailboxes', short: 'Mail', color: '#7cc6fe', bg: '#10273b', atlasKey: 'poi_mailbox' },
+  { id: 'forge', label: 'Forges & Anvils', short: 'Forge', color: '#ff8a5b', bg: '#3b170b', atlasKey: 'poi_forge' },
+  { id: 'book', label: 'Lore Books', short: 'Books', color: '#d7a8ff', bg: '#2c163d', atlasKey: 'poi_book' },
+  { id: 'rare', label: 'Rare Elites', short: 'Rares', color: '#e4e9f0', bg: '#232933', atlasKey: 'poi_rare' },
+  { id: 'class-trainer', label: 'Class Trainers', short: 'Classes', color: '#8ad4ff', bg: '#122938', atlasKey: 'poi_class-trainer' },
+  { id: 'prof-trainer', label: 'Profession Trainers', short: 'Professions', color: '#f3c26b', bg: '#35240a', atlasKey: 'poi_prof-trainer' },
+];
+
+export const POI_CAT_BY_ID = new Map(POI_CATEGORIES.map(c => [c.id, c]));
+
+const POI_CAT_ALIASES = {
+  flight: 'flightmaster',
+  inn: 'innkeeper',
+  bank: 'banker',
+  ah: 'auctioneer',
+  stable: 'stablemaster',
+  spirit: 'spirit-healer',
+  mail: 'mailbox',
+  class: 'class-trainer',
+  prof: 'prof-trainer',
+};
+
+const ITEM_QUALITY_COLORS = {
+  0: '#9d9d9d',
+  1: '#f0f0f0',
+  2: '#1eff00',
+  3: '#0090ff',
+  4: '#c65eff',
+  5: '#ff8000',
+  6: '#e6cc80',
+};
+
+export const ROUTE_DENSITY_STOPS = {
+  fast: 14,
+  balanced: 22,
+  full: 34,
+};
+
+// Verified affine transform from Pre-Cataclysm UiMapAssignment `zone.bounds` ->
+// Retail CASC satellite minimap region UV (< 0.001 error on Ironforge, Kharanos,
+// Goldshire, Razor Hill, Gadgetzan).
+export const PRE_CATA_TO_MINIMAP = {
+  'eastern-kingdoms': { ax: 0.864462, bx: 0.061798, ay: 0.855396, by: 0.171312 },
+  kalimdor: { ax: 1.024475, bx: -0.011777, ay: 1.001141, by: -0.019701 },
+};
 
 const PRE_CATA_ERAS = new Set(['burning-crusade', 'wrath']);
 
@@ -64,24 +122,89 @@ export function defaultGatheringState() {
     rareOnly: false,
     maxSkill: null,
     showRoute: false,
+    routeTarget: 'auto',
+    routeDensity: 'balanced',
+    poiCategories: {
+      quest: false,
+      flightmaster: false,
+      innkeeper: false,
+      banker: false,
+      auctioneer: false,
+      repair: false,
+      vendor: false,
+      stablemaster: false,
+      'spirit-healer': false,
+      mailbox: false,
+      forge: false,
+      book: false,
+      rare: false,
+      'class-trainer': false,
+      'prof-trainer': false,
+    },
+    classTrainers: {},
+    profTrainers: {},
+    poiFaction: 'all',
+    activeItemId: null,
+    pinnedSearch: null,
   };
 }
 
-export function isGatheringActive(gs) {
+export function hasActiveGatheringNodes(gs) {
   if (!gs?.enabled) return false;
   if (gs.nodeId != null) return true;
   return Object.values(gs.categories || {}).some(Boolean);
 }
 
-export function activeCategoryCount(gs) {
-  if (!gs?.enabled) return 0;
-  return Object.values(gs.categories || {}).filter(Boolean).length;
+export function hasActivePoiCategories(gs) {
+  if (!gs) return false;
+  return Object.values(gs.poiCategories || {}).some(Boolean);
 }
+
+export function isGatheringActive(gs) {
+  if (!gs) return false;
+  if (gs.pinnedSearch != null) return true;
+  if (gs.activeItemId != null) return true;
+  if (hasActivePoiCategories(gs)) return true;
+  return hasActiveGatheringNodes(gs);
+}
+
+export function activeCategoryCount(gs) {
+  if (!gs) return 0;
+  const gatherCount = gs.enabled ? Object.values(gs.categories || {}).filter(Boolean).length : 0;
+  const poiCount = Object.values(gs.poiCategories || {}).filter(Boolean).length;
+  return gatherCount + poiCount + (gs.activeItemId != null ? 1 : 0);
+}
+
+// ── Asset Caches & Lazy Loaders (Catalog, Gathering Shards, POI Shards, Icon Atlas) ──
 
 const shardCache = new Map();
 const pendingFetches = new Map();
 let catalogCache = null;
 let catalogPromise = null;
+
+const poiShardCache = new Map();
+const pendingPoiFetches = new Map();
+
+let iconAtlasCache = null;
+let iconAtlasImage = null;
+let iconAtlasPromise = null;
+let iconAtlasVersion = 0;
+
+const assetListeners = new Set();
+
+function notifyAssetChange() {
+  for (const fn of assetListeners) {
+    try {
+      fn();
+    } catch { /* ignore subscriber errors */ }
+  }
+}
+
+export function onGatheringAssetChange(cb) {
+  if (typeof cb !== 'function') return () => {};
+  assetListeners.add(cb);
+  return () => assetListeners.delete(cb);
+}
 
 export function getCachedCatalog() {
   return catalogCache;
@@ -89,6 +212,22 @@ export function getCachedCatalog() {
 
 export function getCachedShard(shardId) {
   return shardCache.get(shardId) || null;
+}
+
+export function getCachedPoiShard(shardId) {
+  return poiShardCache.get(shardId) || null;
+}
+
+export function getCachedIconAtlas() {
+  return iconAtlasCache;
+}
+
+export function getIconAtlasImage() {
+  return iconAtlasImage;
+}
+
+export function getIconAtlasVersion() {
+  return iconAtlasVersion;
 }
 
 export async function loadGatheringCatalog(baseUrl = '/src/gathering/') {
@@ -101,6 +240,7 @@ export async function loadGatheringCatalog(baseUrl = '/src/gathering/') {
       })
       .then(data => {
         catalogCache = data;
+        notifyAssetChange();
         return data;
       })
       .catch(err => {
@@ -125,6 +265,7 @@ export async function loadGatheringShard(shardId, baseUrl = '/src/gathering/') {
             .then(data => {
               shardCache.set(shardId, data);
               pendingFetches.delete(shardId);
+              notifyAssetChange();
               return data;
             })
             .catch(err => {
@@ -137,6 +278,75 @@ export async function loadGatheringShard(shardId, baseUrl = '/src/gathering/') {
   ]);
   return { catalog, shard };
 }
+
+export async function loadPoiShard(shardId, baseUrl = '/src/gathering/') {
+  if (poiShardCache.has(shardId)) return poiShardCache.get(shardId);
+  if (!pendingPoiFetches.has(shardId)) {
+    const p = fetch(`${baseUrl}pois-${shardId}.json`)
+      .then(res => {
+        if (!res.ok) throw new Error(`POI shard ${shardId} HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        poiShardCache.set(shardId, data);
+        pendingPoiFetches.delete(shardId);
+        notifyAssetChange();
+        return data;
+      })
+      .catch(err => {
+        pendingPoiFetches.delete(shardId);
+        throw err;
+      });
+    pendingPoiFetches.set(shardId, p);
+  }
+  return pendingPoiFetches.get(shardId);
+}
+
+export async function loadIconAtlas(baseUrl = '/src/gathering/') {
+  if (iconAtlasCache && (iconAtlasImage || typeof Image === 'undefined')) {
+    return { atlas: iconAtlasCache, image: iconAtlasImage };
+  }
+  if (!iconAtlasPromise) {
+    iconAtlasPromise = fetch(`${baseUrl}icons-atlas.json`)
+      .then(res => {
+        if (!res.ok) throw new Error(`Icon atlas HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(atlas => {
+        iconAtlasCache = atlas;
+        if (typeof Image === 'undefined') {
+          iconAtlasVersion++;
+          notifyAssetChange();
+          return { atlas, image: null };
+        }
+        const imgUrl = `${baseUrl}${atlas.image || 'icons-atlas.webp'}`;
+        return new Promise(resolve => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.decoding = 'async';
+          img.onload = () => {
+            iconAtlasImage = img;
+            iconAtlasVersion++;
+            notifyAssetChange();
+            resolve({ atlas, image: img });
+          };
+          img.onerror = () => {
+            // Keep vector glyph fallback seamlessly if WebP fails to load
+            iconAtlasPromise = null;
+            resolve({ atlas, image: null });
+          };
+          img.src = imgUrl;
+        });
+      })
+      .catch(err => {
+        iconAtlasPromise = null;
+        throw err;
+      });
+  }
+  return iconAtlasPromise;
+}
+
+// ── Filtering & Resource Summary ──────────────────────────────────────────────
 
 export function matchesNodeFilter(nodeId, meta, gs) {
   if (!meta) return false;
@@ -254,6 +464,8 @@ export function getZoneMatchingNodes(shard, catalog, zoneId, gs) {
   return out;
 }
 
+// ── Tailored Farming Loop Engine ──────────────────────────────────────────────
+
 /**
  * Computes a clean, compact farming loop through a set of zone nodes using
  * spatial thinning (to keep TomTom / visual routes practical) + nearest-neighbor + 2-opt refinement.
@@ -335,6 +547,100 @@ export function buildFarmingLoop(nodes, maxWaypoints = 26) {
   return route;
 }
 
+/**
+ * Resolves a tailored Farming Route plan for a focused zone:
+ * supports `'auto'`, `'herb'`, `'mine'`, `'fish'`, `'treasure'`, `'gas'`, `'herb+mine'`, or `'node:<id>'`,
+ * with `'fast'` (14), `'balanced'` (22), or `'full'` (34) density stop caps.
+ */
+export function resolveRoutePlan(shard, catalog, zoneId, gsInput) {
+  const gs = gsInput || defaultGatheringState();
+  const stopLimit = ROUTE_DENSITY_STOPS[gs.routeDensity] || ROUTE_DENSITY_STOPS.balanced;
+  const rawTarget = gs.routeTarget || 'auto';
+
+  let targetKey = rawTarget;
+  let nodes = [];
+
+  if (rawTarget === 'auto') {
+    nodes = getZoneMatchingNodes(shard, catalog, zoneId, gs);
+    if (gs.nodeId != null) {
+      targetKey = `node:${gs.nodeId}`;
+    } else {
+      const enabledCats = Object.entries(gs.categories || {})
+        .filter(([, on]) => Boolean(on))
+        .map(([k]) => k);
+      if (enabledCats.length === 1) {
+        targetKey = enabledCats[0];
+      } else if (enabledCats.length === 2 && enabledCats.includes('herb') && enabledCats.includes('mine')) {
+        targetKey = 'herb+mine';
+      } else {
+        targetKey = 'auto';
+      }
+    }
+  } else if (typeof rawTarget === 'string' && rawTarget.startsWith('node:')) {
+    const targetNodeId = Number(rawTarget.slice(5));
+    targetKey = `node:${targetNodeId}`;
+    if (Number.isFinite(targetNodeId)) {
+      nodes = getZoneMatchingNodes(shard, catalog, zoneId, {
+        ...gs,
+        nodeId: targetNodeId,
+      });
+    }
+  } else if (rawTarget === 'herb+mine') {
+    targetKey = 'herb+mine';
+    nodes = getZoneMatchingNodes(shard, catalog, zoneId, {
+      ...gs,
+      nodeId: null,
+      query: '',
+      categories: { herb: true, mine: true, fish: false, treasure: false, gas: false },
+    });
+  } else if (GATHERING_CAT_BY_ID.has(rawTarget)) {
+    targetKey = rawTarget;
+    nodes = getZoneMatchingNodes(shard, catalog, zoneId, {
+      ...gs,
+      nodeId: null,
+      query: '',
+      categories: {
+        herb: rawTarget === 'herb',
+        mine: rawTarget === 'mine',
+        fish: rawTarget === 'fish',
+        treasure: rawTarget === 'treasure',
+        gas: rawTarget === 'gas',
+      },
+    });
+  } else {
+    targetKey = 'auto';
+    nodes = getZoneMatchingNodes(shard, catalog, zoneId, gs);
+  }
+
+  const loop = buildFarmingLoop(nodes, stopLimit);
+
+  let color = '#f5ce74';
+  let label = 'Farming Loop';
+
+  if (typeof targetKey === 'string' && targetKey.startsWith('node:')) {
+    const nid = Number(targetKey.slice(5));
+    const meta = catalog?.nodes?.[nid];
+    color = GATHERING_CAT_BY_ID.get(meta?.cat)?.color || '#f5ce74';
+    label = meta?.name ? `${meta.name} Loop` : 'Resource Loop';
+  } else if (targetKey === 'herb+mine') {
+    color = '#f5ce74';
+    label = 'Herbs + Mining Loop';
+  } else if (GATHERING_CAT_BY_ID.has(targetKey)) {
+    const catInfo = GATHERING_CAT_BY_ID.get(targetKey);
+    color = catInfo.color;
+    label = `${catInfo.label} Loop`;
+  }
+
+  return {
+    nodes,
+    loop,
+    label,
+    color,
+    stopLimit,
+    targetKey,
+  };
+}
+
 export function formatSingleWaypoint(node) {
   const x = (node.x * 100).toFixed(1);
   const y = (node.y * 100).toFixed(1);
@@ -342,10 +648,10 @@ export function formatSingleWaypoint(node) {
   return `${prefix} ${x} ${y} ${node.meta?.name || 'Resource'}`;
 }
 
-export function formatTomTomRoute(nodes, zoneName = '') {
-  const loop = buildFarmingLoop(nodes, 24);
+export function formatTomTomRoute(nodes, title = '', maxStops = 24) {
+  const loop = buildFarmingLoop(nodes, maxStops);
   if (!loop.length) return '';
-  const header = zoneName ? `-- WoWCosmos Farming Loop: ${zoneName} (${loop.length} stops)\n` : '';
+  const header = title ? `-- WoWCosmos Farming Loop: ${title} (${loop.length} stops)\n` : '';
   return header + loop.map((node, idx) => {
     const x = (node.x * 100).toFixed(1);
     const y = (node.y * 100).toFixed(1);
@@ -354,7 +660,329 @@ export function formatTomTomRoute(nodes, zoneName = '') {
   }).join('\n');
 }
 
-// ── Canvas 2D Icon Sprite Cache ───────────────────────────────────────────────
+// ── World POI & Item Drop Normalization / Filtering ───────────────────────────
+
+const normalizedPoiShardCache = new WeakMap();
+
+function normalizeSubSlug(str) {
+  return String(str || '')
+    .trim()
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function normalizeFaction(raw) {
+  if (!raw) return 'N';
+  const s = String(raw).trim().toUpperCase();
+  if (s === 'A' || s === 'ALLIANCE') return 'A';
+  if (s === 'H' || s === 'HORDE') return 'H';
+  if (s === 'AH' || s === 'BOTH' || s === 'B') return 'N';
+  return 'N';
+}
+
+function normalizeUnitCoord(rawX, rawY, hintScale = null) {
+  const x = Number(rawX);
+  const y = Number(rawY);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  if (hintScale) return [x / hintScale, y / hintScale];
+  if (x > 100 || y > 100) return [x / 1000, y / 1000];
+  if (x > 1.05 || y > 1.05) return [x / 100, y / 100];
+  return [x, y];
+}
+
+function detectPoiCoordScale(poiShard) {
+  if (Number.isFinite(poiShard?.coordScale) && poiShard.coordScale > 0) {
+    return poiShard.coordScale;
+  }
+  let maxVal = 0;
+  const zones = poiShard?.zones;
+  if (zones && typeof zones === 'object') {
+    let sampled = 0;
+    for (const z of Object.values(zones)) {
+      const list = Array.isArray(z) ? z : Array.isArray(z?.pois) ? z.pois : null;
+      if (!list) continue;
+      for (let i = 0; i < list.length && sampled < 250; i++, sampled++) {
+        const p = list[i];
+        if (!p) continue;
+        const px = Array.isArray(p) ? Number(p[1]) : Number(p.x);
+        const py = Array.isArray(p) ? Number(p[2]) : Number(p.y);
+        if (Number.isFinite(px) && px > maxVal) maxVal = px;
+        if (Number.isFinite(py) && py > maxVal) maxVal = py;
+      }
+      if (sampled >= 250) break;
+    }
+  }
+  if (maxVal > 100.5) return 1000;
+  if (maxVal > 1.05) return 100;
+  return 1;
+}
+
+function normalizePoiEntry(raw, scale) {
+  if (!raw) return null;
+  if (Array.isArray(raw)) {
+    // Compact tuple format: [cat, x, y, name, fac, sub, id]
+    const rawCat = String(raw[0] || '');
+    const cat = POI_CAT_ALIASES[rawCat] || rawCat;
+    const ux = Number(raw[1]) / scale;
+    const uy = Number(raw[2]) / scale;
+    if (!Number.isFinite(ux) || !Number.isFinite(uy)) return null;
+    const catInfo = POI_CAT_BY_ID.get(cat);
+    return {
+      cat,
+      catLabel: catInfo?.label || cat,
+      ux,
+      uy,
+      name: String(raw[3] || catInfo?.label || 'POI'),
+      fac: normalizeFaction(raw[4]),
+      sub: raw[5] ? String(raw[5]) : '',
+      id: raw[6] ?? null,
+    };
+  }
+  const rawCat = String(raw.cat || raw.t || raw.c || raw.type || '');
+  const cat = POI_CAT_ALIASES[rawCat] || rawCat;
+  const ux = Number(raw.x) / scale;
+  const uy = Number(raw.y) / scale;
+  if (!Number.isFinite(ux) || !Number.isFinite(uy)) return null;
+  const catInfo = POI_CAT_BY_ID.get(cat);
+  return {
+    ...raw,
+    cat,
+    catLabel: catInfo?.label || cat,
+    name: raw.name || raw.n || catInfo?.label || 'POI',
+    sub: raw.sub || raw.s || raw.subtype || raw.subname || '',
+    fac: normalizeFaction(raw.fac ?? raw.faction ?? raw.f),
+    ux,
+    uy,
+  };
+}
+
+function getNormalizedPoiShard(poiShard) {
+  if (!poiShard || typeof poiShard !== 'object') return null;
+  let cached = normalizedPoiShardCache.get(poiShard);
+  if (cached) return cached;
+
+  const coordScale = detectPoiCoordScale(poiShard);
+  const zones = {};
+  if (poiShard.zones && typeof poiShard.zones === 'object') {
+    for (const [zid, z] of Object.entries(poiShard.zones)) {
+      const rawList = Array.isArray(z) ? z : Array.isArray(z?.pois) ? z.pois : [];
+      const pois = [];
+      for (let i = 0; i < rawList.length; i++) {
+        const p = normalizePoiEntry(rawList[i], coordScale);
+        if (p) pois.push(p);
+      }
+      zones[zid] = {
+        mapId: Array.isArray(z) ? null : (z?.mapId ?? null),
+        pois,
+      };
+    }
+  }
+  cached = { coordScale, zones };
+  normalizedPoiShardCache.set(poiShard, cached);
+  return cached;
+}
+
+export function matchesPoiFilter(poi, gs) {
+  if (!poi || !gs) return false;
+  const cat = poi.cat || poi.t;
+  if (!gs.poiCategories?.[cat]) return false;
+
+  const fac = poi.fac ?? poi.f;
+  const facFilter = gs.poiFaction || 'all';
+  if (facFilter === 'A' && fac === 'H') return false;
+  if (facFilter === 'H' && fac === 'A') return false;
+
+  const sub = poi.sub ?? poi.s;
+  if (cat === 'class-trainer' && gs.classTrainers && typeof gs.classTrainers === 'object') {
+    const enabled = Object.entries(gs.classTrainers)
+      .filter(([, on]) => Boolean(on))
+      .map(([k]) => normalizeSubSlug(k));
+    if (enabled.length > 0) {
+      const subSlug = normalizeSubSlug(sub);
+      if (!subSlug || !enabled.includes(subSlug)) return false;
+    }
+  }
+
+  if (cat === 'prof-trainer' && gs.profTrainers && typeof gs.profTrainers === 'object') {
+    const enabled = Object.entries(gs.profTrainers)
+      .filter(([, on]) => Boolean(on))
+      .map(([k]) => normalizeSubSlug(k));
+    if (enabled.length > 0) {
+      const subSlug = normalizeSubSlug(sub);
+      if (!subSlug || !enabled.includes(subSlug)) return false;
+    }
+  }
+
+  return true;
+}
+
+export function getZoneMatchingPois(poiShard, zoneId, gs) {
+  const norm = getNormalizedPoiShard(poiShard);
+  const z = norm?.zones?.[zoneId];
+  if (!z?.pois?.length) return [];
+  const out = [];
+  for (let i = 0; i < z.pois.length; i++) {
+    const poi = z.pois[i];
+    if (matchesPoiFilter(poi, gs)) out.push(poi);
+  }
+  return out;
+}
+
+export function resolveActiveItemDrops(poiShard, activeItemId) {
+  if (!poiShard?.items || activeItemId == null) return null;
+  let rawItem = null;
+  if (Array.isArray(poiShard.items)) {
+    rawItem = poiShard.items.find(it => String(it?.id) === String(activeItemId)) || null;
+  } else if (typeof poiShard.items === 'object') {
+    rawItem = poiShard.items[activeItemId] || poiShard.items[String(activeItemId)] || null;
+  }
+  if (!rawItem) return null;
+
+  const norm = getNormalizedPoiShard(poiShard);
+  const scale = norm?.coordScale || 1000;
+  const item = {
+    ...rawItem,
+    id: rawItem.id ?? activeItemId,
+    name: rawItem.name || rawItem.n || `Item #${activeItemId}`,
+    quality: rawItem.quality ?? rawItem.q ?? null,
+  };
+
+  const drops = [];
+  const rawDrops = rawItem.drops || rawItem.z || rawItem.sources || rawItem.mobs || rawItem.spawns;
+
+  const pushDrop = (entry, fallbackZoneId = null) => {
+    if (!entry) return;
+    if (Array.isArray(entry)) {
+      // Compact tuple format: [x1000, y1000, mobName]
+      const zoneId = fallbackZoneId;
+      if (!zoneId) return;
+      const uv = normalizeUnitCoord(entry[0], entry[1], scale);
+      if (!uv) return;
+      const mapId = norm?.zones?.[zoneId]?.mapId ?? null;
+      drops.push({ zoneId, mapId, mobName: String(entry[2] || 'Creature'), ux: uv[0], uy: uv[1], rate: null, raw: entry });
+      return;
+    }
+    const zoneId = entry.zoneId || entry.zone || entry.z || fallbackZoneId;
+    if (!zoneId) return;
+    const mobName = entry.mobName || entry.mob || entry.npcName || entry.npc || entry.name || entry.n || 'Creature';
+    const rate = entry.rate ?? entry.chance ?? entry.pct ?? entry.dropRate ?? null;
+    const mapId = entry.mapId ?? norm?.zones?.[zoneId]?.mapId ?? null;
+    const coordList = entry.coords || entry.spawns || entry.pts;
+
+    if (Array.isArray(coordList) && coordList.length) {
+      if (typeof coordList[0] === 'number') {
+        for (let i = 0; i + 1 < coordList.length; i += 2) {
+          const uv = normalizeUnitCoord(coordList[i], coordList[i + 1], scale);
+          if (uv) drops.push({ zoneId, mapId, mobName, ux: uv[0], uy: uv[1], rate, raw: entry });
+        }
+      } else {
+        for (const pt of coordList) {
+          const uv = Array.isArray(pt)
+            ? normalizeUnitCoord(pt[0], pt[1], scale)
+            : normalizeUnitCoord(pt?.x, pt?.y, scale);
+          if (uv) drops.push({ zoneId, mapId, mobName, ux: uv[0], uy: uv[1], rate, raw: entry });
+        }
+      }
+    } else if (entry.x != null && entry.y != null) {
+      const uv = normalizeUnitCoord(entry.x, entry.y, scale);
+      if (uv) drops.push({ zoneId, mapId, mobName, ux: uv[0], uy: uv[1], rate, raw: entry });
+    }
+  };
+
+  if (Array.isArray(rawDrops)) {
+    for (const d of rawDrops) pushDrop(d);
+  } else if (rawDrops && typeof rawDrops === 'object') {
+    for (const [zid, list] of Object.entries(rawDrops)) {
+      if (Array.isArray(list)) {
+        for (const d of list) pushDrop(d, zid);
+      } else {
+        pushDrop(list, zid);
+      }
+    }
+  }
+
+  return { item, drops };
+}
+
+// ── Atlas Tile Resolution & Canvas 2D Icon Sprite Cache ───────────────────────
+
+function resolveAtlasTile(atlas, img, candidateKeys) {
+  if (!atlas || !img || !img.complete || !(img.naturalWidth || img.width)) return null;
+  const map = atlas.icons || atlas.sprites || atlas.tiles || atlas;
+  const tileSize = atlas.tileSize || atlas.size || 64;
+  const cols = atlas.cols || atlas.columns || Math.max(1, Math.floor((img.naturalWidth || img.width) / tileSize));
+
+  for (const key of candidateKeys) {
+    if (!key) continue;
+    const entry = map[key];
+    if (entry == null) continue;
+    if (Array.isArray(entry)) {
+      if (entry.length >= 4) {
+        return { sx: entry[0], sy: entry[1], sw: entry[2], sh: entry[3] };
+      }
+      return { sx: entry[0] * tileSize, sy: entry[1] * tileSize, sw: tileSize, sh: tileSize };
+    }
+    if (typeof entry === 'number') {
+      return {
+        sx: (entry % cols) * tileSize,
+        sy: Math.floor(entry / cols) * tileSize,
+        sw: tileSize,
+        sh: tileSize,
+      };
+    }
+    if (typeof entry === 'object') {
+      if (entry.col != null && entry.row != null) {
+        const sz = entry.size || tileSize;
+        return { sx: entry.col * sz, sy: entry.row * sz, sw: sz, sh: sz };
+      }
+      if (entry.x != null && entry.y != null) {
+        return {
+          sx: entry.x,
+          sy: entry.y,
+          sw: entry.w || entry.width || tileSize,
+          sh: entry.h || entry.height || tileSize,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function gatheringAtlasCandidates(cat, iconHint) {
+  const profFallback =
+    cat === 'herb' ? 'prof_herbalism'
+      : cat === 'mine' ? 'prof_mining'
+      : cat === 'fish' ? 'prof_fishing'
+      : null;
+  return [
+    iconHint || null,
+    `gather_${cat}`,
+    `cat_${cat}`,
+    `poi_${cat}`,
+    cat,
+    profFallback,
+  ];
+}
+
+function poiAtlasCandidates(cat, sub, iconHint) {
+  const catInfo = POI_CAT_BY_ID.get(cat);
+  const slug = normalizeSubSlug(sub);
+  const underscore = slug.replace(/-/g, '_');
+  const compact = slug.replace(/-/g, '');
+  const list = [];
+  if (iconHint) list.push(iconHint);
+  if (cat === 'class-trainer' && slug) {
+    list.push(`class_${slug}`, `class_${underscore}`, `class_${compact}`);
+  } else if (cat === 'prof-trainer' && slug) {
+    list.push(`prof_${slug}`, `prof_${underscore}`, `prof_${compact}`);
+  }
+  if (catInfo?.atlasKey) list.push(catInfo.atlasKey);
+  list.push(`poi_${cat}`, `poi_${cat.replace(/-/g, '_')}`);
+  if (cat === 'auctioneer') list.push('poi_banker');
+  return list;
+}
 
 function drawCategoryGlyph(ctx, cat, r, color) {
   ctx.save();
@@ -434,10 +1062,140 @@ function drawCategoryGlyph(ctx, cat, r, color) {
   ctx.restore();
 }
 
-function createIconSprite(cat, { rare = false, highlighted = false, dpr = 1 }) {
-  const meta = GATHERING_CAT_BY_ID.get(cat) || GATHERING_CATEGORIES[0];
-  const baseRadius = highlighted ? 10.5 : rare ? 9.5 : 7.5;
-  const pad = highlighted ? 6 : rare ? 5 : 3;
+function drawPoiGlyph(ctx, cat, r, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.2, r * 0.18);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (cat === 'quest') {
+    // Bold WoW exclamation mark
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.15, -r * 0.56, r * 0.30, r * 0.72, r * 0.12);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, r * 0.40, r * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (cat === 'flightmaster') {
+    // Wing / gryphon chevron
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.48, r * 0.26);
+    ctx.quadraticCurveTo(-r * 0.20, -r * 0.45, r * 0.48, -r * 0.42);
+    ctx.quadraticCurveTo(r * 0.18, r * 0.06, -r * 0.05, r * 0.42);
+    ctx.closePath();
+    ctx.fill();
+  } else if (cat === 'innkeeper') {
+    // Hearth / house roof
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.52);
+    ctx.lineTo(r * 0.50, -r * 0.02);
+    ctx.lineTo(r * 0.32, -r * 0.02);
+    ctx.lineTo(r * 0.32, r * 0.46);
+    ctx.lineTo(-r * 0.32, r * 0.46);
+    ctx.lineTo(-r * 0.32, -r * 0.02);
+    ctx.lineTo(-r * 0.50, -r * 0.02);
+    ctx.closePath();
+    ctx.fill();
+  } else if (cat === 'banker' || cat === 'auctioneer') {
+    // Coin medallion / vault bar
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#382507';
+    ctx.fillRect(-r * 0.11, -r * 0.28, r * 0.22, r * 0.56);
+  } else if (cat === 'repair' || cat === 'forge') {
+    // Anvil
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.50, -r * 0.22);
+    ctx.lineTo(r * 0.48, -r * 0.22);
+    ctx.lineTo(r * 0.28, r * 0.10);
+    ctx.lineTo(r * 0.38, r * 0.42);
+    ctx.lineTo(-r * 0.38, r * 0.42);
+    ctx.lineTo(-r * 0.24, r * 0.08);
+    ctx.closePath();
+    ctx.fill();
+  } else if (cat === 'mailbox') {
+    // Envelope
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.46, -r * 0.30, r * 0.92, r * 0.60, r * 0.10);
+    ctx.fill();
+    ctx.strokeStyle = '#10273b';
+    ctx.lineWidth = Math.max(1, r * 0.14);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.42, -r * 0.24);
+    ctx.lineTo(0, r * 0.08);
+    ctx.lineTo(r * 0.42, -r * 0.24);
+    ctx.stroke();
+  } else if (cat === 'rare') {
+    // Silver dragon 5-point star
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = (Math.PI / 5) * i - Math.PI / 2;
+      const rad = i % 2 === 0 ? r * 0.54 : r * 0.24;
+      const px = Math.cos(ang) * rad;
+      const py = Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (cat === 'spirit-healer') {
+    // Halo + wings
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.28, r * 0.22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.48, r * 0.10);
+    ctx.quadraticCurveTo(0, -r * 0.10, r * 0.48, r * 0.10);
+    ctx.lineTo(0, r * 0.46);
+    ctx.closePath();
+    ctx.fill();
+  } else if (cat === 'book') {
+    // Open tome
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.34);
+    ctx.lineTo(-r * 0.46, -r * 0.42);
+    ctx.lineTo(-r * 0.46, r * 0.34);
+    ctx.lineTo(0, r * 0.44);
+    ctx.lineTo(r * 0.46, r * 0.34);
+    ctx.lineTo(r * 0.46, -r * 0.42);
+    ctx.closePath();
+    ctx.fill();
+  } else if (cat === 'item-drop') {
+    // Loot gem / diamond
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.52);
+    ctx.lineTo(r * 0.46, 0);
+    ctx.lineTo(0, r * 0.52);
+    ctx.lineTo(-r * 0.46, 0);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // Crisp emblem diamond (vendor, stablemaster, trainers)
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(8, 14, 18, 0.55)';
+    ctx.lineWidth = Math.max(0.9, r * 0.13);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function createMedallionSprite({
+  bg,
+  color,
+  baseRadius,
+  rare = false,
+  highlighted = false,
+  dpr = 1,
+  atlasTile = null,
+  atlasImg = null,
+  fallbackDraw = null,
+}) {
+  const pad = highlighted ? 6.5 : rare ? 5 : 3;
   const logicalSize = (baseRadius + pad) * 2;
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(logicalSize * dpr);
@@ -447,10 +1205,10 @@ function createIconSprite(cat, { rare = false, highlighted = false, dpr = 1 }) {
   const cx = logicalSize / 2;
   const cy = logicalSize / 2;
 
-  // Soft outer glow for rare or highlighted nodes
+  // Soft outer glow for rare or highlighted pins
   if (rare || highlighted) {
-    const grad = ctx.createRadialGradient(cx, cy, baseRadius * 0.5, cx, cy, baseRadius + pad);
-    grad.addColorStop(0, highlighted ? 'rgba(255, 224, 130, 0.72)' : 'rgba(255, 209, 102, 0.55)');
+    const grad = ctx.createRadialGradient(cx, cy, baseRadius * 0.48, cx, cy, baseRadius + pad);
+    grad.addColorStop(0, highlighted ? 'rgba(255, 224, 130, 0.78)' : 'rgba(255, 209, 102, 0.55)');
     grad.addColorStop(1, 'rgba(255, 209, 102, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -459,72 +1217,214 @@ function createIconSprite(cat, { rare = false, highlighted = false, dpr = 1 }) {
   }
 
   // Drop shadow
-  ctx.fillStyle = 'rgba(4, 10, 14, 0.62)';
+  ctx.fillStyle = 'rgba(4, 10, 14, 0.66)';
   ctx.beginPath();
   ctx.arc(cx, cy + 1.2, baseRadius + 0.6, 0, Math.PI * 2);
   ctx.fill();
 
-  // Dark medallion fill
-  ctx.fillStyle = meta.bg;
+  // Dark medallion backing
+  ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
   ctx.fill();
 
-  // Metallic rim
-  ctx.strokeStyle = highlighted ? '#fff0b8' : rare ? '#ffd86b' : meta.color;
-  ctx.lineWidth = highlighted ? 2.1 : rare ? 1.85 : 1.35;
+  // Authentic WoW atlas icon clipped cleanly inside the circular medallion, or vector fallback
+  if (atlasTile && atlasImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(1, baseRadius - 1.0), 0, Math.PI * 2);
+    ctx.clip();
+    const drawR = (baseRadius - 0.7) * 1.14;
+    ctx.drawImage(
+      atlasImg,
+      atlasTile.sx,
+      atlasTile.sy,
+      atlasTile.sw,
+      atlasTile.sh,
+      cx - drawR,
+      cy - drawR,
+      drawR * 2,
+      drawR * 2,
+    );
+    ctx.restore();
+  } else if (fallbackDraw) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    fallbackDraw(ctx, baseRadius * 0.84);
+    ctx.restore();
+  }
+
+  // Crisp profession / POI metallic rim
+  ctx.strokeStyle = highlighted ? '#fff0b8' : rare ? '#ffd86b' : color;
+  ctx.lineWidth = highlighted ? 2.15 : rare ? 1.85 : 1.45;
   ctx.beginPath();
   ctx.arc(cx, cy, baseRadius - 0.5, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Inner icon glyph
-  ctx.save();
-  ctx.translate(cx, cy);
-  drawCategoryGlyph(ctx, cat, baseRadius * 0.84, highlighted ? '#fff6d1' : meta.color);
-  ctx.restore();
-
   return { canvas, logicalSize, radius: baseRadius };
 }
 
+function createIconSprite(cat, { rare = false, highlighted = false, dpr = 1, iconHint = null }) {
+  const meta = GATHERING_CAT_BY_ID.get(cat) || GATHERING_CATEGORIES[0];
+  const atlasTile = resolveAtlasTile(iconAtlasCache, iconAtlasImage, gatheringAtlasCandidates(cat, iconHint));
+  const baseRadius = atlasTile
+    ? (highlighted ? 11.5 : rare ? 10 : 8.2)
+    : (highlighted ? 10.5 : rare ? 9.5 : 7.5);
+  return createMedallionSprite({
+    bg: meta.bg,
+    color: meta.color,
+    baseRadius,
+    rare,
+    highlighted,
+    dpr,
+    atlasTile,
+    atlasImg: iconAtlasImage,
+    fallbackDraw: (ctx, r) => drawCategoryGlyph(ctx, cat, r, highlighted ? '#fff6d1' : meta.color),
+  });
+}
+
+function createPoiSprite(cat, { sub = '', iconHint = null, highlighted = false, dpr = 1 }) {
+  const meta = POI_CAT_BY_ID.get(cat) || { color: '#ffd43b', bg: '#262012', atlasKey: `poi_${cat}` };
+  const isRare = cat === 'rare';
+  const atlasTile = resolveAtlasTile(iconAtlasCache, iconAtlasImage, poiAtlasCandidates(cat, sub, iconHint));
+  const baseRadius = highlighted ? 12 : (isRare || cat === 'flightmaster' ? 10 : 9);
+  return createMedallionSprite({
+    bg: meta.bg,
+    color: meta.color,
+    baseRadius,
+    rare: isRare,
+    highlighted,
+    dpr,
+    atlasTile,
+    atlasImg: iconAtlasImage,
+    fallbackDraw: (ctx, r) => drawPoiGlyph(ctx, cat, r, highlighted ? '#fff6d1' : meta.color),
+  });
+}
+
+function createItemDropSprite({ quality = null, iconHint = null, highlighted = false, dpr = 1 }) {
+  const color = ITEM_QUALITY_COLORS[quality] || '#ffd452';
+  const atlasTile = resolveAtlasTile(iconAtlasCache, iconAtlasImage, [iconHint || null, 'poi_item']);
+  const baseRadius = highlighted ? 12.5 : 10.2;
+  return createMedallionSprite({
+    bg: '#1c1528',
+    color,
+    baseRadius,
+    rare: true,
+    highlighted,
+    dpr,
+    atlasTile,
+    atlasImg: iconAtlasImage,
+    fallbackDraw: (ctx, r) => drawPoiGlyph(ctx, 'item-drop', r, highlighted ? '#fff6d1' : color),
+  });
+}
+
+// ── Coordinate Calibration: Parchment & Satellite Minimap ─────────────────────
+
 /**
  * Resolves the world-chart rect for a zone or standalone region so [0..1, 0..1]
- * Blizzard uiMap coordinates project accurately onto both the 3D globe and flat maps.
+ * Blizzard uiMap coordinates project accurately onto both the 3D globe and flat maps,
+ * in both painted parchment and Retail CASC satellite minimap basemaps.
  */
-function resolvePlaceRect(catalog, placeId) {
-  const zone = catalog.zoneById.get(placeId);
+export function resolvePlaceRect(catalog, placeId, { basemap = 'artwork', edition = null, expansion = null } = {}) {
+  const zone = catalog?.zoneById?.get(placeId);
   if (zone) {
-    const region = catalog.regionById.get(zone.region);
+    const region = catalog?.regionById?.get(zone.region);
     if (!region) return null;
     if (region.standaloneChart || region.id === placeId) {
       return region.standaloneChart ? flatMapExtent(region) : regionChart(region);
     }
+    if (basemap === 'minimap') {
+      // Keep special handlers for Isle of Dorn, Siren Isle, and Zaralek Cavern
+      if (
+        (region.surface && (zone.id === 'isle-of-dorn' || zone.zone === 'isle-of-dorn' || zone.id === 'siren-isle')) ||
+        zone.id === 'zaralek-cavern' ||
+        isZaralekSurface(region, zone)
+      ) {
+        return localZoneChart(region, zone);
+      }
+
+      const expId = typeof expansion === 'string' ? expansion : expansion?.id;
+      const isPreCata =
+        edition === 'forever' ||
+        edition === 'classic' ||
+        expId === 'burning-crusade' ||
+        expId === 'wrath';
+      const affine = PRE_CATA_TO_MINIMAP[zone.region];
+
+      if (isPreCata && affine && zone.bounds) {
+        const [l, t, r, b] = zone.bounds;
+        const transformedBounds = [
+          affine.ax * l + affine.bx,
+          affine.ay * t + affine.by,
+          affine.ax * r + affine.bx,
+          affine.ay * b + affine.by,
+        ];
+        return chartRect(regionChart(region), transformedBounds);
+      }
+
+      // On Retail (or other regions) in minimap mode, prefer raw zone.bounds over parchment artBounds
+      if (zone.bounds) {
+        return chartRect(regionChart(region), zone.bounds);
+      }
+    }
     return localZoneChart(region, zone);
   }
-  const region = catalog.regionById.get(placeId);
+  const region = catalog?.regionById?.get(placeId);
   if (region) {
     return region.standaloneChart ? flatMapExtent(region) : regionChart(region);
   }
   return null;
 }
 
+// ── 60 FPS Canvas 2D Renderer ─────────────────────────────────────────────────
+
 /**
- * Creates a self-contained 60 FPS Canvas 2D renderer for gathering nodes & zone pills.
+ * Creates a self-contained 60 FPS Canvas 2D renderer for gathering nodes,
+ * tailored farming routes, World POIs, item drops, pinned searches, & zone pills.
  */
 export function createGatheringCanvasRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const spriteCache = new Map();
   let lastDpr = 0;
+  let lastAtlasVersion = -1;
   let lastHits = []; // Hit targets from most recent frame for instant hover & click
 
-  function getSprite(cat, rare, highlighted, dpr) {
-    if (dpr !== lastDpr) {
+  function ensureSpriteCacheFresh(dpr) {
+    if (dpr !== lastDpr || iconAtlasVersion !== lastAtlasVersion) {
       spriteCache.clear();
       lastDpr = dpr;
+      lastAtlasVersion = iconAtlasVersion;
     }
-    const key = `${cat}:${rare ? 1 : 0}:${highlighted ? 1 : 0}`;
+  }
+
+  function getSprite(cat, rare, highlighted, dpr, iconHint = null) {
+    ensureSpriteCacheFresh(dpr);
+    const key = `g:${cat}:${iconHint || ''}:${rare ? 1 : 0}:${highlighted ? 1 : 0}`;
     let s = spriteCache.get(key);
     if (!s) {
-      s = createIconSprite(cat, { rare, highlighted, dpr });
+      s = createIconSprite(cat, { rare, highlighted, dpr, iconHint });
+      spriteCache.set(key, s);
+    }
+    return s;
+  }
+
+  function getPoiSprite(cat, sub, iconHint, highlighted, dpr) {
+    ensureSpriteCacheFresh(dpr);
+    const key = `p:${cat}:${normalizeSubSlug(sub)}:${iconHint || ''}:${highlighted ? 1 : 0}`;
+    let s = spriteCache.get(key);
+    if (!s) {
+      s = createPoiSprite(cat, { sub, iconHint, highlighted, dpr });
+      spriteCache.set(key, s);
+    }
+    return s;
+  }
+
+  function getItemDropSprite(quality, iconHint, highlighted, dpr) {
+    ensureSpriteCacheFresh(dpr);
+    const key = `i:${quality ?? ''}:${iconHint || ''}:${highlighted ? 1 : 0}`;
+    let s = spriteCache.get(key);
+    if (!s) {
+      s = createItemDropSprite({ quality, iconHint, highlighted, dpr });
       spriteCache.set(key, s);
     }
     return s;
@@ -537,6 +1437,95 @@ export function createGatheringCanvasRenderer(canvas) {
     }
   }
 
+  function drawPinnedSearchBeacon(pinned, mapCatalog, rectOpts, project, width, height, hoveredHitKey, selectedNodeKey) {
+    if (!pinned?.zoneId || pinned.x == null || pinned.y == null) return 0;
+    const rect = resolvePlaceRect(mapCatalog, pinned.zoneId, rectOpts);
+    if (!rect) return 0;
+    const uv = normalizeUnitCoord(pinned.x, pinned.y);
+    if (!uv) return 0;
+    const [ux, uy] = uv;
+    const [sx, sy, depth] = project(...chartPoint(rect, ux, uy));
+    if (depth <= 0.12 || sx < -30 || sx > width + 30 || sy < -30 || sy > height + 30) return 0;
+
+    const pinKey = pinned.key || `pinned:${pinned.zoneId}:${pinned.label || ''}:${Math.round(ux * 1000)}:${Math.round(uy * 1000)}`;
+    const isHot = pinKey === hoveredHitKey || pinKey === selectedNodeKey;
+    const zoneObj = mapCatalog?.zoneById?.get(pinned.zoneId) || mapCatalog?.regionById?.get(pinned.zoneId);
+
+    ctx.save();
+    // Outer beacon aura
+    const grad = ctx.createRadialGradient(sx, sy, 4, sx, sy, 22);
+    grad.addColorStop(0, 'rgba(255, 222, 118, 0.80)');
+    grad.addColorStop(0.55, 'rgba(245, 195, 78, 0.30)');
+    grad.addColorStop(1, 'rgba(245, 195, 78, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp beacon ring
+    ctx.strokeStyle = isHot ? '#fff8da' : '#ffd86b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 13.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner glowing disc
+    ctx.fillStyle = '#1b1407';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffe58f';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Star core
+    ctx.translate(sx, sy);
+    drawPoiGlyph(ctx, 'rare', 9.5, '#ffe796');
+    ctx.restore();
+
+    // Floating label pill above pin
+    if (pinned.label) {
+      ctx.save();
+      ctx.font = '600 11.5px "DM Sans", system-ui, sans-serif';
+      ctx.textBaseline = 'middle';
+      const title = pinned.sub ? `${pinned.label} · ${pinned.sub}` : pinned.label;
+      const tw = ctx.measureText(title).width;
+      const pw = Math.round(tw + 16);
+      const ph = 22;
+      const px = Math.min(Math.max(sx - pw / 2, 8), width - pw - 8);
+      const py = Math.max(8, sy - 34);
+
+      ctx.fillStyle = 'rgba(13, 18, 22, 0.94)';
+      ctx.strokeStyle = '#ffd86b';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff3cf';
+      ctx.fillText(title, px + 8, py + ph / 2 + 0.5);
+      ctx.restore();
+    }
+
+    lastHits.push({
+      kind: 'pinned',
+      key: pinKey,
+      pinned,
+      label: pinned.label || 'Pinned Location',
+      sub: pinned.sub || '',
+      zoneId: pinned.zoneId,
+      zoneName: zoneObj?.name || pinned.zoneId,
+      ux,
+      uy,
+      x: sx,
+      y: sy,
+      rx: 15,
+      ry: 15,
+    });
+    return 1;
+  }
+
   function render({
     state,
     project,
@@ -546,6 +1535,7 @@ export function createGatheringCanvasRenderer(canvas) {
     world,
     plane,
     region,
+    basemap = 'artwork',
     selectedNodeKey = null,
     hoveredHitKey = null,
   }) {
@@ -566,7 +1556,15 @@ export function createGatheringCanvasRenderer(canvas) {
     const shardInfo = shardForState(state.edition, state.expansion);
     const catalog = getCachedCatalog();
     const shard = getCachedShard(shardInfo.id);
-    if (!catalog || !shard) {
+    const poiShard = getCachedPoiShard(shardInfo.id);
+    const normPoiShard = getNormalizedPoiShard(poiShard);
+
+    const showGatheringNodes = hasActiveGatheringNodes(gs) && Boolean(catalog && shard);
+    const showPois = hasActivePoiCategories(gs) && Boolean(normPoiShard);
+    const activeItemDrops = gs.activeItemId != null && poiShard ? resolveActiveItemDrops(poiShard, gs.activeItemId) : null;
+    const hasPinned = Boolean(gs.pinnedSearch?.zoneId && gs.pinnedSearch.x != null && gs.pinnedSearch.y != null);
+
+    if (!showGatheringNodes && !showPois && !activeItemDrops && !hasPinned) {
       clear();
       return { visibleCount: 0, mode: 'loading' };
     }
@@ -583,25 +1581,67 @@ export function createGatheringCanvasRenderer(canvas) {
     lastHits = [];
 
     const mapCatalog = state.catalog;
+    const rectOpts = { basemap, edition: state.edition, expansion: state.expansion };
     const isStandalone = Boolean(region && (region.world === 'skywall' || region.standaloneChart || region.projection === 'plane'));
-    const focusedZoneId = state.zone || (region && shard.zones[region.id] ? region.id : null);
+    const focusedZoneId =
+      state.zone ||
+      (region && (shard?.zones?.[region.id] || normPoiShard?.zones?.[region.id]) ? region.id : null);
+
+    // Group active item drops by zoneId for fast lookup
+    const itemDropsByZone = new Map();
+    if (activeItemDrops?.drops?.length) {
+      for (const drop of activeItemDrops.drops) {
+        let arr = itemDropsByZone.get(drop.zoneId);
+        if (!arr) {
+          arr = [];
+          itemDropsByZone.set(drop.zoneId, arr);
+        }
+        arr.push(drop);
+      }
+    }
 
     // Collect eligible places visible in the current world + expansion
     const activePlaces = [];
-    if (focusedZoneId && shard.zones[focusedZoneId]) {
-      const zoneObj = mapCatalog.zoneById.get(focusedZoneId) || mapCatalog.regionById.get(focusedZoneId);
-      if (zoneObj) activePlaces.push({ id: focusedZoneId, name: zoneObj.name, obj: zoneObj });
-    } else {
-      for (const [pid] of Object.entries(shard.zones)) {
-        const zoneObj = mapCatalog.zoneById.get(pid);
-        const regObj = zoneObj ? mapCatalog.regionById.get(zoneObj.region) : mapCatalog.regionById.get(pid);
-        if (!regObj) continue;
-        if (region && regObj.id !== region.id && regObj.surfaceParent !== region.id && regObj.mapParent !== region.id) {
-          if (plane || (regObj.world || 'azeroth') !== world) continue;
+    const seenPlaceIds = new Set();
+    const considerPlace = pid => {
+      if (!pid || seenPlaceIds.has(pid)) return;
+      const zoneObj = mapCatalog.zoneById.get(pid);
+      const regObj = zoneObj ? mapCatalog.regionById.get(zoneObj.region) : mapCatalog.regionById.get(pid);
+      if (!regObj) return;
+      if (region && regObj.id !== region.id && regObj.surfaceParent !== region.id && regObj.mapParent !== region.id) {
+        if (plane || (regObj.world || 'azeroth') !== world) return;
+      }
+      if ((regObj.world || 'azeroth') !== world) return;
+      if (state.edition === 'retail' && !availableAtExpansion(state.expansion, regObj.id)) return;
+      seenPlaceIds.add(pid);
+      activePlaces.push({ id: pid, name: (zoneObj || regObj).name, obj: zoneObj || regObj });
+    };
+
+    if (focusedZoneId) {
+      const hasAnyData =
+        Boolean(shard?.zones?.[focusedZoneId]) ||
+        Boolean(normPoiShard?.zones?.[focusedZoneId]) ||
+        itemDropsByZone.has(focusedZoneId) ||
+        gs.pinnedSearch?.zoneId === focusedZoneId;
+      if (hasAnyData) {
+        const zoneObj = mapCatalog.zoneById.get(focusedZoneId) || mapCatalog.regionById.get(focusedZoneId);
+        if (zoneObj) {
+          seenPlaceIds.add(focusedZoneId);
+          activePlaces.push({ id: focusedZoneId, name: zoneObj.name, obj: zoneObj });
         }
-        if ((regObj.world || 'azeroth') !== world) continue;
-        if (state.edition === 'retail' && !availableAtExpansion(state.expansion, regObj.id)) continue;
-        activePlaces.push({ id: pid, name: (zoneObj || regObj).name, obj: zoneObj || regObj });
+      }
+    } else {
+      if (showGatheringNodes && shard?.zones) {
+        for (const pid of Object.keys(shard.zones)) considerPlace(pid);
+      }
+      if (showPois && normPoiShard?.zones) {
+        for (const pid of Object.keys(normPoiShard.zones)) considerPlace(pid);
+      }
+      if (itemDropsByZone.size) {
+        for (const pid of itemDropsByZone.keys()) considerPlace(pid);
+      }
+      if (hasPinned) {
+        considerPlace(gs.pinnedSearch.zoneId);
       }
     }
 
@@ -612,28 +1652,79 @@ export function createGatheringCanvasRenderer(canvas) {
       let visibleCount = 0;
       const pills = [];
       for (const place of activePlaces) {
-        const zData = shard.zones[place.id];
-        if (!zData?.nodes?.length) continue;
-        const rect = resolvePlaceRect(mapCatalog, place.id);
+        const rect = resolvePlaceRect(mapCatalog, place.id, rectOpts);
         if (!rect) continue;
         const [sx, sy, depth] = project(...chartPoint(rect, 0.5, 0.5));
         if (depth <= 0.14 || sx < -40 || sx > width + 40 || sy < -30 || sy > height + 30) continue;
 
-        let count = 0;
+        let gatherCount = 0;
+        let poiCount = 0;
+        let itemDropCount = 0;
         let hasRare = false;
         const presentCats = new Set();
-        const arr = zData.nodes;
-        for (let i = 0; i < arr.length; i += 3) {
-          const nid = arr[i];
-          const meta = catalog.nodes[nid];
-          if (!matchesNodeFilter(nid, meta, gs)) continue;
-          count++;
-          presentCats.add(meta.cat);
-          if (meta.rare) hasRare = true;
+        const presentPoiCats = new Set();
+        const dotColors = [];
+        const dotColorSeen = new Set();
+        const addDotColor = c => {
+          if (c && !dotColorSeen.has(c) && dotColors.length < 4) {
+            dotColorSeen.add(c);
+            dotColors.push(c);
+          }
+        };
+
+        if (showGatheringNodes) {
+          const zData = shard.zones[place.id];
+          if (zData?.nodes?.length) {
+            const arr = zData.nodes;
+            for (let i = 0; i < arr.length; i += 3) {
+              const nid = arr[i];
+              const meta = catalog.nodes[nid];
+              if (!matchesNodeFilter(nid, meta, gs)) continue;
+              gatherCount++;
+              presentCats.add(meta.cat);
+              addDotColor(GATHERING_CAT_BY_ID.get(meta.cat)?.color);
+              if (meta.rare) hasRare = true;
+            }
+          }
         }
-        if (count === 0) continue;
-        visibleCount += count;
-        pills.push({ place, sx, sy, count, presentCats: [...presentCats], hasRare });
+
+        if (showPois) {
+          const zPoi = normPoiShard.zones[place.id];
+          if (zPoi?.pois?.length) {
+            for (let i = 0; i < zPoi.pois.length; i++) {
+              const poi = zPoi.pois[i];
+              if (!matchesPoiFilter(poi, gs)) continue;
+              poiCount++;
+              presentPoiCats.add(poi.cat);
+              addDotColor(POI_CAT_BY_ID.get(poi.cat)?.color);
+              if (poi.cat === 'rare') hasRare = true;
+            }
+          }
+        }
+
+        if (itemDropsByZone.has(place.id)) {
+          itemDropCount = itemDropsByZone.get(place.id).length;
+          if (itemDropCount > 0) {
+            addDotColor(ITEM_QUALITY_COLORS[activeItemDrops.item.quality] || '#ffd452');
+          }
+        }
+
+        const total = gatherCount + poiCount + itemDropCount;
+        if (total === 0) continue;
+        visibleCount += total;
+        pills.push({
+          place,
+          sx,
+          sy,
+          count: total,
+          gatherCount,
+          poiCount,
+          itemDropCount,
+          presentCats: [...presentCats],
+          presentPoiCats: [...presentPoiCats],
+          dotColors,
+          hasRare,
+        });
       }
 
       // Draw pills with simple screen-space collision avoidance (largest counts win)
@@ -644,7 +1735,7 @@ export function createGatheringCanvasRenderer(canvas) {
 
       for (const pill of pills) {
         const countLabel = String(pill.count);
-        const dotsWidth = pill.presentCats.length * 8 + (pill.presentCats.length ? 4 : 0);
+        const dotsWidth = pill.dotColors.length * 8 + (pill.dotColors.length ? 4 : 0);
         const textWidth = ctx.measureText(countLabel).width;
         const pw = Math.round(14 + dotsWidth + textWidth);
         const ph = 22;
@@ -666,18 +1757,20 @@ export function createGatheringCanvasRenderer(canvas) {
 
         ctx.save();
         ctx.fillStyle = isHot ? 'rgba(30, 44, 48, 0.96)' : 'rgba(13, 21, 26, 0.90)';
-        ctx.strokeStyle = isHot ? '#f5cf7a' : gs.nodeId != null ? '#e6be6c' : 'rgba(196, 168, 108, 0.65)';
+        ctx.strokeStyle = isHot
+          ? '#f5cf7a'
+          : (gs.nodeId != null || gs.activeItemId != null)
+            ? '#e6be6c'
+            : 'rgba(196, 168, 108, 0.65)';
         ctx.lineWidth = isHot ? 1.5 : 1.1;
         ctx.beginPath();
         ctx.roundRect(x0, y0, pw, ph, 11);
         ctx.fill();
         ctx.stroke();
 
-        // Profession dots
         let dx = x0 + 9;
-        for (const catId of pill.presentCats) {
-          const catInfo = GATHERING_CAT_BY_ID.get(catId);
-          ctx.fillStyle = catInfo?.color || '#fff';
+        for (const dotColor of pill.dotColors) {
+          ctx.fillStyle = dotColor || '#fff';
           ctx.beginPath();
           ctx.arc(dx, pill.sy, 3.1, 0, Math.PI * 2);
           ctx.fill();
@@ -694,7 +1787,11 @@ export function createGatheringCanvasRenderer(canvas) {
           zoneId: pill.place.id,
           zoneName: pill.place.name,
           count: pill.count,
+          gatherCount: pill.gatherCount,
+          poiCount: pill.poiCount,
+          itemDropCount: pill.itemDropCount,
           cats: pill.presentCats,
+          poiCats: pill.presentPoiCats,
           x: pill.sx,
           y: pill.sy,
           rx: pw / 2 + 4,
@@ -702,20 +1799,63 @@ export function createGatheringCanvasRenderer(canvas) {
         });
       }
 
+      if (hasPinned) {
+        visibleCount += drawPinnedSearchBeacon(
+          gs.pinnedSearch,
+          mapCatalog,
+          rectOpts,
+          project,
+          width,
+          height,
+          hoveredHitKey,
+          selectedNodeKey,
+        );
+      }
+
       return { visibleCount, mode: 'clusters' };
     }
 
-    // ── MODE 2: Zone Zoom -> Individual Nodes + Optional Farming Loop ────────
+    // ── MODE 2: Zone Zoom -> Gathering Nodes, Tailored Route, World POIs, Item Drops ──
     let visibleCount = 0;
     const drawList = [];
-    const focusedNodesForRoute = [];
+    const poiDrawList = [];
+    const itemDropDrawList = [];
+
+    // Resolve tailored farming route plan first so we know exact route stops & subset dimming
+    let routePlan = null;
+    let projectedLoop = [];
+    const routeNodeKeySet = new Set();
+    const routeLoopKeySet = new Set();
+
+    if (gs.showRoute && focusedZoneId && showGatheringNodes) {
+      routePlan = resolveRoutePlan(shard, catalog, focusedZoneId, gs);
+      if (routePlan.loop.length >= 2) {
+        const focusRect = resolvePlaceRect(mapCatalog, focusedZoneId, rectOpts);
+        if (focusRect) {
+          for (const n of routePlan.nodes) {
+            routeNodeKeySet.add(`${focusedZoneId}:${n.nodeId}:${Math.round(n.x * 1000)}:${Math.round(n.y * 1000)}`);
+          }
+          for (let idx = 0; idx < routePlan.loop.length; idx++) {
+            const stop = routePlan.loop[idx];
+            const stopKey = `${focusedZoneId}:${stop.nodeId}:${Math.round(stop.x * 1000)}:${Math.round(stop.y * 1000)}`;
+            routeLoopKeySet.add(stopKey);
+            const [sx, sy, depth] = project(...chartPoint(focusRect, stop.x, stop.y));
+            if (depth > 0.08) {
+              projectedLoop.push({ ...stop, sx, sy, stopNumber: idx + 1, key: stopKey });
+            }
+          }
+        }
+      }
+    }
+
     const cellPx = scale >= 5 ? 9 : scale >= 3.5 ? 12 : 15;
     const cellSeen = new Set();
+    const poiCellPx = scale >= 5 ? 8 : scale >= 3.5 ? 11 : 14;
+    const poiCellSeen = new Set();
+    let hasNonRouteVisibleInFocusedZone = false;
 
     for (const place of activePlaces) {
-      const zData = shard.zones[place.id];
-      if (!zData?.nodes?.length) continue;
-      const rect = resolvePlaceRect(mapCatalog, place.id);
+      const rect = resolvePlaceRect(mapCatalog, place.id, rectOpts);
       if (!rect) continue;
 
       // Fast frustum rejection for offscreen zones
@@ -724,124 +1864,211 @@ export function createGatheringCanvasRenderer(canvas) {
       const margin = Math.max(width, height) * 0.9;
       if (cx < -margin || cx > width + margin || cy < -margin || cy > height + margin) continue;
 
-      const arr = zData.nodes;
-      for (let i = 0; i < arr.length; i += 3) {
-        const nodeId = arr[i];
-        const meta = catalog.nodes[nodeId];
-        if (!matchesNodeFilter(nodeId, meta, gs)) continue;
+      // 1) Gathering Nodes
+      if (showGatheringNodes) {
+        const zData = shard.zones[place.id];
+        if (zData?.nodes?.length) {
+          const arr = zData.nodes;
+          for (let i = 0; i < arr.length; i += 3) {
+            const nodeId = arr[i];
+            const meta = catalog.nodes[nodeId];
+            if (!matchesNodeFilter(nodeId, meta, gs)) continue;
 
-        const ux = arr[i + 1] / 1000;
-        const uy = arr[i + 2] / 1000;
-        const [sx, sy, depth] = project(...chartPoint(rect, ux, uy));
-        if (depth <= 0.12 || sx < -18 || sx > width + 18 || sy < -18 || sy > height + 18) continue;
+            const ux = arr[i + 1] / 1000;
+            const uy = arr[i + 2] / 1000;
+            const [sx, sy, depth] = project(...chartPoint(rect, ux, uy));
+            if (depth <= 0.12 || sx < -18 || sx > width + 18 || sy < -18 || sy > height + 18) continue;
 
-        visibleCount++;
-        const nodeKey = `${place.id}:${nodeId}:${arr[i + 1]}:${arr[i + 2]}`;
-        const isHighlighted =
-          nodeKey === selectedNodeKey ||
-          nodeKey === hoveredHitKey ||
-          (gs.hoveredNodeId != null && Number(gs.hoveredNodeId) === Number(nodeId));
+            visibleCount++;
+            const nodeKey = `${place.id}:${nodeId}:${arr[i + 1]}:${arr[i + 2]}`;
+            const isInRouteSet = routeNodeKeySet.has(nodeKey);
+            const isRouteStop = routeLoopKeySet.has(nodeKey);
+            if (place.id === focusedZoneId && routePlan && routePlan.loop.length >= 2 && !isInRouteSet) {
+              hasNonRouteVisibleInFocusedZone = true;
+            }
 
-        const entry = {
-          kind: 'node',
-          key: nodeKey,
-          nodeId,
-          zoneId: place.id,
-          zoneName: place.name,
-          mapId: zData.mapId,
-          ux,
-          uy,
-          x: sx,
-          y: sy,
-          meta,
-          isHighlighted,
-          priority: (isHighlighted ? 4 : 0) + (meta.rare ? 2 : 0) + (gs.nodeId != null ? 1 : 0),
-        };
+            const isHighlighted =
+              nodeKey === selectedNodeKey ||
+              nodeKey === hoveredHitKey ||
+              (gs.hoveredNodeId != null && Number(gs.hoveredNodeId) === Number(nodeId));
 
-        if (gs.showRoute && place.id === focusedZoneId) {
-          focusedNodesForRoute.push({
-            nodeId,
-            x: ux,
-            y: uy,
-            sx,
-            sy,
-            meta,
-            mapId: zData.mapId,
-            zoneId: place.id,
-          });
-        }
+            const entry = {
+              kind: 'node',
+              key: nodeKey,
+              nodeId,
+              zoneId: place.id,
+              zoneName: place.name,
+              mapId: zData.mapId,
+              ux,
+              uy,
+              x: sx,
+              y: sy,
+              meta,
+              isHighlighted,
+              isInRouteSet,
+              isRouteStop,
+              priority: (isHighlighted ? 5 : 0) + (isRouteStop ? 3 : 0) + (meta.rare ? 2 : 0) + (gs.nodeId != null ? 1 : 0),
+            };
 
-        // Keep highlighted & rare nodes unconditionally; screen-space declutter regular crowded spawns
-        if (!isHighlighted && !meta.rare && gs.nodeId == null) {
-          const gx = Math.floor(sx / cellPx);
-          const gy = Math.floor(sy / cellPx);
-          const cKey = `${meta.cat}:${gx}:${gy}`;
-          if (cellSeen.has(cKey)) continue;
-          cellSeen.add(cKey);
-        }
+            // Keep highlighted, rare, & route-stop nodes unconditionally; screen-space declutter regular crowded spawns
+            if (!isHighlighted && !meta.rare && !isRouteStop && gs.nodeId == null) {
+              const gx = Math.floor(sx / cellPx);
+              const gy = Math.floor(sy / cellPx);
+              const cKey = `${meta.cat}:${gx}:${gy}`;
+              if (cellSeen.has(cKey)) continue;
+              cellSeen.add(cKey);
+            }
 
-        drawList.push(entry);
-      }
-    }
-
-    // Draw optional Farming Loop beneath icons
-    if (gs.showRoute && focusedZoneId && focusedNodesForRoute.length >= 2) {
-      const loop = buildFarmingLoop(focusedNodesForRoute, 26);
-      if (loop.length >= 2) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(loop[0].sx, loop[0].sy);
-        for (let i = 1; i < loop.length; i++) ctx.lineTo(loop[i].sx, loop[i].sy);
-        ctx.closePath();
-
-        // Dark halo under line for crisp legibility on parchment & minimap
-        ctx.strokeStyle = 'rgba(7, 13, 18, 0.72)';
-        ctx.lineWidth = 4.5;
-        ctx.setLineDash([]);
-        ctx.stroke();
-
-        // Golden dashed route stroke
-        ctx.strokeStyle = '#f5ce74';
-        ctx.lineWidth = 2.1;
-        ctx.setLineDash([7, 5]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Numbered waypoint badges on key loop stops
-        for (let i = 0; i < loop.length; i++) {
-          const p = loop[i];
-          const next = loop[(i + 1) % loop.length];
-          const mx = (p.sx + next.sx) / 2;
-          const my = (p.sy + next.sy) / 2;
-          const distSeg = Math.hypot(next.sx - p.sx, next.sy - p.sy);
-          if (distSeg > 36) {
-            const ang = Math.atan2(next.sy - p.sy, next.sx - p.sx);
-            ctx.save();
-            ctx.translate(mx, my);
-            ctx.rotate(ang);
-            ctx.fillStyle = '#ffe599';
-            ctx.beginPath();
-            ctx.moveTo(5, 0);
-            ctx.lineTo(-4, -3.5);
-            ctx.lineTo(-4, 3.5);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
+            drawList.push(entry);
           }
         }
-        ctx.restore();
+      }
+
+      // 2) World POIs
+      if (showPois) {
+        const zPoi = normPoiShard.zones[place.id];
+        if (zPoi?.pois?.length) {
+          const fallbackMapId = zPoi.mapId ?? shard?.zones?.[place.id]?.mapId ?? null;
+          for (let i = 0; i < zPoi.pois.length; i++) {
+            const poi = zPoi.pois[i];
+            if (!matchesPoiFilter(poi, gs)) continue;
+
+            const [sx, sy, depth] = project(...chartPoint(rect, poi.ux, poi.uy));
+            if (depth <= 0.12 || sx < -20 || sx > width + 20 || sy < -20 || sy > height + 20) continue;
+
+            visibleCount++;
+            const poiKey = `poi:${place.id}:${poi.cat}:${poi.id ?? poi.name}:${Math.round(poi.ux * 1000)}:${Math.round(poi.uy * 1000)}`;
+            const isHighlighted = poiKey === selectedNodeKey || poiKey === hoveredHitKey;
+            const isKeyService =
+              poi.cat === 'rare' ||
+              poi.cat === 'flightmaster' ||
+              poi.cat === 'innkeeper' ||
+              poi.cat === 'banker' ||
+              poi.cat === 'auctioneer';
+
+            if (!isHighlighted && !isKeyService) {
+              const gx = Math.floor(sx / poiCellPx);
+              const gy = Math.floor(sy / poiCellPx);
+              const cKey = `poi:${poi.cat}:${gx}:${gy}`;
+              if (poiCellSeen.has(cKey)) continue;
+              poiCellSeen.add(cKey);
+            }
+
+            poiDrawList.push({
+              kind: 'poi',
+              key: poiKey,
+              poi,
+              zoneId: place.id,
+              zoneName: place.name,
+              mapId: fallbackMapId,
+              ux: poi.ux,
+              uy: poi.uy,
+              x: sx,
+              y: sy,
+              isHighlighted,
+              priority: (isHighlighted ? 20 : 10) + (isKeyService ? 3 : 0),
+            });
+          }
+        }
+      }
+
+      // 3) Active Item Drop Pins
+      if (itemDropsByZone.has(place.id)) {
+        const drops = itemDropsByZone.get(place.id);
+        for (let i = 0; i < drops.length; i++) {
+          const drop = drops[i];
+          const [sx, sy, depth] = project(...chartPoint(rect, drop.ux, drop.uy));
+          if (depth <= 0.12 || sx < -20 || sx > width + 20 || sy < -20 || sy > height + 20) continue;
+
+          visibleCount++;
+          const dropKey = `item:${activeItemDrops.item.id}:${place.id}:${drop.mobName}:${Math.round(drop.ux * 1000)}:${Math.round(drop.uy * 1000)}`;
+          const isHighlighted = dropKey === selectedNodeKey || dropKey === hoveredHitKey;
+          itemDropDrawList.push({
+            kind: 'item-drop',
+            key: dropKey,
+            item: activeItemDrops.item,
+            mobName: drop.mobName,
+            rate: drop.rate,
+            zoneId: place.id,
+            zoneName: place.name,
+            mapId: drop.mapId ?? shard?.zones?.[place.id]?.mapId ?? null,
+            ux: drop.ux,
+            uy: drop.uy,
+            x: sx,
+            y: sy,
+            isHighlighted,
+            priority: isHighlighted ? 30 : 25,
+          });
+        }
       }
     }
 
-    // Draw lower-priority icons first, rare & hovered on top
+    // ── Draw Tailored Farming Loop beneath icons ─────────────────────────────
+    if (projectedLoop.length >= 2 && routePlan) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(projectedLoop[0].sx, projectedLoop[0].sy);
+      for (let i = 1; i < projectedLoop.length; i++) {
+        ctx.lineTo(projectedLoop[i].sx, projectedLoop[i].sy);
+      }
+      ctx.closePath();
+
+      // Dark halo under line for crisp legibility on parchment & minimap
+      ctx.strokeStyle = 'rgba(7, 13, 18, 0.78)';
+      ctx.lineWidth = 4.8;
+      ctx.lineJoin = 'round';
+      ctx.setLineDash([]);
+      ctx.stroke();
+
+      // Profession-matched dashed route stroke
+      ctx.strokeStyle = routePlan.color;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([7, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Directional arrowheads on sufficiently long segments
+      for (let i = 0; i < projectedLoop.length; i++) {
+        const p = projectedLoop[i];
+        const next = projectedLoop[(i + 1) % projectedLoop.length];
+        const mx = (p.sx + next.sx) / 2;
+        const my = (p.sy + next.sy) / 2;
+        const distSeg = Math.hypot(next.sx - p.sx, next.sy - p.sy);
+        if (distSeg > 34) {
+          const ang = Math.atan2(next.sy - p.sy, next.sx - p.sx);
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(5.6, 0);
+          ctx.lineTo(-4.2, -3.8);
+          ctx.lineTo(-4.2, 3.8);
+          ctx.closePath();
+          ctx.strokeStyle = 'rgba(7, 13, 18, 0.82)';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.fillStyle = routePlan.color;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    // ── Draw Gathering Nodes (lower priority first; rare, route stops, & hovered on top) ──
     drawList.sort((a, b) => a.priority - b.priority);
-    const dimOthers = gs.hoveredNodeId != null;
+    const dimHoverOthers = gs.hoveredNodeId != null;
+    const dimNonRouteNodes =
+      projectedLoop.length >= 2 &&
+      (hasNonRouteVisibleInFocusedZone || (gs.routeTarget && gs.routeTarget !== 'auto'));
 
     for (const item of drawList) {
-      const sprite = getSprite(item.meta.cat, Boolean(item.meta.rare), item.isHighlighted, dpr);
+      const sprite = getSprite(item.meta.cat, Boolean(item.meta.rare), item.isHighlighted, dpr, item.meta.icon);
       const half = sprite.logicalSize / 2;
-      if (dimOthers && !item.isHighlighted) {
+      if (dimHoverOthers && !item.isHighlighted) {
         ctx.globalAlpha = 0.28;
+      } else if (dimNonRouteNodes && !item.isHighlighted && !item.isInRouteSet) {
+        ctx.globalAlpha = 0.26;
       } else {
         ctx.globalAlpha = 1;
       }
@@ -854,7 +2081,126 @@ export function createGatheringCanvasRenderer(canvas) {
     }
     ctx.globalAlpha = 1;
 
-    return { visibleCount, mode: 'nodes', drawnCount: drawList.length };
+    // ── Draw Numbered Route Stop Pills (`1`, `2`, `3`...) & Highlighted Start Pin `1` ──
+    if (projectedLoop.length >= 2 && routePlan) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const placedPills = [];
+
+      for (let i = 0; i < projectedLoop.length; i++) {
+        const stop = projectedLoop[i];
+        const isStart = i === 0;
+        const bx = stop.sx + (isStart ? 10.5 : 9.5);
+        const by = stop.sy - (isStart ? 10.5 : 9.5);
+        if (bx < -16 || bx > width + 16 || by < -16 || by > height + 16) continue;
+
+        if (!isStart) {
+          // Keep numbered stop pills clean & collision-free at key turns/stops
+          const minDist = projectedLoop.length <= 16 ? 22 : 28;
+          let crowded = false;
+          for (const prev of placedPills) {
+            if (Math.hypot(bx - prev.x, by - prev.y) < minDist) {
+              crowded = true;
+              break;
+            }
+          }
+          if (crowded) continue;
+        }
+
+        placedPills.push({ x: bx, y: by });
+        const labelText = String(stop.stopNumber);
+
+        if (isStart) {
+          // Highlighted Start Pin `1` with soft route-colored glow
+          const grad = ctx.createRadialGradient(bx, by, 4, bx, by, 14);
+          grad.addColorStop(0, 'rgba(255, 240, 184, 0.72)');
+          grad.addColorStop(1, 'rgba(255, 240, 184, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(bx, by, 14, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = routePlan.color;
+          ctx.strokeStyle = '#081217';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(bx, by, 8.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = '800 10.5px "DM Sans", system-ui, sans-serif';
+          ctx.fillStyle = '#071116';
+          ctx.fillText(labelText, bx, by + 0.5);
+        } else {
+          const pillW = labelText.length > 1 ? 18 : 14.5;
+          const pillH = 14.5;
+          ctx.fillStyle = 'rgba(8, 15, 20, 0.92)';
+          ctx.strokeStyle = routePlan.color;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.roundRect(bx - pillW / 2, by - pillH / 2, pillW, pillH, pillH / 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = '700 9.2px "DM Sans", system-ui, sans-serif';
+          ctx.fillStyle = '#fff6dc';
+          ctx.fillText(labelText, bx, by + 0.5);
+        }
+      }
+      ctx.restore();
+    }
+
+    // ── Draw World POIs on top of Gathering Nodes ────────────────────────────
+    if (poiDrawList.length) {
+      poiDrawList.sort((a, b) => a.priority - b.priority);
+      for (const item of poiDrawList) {
+        const sprite = getPoiSprite(item.poi.cat, item.poi.sub, item.poi.icon, item.isHighlighted, dpr);
+        const half = sprite.logicalSize / 2;
+        ctx.drawImage(sprite.canvas, item.x - half, item.y - half, sprite.logicalSize, sprite.logicalSize);
+        lastHits.push({
+          ...item,
+          rx: sprite.radius + 4,
+          ry: sprite.radius + 4,
+        });
+      }
+    }
+
+    // ── Draw Active Item Drop Pins ───────────────────────────────────────────
+    if (itemDropDrawList.length) {
+      itemDropDrawList.sort((a, b) => a.priority - b.priority);
+      for (const item of itemDropDrawList) {
+        const sprite = getItemDropSprite(item.item.quality, item.item.icon, item.isHighlighted, dpr);
+        const half = sprite.logicalSize / 2;
+        ctx.drawImage(sprite.canvas, item.x - half, item.y - half, sprite.logicalSize, sprite.logicalSize);
+        lastHits.push({
+          ...item,
+          rx: sprite.radius + 4,
+          ry: sprite.radius + 4,
+        });
+      }
+    }
+
+    // ── Draw Pinned Search Beacon on top of everything ───────────────────────
+    if (hasPinned) {
+      visibleCount += drawPinnedSearchBeacon(
+        gs.pinnedSearch,
+        mapCatalog,
+        rectOpts,
+        project,
+        width,
+        height,
+        hoveredHitKey,
+        selectedNodeKey,
+      );
+    }
+
+    return {
+      visibleCount,
+      mode: 'nodes',
+      drawnCount: drawList.length + poiDrawList.length + itemDropDrawList.length,
+      routePlan,
+    };
   }
 
   function hitTest(localX, localY) {

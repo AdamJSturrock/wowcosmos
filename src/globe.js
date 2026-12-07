@@ -16,7 +16,7 @@ import { constrainRetailMove, editableRetailPlaces, retailPlacementPlace } from 
 import { escape } from './cartography.js';
 import { cinematicScaleBand } from './cinematic-tour.js';
 import { drawPaintedOverlays } from './globe-overlays.js';
-import { createGatheringCanvasRenderer, isGatheringActive } from './gathering.js';
+import { createGatheringCanvasRenderer, getCachedPoiShard, getIconAtlasVersion, isGatheringActive, onGatheringAssetChange, shardForState } from './gathering.js';
 import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
@@ -636,6 +636,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const gatheringRenderer = gatheringCanvas ? createGatheringCanvasRenderer(gatheringCanvas) : null;
   let hoveredGatheringKey = null;
   let gatheringDrawKey = '';
+  if (gatheringRenderer) {
+    onGatheringAssetChange(() => {
+      gatheringDrawKey = '';
+      schedule();
+    });
+  }
   const overlay = element.querySelector('svg');
   const hoverLabel = document.createElement('span');
   hoverLabel.className = 'globe-hover-label';
@@ -1903,8 +1909,23 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const gs = state.gathering;
       const gActive = isGatheringActive(gs) && !state.worlds && !state.cinematic && !state.flightSim && !state.audioTour?.tour && !state.city && !state.layoutEditing;
       const selectedGatheringKey = gatheringHooks?.getSelectedKey?.() || null;
+      const activePoiCats = gActive
+        ? Object.entries(gs.poiCategories || {}).filter(([, v]) => v).map(([k]) => k).sort().join(',')
+        : '';
+      const activeClassTrainers = gActive && gs.poiCategories?.['class-trainer']
+        ? Object.entries(gs.classTrainers || {}).filter(([, v]) => v).map(([k]) => k).sort().join(',')
+        : '';
+      const activeProfTrainers = gActive && gs.poiCategories?.['prof-trainer']
+        ? Object.entries(gs.profTrainers || {}).filter(([, v]) => v).map(([k]) => k).sort().join(',')
+        : '';
+      const pinnedKey = gActive && gs.pinnedSearch
+        ? (gs.pinnedSearch.key || `${gs.pinnedSearch.zoneId || ''}:${gs.pinnedSearch.label || ''}:${gs.pinnedSearch.x ?? ''}:${gs.pinnedSearch.y ?? ''}`)
+        : '';
+      const poiShardLoaded = gActive
+        ? (getCachedPoiShard(shardForState(state.edition, state.expansion).id) ? 1 : 0)
+        : 0;
       const nextGathKey = gActive
-        ? `${key}|${hoveredGatheringKey || ''}|${selectedGatheringKey || ''}|${gs.nodeId ?? ''}|${gs.hoveredNodeId ?? ''}|${gs.rareOnly ? 1 : 0}|${gs.showRoute ? 1 : 0}|${gs.maxSkill ?? ''}|${gs.query || ''}|${Object.values(gs.categories || {}).map(v => (v ? 1 : 0)).join('')}|${gatheringHooks?.getDataStamp?.() || ''}`
+        ? `${key}|${basemap}|${hoveredGatheringKey || ''}|${selectedGatheringKey || ''}|${gs.nodeId ?? ''}|${gs.hoveredNodeId ?? ''}|${gs.rareOnly ? 1 : 0}|${gs.showRoute ? 1 : 0}|${gs.routeTarget || 'auto'}|${gs.routeDensity || 'balanced'}|${gs.maxSkill ?? ''}|${gs.query || ''}|${gs.enabled ? 1 : 0}|${Object.values(gs.categories || {}).map(v => (v ? 1 : 0)).join('')}|${gs.poiFaction || 'all'}|${gs.activeItemId ?? ''}|${pinnedKey}|${activePoiCats}|${activeClassTrainers}|${activeProfTrainers}|${poiShardLoaded}|${getIconAtlasVersion()}|${gatheringHooks?.getDataStamp?.() || ''}`
         : 'off';
       if (nextGathKey !== gatheringDrawKey) {
         gatheringDrawKey = nextGathKey;
@@ -1918,6 +1939,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             world,
             plane,
             region,
+            basemap,
             selectedNodeKey: selectedGatheringKey,
             hoveredHitKey: hoveredGatheringKey,
           });
@@ -3672,9 +3694,28 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           }
           if (gHit) {
             element.classList.add('over-land');
-            const tip = gHit.kind === 'cluster'
-              ? `${gHit.zoneName} · ${gHit.count.toLocaleString()} resources`
-              : `${gHit.meta.name}${gHit.meta.rare ? ' ★' : ''} (${(gHit.ux * 100).toFixed(1)}, ${(gHit.uy * 100).toFixed(1)})`;
+            let tip = '';
+            if (gHit.kind === 'cluster') {
+              const noun = gHit.poiCount && !gHit.gatherCount && !gHit.itemDropCount
+                ? 'POIs'
+                : gHit.poiCount || gHit.itemDropCount
+                  ? 'pins'
+                  : 'resources';
+              tip = `${gHit.zoneName} · ${gHit.count.toLocaleString()} ${noun}`;
+            } else if (gHit.kind === 'poi') {
+              const p = gHit.poi || {};
+              const sub = p.sub ? ` · ${p.sub}` : (p.catLabel ? ` · ${p.catLabel}` : '');
+              const star = p.cat === 'rare' ? ' ★' : '';
+              tip = `${p.name || 'POI'}${star}${sub} (${(gHit.ux * 100).toFixed(1)}, ${(gHit.uy * 100).toFixed(1)})`;
+            } else if (gHit.kind === 'item-drop') {
+              const rateStr = gHit.rate != null ? ` (${gHit.rate}%)` : '';
+              tip = `${gHit.item?.name || 'Item'} ← ${gHit.mobName || 'Creature'}${rateStr} (${(gHit.ux * 100).toFixed(1)}, ${(gHit.uy * 100).toFixed(1)})`;
+            } else if (gHit.kind === 'pinned') {
+              const sub = gHit.sub ? ` · ${gHit.sub}` : '';
+              tip = `${gHit.label || 'Pinned'}${sub} (${(gHit.ux * 100).toFixed(1)}, ${(gHit.uy * 100).toFixed(1)})`;
+            } else {
+              tip = `${gHit.meta.name}${gHit.meta.rare ? ' ★' : ''} (${(gHit.ux * 100).toFixed(1)}, ${(gHit.uy * 100).toFixed(1)})`;
+            }
             showHoverLabel(tip, x, y);
             return;
           }

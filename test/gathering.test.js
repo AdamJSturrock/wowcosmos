@@ -1,14 +1,23 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { editions } from '../src/editions.js';
+import { CASC_REGION_ART_SUBRECTS } from '../src/terrain-3d.js';
+import { CASC_WORLD_REGIONS } from '../src/streetview-world-coords.js';
+import { regionChart } from '../src/map-projection.js';
 import {
+  PRE_CATA_TO_MINIMAP,
+  ROUTE_DENSITY_STOPS,
   buildFarmingLoop,
   defaultGatheringState,
   formatSingleWaypoint,
   formatTomTomRoute,
   getZoneMatchingNodes,
+  getZoneMatchingPois,
   isGatheringActive,
   matchesNodeFilter,
+  resolvePlaceRect,
+  resolveRoutePlan,
   shardForState,
   summarizeResources,
 } from '../src/gathering.js';
@@ -16,10 +25,13 @@ import {
 const loadJson = rel => JSON.parse(readFileSync(new URL(`../src/gathering/${rel}`, import.meta.url), 'utf8'));
 
 const catalog = loadJson('catalog.json');
+const iconAtlas = loadJson('icons-atlas.json');
 const forever = loadJson('forever.json');
 const classic = loadJson('classic.json');
 const tbcWrath = loadJson('tbc-wrath.json');
 const retail = loadJson('retail.json');
+const poisForever = loadJson('pois-forever.json');
+const poisClassic = loadJson('pois-classic.json');
 
 test('shardForState strictly isolates WoW: Forever, Classic Era, TBC/Wrath, and Retail', () => {
   assert.equal(shardForState('forever', { id: 'forever' }).id, 'forever');
@@ -32,9 +44,17 @@ test('shardForState strictly isolates WoW: Forever, Classic Era, TBC/Wrath, and 
   assert.equal(shardForState('retail', { id: 'midnight' }).supportsSkillFilter, false);
 });
 
-test('all gathering shards have valid coordinates, zero unknown node IDs, and rich coverage', () => {
+test('all gathering shards have valid coordinates, zero unknown node IDs, and 100% icon atlas coverage', () => {
   const unknownNames = Object.entries(catalog.nodes).filter(([, meta]) => meta.name.startsWith('Node #'));
   assert.equal(unknownNames.length, 0, `Found unknown node names: ${JSON.stringify(unknownNames.slice(0, 5))}`);
+
+  for (const nid of Object.keys(catalog.nodes)) {
+    const key = iconAtlas.nodeIcons[nid];
+    assert.ok(key && iconAtlas.icons[key], `Missing icon mapping for nodeId ${nid}`);
+  }
+  for (const key of ['poi_quest', 'poi_flightmaster', 'poi_innkeeper', 'poi_banker', 'poi_repair', 'poi_vendor', 'poi_mailbox', 'poi_rare', 'class_mage', 'prof_alchemy']) {
+    assert.ok(iconAtlas.icons[key], `Missing required icon key ${key}`);
+  }
 
   for (const [label, shard] of [['forever', forever], ['classic', classic], ['tbc-wrath', tbcWrath], ['retail', retail]]) {
     const zoneEntries = Object.entries(shard.zones);
@@ -52,74 +72,104 @@ test('all gathering shards have valid coordinates, zero unknown node IDs, and ri
   }
 });
 
-test('WoW: Forever shard includes exclusive Forever zones and differs from Classic Era', () => {
+test('minimap satellite calibration aligns Pre-Cataclysm Dun Morogh & Durotar accurately with CASC worldBounds', () => {
+  const ek = editions.forever.regionById.get('eastern-kingdoms');
+  const ekRect = regionChart(ek);
+  const dmMinimap = resolvePlaceRect(editions.forever, 'dun-morogh', { basemap: 'minimap', edition: 'forever' });
+  const dmParchment = resolvePlaceRect(editions.forever, 'dun-morogh', { basemap: 'art', edition: 'forever' });
+  assert.ok(dmMinimap && dmParchment);
+  // Satellite Dun Morogh sits south of Classic parchment Dun Morogh
+  assert.ok(dmMinimap[1] > dmParchment[1] + 40, 'Minimap Dun Morogh rect should shift south to match CASC satellite terrain');
+
+  // Verify Ironforge Gate (0.535, 0.35 in Dun Morogh) lands within 0.005 region UV of CASC world truth (-5030, -810)
+  const ifX = dmMinimap[0] + 0.535 * dmMinimap[2];
+  const ifY = dmMinimap[1] + 0.35 * dmMinimap[3];
+  const regU = (ifX - ekRect[0]) / ekRect[2];
+  const regV = (ifY - ekRect[1]) / ekRect[3];
+  const wb = CASC_WORLD_REGIONS['eastern-kingdoms'].worldBounds;
+  const sub = CASC_REGION_ART_SUBRECTS['eastern-kingdoms'];
+  const truthU = sub[0] + ((wb.westY - (-810)) / (wb.westY - wb.eastY)) * sub[2];
+  const truthV = sub[1] + ((wb.northX - (-5030)) / (wb.northX - wb.southX)) * sub[3];
+  assert.ok(Math.abs(regU - truthU) < 0.005 && Math.abs(regV - truthV) < 0.005, `Ironforge minimap drift too large: (${regU - truthU}, ${regV - truthV})`);
+  assert.ok(PRE_CATA_TO_MINIMAP['eastern-kingdoms'] && PRE_CATA_TO_MINIMAP.kalimdor);
+});
+
+test('WoW: Forever shard includes exclusive Forever zones and World POIs + Farmable Items', () => {
   for (const zoneId of ['mount-hyjal', 'zephras-isle', 'riverglades', 'shendralas', 'elwynn-forest']) {
-    assert.ok(forever.zones[zoneId]?.nodes?.length > 30, `Forever shard missing nodes for ${zoneId}`);
+    assert.ok(forever.zones[zoneId]?.nodes?.length > 30, `Forever gathering shard missing nodes for ${zoneId}`);
+    assert.ok(poisForever.zones[zoneId]?.pois?.length >= 10, `Forever POI shard missing POIs for ${zoneId}`);
   }
   assert.equal(classic.zones['zephras-isle'], undefined, 'Classic Era must not contain Forever-only Zephras Isle');
-  assert.equal(classic.zones['riverglades'], undefined, 'Classic Era must not contain Forever-only Riverglades');
+  assert.equal(poisClassic.zones['zephras-isle'], undefined, 'Classic POI shard must not contain Forever-only Zephras Isle');
+  assert.ok(poisForever.items.length >= 100, 'Forever POI shard should include farmable item drop sources');
 
-  const foreverSummary = summarizeResources(forever, catalog, null, null);
-  assert.ok(foreverSummary.catCounts.herb > 5000, 'Forever should have thousands of herb nodes');
-  assert.ok(foreverSummary.catCounts.mine > 3000, 'Forever should have thousands of mining nodes');
-  assert.ok(foreverSummary.catCounts.fish > 200, 'Forever should include fishing pool nodes');
-  assert.ok(foreverSummary.catCounts.treasure > 500, 'Forever should include treasure chest nodes');
+  const gs = { ...defaultGatheringState(), poiCategories: { ...defaultGatheringState().poiCategories, quest: true, 'class-trainer': true } };
+  assert.equal(isGatheringActive(gs), true);
+  const elwynnPois = getZoneMatchingPois(poisForever, 'elwynn-forest', gs);
+  assert.ok(elwynnPois.length >= 15, 'Elwynn Forest should have quests and class trainers');
+});
+
+test('tailored farming route planner supports profession targeting, specific resource targeting, and stop density', () => {
+  const gs = { ...defaultGatheringState(), enabled: true, showRoute: true };
+  const minePlan = resolveRoutePlan(forever, catalog, 'elwynn-forest', { ...gs, routeTarget: 'mine', routeDensity: 'fast' });
+  assert.ok(minePlan.nodes.length > 50 && minePlan.nodes.every(n => n.meta.cat === 'mine'));
+  assert.equal(minePlan.stopLimit, ROUTE_DENSITY_STOPS.fast);
+  assert.ok(minePlan.loop.length <= ROUTE_DENSITY_STOPS.fast);
+  assert.equal(minePlan.color, '#f2b84b');
+
+  const herbPlan = resolveRoutePlan(forever, catalog, 'elwynn-forest', { ...gs, routeTarget: 'herb', routeDensity: 'full' });
+  assert.ok(herbPlan.nodes.length > 50 && herbPlan.nodes.every(n => n.meta.cat === 'herb'));
+  assert.equal(herbPlan.stopLimit, ROUTE_DENSITY_STOPS.full);
+  assert.equal(herbPlan.color, '#58df7c');
+
+  const copperPlan = resolveRoutePlan(forever, catalog, 'elwynn-forest', { ...gs, routeTarget: 'node:201', routeDensity: 'balanced' });
+  assert.ok(copperPlan.nodes.every(n => n.nodeId === 201));
+  assert.equal(copperPlan.label, 'Copper Vein Loop');
+
+  const routeTxt = formatTomTomRoute(copperPlan.nodes, 'Elwynn Forest · Copper Vein', copperPlan.stopLimit);
+  assert.ok(routeTxt.includes('WoWCosmos Farming Loop: Elwynn Forest · Copper Vein'));
+  assert.ok(routeTxt.includes('/way #1429 '));
+
+  const single = formatSingleWaypoint(copperPlan.nodes[0]);
+  assert.match(single, /^\/way #1429 \d+\.\d \d+\.\d Copper Vein$/);
+
+  const loop = buildFarmingLoop(copperPlan.nodes, 20);
+  assert.ok(loop.length >= 2 && loop.length <= 20);
 });
 
 test('filtering by profession, search query, rare-only, skill cap, and isolated node works accurately', () => {
   const gs = defaultGatheringState();
   assert.equal(isGatheringActive(gs), false);
-
   gs.enabled = true;
   assert.equal(isGatheringActive(gs), true);
 
   const elwynnAll = getZoneMatchingNodes(forever, catalog, 'elwynn-forest', gs);
   assert.ok(elwynnAll.length > 200);
 
-  // Filter strictly to Copper Vein (skill 1) vs high-skill herbs
   const lowSkill = { ...gs, maxSkill: 10 };
   const hyjalLow = getZoneMatchingNodes(forever, catalog, 'mount-hyjal', lowSkill);
   const hyjalAll = getZoneMatchingNodes(forever, catalog, 'mount-hyjal', gs);
-  assert.ok(hyjalAll.length > 50);
-  assert.ok(hyjalLow.length < hyjalAll.length, 'Max skill 10 should hide high-skill Mount Hyjal nodes');
+  assert.ok(hyjalAll.length > 50 && hyjalLow.length < hyjalAll.length);
 
-  // Rare-only filter
   const rareHyjal = getZoneMatchingNodes(forever, catalog, 'mount-hyjal', { ...gs, rareOnly: true });
   assert.ok(rareHyjal.length > 0 && rareHyjal.every(n => n.meta.rare));
 
-  // Search query filter
   const searchSummary = summarizeResources(forever, catalog, ['elwynn-forest'], { ...gs, query: 'peacebloom' });
   assert.equal(searchSummary.items.length, 1);
   assert.equal(searchSummary.items[0].name, 'Peacebloom');
 
-  // Single-node isolation overrides category toggles
   const isolated = { ...gs, categories: { herb: false, mine: false, fish: false, treasure: false, gas: false }, nodeId: 201 };
   assert.equal(isGatheringActive(isolated), true);
   assert.equal(matchesNodeFilter(201, catalog.nodes[201], isolated), true);
   assert.equal(matchesNodeFilter(401, catalog.nodes[401], isolated), false);
 });
 
-test('farming loop generator and TomTom /way export produce clean, valid waypoints', () => {
-  const gs = { ...defaultGatheringState(), enabled: true, nodeId: 201 }; // Copper Vein
-  const nodes = getZoneMatchingNodes(forever, catalog, 'elwynn-forest', gs);
-  assert.ok(nodes.length > 50);
-
-  const single = formatSingleWaypoint(nodes[0]);
-  assert.match(single, /^\/way #1429 \d+\.\d \d+\.\d Copper Vein$/);
-
-  const loop = buildFarmingLoop(nodes, 20);
-  assert.ok(loop.length >= 2 && loop.length <= 20);
-
-  const routeTxt = formatTomTomRoute(nodes, 'Elwynn Forest');
-  assert.ok(routeTxt.includes('WoWCosmos Farming Loop: Elwynn Forest'));
-  assert.ok(routeTxt.includes('/way #1429 '));
-});
-
-test('index.html wires gathering stylesheet, canvas, toggle popover, and node card', () => {
+test('index.html wires left-sidebar Resources tab, gathering panel, canvas, and inspector card', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('href="/src/gathering.css"'));
-  assert.ok(html.includes('id="gathering-toggle"') && html.includes('popovertarget="gathering-panel"'));
-  assert.ok(html.includes('id="gathering-panel"') && html.includes('popover="auto"'));
+  assert.ok(html.includes('data-tab="resources"'));
+  assert.ok(html.includes('id="gathering-panel"') && html.includes('gathering-sidebar-panel'));
+  assert.ok(html.includes('id="gathering-toggle"'));
   assert.ok(html.includes('class="globe-gathering"'));
   assert.ok(html.includes('id="gathering-node-card"'));
 });

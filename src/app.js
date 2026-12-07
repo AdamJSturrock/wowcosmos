@@ -53,7 +53,7 @@ import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-m
 import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation, resolveTimelineEvent } from './launch-events.js';
 import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById, resolveInstanceForPlace, splitChartForInstanceFloor } from './instances.js';
 import { defaultGatheringState, getCachedShard, shardForState } from './gathering.js';
-import { createGatheringController, loadSavedGatheringPrefs } from './gathering-ui.js';
+import { createGatheringController, loadSavedGatheringPrefs, searchWorldDiscovery } from './gathering-ui.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
 import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog } from './streetview-data.js';
@@ -1653,6 +1653,19 @@ gatheringUI = createGatheringController({
     const kind = state.catalog.zoneById.has(zoneId) ? 'zone' : 'region';
     go(kind, zoneId);
   },
+  onOpenSidebarTab: () => {
+    const switchingAway = state.tab === 'resources' && !index.hidden;
+    if (switchingAway && indexOverlay.matches) {
+      setIndex(false);
+      return;
+    }
+    state.tab = 'resources';
+    for (const button of document.querySelectorAll('[data-tab]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.tab === 'resources'));
+    }
+    if (index.hidden) setIndex(true);
+    renderDirectory();
+  },
 });
 const worldsScene = createWorldsScene(worldsElement, selectWorld,
   (canvas, edition, yawOffset, light, time, pitchOffset) => globe.renderPreview(canvas,
@@ -1701,7 +1714,13 @@ const finder = createFinder(document.querySelector('#atlas-finder'), {
   getExpansion: () => state.expansion.id,
   getSceneEntries: worldsScene.finderEntries,
   shortcutEnabled: () => !state.cinematic,
+  onOpenDiscovery: () => gatheringUI?.ensureLoaded(false),
+  searchDiscovery: query => searchWorldDiscovery(state, query, 30),
   onSelect(entry, opener) {
+    if (entry.discovery) {
+      gatheringUI?.applyFinderSelection(entry.discovery);
+      return;
+    }
     const path = entry.currentWorlds ? pathFor('worlds') :
       entry.currentAzeroth ? pathFor('world') :
       entry.distantWorld && state.edition === 'retail' ? pathFor('worlds') + '/world/' + entry.distantWorld : entry.path;
@@ -2008,6 +2027,16 @@ function item(kind, entry, subtitle, glyph) {
 }
 
 function renderDirectory() {
+  if (gatheringPanelEl) {
+    const showResources = state.tab === 'resources';
+    directory.hidden = showResources;
+    gatheringPanelEl.hidden = !showResources;
+    if (showResources) {
+      gatheringUI?.ensureLoaded(true);
+      gatheringUI?.renderPanel();
+      return;
+    }
+  }
   if (state.tab === 'travel') {
     directory.innerHTML = Object.entries(routeKinds).map(([kind, info]) => {
       const matching = routes.filter(route => route.mode === kind);
@@ -2560,6 +2589,7 @@ function renderPage(reset = false, cinematicCut = false) {
   mapControls.hidden = state.worlds;
   document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever';
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
+  document.querySelector('[data-tab="resources"]')?.setAttribute('aria-pressed', state.tab === 'resources');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
   document.querySelector('.globe-inset').hidden = state.edition !== 'forever' || Boolean(state.region);
   mobileUx.collapseAll();
@@ -3851,19 +3881,26 @@ const FLIGHT_WORLD_TO_SPACE_SYSTEM = Object.freeze({
   mardum: 'mardum-front',
 });
 
-async function openFlightSimulator({ autoStart = false, shipId = '', entryMode = '', bodyId = '' } = {}) {
-  // Stay on the current world when flying over Azeroth, Outland, Draenor, Mardum, or Argus;
-  // only switch to Azeroth when launching from the Worlds star-chart or an unsupported interior chart.
+async function openFlightSimulator({ autoStart = false, shipId = '', entryMode = '', bodyId = '', systemId = '', cameraMode = '' } = {}) {
+  // Core 5 Atlas worlds (Azeroth, Outland, Draenor, Mardum, Argus) drive the live Atlas CASC globe/crust;
+  // all other 56 cosmic worlds/moons/citadels from Space Sim render directly in Flight Mode's 3D planetary engine!
   const requestedWorld = String(bodyId || '').trim().toLowerCase();
+  const isCoreAtlasWorld = requestedWorld ? FLIGHT_SIM_WORLDS.has(requestedWorld) : false;
   const activeRegion = state.catalog?.regionById?.get(state.region);
   const currentWorld = activeRegion?.world || (state.region === 'argus' ? 'argus' : 'azeroth');
   let resolvedWorld = currentWorld;
-  if (requestedWorld && FLIGHT_SIM_WORLDS.has(requestedWorld) && requestedWorld !== currentWorld) {
-    if (requestedWorld === 'azeroth') {
-      activate('world', 'azeroth');
-    } else if (state.catalog?.regionById?.has(requestedWorld)) {
-      go('region', requestedWorld);
+  if (requestedWorld && isCoreAtlasWorld) {
+    if (requestedWorld !== currentWorld || state.worlds) {
+      if (requestedWorld === 'azeroth') {
+        activate('world', 'azeroth');
+      } else if (state.catalog?.regionById?.has(requestedWorld)) {
+        go('region', requestedWorld);
+      }
     }
+    resolvedWorld = requestedWorld;
+  } else if (requestedWorld && !isCoreAtlasWorld) {
+    // Cosmic planetary body (e.g. Elunaria, Xoroth, K'aresh, White Lady, Aurinor, Seat of the Pantheon):
+    // pass the exact cosmic bodyId straight through to Flight Mode without flashing the Worlds star-chart.
     resolvedWorld = requestedWorld;
   } else {
     const supportedWorld = !state.worlds && FLIGHT_SIM_WORLDS.has(currentWorld) && !activeRegion?.standaloneChart;
@@ -3901,7 +3938,7 @@ async function openFlightSimulator({ autoStart = false, shipId = '', entryMode =
           || curReg?.world
           || (state.region === 'argus' ? 'argus' : 'azeroth'),
         ).trim().toLowerCase();
-        const bodyParam = FLIGHT_SIM_WORLDS.has(detectedWorld) ? detectedWorld : 'azeroth';
+        const bodyParam = detectedWorld || 'azeroth';
         const systemParam = String(context?.systemId || FLIGHT_WORLD_TO_SPACE_SYSTEM[bodyParam] || 'azeroth-system');
         const params = new URLSearchParams();
         if (vehicle?.kind === 'starship' && vehicle?.id) {
@@ -3910,6 +3947,9 @@ async function openFlightSimulator({ autoStart = false, shipId = '', entryMode =
         params.set('fromOrbit', '1');
         params.set('body', bodyParam);
         params.set('system', systemParam);
+        if (context?.cameraMode === 'first' || context?.cameraMode === 'third') {
+          params.set('cam', context.cameraMode);
+        }
         location.href = `${localizePath('/space/', activeLocale)}?${params.toString()}`;
       },
       onActiveChange: isActive => {
@@ -3922,6 +3962,8 @@ async function openFlightSimulator({ autoStart = false, shipId = '', entryMode =
           workspace.dataset.flightSim = 'true';
         } else {
           delete workspace.dataset.flightSim;
+          delete document.documentElement.dataset.flightLaunching;
+          delete document.documentElement.dataset.flightEntry;
           if (flightSimRestoreIndex) {
             flightSimRestoreIndex = false;
             setIndex(true, false);
@@ -3938,6 +3980,8 @@ async function openFlightSimulator({ autoStart = false, shipId = '', entryMode =
       shipId,
       entryMode: entryMode || 'orbital',
       bodyId: resolvedWorld,
+      systemId,
+      cameraMode,
     });
   } else if (flightSimInstance.isActive()) {
     flightSimInstance.openHangar();
@@ -4254,6 +4298,8 @@ if (pendingDeepLinkTour?.tourId) {
   const initialFlightShip = initialSearchParams.get('ship') || '';
   const initialFlightEntry = initialSearchParams.get('entry') || 'orbital';
   const initialFlightBody = initialSearchParams.get('body') || '';
+  const initialFlightSystem = initialSearchParams.get('system') || '';
+  const initialFlightCam = initialSearchParams.get('cam') || initialSearchParams.get('camera') || '';
   if (autoLaunchFlight) {
     workspace.dataset.flightSim = 'true';
     setIndex(false, false);
@@ -4263,7 +4309,7 @@ if (pendingDeepLinkTour?.tourId) {
   readPath();
   if (autoLaunchFlight) {
     const cleanParams = new URLSearchParams(location.search);
-    for (const key of ['flight', 'entry', 'ship', 'body', 'system']) {
+    for (const key of ['flight', 'entry', 'ship', 'body', 'system', 'cam', 'camera']) {
       cleanParams.delete(key);
     }
     const nextSearch = cleanParams.toString();
@@ -4271,16 +4317,19 @@ if (pendingDeepLinkTour?.tourId) {
     try {
       history.replaceState(history.state, '', cleanUrl);
     } catch { /* ignore history errors */ }
-    requestAnimationFrame(() => {
-      openFlightSimulator({
-        autoStart: true,
-        shipId: initialFlightShip,
-        entryMode: initialFlightEntry,
-        bodyId: initialFlightBody,
-      }).catch(() => {
-        delete workspace.dataset.flightSim;
-        earthControls?.update({ flightSimActive: false });
-      });
+    // Launch Flight Simulator immediately (zero rAF delay) while the frame-0 atmospheric veil masks boot
+    openFlightSimulator({
+      autoStart: true,
+      shipId: initialFlightShip,
+      entryMode: initialFlightEntry,
+      bodyId: initialFlightBody,
+      systemId: initialFlightSystem,
+      cameraMode: initialFlightCam,
+    }).catch(() => {
+      delete workspace.dataset.flightSim;
+      delete document.documentElement.dataset.flightLaunching;
+      delete document.documentElement.dataset.flightEntry;
+      earthControls?.update({ flightSimActive: false });
     });
   } else if (initialSearchParams.get('hunt') === '1') {
     requestAnimationFrame(() => {

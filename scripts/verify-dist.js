@@ -21,10 +21,16 @@ export function expectedDistPaths() {
     '/models-dossier.json',
     '/src/atlas-bundle.css',
     '/src/gathering/catalog.json',
+    '/src/gathering/icons-atlas.json',
+    '/src/gathering/icons-atlas.webp',
     '/src/gathering/forever.json',
     '/src/gathering/classic.json',
     '/src/gathering/tbc-wrath.json',
     '/src/gathering/retail.json',
+    '/src/gathering/pois-forever.json',
+    '/src/gathering/pois-classic.json',
+    '/src/gathering/pois-tbc-wrath.json',
+    '/src/gathering/pois-retail.json',
     ...siteDiscovery.keys(),
   ];
 
