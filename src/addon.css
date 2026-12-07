@@ -250,8 +250,14 @@
   display: grid;
 }
 
-.addon-shot-card > img {
+.addon-shot-card > a:focus-visible {
+  outline: 2px solid #f3d277;
+  outline-offset: -3px;
+}
+
+.addon-shot-card img {
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   display: block;

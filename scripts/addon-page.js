@@ -85,6 +85,12 @@ const SHOWCASE_SHOTS = [
     title: 'Here & Now',
     caption: 'Open the atlas to see your current location, launch its tour, and track the places and chapters you’ve explored.',
   },
+  {
+    src: '/src/addon/screenshot-05-settings.webp',
+    alt: 'WoWCosmos settings with illustrated audio pack cards, checkboxes, and the open narration channel dropdown',
+    title: 'Settings & Audio Packs',
+    caption: 'Choose a narration channel, manage location prompts, and see which audio packs are installed.',
+  },
 ];
 
 const SLASH_COMMANDS = [
@@ -158,7 +164,9 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
 
   const shotsHtml = SHOWCASE_SHOTS.map(shot => `
     <article class="addon-shot-card">
-      <img src="${escape(shot.src)}" alt="${escape(shot.alt)}" width="1600" height="900" loading="lazy" decoding="async">
+      <a href="${escape(shot.src)}" target="_blank" rel="noopener" aria-label="${escape(`View full-size preview of ${shot.title}`)}">
+        <img src="${escape(shot.src)}" alt="${escape(shot.alt)}" width="1600" height="900" loading="lazy" decoding="async">
+      </a>
       <header><h3>${escape(shot.title)}</h3></header>
       <p>${escape(shot.caption)}</p>
     </article>

@@ -14,7 +14,7 @@ Artwork in `addon/listing/`:
 - Chronicles Pack Icon: `addon/listing/icon-chronicles-400x400.png`
 - Raids Pack Icon: `addon/listing/icon-raids-400x400.png`
 - Hero Banner: `addon/listing/banner-1200x400.png`
-- Feature previews: `screenshot-01-audio-tours.png`, `screenshot-02-world-map-lore.png`, `screenshot-03-raid-chronicles.png`, `screenshot-04-cosmos-companion.png`. These are rendered illustrations. Use an in-game capture if a portal requires a screenshot captured from the client.
+- Feature previews: `screenshot-01-audio-tours.png`, `screenshot-02-world-map-lore.png`, `screenshot-03-raid-chronicles.png`, `screenshot-04-cosmos-companion.png`, and `screenshot-05-settings.png`. Use an in-game capture when the portal requires one.
 
 ---
 

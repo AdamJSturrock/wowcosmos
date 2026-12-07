@@ -187,6 +187,41 @@ async function raidPrompt() {
     button(386, 94, 74, 'Dismiss', false, 22);
 }
 
+async function settings() {
+  const picture = await art(observatory, 534, 157, 440, 540, { shade: true });
+  const switches = [
+    'Show tour prompts on zone and raid entry',
+    'Auto-advance to the next chapter',
+    'Hide tour prompts in combat',
+    'Play optional tour music on the Music channel',
+    'Show the WoWCosmos minimap icon',
+    'Show the lore drawer on the World Map',
+  ].map((label, i) => {
+    const y = 218 + i * 30;
+    return rect(42, y, 19, 19, '#241731', '#916137') +
+      (i === 3 ? '' : words(45, y + 15, '✓', { size: 15, fill: gold })) +
+      words(69, y + 15, label, { size: 13 });
+  }).join('');
+  const packs = await Promise.all([
+    [addonIcons.ChroniclesIcon, 'Chronicles & Sagas', 'Installed'],
+    [addonIcons.RaidsIcon, 'Raid Lore Tours', 'Transcript only'],
+  ].map(async ([file, title, status], i) => {
+    const y = 461 + i * 90;
+    return rect(554, y, 400, 80, ink, '#64442f') + await art(file, 566, y + 12, 56, 56) +
+      words(636, y + 33, title, { size: 19, serif: true, fill: gold }) +
+      words(636, y + 56, status, { size: 11, fill: i ? muted : '#ace2b6' });
+  }));
+  return (await shell('Settings & Packs')) +
+    rect(24, 154, 952, 547, ink, '#64442f') + picture +
+    words(42, 192, 'Settings', { size: 24, serif: true, fill: gold }) + switches +
+    words(42, 433, 'Narration audio channel', { size: 13, fill: gold }) +
+    button(208, 411, 128, 'Dialog  ▾') + button(42, 478, 180, 'Reset Dismissed Prompts') +
+    rect(208, 443, 128, 94, ink, '#916137') +
+    ['Dialog', 'Master', 'SFX'].map((channel, i) => button(212, 447 + i * 30, 120, channel, !i, 26)).join('') +
+    words(554, 441, 'Optional Audio Packs', { size: 24, serif: true, fill: gold }) +
+    packs.join('') + button(776, 651, 178, 'Copy Audio Pack Link');
+}
+
 async function showcase(name, title, background, panel, placement) {
   const backdrop = await art(background, 0, 0, 1600, 900);
   const frame = backdrop + rect(0, 0, 1600, 900, '#0d081362') +
@@ -214,6 +249,7 @@ async function main() {
   await showcase('screenshot-02-world-map-lore', 'Lore beside the World Map', placeArt['eversong-woods'], await mapDrawer(), 'translate(1018 150) scale(1.2)');
   await showcase('screenshot-03-raid-chronicles', 'A new story on raid entry', tourArt('raid-icecrown-citadel'), await raidPrompt(), 'translate(404 560) scale(1.7)');
   await showcase('screenshot-04-cosmos-companion', 'Here & Now', observatory, await here(), 'translate(300 122)');
+  await showcase('screenshot-05-settings', 'Settings & audio packs', observatory, await settings(), 'translate(300 122)');
   console.log('[addon-assets] Updated listing and website artwork.');
 }
 

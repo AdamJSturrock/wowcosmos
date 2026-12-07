@@ -87,6 +87,7 @@ test('CurseForge, Wago & WoWInterface listing assets and descriptions exist', as
     'addon/listing/screenshot-02-world-map-lore.png',
     'addon/listing/screenshot-03-raid-chronicles.png',
     'addon/listing/screenshot-04-cosmos-companion.png',
+    'addon/listing/screenshot-05-settings.png',
     'addon/listing/CURSEFORGE_DESCRIPTION.md',
     'addon/listing/WAGO_DESCRIPTION.md',
     'addon/listing/WOWINTERFACE_DESCRIPTION.bbcode',
