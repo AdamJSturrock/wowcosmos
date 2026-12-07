@@ -26,10 +26,9 @@ let memoryLocalScores = [];
 export const ATMOSPHERIC_FLIGHT_WORLDS = new Set([
   'azeroth',
   'outland',
-  'argus',
   'draenor',
   'mardum',
-  'karesh',
+  'argus',
 ]);
 
 export const ORBITAL_DESCENT_ROUTES = Object.freeze({
@@ -989,7 +988,7 @@ function applyLocalePrefix(path, localePrefix) {
  * Maps any celestial body (`{ id, name, systemId, atlasHref }` or bodyId string)
  * to its exact canonical WoWCosmos Atlas route and optional atmospheric flight URL.
  */
-export function getOrbitalDescentRoute(body, locale = 'en') {
+export function getOrbitalDescentRoute(body, locale = 'en', { shipId = '', systemId = '' } = {}) {
   const localePrefix = normalizeLocalePrefix(locale);
   const bodyObj = typeof body === 'string' ? { id: body } : (body || {});
   const id = String(bodyObj.id || '').trim().toLowerCase();
@@ -1005,7 +1004,16 @@ export function getOrbitalDescentRoute(body, locale = 'en') {
   const atlasUrl = applyLocalePrefix(basePath, localePrefix);
   const supportsAtmosphericFlight = ATMOSPHERIC_FLIGHT_WORLDS.has(id);
   const canDescend = Boolean(mappedPath || customHref);
-  const flightUrl = supportsAtmosphericFlight ? `${atlasUrl}?flight=1` : null;
+
+  const cleanShipId = String(shipId || '').trim();
+  const cleanSystemId = String(systemId || bodyObj.systemId || '').trim();
+  let flightUrl = null;
+  if (supportsAtmosphericFlight) {
+    let query = `flight=1&entry=orbital&body=${encodeURIComponent(id)}`;
+    if (cleanShipId) query += `&ship=${encodeURIComponent(cleanShipId)}`;
+    if (cleanSystemId) query += `&system=${encodeURIComponent(cleanSystemId)}`;
+    flightUrl = `${atlasUrl}?${query}`;
+  }
 
   let label = 'Explore Great Dark Beyond Atlas';
   if (supportsAtmosphericFlight) {

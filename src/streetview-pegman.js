@@ -123,6 +123,7 @@ export function createPegmanController({
   coverageLayer,
   getNodes,
   getRoads,
+  getLandShapes = null,
   getProjector,
   getViewport,
   getActiveEra,
@@ -417,9 +418,11 @@ export function createPegmanController({
     const project = typeof getProjector === 'function' ? getProjector() : null;
     if (typeof project !== 'function') return;
     const { width, height, scale } = getGlobeMetrics();
+    const landShapes = typeof getLandShapes === 'function' ? getLandShapes() : null;
     coverageLayer.render({
       nodes: getVisibleNodes(),
       roads: getActiveRoads(),
+      landShapes,
       project,
       width,
       height,

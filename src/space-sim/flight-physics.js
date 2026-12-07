@@ -360,6 +360,11 @@ export function createFlightController(THREE, shipConfig = {}) {
     turnRate: 1.85,
   };
 
+  const BARREL_ROLL_DURATION = 0.58;
+  const BARREL_ROLL_COOLDOWN = 2.4;
+  const FLARE_MAX_CHARGES = 3;
+  const FLARE_RECHARGE_SEC = 8.5;
+
   let ship = { ...defaults, ...shipConfig };
 
   const state = {
@@ -377,9 +382,25 @@ export function createFlightController(THREE, shipConfig = {}) {
     speed: 0,
     forwardSpeed: 0,
     gForce: 0,
+    lateralG: 0, // smoothed local +right G-load for cockpit head-inertia & audio
+    verticalG: 0, // smoothed local +up G-load for cockpit head-inertia & glass stress
     bankAngle: 0, // visual roll cue for tactile Everspace-style ship banking
     pitchAngle: 0, // subtle visual pitch lead cue for crisp directional readability
     turnIntensity: 0, // normalized angular maneuvering intensity for RCS thruster audio
+    barrelRollTimer: 0, // remaining seconds of active aileron barrel-roll evade
+    barrelRollDir: 0, // -1 left, +1 right, 0 idle
+    barrelRollCooldown: 0, // remaining cooldown in seconds
+    barrelRollCooldownPct: 0, // 0..1 remaining cooldown ratio (0 = ready)
+    barrelRollAngle: 0, // smooth 360-degree visual roll offset during evade
+    evading: false, // true during barrel roll so missiles can be broken
+    flareCharges: FLARE_MAX_CHARGES, // current countermeasure charges
+    flareMaxCharges: FLARE_MAX_CHARGES,
+    flareRechargeTimer: 0, // elapsed recharge progress in seconds
+    flareRechargePct: 1, // 0..1 progress toward next charge (1 when full)
+    flareJustFired: false, // brief flag cleared on next update
+    superBoostTimer: 0, // remaining Ley-Line Gate super-boost duration (sec)
+    superBoostBonus: 0, // active speed bonus from Ley-Line Gate
+    superBoostIntensity: 0, // 0..1 smoothed super-boost intensity
     mouseDeadzone: 0.045,
     powerMode: 'balanced',
     powerPips: { wep: 4, eng: 4, shd: 4 },
@@ -559,9 +580,25 @@ export function createFlightController(THREE, shipConfig = {}) {
     state.speed = 0;
     state.forwardSpeed = 0;
     state.gForce = 0;
+    state.lateralG = 0;
+    state.verticalG = 0;
     state.bankAngle = 0;
     state.pitchAngle = 0;
     state.turnIntensity = 0;
+    state.barrelRollTimer = 0;
+    state.barrelRollDir = 0;
+    state.barrelRollCooldown = 0;
+    state.barrelRollCooldownPct = 0;
+    state.barrelRollAngle = 0;
+    state.evading = false;
+    state.flareCharges = FLARE_MAX_CHARGES;
+    state.flareMaxCharges = FLARE_MAX_CHARGES;
+    state.flareRechargeTimer = 0;
+    state.flareRechargePct = 1;
+    state.flareJustFired = false;
+    state.superBoostTimer = 0;
+    state.superBoostBonus = 0;
+    state.superBoostIntensity = 0;
     state.powerMode = 'balanced';
     state.powerPips.wep = 4;
     state.powerPips.eng = 4;
@@ -576,6 +613,67 @@ export function createFlightController(THREE, shipConfig = {}) {
     state.velocity.z += impulseVec.z || 0;
   }
 
+  /**
+   * Trigger a snappy 360-degree aileron barrel-roll evade maneuver.
+   * @param {number} dir -1 for left roll, +1 for right roll
+   * @returns {boolean} true if triggered, false if already rolling or on cooldown
+   */
+  function triggerBarrelRoll(dir = 1) {
+    if (state.barrelRollTimer > 0 || state.barrelRollCooldown > 0) return false;
+    const rollDir = dir < 0 ? -1 : 1;
+    state.barrelRollDir = rollDir;
+    state.barrelRollTimer = BARREL_ROLL_DURATION;
+    state.barrelRollCooldown = BARREL_ROLL_COOLDOWN;
+    state.barrelRollCooldownPct = 1;
+    state.barrelRollAngle = 0;
+    state.evading = true;
+
+    const engSpeedMult = 0.88 + (state.powerPips.eng / 8) * 0.30;
+    const evadeImpulse = Math.max(150, ship.maxSpeed * engSpeedMult * 0.62);
+    getRight(_right);
+    getUp(_up);
+    state.velocity.addScaledVector(_right, rollDir * evadeImpulse);
+    state.velocity.addScaledVector(_up, evadeImpulse * 0.14);
+    state.speed = state.velocity.length();
+    return true;
+  }
+
+  /**
+   * Consume one countermeasure flare charge to spoof incoming missiles.
+   * Sets brief `state.flareJustFired = true` flag (cleared on next update).
+   * @returns {boolean} true if a charge was consumed
+   */
+  function triggerFlare() {
+    if (state.flareCharges <= 0) return false;
+    if (state.flareCharges >= state.flareMaxCharges) {
+      state.flareRechargeTimer = 0;
+    }
+    state.flareCharges -= 1;
+    state.flareRechargePct = clamp(state.flareRechargeTimer / FLARE_RECHARGE_SEC, 0, 1);
+    state.flareJustFired = true;
+    return true;
+  }
+
+  /**
+   * Grant a temporary Ley-Line Gate super-boost that raises effective max speed
+   * and applies an immediate forward thrust surge.
+   * @param {number} [speedBonus=260] Additional speed units/sec above boost/cruise speed
+   * @param {number} [durationSec=2.6] Duration in seconds
+   */
+  function applyImpulseBoost(speedBonus = 260, durationSec = 2.6) {
+    const bonus = Math.max(0, Number(speedBonus) || 0);
+    const dur = Math.max(0.1, Number(durationSec) || 2.2);
+    state.superBoostTimer = Math.max(state.superBoostTimer, dur);
+    state.superBoostBonus = Math.max(state.superBoostBonus, bonus);
+    state.superBoostIntensity = 1;
+    state.boostIntensity = Math.max(state.boostIntensity, 0.95);
+    state.throttle = Math.max(state.throttle, 0.9);
+    getForward(_forward);
+    state.velocity.addScaledVector(_forward, bonus * 0.85);
+    state.speed = state.velocity.length();
+    state.forwardSpeed = state.velocity.dot(_forward);
+  }
+
   function recenterOrigin(offset) {
     if (!offset) return;
     state.position.x -= offset.x || 0;
@@ -586,7 +684,7 @@ export function createFlightController(THREE, shipConfig = {}) {
   function getSpeedRatio() {
     const engSpeedMult = 0.88 + (state.powerPips.eng / 8) * 0.30;
     const maxRef = Math.max(1, ship.maxSpeed * engSpeedMult);
-    return clamp(state.speed / maxRef, 0, 2.5);
+    return clamp(state.speed / maxRef, 0, 2.8);
   }
 
   /**
@@ -607,9 +705,60 @@ export function createFlightController(THREE, shipConfig = {}) {
   function update(rawDt, input = {}) {
     const dt = clamp(rawDt || 0.016, 0.0005, 0.05);
 
+    // Clear one-frame flare trigger flag from previous step
+    state.flareJustFired = false;
+
     // Optional reactor power mode edge (e.g., from gamepad D-Pad)
     if (input.powerModeEdge && POWER_PRESETS[input.powerModeEdge]) {
       setPowerMode(input.powerModeEdge);
+    }
+
+    // Optional direct barrel-roll trigger from input
+    if (input.barrelRoll) {
+      triggerBarrelRoll(input.barrelRoll);
+    }
+
+    // Countermeasure flare charge regeneration (1 charge every 8.5s up to 3)
+    if (state.flareCharges < state.flareMaxCharges) {
+      state.flareRechargeTimer += dt;
+      while (state.flareRechargeTimer >= FLARE_RECHARGE_SEC && state.flareCharges < state.flareMaxCharges) {
+        state.flareRechargeTimer -= FLARE_RECHARGE_SEC;
+        state.flareCharges += 1;
+      }
+      if (state.flareCharges >= state.flareMaxCharges) {
+        state.flareRechargeTimer = 0;
+        state.flareRechargePct = 1;
+      } else {
+        state.flareRechargePct = clamp(state.flareRechargeTimer / FLARE_RECHARGE_SEC, 0, 1);
+      }
+    } else {
+      state.flareRechargeTimer = 0;
+      state.flareRechargePct = 1;
+    }
+
+    // Aileron barrel-roll evade state & cooldown
+    if (state.barrelRollCooldown > 0) {
+      state.barrelRollCooldown = Math.max(0, state.barrelRollCooldown - dt);
+    }
+    state.barrelRollCooldownPct = clamp(state.barrelRollCooldown / BARREL_ROLL_COOLDOWN, 0, 1);
+
+    let barrelRollArc = 0;
+    if (state.barrelRollTimer > 0) {
+      state.barrelRollTimer = Math.max(0, state.barrelRollTimer - dt);
+      const progress = clamp(1 - state.barrelRollTimer / BARREL_ROLL_DURATION, 0, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      state.barrelRollAngle = -state.barrelRollDir * Math.PI * 2 * eased;
+      barrelRollArc = Math.sin(progress * Math.PI);
+      if (state.barrelRollTimer <= 0) {
+        state.evading = false;
+        state.barrelRollAngle = 0;
+        state.barrelRollDir = 0;
+      } else {
+        state.evading = true;
+      }
+    } else {
+      state.evading = false;
+      state.barrelRollAngle = 0;
     }
 
     // Live ENG reactor multipliers (zero allocation)
@@ -726,10 +875,20 @@ export function createFlightController(THREE, shipConfig = {}) {
     getUp(_up);
     getRight(_right);
 
-    // 4. Afterburner Boost & energy pool (recharge scaled by ENG power)
+    // 4. Afterburner Boost, Ley-Line Gate Super-Boost & energy pool (recharge scaled by ENG power)
     if (state.boostCooldown > 0) {
       state.boostCooldown = Math.max(0, state.boostCooldown - dt);
     }
+
+    if (state.superBoostTimer > 0) {
+      state.superBoostTimer = Math.max(0, state.superBoostTimer - dt);
+    }
+    const superBoostFactor = state.superBoostTimer > 0 ? clamp(state.superBoostTimer / 0.45, 0, 1) : 0;
+    if (state.superBoostTimer <= 0) {
+      state.superBoostBonus = 0;
+    }
+    state.superBoostIntensity = THREE.MathUtils.lerp(state.superBoostIntensity, superBoostFactor, clamp(dt * 8.5, 0, 1));
+    const activeSuperBonus = state.superBoostBonus * superBoostFactor;
 
     const wantsBoost = Boolean(input.boost) && state.boostEnergy > (state.isBoosting ? 2 : 12);
     if (wantsBoost) {
@@ -745,39 +904,42 @@ export function createFlightController(THREE, shipConfig = {}) {
         state.boostEnergy = Math.min(state.maxBoostEnergy, state.boostEnergy + 18 * engBoostRegenMult * dt);
       }
     }
-    state.boostIntensity = THREE.MathUtils.lerp(state.boostIntensity, state.isBoosting ? 1 : 0, clamp(dt * 6.5, 0, 1));
+    const boostVisualTarget = Math.max(state.isBoosting ? 1 : 0, superBoostFactor);
+    state.boostIntensity = THREE.MathUtils.lerp(state.boostIntensity, boostVisualTarget, clamp(dt * 6.5, 0, 1));
 
-    // 5. Linear 6-axis translation physics (scaled by ENG power)
+    // 5. Linear 6-axis translation physics (scaled by ENG power + Ley-Line super-boost)
     _prevVel.copy(state.velocity);
 
     const poweredMaxSpeed = ship.maxSpeed * engSpeedMult;
     const poweredBoostSpeed = ship.boostSpeed * engSpeedMult;
-    const effectiveMaxSpeed = state.isBoosting ? poweredBoostSpeed : poweredMaxSpeed;
+    const effectiveMaxSpeed = (state.isBoosting ? poweredBoostSpeed : poweredMaxSpeed) + activeSuperBonus;
     const strafeMaxSpeed = poweredMaxSpeed * 0.55;
-    const accelPower = ship.accel * engSpeedMult * (state.isBoosting ? 2.25 : 1.0);
+    const accelPower = ship.accel * engSpeedMult * (state.isBoosting ? 2.25 : 1.0) * (superBoostFactor > 0 ? 2.1 : 1.0);
+    const evadeLateralSpeed = state.evading ? Math.max(170, poweredMaxSpeed * 0.72) * barrelRollArc * state.barrelRollDir : 0;
 
     const sx = clamp(input.strafeX || 0, -1, 1);
     const sy = clamp(input.strafeY || 0, -1, 1);
     const sz = clamp(input.strafeZ || 0, -1, 1);
 
     if (state.flightAssist) {
-      // Target velocity combines forward throttle + lateral/vertical/fore-aft strafe
-      const forwardTarget = state.isBoosting
+      // Target velocity combines forward throttle + lateral/vertical/fore-aft strafe + barrel-roll juke
+      const baseForwardTarget = state.isBoosting
         ? effectiveMaxSpeed
-        : state.throttle * poweredMaxSpeed + sz * strafeMaxSpeed;
+        : state.throttle * poweredMaxSpeed + sz * strafeMaxSpeed + activeSuperBonus;
+      const forwardTarget = superBoostFactor > 0 ? Math.max(baseForwardTarget, effectiveMaxSpeed) : baseForwardTarget;
 
       _desiredVel
         .copy(_forward).multiplyScalar(forwardTarget)
-        .addScaledVector(_right, sx * strafeMaxSpeed)
+        .addScaledVector(_right, sx * strafeMaxSpeed + evadeLateralSpeed)
         .addScaledVector(_up, sy * strafeMaxSpeed);
 
-      if (input.brake) {
+      if (input.brake && superBoostFactor <= 0) {
         _desiredVel.multiplyScalar(0.08);
       }
 
       _velDelta.subVectors(_desiredVel, state.velocity);
       const deltaLen = _velDelta.length();
-      const maxStep = accelPower * dt * (input.brake ? 2.1 : 1.25);
+      const maxStep = accelPower * dt * (input.brake ? 2.1 : state.evading ? 2.4 : 1.25);
 
       if (deltaLen > 1e-4) {
         if (deltaLen <= maxStep) {
@@ -788,7 +950,7 @@ export function createFlightController(THREE, shipConfig = {}) {
       }
     } else {
       // Flight Assist OFF: pure Newtonian thrust vectors
-      const thrustForward = (state.isBoosting ? 1.55 : state.throttle + sz * 0.65) * accelPower;
+      const thrustForward = (state.isBoosting || superBoostFactor > 0 ? 1.55 : state.throttle + sz * 0.65) * accelPower;
       state.velocity.addScaledVector(_forward, thrustForward * dt);
       state.velocity.addScaledVector(_right, sx * accelPower * 0.72 * dt);
       state.velocity.addScaledVector(_up, sy * accelPower * 0.72 * dt);
@@ -799,7 +961,7 @@ export function createFlightController(THREE, shipConfig = {}) {
       }
 
       // Cap absolute speed smoothly so combat stays readable
-      const cap = poweredBoostSpeed * 1.12;
+      const cap = (poweredBoostSpeed + activeSuperBonus) * 1.12;
       const curSpd = state.velocity.length();
       if (curSpd > cap) {
         state.velocity.multiplyScalar(cap / curSpd);
@@ -809,10 +971,19 @@ export function createFlightController(THREE, shipConfig = {}) {
     // Integrate position
     state.position.addScaledVector(state.velocity, dt);
 
-    // Telemetry metrics
+    // Telemetry metrics (zero allocations)
     state.speed = state.velocity.length();
     state.forwardSpeed = state.velocity.dot(_forward);
-    state.gForce = state.velocity.distanceTo(_prevVel) / (dt * 9.81 * 6.0);
+    _velDelta.subVectors(state.velocity, _prevVel);
+    const invDtG = 1 / (dt * 9.81 * 6.0);
+    state.gForce = _velDelta.length() * invDtG;
+
+    // Smooth lateral (+right) and vertical (+up) G-force combining linear accel & angular turn loads
+    const rawLatG = _velDelta.dot(_right) * invDtG - state.angularVelocity.y * 0.45;
+    const rawVertG = _velDelta.dot(_up) * invDtG + state.angularVelocity.x * 0.45;
+    const kG = 1 - Math.exp(-9.5 * dt);
+    state.lateralG = THREE.MathUtils.lerp(state.lateralG, clamp(rawLatG, -6, 6), kG);
+    state.verticalG = THREE.MathUtils.lerp(state.verticalG, clamp(rawVertG, -6, 6), kG);
 
     return state;
   }
@@ -827,6 +998,9 @@ export function createFlightController(THREE, shipConfig = {}) {
     getRight,
     getSpeedRatio,
     applyImpulse,
+    applyImpulseBoost,
+    triggerBarrelRoll,
+    triggerFlare,
     recenterOrigin,
     resolveCollisions,
     setPowerMode,

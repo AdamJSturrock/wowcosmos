@@ -39,6 +39,28 @@ body.sv-pegman-carrying * {
   user-select: none;
 }
 
+/* Suppress yellow zone hover highlight & hover labels while dragging/dropping Pegman */
+body.sv-coverage-active .globe-overlay .map-target,
+body.sv-coverage-active .globe-overlay .capital-pin,
+body.sv-pegman-carrying .globe-overlay .map-target,
+body.sv-pegman-carrying .globe-overlay .capital-pin {
+  pointer-events: none !important;
+}
+
+body.sv-coverage-active .map-target:hover .hit,
+body.sv-coverage-active .map-target:focus-visible .hit,
+body.sv-pegman-carrying .map-target:hover .hit,
+body.sv-pegman-carrying .map-target:focus-visible .hit {
+  fill: transparent !important;
+  stroke: transparent !important;
+}
+
+body.sv-coverage-active .globe-hover-label,
+body.sv-pegman-carrying .globe-hover-label {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
 /* --- Floating Wayfarer Pegman Avatar (Dangling under grabbing cursor) --- */
 .sv-pegman-ghost {
   position: fixed;
@@ -658,6 +680,17 @@ body.sv-pegman-carrying * {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   padding: 0 10px;
+}
+
+.sv-icon-btn--share {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 11px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .sv-icon-btn:is(:hover, :focus-visible) {

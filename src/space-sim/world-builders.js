@@ -143,6 +143,7 @@ function fbmCPU(x, y, z) {
 
 // ── PROCEDURAL SOFT GLOW SPRITE TEXTURE ──────────────────────────────────────
 function createSoftGlowTexture(THREE, innerHex = '#ffffff', midHex = '#52ff94', outerHex = '#0a4020') {
+  if (typeof document === 'undefined') return null;
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -2328,7 +2329,11 @@ function buildSphereWorld({
   segs,
   quality,
   texLoader,
+  gltfLoader,
+  meshoptReady,
   isSystemActive,
+  cloneSkinnedScene,
+  computeVisualBounds,
   createAzerothSurfaceTexture,
   createAtlasClippedWorldTexture,
   rgbSurfaceToTexture,
@@ -2341,8 +2346,20 @@ function buildSphereWorld({
     ringMat: null,
   };
 
-  // Disable surface-baked clouds when we mount a real separate 3D floating cloud shell
-  const planetMat = createPlanetMaterial(THREE, { ...cfg, hasClouds: false }, null);
+  // Disable surface-baked clouds when we mount a real separate 3D floating cloud shell;
+  // Enable warm golden/arcane night-side city lights for Azeroth & pristine inhabited worlds
+  const isInhabitedWorld = cfg.id === 'azeroth'
+    || (cfg.type === 'pristine' && !cfg.crackedFel && !cfg.voidTorn);
+  const cityLightsConfig = cfg.cityLights !== undefined
+    ? { cityLights: cfg.cityLights }
+    : (isInhabitedWorld
+      ? {
+          cityLights: cfg.id === 'azeroth' ? 1.0 : (cfg.hasOceans ? 0.85 : 0.62),
+          cityColor: cfg.cityColor || '#ffbc58',
+          cityAccent: cfg.cityAccent || (cfg.id === 'azeroth' ? '#8ce0ff' : '#ffe39a'),
+        }
+      : { cityLights: 0.0 });
+  const planetMat = createPlanetMaterial(THREE, { ...cfg, ...cityLightsConfig, hasClouds: false }, null);
   if (planetMat.uniforms?.uSunDir) {
     planetMat.uniforms.uSunDir.value.copy(sunDir);
   }
@@ -2425,10 +2442,16 @@ function buildSphereWorld({
     animParts.shards = shards;
   }
 
-  // Iconic Azeroth 3D orbital landmarks (Burning Teldrassil fire/smoke plume + Giant Sword of Sargeras in Silithus)
+  // Iconic Azeroth 3D orbital landmarks (Burning Teldrassil world-tree fire/smoke plume + Giant Sword of Sargeras in Silithus)
   let azerothLandmarks = null;
   if (cfg.id === 'azeroth') {
-    azerothLandmarks = attachAzerothIconicLandmarks(THREE, planetMesh, cfg.radius);
+    azerothLandmarks = attachAzerothIconicLandmarks(THREE, planetMesh, cfg.radius, {
+      gltfLoader,
+      meshoptReady,
+      isSystemActive,
+      cloneSkinnedScene,
+      computeVisualBounds,
+    });
   }
 
   return {
@@ -2471,11 +2494,12 @@ function uvToSphereSurface(THREE, u, v, radius) {
  * and 3D Sword of Sargeras / Gorribal (obsidian-crimson titan greatsword + molten wound)
  * directly onto Azeroth's spinning planetMesh at their exact Atlas UVs.
  */
-function attachAzerothIconicLandmarks(THREE, planetMesh, radius) {
+function attachAzerothIconicLandmarks(THREE, planetMesh, radius, glbOpts = {}) {
+  const { gltfLoader, meshoptReady, isSystemActive = () => true, cloneSkinnedScene, computeVisualBounds } = glbOpts;
   const upAxis = new THREE.Vector3(0, 1, 0);
 
   // 1. BURNING TELDRASSIL (Northern Kalimdor: u=0.296, v=0.398)
-  const telPos = uvToSphereSurface(THREE, 0.296, 0.398, radius * 1.003);
+  const telPos = uvToSphereSurface(THREE, 0.296, 0.398, radius * 1.002);
   const telNormal = telPos.clone().normalize();
   const telGroup = new THREE.Group();
   telGroup.name = 'Azeroth_BurningTeldrassil';
@@ -2493,9 +2517,39 @@ function attachAzerothIconicLandmarks(THREE, planetMesh, radius) {
       depthWrite: false,
     }),
   );
-  emberDisc.position.y = radius * 0.008;
-  emberDisc.scale.setScalar(radius * 0.068);
+  emberDisc.position.y = radius * 0.012;
+  emberDisc.scale.setScalar(radius * 0.072);
   telGroup.add(emberDisc);
+
+  // Async load actual 3D World Tree GLB for Burning Teldrassil silhouette bathed in rising flames
+  if (gltfLoader && typeof gltfLoader.loadAsync === 'function') {
+    Promise.resolve(meshoptReady)
+      .then(() => gltfLoader.loadAsync('https://models.wowcosmos.com/showcase/nordrassil.glb'))
+      .then((gltf) => {
+        if (!isSystemActive() || !gltf?.scene) return;
+        const treeRoot = cloneSkinnedScene ? cloneSkinnedScene(gltf.scene) : gltf.scene.clone(true);
+        const box = computeVisualBounds ? computeVisualBounds(treeRoot) : new THREE.Box3().setFromObject(treeRoot);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+        const targetH = radius * 0.064;
+        const sc = targetH / maxDim;
+        treeRoot.scale.setScalar(sc);
+        treeRoot.position.set(-center.x * sc, -box.min.y * sc - radius * 0.005, -center.z * sc);
+        treeRoot.traverse((child) => {
+          if (!child.isMesh || !child.material) return;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          for (const m of mats) {
+            if (m.emissive) {
+              m.emissive.setHex(0x8a2c08);
+              m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.55);
+            }
+          }
+        });
+        telGroup.add(treeRoot);
+      })
+      .catch(() => {});
+  }
 
   // Animated flame tongues + drifting ash smoke puffs rising into upper atmosphere
   const flamePuffs = [];
@@ -2576,36 +2630,79 @@ function attachAzerothIconicLandmarks(THREE, planetMesh, radius) {
   craterGlow.scale.setScalar(radius * 0.105);
   swordAnchor.add(craterGlow);
 
+  // Procedural fallback Gorribal geometry (shown immediately, swapped out seamlessly once real 3D GLB loads)
+  const proceduralSwordGroup = new THREE.Group();
+  proceduralSwordGroup.name = 'SwordOfSargeras_Fallback';
+  swordTilt.add(proceduralSwordGroup);
+
   // Broad jagged blade shaft deeply impaled into Silithus
   const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(sH * 0.16, sH * 0.78, sH * 0.055), obsidianMat);
   bladeMesh.position.y = sH * 0.21;
-  swordTilt.add(bladeMesh);
+  proceduralSwordGroup.add(bladeMesh);
 
   // Glowing molten fuller spine extending straight down into the wound
   const spineMesh = new THREE.Mesh(new THREE.BoxGeometry(sH * 0.045, sH * 0.70, sH * 0.068), magmaMat);
   spineMesh.position.y = sH * 0.23;
-  swordTilt.add(spineMesh);
+  proceduralSwordGroup.add(spineMesh);
 
   // Sweeping twin demonic crossguard wings
   for (const side of [-1, 1]) {
     const wing = new THREE.Mesh(new THREE.BoxGeometry(sH * 0.28, sH * 0.075, sH * 0.075), bronzeMat);
     wing.position.set(side * sH * 0.17, sH * 0.56, 0);
     wing.rotation.z = side * 0.42;
-    swordTilt.add(wing);
+    proceduralSwordGroup.add(wing);
   }
 
   // Ribbed grip + blazing horned pommel crown
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(sH * 0.036, sH * 0.044, sH * 0.28, 8), obsidianMat);
   grip.position.y = sH * 0.72;
-  swordTilt.add(grip);
+  proceduralSwordGroup.add(grip);
 
   const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(sH * 0.065, 0), bronzeMat);
   pommel.position.y = sH * 0.89;
-  swordTilt.add(pommel);
+  proceduralSwordGroup.add(pommel);
 
   const pommelCore = new THREE.Mesh(new THREE.OctahedronGeometry(sH * 0.038, 0), magmaMat);
   pommelCore.position.y = sH * 0.94;
-  swordTilt.add(pommelCore);
+  proceduralSwordGroup.add(pommelCore);
+
+  // Async mount the ACTUAL Blizzard 3D Sword of Sargeras model (https://models.wowcosmos.com/showcase/sword-of-sargeras.glb)
+  if (gltfLoader && typeof gltfLoader.loadAsync === 'function') {
+    Promise.resolve(meshoptReady)
+      .then(() => gltfLoader.loadAsync('https://models.wowcosmos.com/showcase/sword-of-sargeras.glb'))
+      .then((gltf) => {
+        if (!isSystemActive() || !gltf?.scene) return;
+        const glbSword = cloneSkinnedScene ? cloneSkinnedScene(gltf.scene) : gltf.scene.clone(true);
+        glbSword.name = 'SwordOfSargeras_GLB';
+        const box = computeVisualBounds ? computeVisualBounds(glbSword) : new THREE.Box3().setFromObject(glbSword);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+        const targetH = radius * 0.30;
+        const sc = targetH / maxDim;
+        glbSword.scale.setScalar(sc);
+        // Sink blade base slightly beneath Silithus crust so it looks monumentally impaled
+        glbSword.position.set(-center.x * sc, -box.min.y * sc - radius * 0.015, -center.z * sc);
+        glbSword.traverse((child) => {
+          if (!child.isMesh || !child.material) return;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          for (const m of mats) {
+            if ('roughness' in m && typeof m.roughness === 'number') m.roughness = Math.min(0.68, Math.max(0.32, m.roughness));
+            if (m.emissive) {
+              // Subtle warm volcanic/obsidian bounce so the colossal blade pops crisply from orbit
+              m.emissive.offsetHSL?.(0, 0, 0);
+              if (m.emissive.getHex() === 0x000000) {
+                m.emissive.setHex(0x3a1409);
+              }
+              m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.42);
+            }
+          }
+        });
+        swordTilt.add(glbSword);
+        proceduralSwordGroup.visible = false;
+      })
+      .catch(() => {});
+  }
 
   return {
     update(_dt, elapsed) {
@@ -2773,7 +2870,11 @@ export function createCelestialBody3D({
         segs,
         quality,
         texLoader,
+        gltfLoader,
+        meshoptReady,
         isSystemActive,
+        cloneSkinnedScene,
+        computeVisualBounds,
         createAzerothSurfaceTexture,
         createAtlasClippedWorldTexture,
         rgbSurfaceToTexture,
@@ -2972,6 +3073,612 @@ export function createCosmicAnomaly(THREE, {
     position: group.position,
     setCollected,
     isCollected: () => collected,
+    update,
+    dispose,
+  };
+}
+
+// ── INTERACTIVE AETHERIC LEY-LINE BOOST GATE BUILDER ─────────────────────────
+
+/**
+ * Floating Draenei/Titan circular warp-ring boost gate:
+ * Sculpted golden-obsidian outer ring + inner counter-rotating runic energy ring +
+ * shimmering translucent aetheric portal disc shader + 4 floating crystal pylons.
+ * Returns `{ group, id, name, pos, radius: 52, dir, cooldown, triggerFlash(), update(dt, elapsed), dispose() }`.
+ */
+export function createLeyLineGate(THREE, {
+  pos = [0, 0, 0],
+  dir = [0, 0, -1],
+  colorHex = '#62e8ff',
+  id = 'ley-gate',
+  name = 'Aetheric Ley-Line Gate',
+} = {}) {
+  const GATE_RADIUS = 52;
+  const accent = new THREE.Color(colorHex);
+  const accentWarm = accent.clone().lerp(new THREE.Color('#ffe28a'), 0.35);
+
+  const group = new THREE.Group();
+  group.name = `LeyLineGate_${id}`;
+
+  const posVec = Array.isArray(pos)
+    ? new THREE.Vector3(pos[0], pos[1], pos[2])
+    : (pos ? pos.clone() : new THREE.Vector3());
+  group.position.copy(posVec);
+
+  const dirVec = Array.isArray(dir)
+    ? new THREE.Vector3(dir[0], dir[1], dir[2])
+    : (dir ? dir.clone() : new THREE.Vector3(0, 0, -1));
+  if (dirVec.lengthSq() < 1e-6) dirVec.set(0, 0, -1);
+  dirVec.normalize();
+
+  group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dirVec);
+  group.userData = { id, name, colorHex, isLeyLineGate: true, radius: GATE_RADIUS };
+
+  // 1. Sculpted Golden-Obsidian Outer Ring Architecture
+  const obsidianMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1d2b,
+    emissive: 0x0b1022,
+    emissiveIntensity: 0.38,
+    roughness: 0.38,
+    metalness: 0.72,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xf2c96b,
+    emissive: 0x704d12,
+    emissiveIntensity: 0.44,
+    roughness: 0.24,
+    metalness: 0.88,
+  });
+
+  const outerRingGeo = new THREE.TorusGeometry(56.5, 3.8, 12, 64);
+  const outerRing = new THREE.Mesh(outerRingGeo, obsidianMat);
+  group.add(outerRing);
+
+  const trimOuterGeo = new THREE.TorusGeometry(60.4, 1.15, 8, 64);
+  const trimOuter = new THREE.Mesh(trimOuterGeo, goldMat);
+  group.add(trimOuter);
+
+  const trimInnerGeo = new THREE.TorusGeometry(52.4, 1.05, 8, 64);
+  const trimInner = new THREE.Mesh(trimInnerGeo, goldMat);
+  group.add(trimInner);
+
+  // 8 ornate Titan/Draenei gilded structural rib clamps around the torus
+  const ribGeo = new THREE.BoxGeometry(3.4, 10.6, 8.8);
+  const ribGroup = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rib = new THREE.Mesh(ribGeo, goldMat);
+    rib.position.set(Math.cos(a) * 56.5, Math.sin(a) * 56.5, 0);
+    rib.rotation.z = a - Math.PI / 2;
+    ribGroup.add(rib);
+  }
+  group.add(ribGroup);
+
+  // 2. Inner Rotating Runic Energy Ring
+  const runeRingGeo = new THREE.RingGeometry(43.5, 52.2, 72, 1);
+  const runeRingMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: accent.clone() },
+      uAccent: { value: accentWarm.clone() },
+      uFlash: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      varying vec2 vLocal;
+      void main() {
+        vLocal = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform vec3 uAccent;
+      uniform float uFlash;
+      varying vec2 vLocal;
+
+      float hash21g(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      void main() {
+        float r = length(vLocal);
+        float rad = clamp((r - 43.5) / 8.7, 0.0, 1.0);
+        float angle = atan(vLocal.y, vLocal.x);
+        float normA = (angle + 3.14159265) / 6.2831853;
+
+        float innerEdge = exp(-pow((rad - 0.10) * 15.0, 2.0));
+        float outerEdge = exp(-pow((rad - 0.90) * 15.0, 2.0));
+        float rim = innerEdge + outerEdge * 0.9;
+
+        // Draenei/Titan procedural geometric glyph band
+        float segCount = 32.0;
+        float segId = floor(normA * segCount);
+        float segU = fract(normA * segCount);
+        float segV = clamp((rad - 0.18) / 0.64, 0.0, 1.0);
+        float seed = hash21g(vec2(segId, 7.13));
+
+        float glyph = 0.0;
+        if (rad > 0.18 && rad < 0.82) {
+          float barH = smoothstep(0.16, 0.03, abs(segV - (0.28 + 0.44 * fract(seed * 5.7))));
+          float barV = smoothstep(0.16, 0.03, abs(segU - (0.28 + 0.44 * fract(seed * 3.1))));
+          float diag = smoothstep(0.14, 0.025, abs((segU - 0.5) - (segV - 0.5) * (seed > 0.5 ? 1.0 : -1.0)));
+          float cellMask = smoothstep(0.08, 0.18, segU) * smoothstep(0.92, 0.82, segU);
+          glyph = clamp((barH * 0.72 + barV * 0.82 + diag * 0.75) * cellMask, 0.0, 1.0);
+        }
+
+        float pulse = 0.76 + 0.24 * sin(angle * 8.0 - uTime * 3.4);
+        float intensity = (rim * 1.05 + glyph * 1.15) * pulse * (1.0 + uFlash * 1.45);
+        vec3 col = mix(uColor, uAccent, clamp(rim * 0.45 + uFlash * 0.45, 0.0, 1.0));
+        col = mix(col, vec3(1.0), uFlash * 0.5);
+
+        gl_FragColor = vec4(col * intensity, clamp(intensity * 0.9, 0.0, 0.95));
+      }
+    `,
+  });
+  const runeRingMesh = new THREE.Mesh(runeRingGeo, runeRingMat);
+  group.add(runeRingMesh);
+
+  // 3. Shimmering Translucent Aetheric Energy Portal Disc Shader
+  const portalGeo = new THREE.CircleGeometry(46.5, 64);
+  const portalMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: accent.clone() },
+      uAccent: { value: accentWarm.clone() },
+      uFlash: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform vec3 uAccent;
+      uniform float uFlash;
+      varying vec2 vUv;
+
+      ${GLSL_WORLD_NOISE}
+
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+
+        float angle = atan(p.y, p.x);
+        float swirlAngle = angle + r * 3.8 - uTime * 1.65;
+        vec3 coord = vec3(cos(swirlAngle) * r * 3.2, sin(swirlAngle) * r * 3.2, uTime * 0.42);
+        float energy = wFbm3D(coord);
+        float filaments = pow(clamp(wRidged3D(coord * 1.6), 0.0, 1.0), 2.1);
+
+        // Subtle concentric ley-line ripples flowing inward
+        float ripples = 0.5 + 0.5 * sin(r * 18.0 - uTime * 4.8 + energy * 2.5);
+        float rimGlow = smoothstep(0.45, 0.96, r) * smoothstep(1.0, 0.92, r);
+        float centerClear = 0.24 + 0.76 * smoothstep(0.05, 0.85, r);
+        float outerSoft = smoothstep(1.0, 0.86, r);
+
+        // Expanding radial surge ring during pass-through flash
+        float surgeRing = exp(-pow((r - (1.0 - uFlash)) * 9.0, 2.0)) * uFlash;
+
+        vec3 col = mix(uColor, uAccent, smoothstep(0.35, 0.85, filaments));
+        col += vec3(0.95, 0.99, 1.0) * (surgeRing * 1.2 + uFlash * 0.42);
+
+        float baseAlpha = (filaments * 0.34 + ripples * 0.16 + rimGlow * 0.52) * centerClear * outerSoft;
+        float flashAlpha = (uFlash * 0.42 + surgeRing * 0.75) * outerSoft;
+        float alpha = clamp(baseAlpha + flashAlpha, 0.0, 0.86);
+
+        gl_FragColor = vec4(col * alpha * (1.15 + uFlash * 0.9), alpha);
+      }
+    `,
+  });
+  const portalMesh = new THREE.Mesh(portalGeo, portalMat);
+  group.add(portalMesh);
+
+  // 4. 4 Floating Draenei/Titan Crystal Pylons orbiting the outer frame
+  const crystalGeo = new THREE.OctahedronGeometry(5.6, 0);
+  const capstoneGeo = new THREE.OctahedronGeometry(2.6, 0);
+  const collarGeo = new THREE.TorusGeometry(4.4, 0.65, 6, 20);
+  const crystalMat = new THREE.MeshStandardMaterial({
+    color: accent.clone().lerp(new THREE.Color('#ffffff'), 0.22),
+    emissive: accent.clone(),
+    emissiveIntensity: 1.15,
+    roughness: 0.16,
+    metalness: 0.42,
+    transparent: true,
+    opacity: 0.92,
+  });
+
+  const pylons = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const pylonGroup = new THREE.Group();
+    const baseDist = 69.5;
+    pylonGroup.position.set(Math.cos(a) * baseDist, Math.sin(a) * baseDist, 0);
+    pylonGroup.rotation.z = a - Math.PI / 2;
+
+    const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+    crystal.scale.set(0.72, 2.15, 0.72);
+    pylonGroup.add(crystal);
+
+    const collar = new THREE.Mesh(collarGeo, goldMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = -2.2;
+    pylonGroup.add(collar);
+
+    const capstone = new THREE.Mesh(capstoneGeo, crystalMat);
+    capstone.position.y = 14.5;
+    capstone.scale.set(0.65, 1.35, 0.65);
+    pylonGroup.add(capstone);
+
+    group.add(pylonGroup);
+    pylons.push({
+      group: pylonGroup,
+      crystal,
+      capstone,
+      angle: a,
+      baseDist,
+      phase: i * 1.57,
+    });
+  }
+
+  let flash = 0;
+  let localElapsed = 0;
+
+  const gateApi = {
+    group,
+    id,
+    name,
+    pos: posVec,
+    radius: GATE_RADIUS,
+    dir: dirVec,
+    cooldown: 0,
+    triggerFlash() {
+      flash = 1.0;
+      runeRingMat.uniforms.uFlash.value = 1.0;
+      portalMat.uniforms.uFlash.value = 1.0;
+      crystalMat.emissiveIntensity = 2.6;
+    },
+    update(dt = 0.016, elapsed = null) {
+      const delta = Math.min(0.1, dt || 0.016);
+      localElapsed = typeof elapsed === 'number' ? elapsed : localElapsed + delta;
+
+      if (gateApi.cooldown > 0) {
+        gateApi.cooldown = Math.max(0, gateApi.cooldown - delta);
+      }
+
+      if (flash > 0.001) {
+        flash = Math.max(0, flash - delta * 1.35);
+      } else {
+        flash = 0;
+      }
+
+      runeRingMat.uniforms.uTime.value = localElapsed;
+      runeRingMat.uniforms.uFlash.value = flash;
+      portalMat.uniforms.uTime.value = localElapsed;
+      portalMat.uniforms.uFlash.value = flash;
+
+      runeRingMesh.rotation.z += delta * (0.42 + flash * 1.85);
+      const kickScale = 1.0 + flash * 0.075;
+      group.scale.setScalar(kickScale);
+
+      crystalMat.emissiveIntensity = 1.05 + Math.sin(localElapsed * 2.8) * 0.22 + flash * 1.65;
+
+      for (let i = 0; i < pylons.length; i++) {
+        const p = pylons[i];
+        const bob = Math.sin(localElapsed * 2.1 + p.phase) * 2.6 + flash * 4.5;
+        const d = p.baseDist + bob;
+        p.group.position.x = Math.cos(p.angle) * d;
+        p.group.position.y = Math.sin(p.angle) * d;
+        p.crystal.rotation.y += delta * (0.9 + flash * 2.2);
+        p.capstone.rotation.y -= delta * 1.6;
+        p.capstone.position.y = 14.5 + Math.sin(localElapsed * 3.4 + p.phase) * 1.4;
+      }
+    },
+    dispose() {
+      outerRingGeo.dispose();
+      trimOuterGeo.dispose();
+      trimInnerGeo.dispose();
+      ribGeo.dispose();
+      runeRingGeo.dispose();
+      portalGeo.dispose();
+      crystalGeo.dispose();
+      capstoneGeo.dispose();
+      collarGeo.dispose();
+      obsidianMat.dispose();
+      goldMat.dispose();
+      runeRingMat.dispose();
+      portalMat.dispose();
+      crystalMat.dispose();
+    },
+  };
+
+  return gateApi;
+}
+
+// ── SHOOTING COSMIC COMET BUILDER ────────────────────────────────────────────
+
+/**
+ * Rocky glowing icy/arcane comet nucleus with dual volumetric additive ion & dust tails
+ * streaking gracefully across the star system on an inclined elliptical orbit.
+ * Returns `{ group, position, update(dt, elapsed), dispose() }`.
+ */
+export function createCosmicComet(THREE, {
+  orbitRadius = 4200,
+  colorHex = '#7cf0ff',
+  speed = 0.045,
+  inclination = 0.24,
+} = {}) {
+  const accent = new THREE.Color(colorHex);
+  const dustTint = accent.clone().lerp(new THREE.Color('#fff2cc'), 0.55);
+
+  const group = new THREE.Group();
+  group.name = 'CosmicComet';
+
+  // 1. Irregular craggy icy-arcane rocky nucleus
+  const seedKey = `comet-${orbitRadius}-${colorHex}-${speed}-${inclination}`;
+  const rng = createRng(seedKey);
+  const nucleusGeo = new THREE.IcosahedronGeometry(14, 1);
+  const nPos = nucleusGeo.attributes.position;
+  for (let i = 0; i < nPos.count; i++) {
+    const x = nPos.getX(i);
+    const y = nPos.getY(i);
+    const z = nPos.getZ(i);
+    const len = Math.hypot(x, y, z) || 1;
+    const crag = 0.78 + fbmCPU(x * 0.14 + 3.1, y * 0.14 - 1.7, z * 0.14 + 2.4) * 0.46;
+    nPos.setXYZ(i, (x / len) * 14 * crag, (y / len) * 11.5 * crag, (z / len) * 16.5 * crag);
+  }
+  nucleusGeo.computeVertexNormals();
+
+  const nucleusMat = new THREE.MeshStandardMaterial({
+    color: accent.clone().lerp(new THREE.Color('#222a38'), 0.58),
+    emissive: accent.clone(),
+    emissiveIntensity: 0.92,
+    roughness: 0.62,
+    metalness: 0.28,
+  });
+  const nucleusMesh = new THREE.Mesh(nucleusGeo, nucleusMat);
+  group.add(nucleusMesh);
+
+  // Soft glowing coma sprite hugging the comet head
+  const comaTex = createSoftGlowTexture(
+    THREE,
+    '#ffffff',
+    `#${accent.getHexString()}`,
+    'rgba(0, 0, 0, 0)',
+  );
+  const comaMat = new THREE.SpriteMaterial({
+    map: comaTex,
+    color: accent.clone().lerp(new THREE.Color('#ffffff'), 0.35),
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const comaSprite = new THREE.Sprite(comaMat);
+  comaSprite.scale.setScalar(108);
+  group.add(comaSprite);
+
+  // 2. Elongated Volumetric Additive Ion Tail + Soft Secondary Dust Tail
+  // Cone apex positioned at (0,0,0) with wide trailing plume extending along +Z
+  const tailGroup = new THREE.Group();
+  group.add(tailGroup);
+
+  const ionTailGeo = new THREE.ConeGeometry(34, 460, 24, 12, true);
+  ionTailGeo.translate(0, -230, 0);
+  ionTailGeo.rotateX(-Math.PI / 2);
+
+  const ionTailMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: accent.clone() },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+
+      void main() {
+        // vUv.y = 1 near comet head, 0 at far dissipating tail tip
+        float headProx = clamp(vUv.y, 0.0, 1.0);
+        float lengthFade = pow(headProx, 1.75) * smoothstep(1.0, 0.94, headProx);
+
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(vViewDir);
+        float edgeSoft = pow(abs(dot(N, V)), 0.72);
+
+        float angle = vUv.x * 6.2831853;
+        float streamA = 0.65 + 0.35 * sin(angle * 7.0 + headProx * 12.0 - uTime * 7.5);
+        float streamB = 0.72 + 0.28 * cos(angle * 13.0 - headProx * 18.0 + uTime * 11.2);
+        float plasma = streamA * streamB;
+
+        vec3 col = mix(uColor, vec3(1.0, 0.99, 0.96), pow(headProx, 2.6) * 0.78);
+        float alpha = clamp(lengthFade * edgeSoft * plasma * 0.88, 0.0, 0.88);
+        if (alpha < 0.004) discard;
+        gl_FragColor = vec4(col * alpha * 1.25, alpha);
+      }
+    `,
+  });
+  const ionTailMesh = new THREE.Mesh(ionTailGeo, ionTailMat);
+  ionTailMesh.frustumCulled = false;
+  tailGroup.add(ionTailMesh);
+
+  // Wider, softer secondary dust tail slightly splayed from the ion stream
+  const dustTailGeo = new THREE.ConeGeometry(58, 340, 18, 6, true);
+  dustTailGeo.translate(0, -170, 0);
+  dustTailGeo.rotateX(-Math.PI / 2);
+
+  const dustTailMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: dustTint },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+
+      void main() {
+        float headProx = clamp(vUv.y, 0.0, 1.0);
+        float lengthFade = pow(headProx, 2.05) * smoothstep(1.0, 0.92, headProx);
+        float edgeSoft = pow(abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 0.95);
+        float shimmer = 0.82 + 0.18 * sin(vUv.x * 18.84 + headProx * 8.0 - uTime * 4.2);
+        float alpha = clamp(lengthFade * edgeSoft * shimmer * 0.44, 0.0, 0.48);
+        if (alpha < 0.004) discard;
+        gl_FragColor = vec4(uColor * alpha, alpha);
+      }
+    `,
+  });
+  const dustTailMesh = new THREE.Mesh(dustTailGeo, dustTailMat);
+  dustTailMesh.rotation.y = 0.11;
+  dustTailMesh.frustumCulled = false;
+  tailGroup.add(dustTailMesh);
+
+  // Elliptical orbital parameters + zero-allocation scratch vectors
+  const semiMajor = Math.max(400, Number(orbitRadius) || 4200);
+  const semiMinor = semiMajor * 0.76;
+  const focalOffset = semiMajor * 0.28;
+  const orbitSpeed = Number(speed) || 0.045;
+  const inc = Number.isFinite(inclination) ? inclination : 0.24;
+  const cosInc = Math.cos(inc);
+  const sinInc = Math.sin(inc);
+  const ascendingNode = rng() * Math.PI * 2;
+  const cosNode = Math.cos(ascendingNode);
+  const sinNode = Math.sin(ascendingNode);
+  const phase0 = rng() * Math.PI * 2;
+
+  const _pos = new THREE.Vector3();
+  const _vel = new THREE.Vector3();
+  const _tailDir = new THREE.Vector3();
+  const _zAxis = new THREE.Vector3(0, 0, 1);
+
+  let localElapsed = 0;
+
+  function evalOrbit(angle, outPos, outVel) {
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+
+    // Local orbital plane coordinates (elliptical with focal offset)
+    const lx = ca * semiMajor - focalOffset;
+    const lz = sa * semiMinor;
+    const vlx = -sa * semiMajor * orbitSpeed;
+    const vlz = ca * semiMinor * orbitSpeed;
+
+    // Apply inclination around X, then ascending node yaw around Y
+    const iy = lz * sinInc;
+    const iz = lz * cosInc;
+    const viy = vlz * sinInc;
+    const viz = vlz * cosInc;
+
+    outPos.set(
+      lx * cosNode - iz * sinNode,
+      iy,
+      lx * sinNode + iz * cosNode,
+    );
+    outVel.set(
+      vlx * cosNode - viz * sinNode,
+      viy,
+      vlx * sinNode + viz * cosNode,
+    );
+  }
+
+  // Initialize starting orbital pose
+  evalOrbit(phase0, _pos, _vel);
+  group.position.copy(_pos);
+  if (_vel.lengthSq() > 1e-6) {
+    _tailDir.copy(_vel).normalize().negate();
+    tailGroup.quaternion.setFromUnitVectors(_zAxis, _tailDir);
+  }
+
+  function update(dt = 0.016, elapsed = null) {
+    const delta = Math.min(0.1, dt || 0.016);
+    localElapsed = typeof elapsed === 'number' ? elapsed : localElapsed + delta;
+
+    const theta = phase0 + localElapsed * orbitSpeed;
+    evalOrbit(theta, _pos, _vel);
+    group.position.copy(_pos);
+
+    if (_vel.lengthSq() > 1e-6) {
+      _tailDir.copy(_vel).normalize().negate();
+      tailGroup.quaternion.setFromUnitVectors(_zAxis, _tailDir);
+    }
+
+    nucleusMesh.rotation.x += delta * 0.85;
+    nucleusMesh.rotation.y += delta * 1.15;
+
+    ionTailMat.uniforms.uTime.value = localElapsed;
+    dustTailMat.uniforms.uTime.value = localElapsed;
+
+    const comaPulse = 104 + Math.sin(localElapsed * 4.2 + phase0) * 10;
+    comaSprite.scale.setScalar(comaPulse);
+  }
+
+  function dispose() {
+    nucleusGeo.dispose();
+    nucleusMat.dispose();
+    comaTex?.dispose();
+    comaMat.dispose();
+    ionTailGeo.dispose();
+    ionTailMat.dispose();
+    dustTailGeo.dispose();
+    dustTailMat.dispose();
+  }
+
+  return {
+    group,
+    position: group.position,
     update,
     dispose,
   };

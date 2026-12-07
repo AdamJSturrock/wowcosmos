@@ -537,6 +537,86 @@ export function monumentFrameOnPose(site, view, pose, placement = {}, timeMs = 0
 }
 
 /**
+ * Monument frame in unified true-3D Flight Simulator ship-centered coordinates (`+X` starboard,
+ * `+Y` local up, `-Z` forward along ship heading, planet center at `(0, -(R + H), 0)`).
+ * Projects through the exact same `viewProj` matrix as `TERRAIN_VS_BASE` and the Three.js aircraft.
+ */
+export function monumentFrameOnFlight(site, view, flightCamera, placement = {}, timeMs = 0) {
+  if (!flightCamera?.viewProj) return null;
+  const base = monumentFrameOnSphere(site, view, {
+    ...placement,
+    cullZ: -1,
+    topDownBlendScale: 0,
+  }, timeMs);
+  if (!base) return null;
+
+  const heading = Number(flightCamera.heading) || 0;
+  const planetR = Math.max(1, Number(flightCamera.planetRadius) || 240);
+  const altH = Math.max(0.2, Number(flightCamera.altitudeWorld) || 10);
+  const camPos = Array.isArray(flightCamera.cameraPos) ? flightCamera.cameraPos : [0, 0.3, 2.0];
+  const elevDelta = (Number(flightCamera.elevation) || 0) * (Number(flightCamera.elevationScale) || 0);
+
+  const cb = Math.cos(heading);
+  const sb = Math.sin(heading);
+  const toShipDir = ([vx, vy, vz]) => [
+    vx * cb - vy * sb,
+    vz,
+    -(vx * sb + vy * cb),
+  ];
+  const toShipPos = p => {
+    const px = p[0] + base.radial[0] * elevDelta;
+    const py = p[1] + base.radial[1] * elevDelta;
+    const pz = p[2] + base.radial[2] * elevDelta;
+    const bx = px * cb - py * sb;
+    const by = px * sb + py * cb;
+    return [
+      bx * planetR,
+      (pz - 1) * planetR - altH,
+      -by * planetR,
+    ];
+  };
+
+  const groundShip = toShipPos(base.radial);
+  const nShip = toShipDir(base.radial);
+  const vx = camPos[0] - groundShip[0];
+  const vy = camPos[1] - groundShip[1];
+  const vz = camPos[2] - groundShip[2];
+  const vLen = Math.hypot(vx, vy, vz) || 1;
+  const depth = (nShip[0] * vx + nShip[1] * vy + nShip[2] * vz) / vLen;
+  if (depth < (placement.cullZ ?? -0.18)) return null;
+
+  // Clip-space frustum check using the shared 4x4 column-major viewProj matrix.
+  const m = flightCamera.viewProj;
+  const ox = groundShip[0], oy = groundShip[1], oz = groundShip[2];
+  const clipX = m[0] * ox + m[4] * oy + m[8] * oz + m[12];
+  const clipY = m[1] * ox + m[5] * oy + m[9] * oz + m[13];
+  const clipW = m[3] * ox + m[7] * oy + m[11] * oz + m[15];
+  const hWorld = base.height * planetR;
+  if (clipW <= -hWorld * 1.6) return null;
+  if (clipW > 0.05) {
+    const padNdc = 1.45 + (hWorld * 2.2) / clipW;
+    if (Math.abs(clipX / clipW) > padNdc || Math.abs(clipY / clipW) > padNdc) return null;
+  }
+
+  return {
+    ...base,
+    origin: toShipPos(base.origin),
+    radial: groundShip,
+    right: toShipDir(base.right),
+    up: toShipDir(base.up),
+    forward: toShipDir(base.forward),
+    height: hWorld,
+    screenHeight: hWorld,
+    perspK: 0,
+    depth,
+    shadowOrigin: toShipPos(base.shadowOrigin),
+    shadowEast: toShipDir(base.shadowEast),
+    shadowNorth: toShipDir(base.shadowNorth),
+    shadowRadius: base.shadowRadius * planetR,
+  };
+}
+
+/**
  * Wing-flap parameters `[amplitudeRad, phaseRad, pivotY, hingeSpan]` for flying monuments, or null.
  * Wings (|x| beyond the body) rotate about a spanwise hinge in the vertex shader.
  */
@@ -701,6 +781,8 @@ const MONUMENT_VS = `
   uniform vec2 uScreenScale;
   uniform float uZScale;
   uniform float uPerspK;
+  uniform float uUseViewProj;
+  uniform mat4 uViewProj;
   varying highp vec3 vWorldPos;
   varying highp vec3 vWorldNormal;
   varying highp vec2 vUv;
@@ -730,10 +812,14 @@ const MONUMENT_VS = `
     vWorldNormal = nrm.x * uRight + nrm.y * uUp + nrm.z * uForward;
     vUv = aUv;
     vLocalY = aPosition.y;
-    float w = 1.0 - worldPos.z * uPerspK;
-    vec2 clipXY = uScreenOrigin * w + worldPos.xy * uScreenScale;
-    float ndcZ = clamp(-worldPos.z * uZScale, -0.98, 0.98);
-    gl_Position = vec4(clipXY, ndcZ * w, w);
+    if (uUseViewProj > 0.5) {
+      gl_Position = uViewProj * vec4(worldPos, 1.0);
+    } else {
+      float w = 1.0 - worldPos.z * uPerspK;
+      vec2 clipXY = uScreenOrigin * w + worldPos.xy * uScreenScale;
+      float ndcZ = clamp(-worldPos.z * uZScale, -0.98, 0.98);
+      gl_Position = vec4(clipXY, ndcZ * w, w);
+    }
   }
 `;
 
@@ -757,6 +843,8 @@ const MONUMENT_FS = `
   uniform float uSphereClip;
   uniform float uPremultiplied;
   uniform float uPerspK;
+  uniform float uUseViewProj;
+  uniform vec3 uCameraPos;
   uniform vec3 uSun;
   varying highp vec3 vWorldPos;
   varying highp vec3 vWorldNormal;
@@ -778,9 +866,11 @@ const MONUMENT_FS = `
     vec3 n = normalize(vWorldNormal);
     if (!gl_FrontFacing) n = -n;
     vec3 sun = normalize(uSun);
-    vec3 viewDir = uPerspK > 0.0001
-      ? normalize(vec3(-vWorldPos.xy * uPerspK, max(0.05, 1.0 - vWorldPos.z * uPerspK)))
-      : vec3(0.0, 0.0, 1.0);
+    vec3 viewDir = uUseViewProj > 0.5
+      ? normalize(uCameraPos - vWorldPos)
+      : (uPerspK > 0.0001
+          ? normalize(vec3(-vWorldPos.xy * uPerspK, max(0.05, 1.0 - vWorldPos.z * uPerspK)))
+          : vec3(0.0, 0.0, 1.0));
     float ndl = dot(n, sun);
     float diffuse = max(0.0, ndl);
     float wrap = max(0.0, ndl * 0.5 + 0.5);
@@ -859,16 +949,24 @@ const SHADOW_VS = `
   uniform float uZScale;
   uniform float uPerspK;
   uniform float uDepthBias;
+  uniform float uUseViewProj;
+  uniform mat4 uViewProj;
   varying highp vec3 vWorldPos;
   varying highp vec2 vQuad;
   void main() {
     vec3 worldPos = uOrigin + uRadius * (aQuad.x * uEast + aQuad.y * uNorth);
     vWorldPos = worldPos;
     vQuad = aQuad;
-    float w = 1.0 - worldPos.z * uPerspK;
-    vec2 clipXY = uScreenOrigin * w + worldPos.xy * uScreenScale;
-    float ndcZ = clamp(-worldPos.z * uZScale - uDepthBias, -0.98, 0.98);
-    gl_Position = vec4(clipXY, ndcZ * w, w);
+    if (uUseViewProj > 0.5) {
+      vec4 clip = uViewProj * vec4(worldPos, 1.0);
+      clip.z -= uDepthBias * clip.w;
+      gl_Position = clip;
+    } else {
+      float w = 1.0 - worldPos.z * uPerspK;
+      vec2 clipXY = uScreenOrigin * w + worldPos.xy * uScreenScale;
+      float ndcZ = clamp(-worldPos.z * uZScale - uDepthBias, -0.98, 0.98);
+      gl_Position = vec4(clipXY, ndcZ * w, w);
+    }
   }
 `;
 
@@ -993,7 +1091,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
   };
   const mUni = Object.fromEntries([
     'uOrigin', 'uRight', 'uUp', 'uForward', 'uScale', 'uFlap',
-    'uScreenOrigin', 'uScreenScale', 'uZScale', 'uPerspK',
+    'uScreenOrigin', 'uScreenScale', 'uZScale', 'uPerspK', 'uUseViewProj', 'uViewProj', 'uCameraPos',
     'uMap', 'uHasTexture', 'uBaseColor', 'uEmissiveFactor', 'uEmissiveTint', 'uBaseGlow',
     'uAlphaMode', 'uAlphaCutoff', 'uAdditive', 'uAdditiveBase', 'uUnlit', 'uGrounded', 'uClipMinY',
     'uOpacity', 'uHover', 'uSphereClip', 'uPremultiplied', 'uSun',
@@ -1002,7 +1100,7 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
   const sAttrPos = gl.getAttribLocation(shadowProg, 'aQuad');
   const sUni = Object.fromEntries([
     'uOrigin', 'uEast', 'uNorth', 'uRadius',
-    'uScreenOrigin', 'uScreenScale', 'uZScale', 'uPerspK', 'uDepthBias',
+    'uScreenOrigin', 'uScreenScale', 'uZScale', 'uPerspK', 'uDepthBias', 'uUseViewProj', 'uViewProj',
     'uOpacity', 'uSphereClip', 'uPremultiplied',
   ].map(name => [name, gl.getUniformLocation(shadowProg, name)]));
 
@@ -1072,8 +1170,15 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     }
   }
 
-  return function drawMonuments(items, [cx, cy], radius, pixelWidth, pixelHeight, sun, nowMs = 0, hoveredId = null, onReady = null) {
+  return function drawMonuments(items, [cx, cy], radius, pixelWidth, pixelHeight, sun, nowMs = 0, hoveredId = null, onReady = null, flightCamera = null) {
     if (!items || !items.length) return { renderedCount: 0, animatingFade: false };
+
+    const useFlightVP = Boolean(
+      flightCamera?.viewProj
+      && flightCamera.viewProj.length === 16
+      && typeof gl.uniformMatrix4fv === 'function'
+    );
+    const flightCamPos = useFlightVP && Array.isArray(flightCamera.cameraPos) ? flightCamera.cameraPos : [0, 0.3, 2.0];
 
     const ready = [];
     let animatingFade = false;
@@ -1103,9 +1208,11 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     gl.uniform2f(sUni.uScreenOrigin, originX, originY);
     gl.uniform2f(sUni.uScreenScale, scaleX, scaleY);
     gl.uniform1f(sUni.uZScale, zScale);
-    gl.uniform1f(sUni.uDepthBias, sphereClip ? 0 : 0.0012);
+    gl.uniform1f(sUni.uDepthBias, useFlightVP ? 0.00025 : (sphereClip ? 0 : 0.0012));
     gl.uniform1f(sUni.uSphereClip, sphereClip ? 1 : 0);
     gl.uniform1f(sUni.uPremultiplied, premultiplied ? 1 : 0);
+    gl.uniform1f(sUni.uUseViewProj, useFlightVP ? 1 : 0);
+    if (useFlightVP) gl.uniformMatrix4fv?.(sUni.uViewProj, false, flightCamera.viewProj);
 
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
@@ -1145,6 +1252,11 @@ export function createMonumentPass(gl, compile, { sphereClip = true, zScale = 0.
     gl.uniform1f(mUni.uZScale, zScale);
     gl.uniform1f(mUni.uSphereClip, sphereClip ? 1 : 0);
     gl.uniform1f(mUni.uPremultiplied, premultiplied ? 1 : 0);
+    gl.uniform1f(mUni.uUseViewProj, useFlightVP ? 1 : 0);
+    if (useFlightVP) {
+      gl.uniformMatrix4fv?.(mUni.uViewProj, false, flightCamera.viewProj);
+      gl.uniform3f(mUni.uCameraPos, flightCamPos[0] || 0, flightCamPos[1] || 0, flightCamPos[2] || 0);
+    }
     gl.uniform3fv(mUni.uSun, sun || [-0.48, 0.62, 0.76]);
 
     gl.enableVertexAttribArray(mAttr.pos);

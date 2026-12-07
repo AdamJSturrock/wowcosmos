@@ -20,6 +20,18 @@ function stringList(value) {
   return Array.isArray(value) ? value.filter(item => typeof item === 'string' && item.length > 0) : [];
 }
 
+function metricMap(value) {
+  const out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [k, v] of Object.entries(value)) {
+    const num = Number(v);
+    if (typeof k === 'string' && k.length > 0 && Number.isFinite(num) && num >= 0) {
+      out[k] = num;
+    }
+  }
+  return out;
+}
+
 function storedState(storage) {
   try {
     const raw = JSON.parse(storedValue(storage, achievementsKey));
@@ -35,12 +47,16 @@ function storedState(storage) {
       visitedPlaces: stringList(raw.previous.visitedPlaces),
       readLore: stringList(raw.previous.readLore),
       audioTourStops: stringList(raw.previous.audioTourStops),
+      gameEvents: stringList(raw.previous.gameEvents),
+      gameMetrics: metricMap(raw.previous.gameMetrics),
       unlocked: raw.previous.unlocked && typeof raw.previous.unlocked === 'object' ? raw.previous.unlocked : {},
     } : null;
     return {
       visitedPlaces: stringList(raw.visitedPlaces),
       readLore: stringList(raw.readLore),
       audioTourStops: stringList(raw.audioTourStops),
+      gameEvents: stringList(raw.gameEvents),
+      gameMetrics: metricMap(raw.gameMetrics),
       unlocked,
       revision,
       previous,
@@ -55,6 +71,8 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
     visitedPlaces: [],
     readLore: [],
     audioTourStops: [],
+    gameEvents: [],
+    gameMetrics: {},
     unlocked: {},
     revision: 0,
     previous: null,
@@ -63,6 +81,8 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
   const visitedPlaces = new Set(saved.visitedPlaces);
   const readLore = new Set(saved.readLore);
   const audioTourStops = new Set(saved.audioTourStops);
+  const gameEvents = new Set(saved.gameEvents);
+  const gameMetrics = new Map(Object.entries(saved.gameMetrics));
   const sightingsSet = new Set(initialSightings);
   const unlocked = new Map(Object.entries(saved.unlocked));
   let revision = saved.revision;
@@ -73,6 +93,8 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
       visitedPlaces: [...visitedPlaces],
       readLore: [...readLore],
       audioTourStops: [...audioTourStops],
+      gameEvents: [...gameEvents],
+      gameMetrics: Object.fromEntries(gameMetrics),
       unlocked: Object.fromEntries(unlocked),
       revision,
       previous,
@@ -89,6 +111,14 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
 
   function hasHeardStop(tourId, stopId) {
     return audioTourStops.has(`${tourId}/${stopId}`);
+  }
+
+  function hasGameEvent(eventId) {
+    return typeof eventId === 'string' && gameEvents.has(eventId);
+  }
+
+  function getGameMetric(metricId) {
+    return typeof metricId === 'string' ? (gameMetrics.get(metricId) || 0) : 0;
   }
 
   function evaluate(achievement) {
@@ -123,6 +153,27 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
     } else if (def.type === 'sightings-count') {
       current = sightingsSet.size;
       target = def.target;
+    } else if (def.type === 'game-event') {
+      const eventKey = def.eventId || def.id;
+      current = gameEvents.has(eventKey) || gameEvents.has(def.id) ? 1 : 0;
+      target = 1;
+    } else if (def.type === 'game-events-all' || def.type === 'game-events-some') {
+      criteriaStatus = (def.criteria || []).map(c => ({ ...c, done: gameEvents.has(c.id) }));
+      const matched = criteriaStatus.filter(c => c.done).length;
+      target = def.type === 'game-events-some' ? def.target : criteriaStatus.length;
+      const direct = (def.eventId && gameEvents.has(def.eventId)) || gameEvents.has(def.id);
+      current = direct ? Math.max(target, matched) : matched;
+    } else if (def.type === 'game-metric') {
+      target = def.target || 1;
+      const metricVal = def.metricId ? (gameMetrics.get(def.metricId) || 0) : 0;
+      let prefixCount = 0;
+      if (def.eventPrefix) {
+        for (const ev of gameEvents) {
+          if (ev.startsWith(def.eventPrefix)) prefixCount++;
+        }
+      }
+      const direct = (def.eventId && gameEvents.has(def.eventId)) || gameEvents.has(def.id);
+      current = Math.max(metricVal, prefixCount, direct ? target : 0);
     } else if (def.type === 'meta-all' || def.type === 'meta-some') {
       criteriaStatus = (def.criteria || []).map(c => {
         const sub = achievementById.get(c.id);
@@ -180,12 +231,18 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
       visitedPlaces.clear();
       readLore.clear();
       audioTourStops.clear();
+      gameEvents.clear();
+      gameMetrics.clear();
       unlocked.clear();
     }
     previous = current.previous;
     for (const id of current.visitedPlaces) visitedPlaces.add(id);
     for (const id of current.readLore) readLore.add(id);
     for (const id of current.audioTourStops) audioTourStops.add(id);
+    for (const id of current.gameEvents) gameEvents.add(id);
+    for (const [k, v] of Object.entries(current.gameMetrics)) {
+      gameMetrics.set(k, Math.max(gameMetrics.get(k) || 0, v));
+    }
     for (const [id, ts] of Object.entries(current.unlocked)) {
       if (!unlocked.has(id)) unlocked.set(id, ts);
     }
@@ -232,6 +289,40 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
     return newlyUnlocked;
   }
 
+  function recordGameEvent(eventId) {
+    const list = Array.isArray(eventId) ? eventId : [eventId];
+    const valid = list.filter(id => typeof id === 'string' && id.length > 0);
+    if (!valid.length) return [];
+    refresh();
+    let added = false;
+    for (const id of valid) {
+      if (!gameEvents.has(id)) {
+        gameEvents.add(id);
+        added = true;
+      }
+    }
+    if (!added) return [];
+    previous = null;
+    const newlyUnlocked = reconcileUnlocks();
+    persist();
+    return newlyUnlocked;
+  }
+
+  function recordGameMetric(metricId, value, { mode = 'max' } = {}) {
+    if (!metricId || typeof metricId !== 'string') return [];
+    const num = Number(value);
+    if (!Number.isFinite(num) || num < 0) return [];
+    refresh();
+    const prev = gameMetrics.get(metricId) || 0;
+    const next = mode === 'add' ? prev + num : Math.max(prev, num);
+    if (next <= prev) return [];
+    gameMetrics.set(metricId, next);
+    previous = null;
+    const newlyUnlocked = reconcileUnlocks();
+    persist();
+    return newlyUnlocked;
+  }
+
   function syncSightings(foundIds = [], { silent = false } = {}) {
     refresh();
     sightingsSet.clear();
@@ -261,6 +352,7 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
       loreReadCount: readLore.size,
       audioStopsCount: audioTourStops.size,
       sightingsCount: sightingsSet.size,
+      gameEventsCount: gameEvents.size,
       recent,
       titles,
     };
@@ -272,7 +364,12 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
   }
 
   function hasAnyProgress() {
-    return visitedPlaces.size > 0 || readLore.size > 0 || audioTourStops.size > 0 || unlocked.size > 0;
+    return visitedPlaces.size > 0
+      || readLore.size > 0
+      || audioTourStops.size > 0
+      || gameEvents.size > 0
+      || gameMetrics.size > 0
+      || unlocked.size > 0;
   }
 
   function reset() {
@@ -282,11 +379,15 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
       visitedPlaces: [...visitedPlaces],
       readLore: [...readLore],
       audioTourStops: [...audioTourStops],
+      gameEvents: [...gameEvents],
+      gameMetrics: Object.fromEntries(gameMetrics),
       unlocked: Object.fromEntries(unlocked),
     };
     visitedPlaces.clear();
     readLore.clear();
     audioTourStops.clear();
+    gameEvents.clear();
+    gameMetrics.clear();
     unlocked.clear();
     revision++;
     persist();
@@ -299,6 +400,10 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
     for (const id of previous.visitedPlaces) visitedPlaces.add(id);
     for (const id of previous.readLore) readLore.add(id);
     for (const id of previous.audioTourStops) audioTourStops.add(id);
+    for (const id of (previous.gameEvents || [])) gameEvents.add(id);
+    for (const [k, v] of Object.entries(previous.gameMetrics || {})) {
+      if (Number.isFinite(v) && v >= 0) gameMetrics.set(k, v);
+    }
     for (const [id, ts] of Object.entries(previous.unlocked)) {
       if (achievementById.has(id) && Number.isFinite(ts)) unlocked.set(id, ts);
     }
@@ -312,6 +417,8 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
     recordVisit,
     recordLoreRead,
     recordAudioStop,
+    recordGameEvent,
+    recordGameMetric,
     syncSightings,
     evaluate,
     evaluateAll,
@@ -320,6 +427,8 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
     hasVisited,
     hasReadLore,
     hasHeardStop,
+    hasGameEvent,
+    getGameMetric,
     refresh,
     reset,
     undoReset,

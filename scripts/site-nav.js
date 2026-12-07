@@ -218,6 +218,20 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
         <ul id="site-nav-menu" class="site-nav-menu" popover="auto">
           ${itemsHtml}
         </ul>
+        <button
+          type="button"
+          class="site-report-issue-btn"
+          data-open-report-issue
+          aria-haspopup="dialog"
+          aria-controls="report-issue-dialog"
+          aria-label="${escape(tr('Report an issue', locale))}"
+          title="${escape(tr('Report an issue', locale))}"
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.5 7.5a3.5 3.5 0 0 1 7 0v4.25a3.5 3.5 0 0 1-7 0V7.5Z"/>
+            <path d="M8 4.4 6.5 2.75M12 4.4l1.5-1.65M3 9.25h3.5M13.5 9.25H17M3.75 13l2.75-1.25M16.25 13l-2.75-1.25M3.75 5.75 6.5 7M16.25 5.75 13.5 7"/>
+          </svg>
+        </button>
         ${renderLanguageSwitcher({ basePath, locale, variant: 'catalogue' })}
       </nav>
     </div>

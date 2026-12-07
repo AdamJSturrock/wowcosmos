@@ -1013,6 +1013,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a>
         <a href="${escape(`${localizePath('/privacy/', locale)}#analytics`)}">${escape(tr('Analytics', locale))}</a>
         <a href="https://github.com/AdamJSturrock/wowcosmos" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${escape(tr('Report an issue', locale))}</button>
       </nav>
       <div class="home-footer-controls">
         <button type="button" class="motion-toggle" data-motion-toggle

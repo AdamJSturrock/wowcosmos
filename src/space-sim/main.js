@@ -14,6 +14,136 @@ import {
   formatSortieShareText,
 } from './sortie.js';
 import { MP_ARENAS, MP_QUICK_COMMS } from './multiplayer.js';
+import { unlockGameAchievement } from '../achievement-toast.js';
+
+const SPEC_TREE_EMBLEMS = {
+  gunnery: `<svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+    <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.45"/>
+    <path d="M20 4l2.4 6.5L29 8.5l-3.4 6 6.4 2.5-6.4 2.5 3.4 6-6.6-2L20 30l-2.4-6.5-6.6 2 3.4-6L8 17l6.4-2.5-3.4-6 6.6 2L20 4Z" fill="currentColor" opacity="0.22"/>
+    <path d="M13 27l5-14 2 1-3.2 13H13Zm14 0-5-14-2 1 3.2 13H27Z" fill="currentColor"/>
+    <path d="M11 31h18l-2-3H13l-2 3Z" fill="currentColor" opacity="0.9"/>
+    <circle cx="20" cy="11" r="2.6" fill="#fff5cc"/>
+  </svg>`,
+  astromancy: `<svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+    <circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.65"/>
+    <ellipse cx="20" cy="20" rx="16.5" ry="6.5" transform="rotate(-28 20 20)" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.8"/>
+    <path d="M20 4.5 23.2 16.8 35.5 20 23.2 23.2 20 35.5 16.8 23.2 4.5 20 16.8 16.8 20 4.5Z" fill="currentColor"/>
+    <circle cx="20" cy="20" r="3" fill="#e8fbff"/>
+  </svg>`,
+  aegis: `<svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+    <path d="M20 4.5 32 9.5v9.8c0 7.6-5.2 13.4-12 16.2-6.8-2.8-12-8.6-12-16.2V9.5L20 4.5Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M20 9.5 25.5 19.5 20 29.5 14.5 19.5 20 9.5Z" fill="currentColor"/>
+    <path d="M9.5 14.5 14 19.5 9.5 24M30.5 14.5 26 19.5l4.5 4.5" fill="none" stroke="#fff4c4" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="20" cy="19.5" r="2.5" fill="#fff8dc"/>
+  </svg>`,
+};
+
+const TALENT_ICONS = {
+  plasma: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M21 4 9.5 19.5h7.6L14.5 32 26.5 16.2h-7.4L21 4Z" fill="currentColor"/>
+    <circle cx="18" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.55"/>
+  </svg>`,
+  cryo: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M18 4v28M6 11l24 14M30 11 6 25" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M14.5 7.5 18 11l3.5-3.5M14.5 28.5 18 25l3.5 3.5M8 15.5l4.5-1L11 10M28 20.5l-4.5 1 1.5 4.5M28 15.5l-4.5-1L25 10M8 20.5l4.5 1-1.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="18" cy="18" r="3.2" fill="#e8fbff"/>
+  </svg>`,
+  missiles: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M18 5c2.2 3 3 6.5 3 10.5v7l-3 2-3-2v-7c0-4 .8-7.5 3-10.5Z" fill="currentColor"/>
+    <path d="M8.5 11.5c1.7 2.2 2.2 4.8 2.2 7.8v5l-2.2 1.5-2.2-1.5v-5c0-3 .5-5.6 2.2-7.8Z" fill="currentColor" opacity="0.82"/>
+    <path d="M27.5 11.5c1.7 2.2 2.2 4.8 2.2 7.8v5l-2.2 1.5-2.2-1.5v-5c0-3 .5-5.6 2.2-7.8Z" fill="currentColor" opacity="0.82"/>
+    <path d="M18 26.5v5.5M8.5 27v4M27.5 27v4" stroke="#fff2bf" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>`,
+  judgment: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M18 3l3.2 6.8L28 8l-2.5 6.2 6.5 2.8-6.5 2.8L28 26l-6.8-1.8L18 31l-3.2-6.8L8 26l2.5-6.2L4 17l6.5-2.8L8 8l6.8 1.8L18 3Z" fill="currentColor" opacity="0.32"/>
+    <path d="M15.2 5h5.6l1.4 25h-8.4L15.2 5Z" fill="currentColor"/>
+    <path d="M9 14h18l-2 3.5H11L9 14Z" fill="#fff5cc"/>
+    <circle cx="18" cy="11" r="2.6" fill="#fff9e0"/>
+  </svg>`,
+  thrusters: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M11 8h5l1.5 11h-8L11 8Zm9 0h5l1.5 11h-8L20 8Z" fill="currentColor"/>
+    <path d="M10.5 21.5 13.5 31l3-9.5M19.5 21.5 22.5 31l3-9.5" fill="none" stroke="#c8f7ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M6.5 13.5 18 5l11.5 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+  </svg>`,
+  gyros: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <circle cx="18" cy="18" r="12.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <ellipse cx="18" cy="18" rx="12.5" ry="5.5" transform="rotate(35 18 18)" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <ellipse cx="18" cy="18" rx="12.5" ry="5.5" transform="rotate(-35 18 18)" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.8"/>
+    <circle cx="18" cy="18" r="3" fill="#e6fcff"/>
+  </svg>`,
+  capacitors: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M18 5 25 14v8l-7 9-7-9v-8l7-9Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M19.5 9.5 13.5 18.5h4.5L16.5 26.5l6-9H18l1.5-8Z" fill="#e8fbff"/>
+    <path d="M5 14h4M27 14h4M5 22h4M27 22h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>`,
+  blink: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M7 22 15 10l4 8 10-7-8 15-4-7-10 3Z" fill="currentColor"/>
+    <path d="M5 14c4-5 9-7.5 14.5-7.5M31 22c-4 5-9 7.5-14.5 7.5" fill="none" stroke="#d8f9ff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 3"/>
+  </svg>`,
+  plating: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <polygon points="18,4 29,10.2 29,22.8 18,32 7,22.8 7,10.2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+    <polygon points="18,9.5 24,13 24,20.5 18,25.8 12,20.5 12,13" fill="currentColor"/>
+    <path d="M18 4v5.5M29 10.2l-5 2.8M7 10.2l5 2.8M18 25.8V32" stroke="#fff4c4" stroke-width="1.3"/>
+  </svg>`,
+  harmonic: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M18 7 22.5 18 18 29 13.5 18 18 7Z" fill="currentColor"/>
+    <path d="M9.5 11.5a11 11 0 0 0 0 13M26.5 11.5a11 11 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M5.5 8.5a15.5 15.5 0 0 0 0 19M30.5 8.5a15.5 15.5 0 0 1 0 19" fill="none" stroke="#fff3bf" stroke-width="1.5" stroke-linecap="round" opacity="0.78"/>
+  </svg>`,
+  conduit: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <polygon points="18,5.5 30.5,27 5.5,27" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M18 5.5V19M30.5 27 18 19M5.5 27 18 19" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="18" cy="19" r="3.4" fill="#fff6cc"/>
+    <circle cx="18" cy="6.5" r="2.2" fill="currentColor"/>
+    <circle cx="29.5" cy="26.5" r="2.2" fill="currentColor"/>
+    <circle cx="6.5" cy="26.5" r="2.2" fill="currentColor"/>
+  </svg>`,
+  bastion: `<svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+    <path d="M3.5 12c4.5 0 7.8 2.2 9.5 5.5-3.2 0-6.2 1.2-8.2 3.4 0-3.2-.5-6.2-1.3-8.9Zm29 0c-4.5 0-7.8 2.2-9.5 5.5 3.2 0 6.2 1.2 8.2 3.4 0-3.2.5-6.2 1.3-8.9Z" fill="#fff2b8" opacity="0.9"/>
+    <path d="M18 5.5 26.5 9.5v8c0 5.8-3.6 10.2-8.5 12.8-4.9-2.6-8.5-7-8.5-12.8v-8L18 5.5Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M18 10.5 21.5 17.5 18 24.5 14.5 17.5 18 10.5Z" fill="#fff7d6"/>
+  </svg>`,
+};
+
+const UPGRADE_ICONS = {
+  weapons: `<svg viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+    <path d="M16.5 3.5 7 15.5h6L11.5 24.5 21 12.5h-6l1.5-9Z" fill="currentColor"/>
+  </svg>`,
+  engines: `<svg viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+    <path d="M14 4c4.5 3.5 6 8 6 12.5l-6 4-6-4C8 12 9.5 7.5 14 4Z" fill="currentColor" opacity="0.88"/>
+    <path d="M11 21.5 14 26l3-4.5" fill="none" stroke="#dffbff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  shields: `<svg viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+    <path d="M14 3.5 22.5 7v6.8c0 5.4-3.6 9.3-8.5 11.2-4.9-1.9-8.5-5.8-8.5-11.2V7L14 3.5Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M14 8.5 17.2 14 14 19.5 10.8 14 14 8.5Z" fill="currentColor"/>
+  </svg>`,
+  hull: `<svg viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+    <polygon points="14,3.5 23,8.5 23,19.5 14,24.5 5,19.5 5,8.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <polygon points="14,8.5 18.5,11 18.5,17 14,19.5 9.5,17 9.5,11" fill="currentColor"/>
+  </svg>`,
+  ordnance: `<svg viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+    <path d="M14 3.5c2 2.5 2.5 5.4 2.5 8.5v5.5L14 19.5l-2.5-2V12c0-3.1.5-6 2.5-8.5Z" fill="currentColor"/>
+    <path d="M7.5 10c1.4 2 1.8 4 1.8 6.5V20l-1.8 1.2-1.8-1.2v-3.5c0-2.5.4-4.5 1.8-6.5Zm13 0c1.4 2 1.8 4 1.8 6.5V20l-1.8 1.2-1.8-1.2v-3.5c0-2.5.4-4.5 1.8-6.5Z" fill="currentColor" opacity="0.78"/>
+    <path d="M14 21v4" stroke="#ffecc4" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>`,
+};
+
+const UPGRADE_SHORT_STATS = {
+  weapons: '+10% DMG / Mk',
+  engines: '+7% SPD · +10% BST',
+  shields: '+14% SHD · +12% REG',
+  hull: '+15% HULL / Mk',
+  ordnance: '-10% CD · +12% MSL',
+};
+
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
 
 const ULTIMATE_DESCRIPTIONS = {
   'lights-judgment': 'Fires a blinding golden Lightforged orbital beam from the prow, vaporizing hostile formations along its path.',
@@ -43,7 +173,10 @@ function formatCompass(deg, compact = false) {
 
 function formatDistance(meters) {
   if (!Number.isFinite(meters)) return '0m';
-  if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
+  if (meters >= 1000) {
+    const au = meters / 12000;
+    return au >= 10 ? `${au.toFixed(1)} AU` : `${Math.max(0.01, au).toFixed(2)} AU`;
+  }
   return `${Math.round(meters)}m`;
 }
 
@@ -58,12 +191,19 @@ function initSpaceSim() {
 
   const fxLayer = root.querySelector('[data-space-fx]');
   const atmoFxLayer = root.querySelector('[data-atmo-fx]');
+  const orbitalTransitionEl = root.querySelector('[data-orbital-transition]');
+  const orbitalTransKicker = root.querySelector('[data-orbital-transition-kicker]');
+  const orbitalTransTitle = root.querySelector('[data-orbital-transition-title]');
+  const orbitalTransSub = root.querySelector('[data-orbital-transition-sub]');
   const loaderEl = root.querySelector('[data-space-loader]');
   const loaderBar = root.querySelector('[data-loader-bar]');
   const loaderFill = root.querySelector('[data-loader-fill]');
   const loaderStatus = root.querySelector('[data-loader-status]');
 
   const menuEl = root.querySelector('[data-space-menu]');
+  const hangarCockpitBtn = root.querySelector('[data-hangar-cockpit-toggle]');
+  const hangarCockpitLabel = root.querySelector('[data-hangar-cockpit-label]');
+  const hangarStageHint = root.querySelector('[data-hangar-stage-hint]');
   const shipListEl = root.querySelector('[data-ship-list]');
   const atlasCountEl = root.querySelector('[data-atlas-count]');
   const elShipFaction = root.querySelector('[data-ship-faction]');
@@ -84,6 +224,13 @@ function initSpaceSim() {
 
   const hudEl = root.querySelector('[data-space-hud]');
   const markersLayer = root.querySelector('[data-markers-layer]');
+  const hitmarkerEl = root.querySelector('[data-hud-hitmarker]');
+  const threatArcEl = root.querySelector('[data-hud-threat-arc]');
+  const wingmanToastEl = root.querySelector('[data-wingman-toast]');
+  const wingmanSpeakerEl = root.querySelector('[data-wingman-speaker]');
+  const wingmanLineEl = root.querySelector('[data-wingman-line]');
+  const flareBtn = root.querySelector('[data-flare-btn]');
+  const flarePipsEl = root.querySelector('[data-flare-pips]');
   const fpsPill = root.querySelector('[data-fps-pill]');
   const hudSector = root.querySelector('[data-hud-sector]');
   const hudNearest = root.querySelector('[data-hud-nearest]');
@@ -278,6 +425,235 @@ function initSpaceSim() {
     dossierEl.hidden = false;
   }
 
+  let hitmarkerTimer = 0;
+  let threatArcTimer = 0;
+  let wingmanTimer = 0;
+  let orbitalTransTimer = 0;
+  let orbitalTransFadeTimer = 0;
+  let hangarCockpitPreview = false;
+  let lastHudKills = 0;
+  let lastTransitionFxAt = 0;
+
+  // Inspect URL query params for seamless planetary-flight -> orbital ascent (?fromOrbit=1&ship=...&system=...&body=...)
+  const pendingOrbitAscent = (() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromOrbit = params.get('fromOrbit');
+      if (fromOrbit !== '1' && fromOrbit !== 'true') return null;
+      const rawSystem = params.get('system') || params.get('systemId') || undefined;
+      const systemId = rawSystem === 'mardum-rift' ? 'mardum-front' : rawSystem;
+      return {
+        shipId: params.get('ship') || params.get('shipId') || undefined,
+        systemId,
+        bodyId: params.get('body') || params.get('bodyId') || undefined,
+      };
+    } catch {
+      return null;
+    }
+  })();
+  let orbitAscentLaunched = false;
+
+  function triggerHitmarker(ev = 'hull') {
+    if (!hitmarkerEl) return;
+    let type = 'hull';
+    if (typeof ev === 'string') {
+      type = ev;
+    } else if (ev && typeof ev === 'object') {
+      if (ev.kill || ev.isKill || ev.type === 'kill' || ev.kind === 'kill') type = 'kill';
+      else if (ev.crit || ev.isCrit || ev.type === 'crit' || ev.kind === 'crit') type = 'crit';
+      else if (ev.type === 'shield' || ev.kind === 'shield' || ev.shield) type = 'shield';
+      else if (typeof ev.type === 'string') type = ev.type;
+      else if (typeof ev.kind === 'string') type = ev.kind;
+    }
+    hitmarkerEl.dataset.hitType = type;
+    hitmarkerEl.classList.remove('is-active');
+    void hitmarkerEl.getBoundingClientRect();
+    hitmarkerEl.classList.add('is-active');
+    clearTimeout(hitmarkerTimer);
+    hitmarkerTimer = setTimeout(() => {
+      hitmarkerEl.classList.remove('is-active');
+    }, type === 'kill' ? 380 : 210);
+  }
+
+  function triggerIncomingThreat(ev = 0) {
+    if (!threatArcEl) return;
+    const azimuthRad = typeof ev === 'number'
+      ? ev
+      : Number(ev?.azimuthRad ?? ev?.angleRad ?? ev?.angle ?? 0);
+    const severity = (ev && typeof ev === 'object' && ev.severity) || 'normal';
+    threatArcEl.style.setProperty('--threat-angle', `${Number.isFinite(azimuthRad) ? azimuthRad : 0}rad`);
+    threatArcEl.dataset.severity = severity;
+    threatArcEl.classList.remove('is-active');
+    void threatArcEl.getBoundingClientRect();
+    threatArcEl.classList.add('is-active');
+    clearTimeout(threatArcTimer);
+    threatArcTimer = setTimeout(() => {
+      threatArcEl.classList.remove('is-active');
+    }, 660);
+  }
+
+  function showWingmanChatter(ev) {
+    if (!wingmanToastEl || !ev) return;
+    const speaker = (typeof ev === 'object' ? (ev.speaker || ev.callsign || ev.name) : null) || 'EXARCH MALADAAR';
+    const rawLine = typeof ev === 'string' ? ev : (ev.line || ev.message || ev.text || '');
+    if (!rawLine) return;
+    const formattedLine = /^["“].*["”]$/.test(rawLine.trim()) ? rawLine.trim() : `"${rawLine.trim()}"`;
+    if (wingmanSpeakerEl) wingmanSpeakerEl.textContent = String(speaker).toUpperCase();
+    if (wingmanLineEl) wingmanLineEl.textContent = formattedLine;
+    wingmanToastEl.dataset.faction = (typeof ev === 'object' && ev.faction) ? String(ev.faction) : 'light';
+    wingmanToastEl.hidden = false;
+    wingmanToastEl.classList.remove('is-leaving');
+    clearTimeout(wingmanTimer);
+    const dur = (typeof ev === 'object' && Number(ev.duration)) || 3600;
+    wingmanTimer = setTimeout(() => {
+      wingmanToastEl.classList.add('is-leaving');
+      setTimeout(() => {
+        if (wingmanToastEl.classList.contains('is-leaving')) {
+          wingmanToastEl.hidden = true;
+          wingmanToastEl.classList.remove('is-leaving');
+        }
+      }, 260);
+    }, dur);
+  }
+
+  function showOrbitalTransition(fx = {}) {
+    if (!orbitalTransitionEl) return;
+    const mode = fx?.mode === 'ascent-arrive' ? 'ascent-arrive' : 'reentry';
+    lastTransitionFxAt = performance.now();
+    clearTimeout(orbitalTransTimer);
+    clearTimeout(orbitalTransFadeTimer);
+
+    orbitalTransitionEl.dataset.mode = mode;
+    if (fx?.color) {
+      orbitalTransitionEl.style.setProperty('--trans-color', fx.color);
+    } else {
+      orbitalTransitionEl.style.setProperty('--trans-color', mode === 'reentry' ? '#ff7c2b' : '#58d6ff');
+    }
+    if (orbitalTransKicker) {
+      orbitalTransKicker.textContent = fx?.kicker
+        || (mode === 'reentry' ? 'ATMOSPHERIC RE-ENTRY' : 'ORBITAL INSERTION COMPLETE');
+    }
+    if (orbitalTransTitle) {
+      orbitalTransTitle.textContent = fx?.title
+        || (mode === 'reentry' ? 'HEAT SHIELDS NOMINAL' : 'GREAT DARK BEYOND');
+    }
+    if (orbitalTransSub) {
+      orbitalTransSub.textContent = fx?.subtitle
+        || (fx?.bodyName ? `${String(fx.bodyName).toUpperCase()} · FLIGHT VECTOR LOCKED` : '');
+    }
+
+    orbitalTransitionEl.hidden = false;
+    orbitalTransitionEl.classList.remove('is-fading');
+    orbitalTransitionEl.classList.add('is-active');
+
+    const totalMs = Number(fx?.duration) || (mode === 'reentry' ? 2400 : 1850);
+    orbitalTransFadeTimer = setTimeout(() => {
+      orbitalTransitionEl.classList.add('is-fading');
+    }, Math.max(450, totalMs - 520));
+    orbitalTransTimer = setTimeout(() => {
+      orbitalTransitionEl.hidden = true;
+      orbitalTransitionEl.classList.remove('is-active', 'is-fading');
+    }, totalMs);
+  }
+
+  function setHangarCockpitPreviewState(next) {
+    const enabled = Boolean(next);
+    hangarCockpitPreview = enabled;
+    engine?.setHangarCockpitPreview?.(enabled);
+    menuEl?.classList.toggle('is-cockpit-preview', enabled);
+    if (hangarCockpitBtn) {
+      hangarCockpitBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    }
+    if (hangarCockpitLabel) {
+      hangarCockpitLabel.textContent = enabled ? 'Inspect Exterior Hull' : 'Inspect Bridge Interior';
+    }
+    if (hangarStageHint) {
+      const span = hangarStageHint.querySelector('span');
+      if (span) {
+        span.textContent = enabled
+          ? 'Bridge Interior Preview · Drag to look around'
+          : 'Drag to inspect vessel · Scroll to zoom';
+      }
+    }
+  }
+
+  function isInFirstPersonCockpit() {
+    const camMode = engine?.getCameraMode?.() ?? engine?.cockpit?.mode ?? root.dataset.camera;
+    return camMode === 'first';
+  }
+
+  function unlockSpaceAchievement(eventId) {
+    try {
+      unlockGameAchievement(eventId);
+    } catch {
+      // Never block flight loop if storage/toast is unavailable
+    }
+  }
+
+  function awardBossDefeatedAchievements(bossInfo = {}) {
+    unlockSpaceAchievement('space-capital-slayer');
+    const bossType = String(bossInfo?.bossType || bossInfo?.type || '').toLowerCase();
+    const sysId = String(bossInfo?.systemId || engine?.currentSystem?.id || '').toLowerCase();
+    const bossName = String(bossInfo?.bossName || bossInfo?.name || bossInfo?.title || '').toLowerCase();
+    if (
+      bossType === 'tempest-keep'
+      || sysId === 'outland-nether'
+      || bossName.includes('tempest keep')
+      || bossName.includes('the eye')
+    ) {
+      unlockSpaceAchievement('space-tempest-keep');
+    }
+  }
+
+  function triggerBarrelRollWithAchievements(dir) {
+    const res = engine.triggerBarrelRoll?.(dir);
+    if (isInFirstPersonCockpit()) {
+      unlockSpaceAchievement('space-cockpit-ace');
+    }
+    return res;
+  }
+
+  function clearFromOrbitQueryParam() {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('fromOrbit')) {
+        url.searchParams.delete('fromOrbit');
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore history API restrictions
+    }
+  }
+
+  async function performAutoAscentIfNeeded() {
+    if (!pendingOrbitAscent || orbitAscentLaunched) return;
+    orbitAscentLaunched = true;
+    clearFromOrbitQueryParam();
+    const { shipId, systemId, bodyId } = pendingOrbitAscent;
+    const beforeFxAt = lastTransitionFxAt;
+    if (typeof engine.launchFromOrbit === 'function') {
+      await engine.launchFromOrbit({ shipId, systemId, bodyId });
+      if (lastTransitionFxAt === beforeFxAt) {
+        showOrbitalTransition({
+          mode: 'ascent-arrive',
+          bodyName: bodyId || systemId || '',
+        });
+      }
+    } else {
+      if (shipId) {
+        await engine.selectShip(shipId);
+      }
+      if (systemId) {
+        engine.loadSystem(systemId, { spawnEnemies: true });
+      }
+      engine.startImmediate();
+      showOrbitalTransition({
+        mode: 'ascent-arrive',
+        bodyName: bodyId || systemId || '',
+      });
+    }
+  }
+
   function syncPhaseUi(phase) {
     root.dataset.phase = phase;
     loaderEl.hidden = phase !== 'loading';
@@ -285,6 +661,9 @@ function initSpaceSim() {
     cinematicEl.hidden = phase !== 'cinematic';
     hudEl.hidden = phase !== 'playing' && phase !== 'warping';
     gameoverEl.hidden = phase !== 'gameover';
+    if (phase !== 'menu' && hangarCockpitPreview) {
+      setHangarCockpitPreviewState(false);
+    }
     if (touchHud) {
       touchHud.hidden = !isCompactMobile() || phase !== 'playing';
     }
@@ -298,6 +677,9 @@ function initSpaceSim() {
       if (hudSpeedUnit) hudSpeedUnit.textContent = 'M/S';
       if (mobSpeedUnit) mobSpeedUnit.textContent = 'M/S';
     }
+    if (phase === 'menu' && pendingOrbitAscent && !orbitAscentLaunched) {
+      performAutoAscentIfNeeded();
+    }
   }
 
   // Boot Core 3D Engine
@@ -308,6 +690,9 @@ function initSpaceSim() {
         if (loaderFill) loaderFill.style.width = `${pct}%`;
         if (loaderBar) loaderBar.setAttribute('aria-valuenow', String(pct));
         if (loaderStatus) loaderStatus.textContent = label;
+        if (pct >= 100 && pendingOrbitAscent && !orbitAscentLaunched) {
+          setTimeout(() => performAutoAscentIfNeeded(), 60);
+        }
       },
       onPhaseChange: syncPhaseUi,
       onBeforeWarp() {
@@ -337,11 +722,39 @@ function initSpaceSim() {
         if (cinematicKicker) cinematicKicker.textContent = kicker;
         if (cinematicLine) cinematicLine.textContent = line;
       },
-      onBanner: showBanner,
-      onLoreDossier: renderDossier,
+      onBanner(kicker, title, duration) {
+        showBanner(kicker, title, duration);
+        if (String(kicker || '').toUpperCase().includes('CAPITAL BOSS DESTROYED')) {
+          awardBossDefeatedAchievements({ bossName: title, systemId: engine?.currentSystem?.id });
+        }
+      },
+      onLoreDossier(body, meta) {
+        renderDossier(body, meta);
+        unlockSpaceAchievement('space-first-flight');
+      },
       onDamageFeedback() {
         fxLayer?.classList.add('is-damaged');
         setTimeout(() => fxLayer?.classList.remove('is-damaged'), 220);
+      },
+      onHitmarker(ev) {
+        triggerHitmarker(ev);
+      },
+      onIncomingThreat(ev) {
+        triggerIncomingThreat(ev);
+      },
+      onWingmanChatter(ev) {
+        showWingmanChatter(ev);
+      },
+      onTransitionFx(fx) {
+        showOrbitalTransition(fx);
+      },
+      onEnemyKilled() {
+        if (isInFirstPersonCockpit()) {
+          unlockSpaceAchievement('space-cockpit-ace');
+        }
+      },
+      onBossDefeated(boss) {
+        awardBossDefeatedAchievements(boss);
       },
       onFps(fps) {
         if (fpsPill) fpsPill.textContent = `${fps} FPS`;
@@ -354,12 +767,21 @@ function initSpaceSim() {
       },
       onKillFeed(ev) {
         pushKillFeedItem(ev);
+        if (ev?.isLocalKiller && isInFirstPersonCockpit()) {
+          unlockSpaceAchievement('space-cockpit-ace');
+        }
       },
       onSortieComplete(outcome) {
         lastSortieOutcome = outcome;
         openArenaDialog('sortie');
       },
       onHudUpdate(data) {
+        if (typeof data.kills === 'number' && data.kills > lastHudKills) {
+          if (data.cameraMode === 'first' || isInFirstPersonCockpit()) {
+            unlockSpaceAchievement('space-cockpit-ace');
+          }
+        }
+        lastHudKills = typeof data.kills === 'number' ? data.kills : lastHudKills;
         renderHudFrame(data);
       },
     },
@@ -591,6 +1013,25 @@ function initSpaceSim() {
       for (const btn of powerBtns) {
         btn.setAttribute('aria-pressed', btn.dataset.powerMode === d.powerState.mode ? 'true' : 'false');
       }
+    }
+
+    // Countermeasure Flares Indicator ([C] FLARES + 3 glowing pips)
+    if (flareBtn && flarePipsEl) {
+      const flareInfo = d.flares && typeof d.flares === 'object' ? d.flares : null;
+      const maxCharges = flareInfo?.maxCharges ?? d.maxFlareCharges ?? 3;
+      const charges = clamp(
+        Math.round(flareInfo?.charges ?? d.flareCharges ?? d.flares ?? maxCharges),
+        0,
+        maxCharges,
+      );
+      const flareCd = Number(flareInfo?.cooldown ?? d.flareCooldown ?? 0);
+      const pips = flarePipsEl.children;
+      for (let i = 0; i < pips.length; i += 1) {
+        pips[i].classList.toggle('is-ready', i < charges);
+      }
+      flareBtn.classList.toggle('is-empty', charges <= 0);
+      flareBtn.classList.toggle('is-cooling', flareCd > 0.05 && charges > 0);
+      flareBtn.disabled = charges <= 0 && flareCd > 0.05;
     }
 
     // Compact Live Pilot Level & XP Strip
@@ -890,8 +1331,15 @@ function initSpaceSim() {
     });
   }
 
+  hangarCockpitBtn?.addEventListener('click', () => {
+    engine.audio.unlock();
+    engine.audio.playUiClick();
+    setHangarCockpitPreviewState(!hangarCockpitPreview);
+  });
+
   root.querySelector('[data-launch-cosmos]')?.addEventListener('click', () => {
     engine.audio.playUiClick();
+    if (hangarCockpitPreview) setHangarCockpitPreviewState(false);
     engine.startCinematic();
   });
 
@@ -944,13 +1392,18 @@ function initSpaceSim() {
     engine.triggerOrbitalDescent(activeDossierBody);
   });
 
-  // Power Triangle HUD Buttons
+  // Power Triangle HUD Buttons & Countermeasure Flares Pill
   for (const btn of powerBtns) {
     btn.addEventListener('click', () => {
       engine.audio.unlock();
       engine.setPowerMode(btn.dataset.powerMode);
     });
   }
+
+  flareBtn?.addEventListener('click', () => {
+    engine.audio.unlock();
+    engine.triggerFlare?.();
+  });
 
   // ── NATIVE <dialog closedby="any"> LIGHT-DISMISS FALLBACK (Safari) ────
   if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -1074,34 +1527,96 @@ function initSpaceSim() {
       talentTreesGrid.innerHTML = '';
       for (const tree of Object.values(TALENT_TREES)) {
         const spent = engine.progression.getTreePoints(tree.id);
-        const col = document.createElement('div');
+        const maxTreePts = tree.talents.reduce((sum, t) => sum + t.maxRank, 0);
+        const tier1 = tree.talents.filter((t) => t.tier === 1);
+        const tier2 = tree.talents.filter((t) => t.tier === 2);
+        const tier3 = tree.talents.filter((t) => t.tier === 3);
+
+        const col = document.createElement('section');
         col.className = `space-talent-tree space-talent-tree--${tree.id}`;
         col.style.setProperty('--tree-accent', tree.accentHex || '#f5cc6c');
+        col.style.setProperty('--tree-secondary', tree.secondaryHex || '#ff8a2b');
+        col.setAttribute('aria-label', `${tree.name} specialization tree`);
+
+        const emblemSvg = SPEC_TREE_EMBLEMS[tree.id] || SPEC_TREE_EMBLEMS.gunnery;
         col.innerHTML = `
-          <div class="space-tree-head">
-            <h2>${tree.name}</h2>
-            <span class="space-tree-pts">${spent} pts</span>
-          </div>
-          <p class="space-tree-sub">${tree.subtitle}</p>
+          <div class="space-tree-glow" aria-hidden="true"></div>
+          <header class="space-tree-head">
+            <div class="space-tree-emblem" aria-hidden="true">${emblemSvg}</div>
+            <div class="space-tree-title-col">
+              <h2>${escapeHtml(tree.name)}</h2>
+              <p class="space-tree-sub">${escapeHtml(tree.subtitle)}</p>
+            </div>
+            <span class="space-tree-pts${spent > 0 ? ' has-points' : ''}" title="Points invested in ${escapeHtml(tree.name)}">
+              <strong>${spent}</strong><small>/${maxTreePts}</small>
+            </span>
+          </header>
         `;
-        const list = document.createElement('div');
-        list.className = 'space-tree-nodes';
-        for (const t of tree.talents) {
+
+        const flow = document.createElement('div');
+        flow.className = 'space-tree-flow';
+
+        const createTalentNode = (t) => {
           const rank = pState.talents[t.id] || 0;
           const check = engine.progression.canUnlockTalent(t.id);
           const maxed = rank >= t.maxRank;
+          const invested = rank > 0;
+          const tierLocked = t.requiresPoints > 0 && spent < t.requiresPoints;
+          const isCapstone = Boolean(t.isCapstone || t.tier === 3);
+          const isHorizontal = t.tier >= 2;
+
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `space-talent-node${maxed ? ' is-maxed' : check.ok ? ' is-ready' : ' is-locked'}`;
+          btn.className = [
+            'space-talent-node',
+            isHorizontal ? 'space-talent-node--wide' : 'space-talent-node--tile',
+            isCapstone ? 'space-talent-node--capstone' : '',
+            maxed ? 'is-maxed' : invested ? 'is-invested' : '',
+            check.ok ? 'is-ready' : (!maxed ? 'is-locked' : ''),
+            tierLocked ? 'is-tier-locked' : '',
+          ].filter(Boolean).join(' ');
           btn.disabled = !check.ok;
+          btn.dataset.talentId = t.id;
+          btn.title = `${t.name} (${rank}/${t.maxRank}) — ${t.description}${t.flavor ? `\n“${t.flavor}”` : ''}`;
+
+          let pipsHtml = '';
+          for (let i = 0; i < t.maxRank; i += 1) {
+            pipsHtml += `<i class="space-rank-pip${i < rank ? ' is-filled' : ''}"></i>`;
+          }
+
+          let statusPill = '';
+          if (maxed) {
+            statusPill = '<span class="space-talent-pill space-talent-pill--maxed">MAXED</span>';
+          } else if (check.ok) {
+            statusPill = '<span class="space-talent-pill space-talent-pill--learn">CLICK TO LEARN</span>';
+          } else if (tierLocked) {
+            statusPill = `<span class="space-talent-pill space-talent-pill--lock"><span aria-hidden="true">🔒</span> Requires ${t.requiresPoints} pts</span>`;
+          } else {
+            statusPill = '<span class="space-talent-pill space-talent-pill--needtp">Need Talent Pt</span>';
+          }
+
+          const iconSvg = TALENT_ICONS[t.icon] || TALENT_ICONS.plasma;
+
           btn.innerHTML = `
-            <div class="space-talent-node-top">
-              <strong>${t.name}</strong>
-              <span class="space-talent-rank">${rank}/${t.maxRank}</span>
+            <div class="space-talent-socket-col">
+              <div class="space-talent-icon-socket">
+                ${iconSvg}
+              </div>
+              <div class="space-rank-meta">
+                <span class="space-rank-pips" aria-hidden="true">${pipsHtml}</span>
+                <span class="space-talent-rank">${rank}/${t.maxRank}</span>
+              </div>
             </div>
-            <small>${t.description}</small>
-            ${!maxed && !check.ok && check.reason ? `<em class="space-talent-req">${check.reason}</em>` : ''}
+            <div class="space-talent-copy">
+              <div class="space-talent-node-top">
+                ${isCapstone ? '<span class="space-capstone-tag">KEYSTONE</span>' : ''}
+                <strong>${escapeHtml(t.name)}</strong>
+              </div>
+              <small>${escapeHtml(t.description)}</small>
+              <div class="space-talent-foot">${statusPill}</div>
+            </div>
           `;
+
           btn.addEventListener('click', () => {
             const res = engine.progression.spendTalentPoint(t.id);
             if (res.ok) {
@@ -1109,9 +1624,59 @@ function initSpaceSim() {
               renderTalentsDialog(res.state);
             }
           });
-          list.appendChild(btn);
-        }
-        col.appendChild(list);
+          return btn;
+        };
+
+        // Tier 1: Parallel 2-column pair
+        const t1Row = document.createElement('div');
+        t1Row.className = 'space-tree-tier space-tree-tier--1';
+        for (const t of tier1) t1Row.appendChild(createTalentNode(t));
+        flow.appendChild(t1Row);
+
+        // Energy Conduit: Tier 1 -> Tier 2
+        const t1LeftLit = (pState.talents[tier1[0]?.id] || 0) > 0;
+        const t1RightLit = (pState.talents[tier1[1]?.id] || 0) > 0;
+        const t2Unlocked = spent >= (tier2[0]?.requiresPoints ?? 2);
+        const conduit12 = document.createElement('div');
+        conduit12.className = `space-tree-conduit space-tree-conduit--branch${t2Unlocked ? ' is-lit' : (t1LeftLit || t1RightLit) ? ' is-charged' : ''}`;
+        conduit12.setAttribute('aria-hidden', 'true');
+        conduit12.innerHTML = `
+          <svg viewBox="0 0 260 26" preserveAspectRatio="none">
+            <path class="conduit-rail${t1LeftLit || t2Unlocked ? ' is-active' : ''}" d="M65 0 V10 Q65 14 73 14 H130 V22"/>
+            <path class="conduit-rail${t1RightLit || t2Unlocked ? ' is-active' : ''}" d="M195 0 V10 Q195 14 187 14 H130 V22"/>
+            <polygon class="conduit-arrow${t2Unlocked ? ' is-active' : ''}" points="130,26 124.5,18.5 135.5,18.5"/>
+          </svg>
+        `;
+        flow.appendChild(conduit12);
+
+        // Tier 2: Sculpted central node
+        const t2Row = document.createElement('div');
+        t2Row.className = 'space-tree-tier space-tree-tier--2';
+        for (const t of tier2) t2Row.appendChild(createTalentNode(t));
+        flow.appendChild(t2Row);
+
+        // Energy Conduit: Tier 2 -> Tier 3 Capstone
+        const t3Unlocked = spent >= (tier3[0]?.requiresPoints ?? 4);
+        const t2Lit = tier2.some((t) => (pState.talents[t.id] || 0) > 0);
+        const conduit23 = document.createElement('div');
+        conduit23.className = `space-tree-conduit space-tree-conduit--stem${t3Unlocked ? ' is-lit' : t2Lit ? ' is-charged' : ''}`;
+        conduit23.setAttribute('aria-hidden', 'true');
+        conduit23.innerHTML = `
+          <svg viewBox="0 0 120 26" preserveAspectRatio="none">
+            <path class="conduit-rail${t3Unlocked || t2Lit ? ' is-active' : ''}" d="M60 0 V21"/>
+            <polygon class="conduit-gem${t3Unlocked ? ' is-active' : ''}" points="60,7 64,11 60,15 56,11"/>
+            <polygon class="conduit-arrow${t3Unlocked ? ' is-active' : ''}" points="60,26 54.5,18.5 65.5,18.5"/>
+          </svg>
+        `;
+        flow.appendChild(conduit23);
+
+        // Tier 3: Dramatic Keystone Capstone
+        const t3Row = document.createElement('div');
+        t3Row.className = 'space-tree-tier space-tree-tier--3';
+        for (const t of tier3) t3Row.appendChild(createTalentNode(t));
+        flow.appendChild(t3Row);
+
+        col.appendChild(flow);
         talentTreesGrid.appendChild(col);
       }
     }
@@ -1122,17 +1687,37 @@ function initSpaceSim() {
         const lv = pState.upgrades[upg.id] || 0;
         const cost = engine.progression.getUpgradeCost(upg.id);
         const mkLabel = upg.mkLabels?.[lv] || `Mk ${lv + 1}`;
+        const nextMkLabel = upg.mkLabels?.[lv + 1] || `Mk ${lv + 2}`;
         const canAfford = cost !== null && pState.shards >= cost;
+        const isMaxed = cost === null;
+        const totalSegments = (upg.maxLevel || 4) + 1;
+
+        let gemsHtml = '';
+        for (let i = 0; i < totalSegments; i += 1) {
+          const installed = i <= lv;
+          const isNext = !isMaxed && i === lv + 1 && canAfford;
+          gemsHtml += `<i class="space-mk-gem${installed ? ' is-installed' : ''}${isNext ? ' is-next' : ''}" title="${upg.mkLabels?.[i] || `Mk ${i + 1}`}"></i>`;
+        }
+
+        const upgIcon = UPGRADE_ICONS[upg.icon] || UPGRADE_ICONS.weapons;
+        const shortStat = UPGRADE_SHORT_STATS[upg.id] || upg.description;
+
         const card = document.createElement('div');
-        card.className = 'space-upgrade-card';
+        card.className = `space-upgrade-card${isMaxed ? ' is-maxed' : canAfford ? ' is-affordable' : ''}`;
+        card.style.setProperty('--upg-accent', upg.accentHex || '#f5cc6c');
+        card.title = `${upg.name} (${mkLabel}) — ${upg.description}`;
         card.innerHTML = `
-          <div class="space-upgrade-head">
-            <strong>${upg.name}</strong>
-            <span class="space-upgrade-mk">${mkLabel}</span>
+          <div class="space-upgrade-top">
+            <div class="space-upgrade-icon-socket" aria-hidden="true">${upgIcon}</div>
+            <div class="space-upgrade-ident">
+              <strong>${escapeHtml(upg.name)}</strong>
+              <span class="space-upgrade-mk">${escapeHtml(mkLabel)}</span>
+            </div>
           </div>
-          <small>${upg.description}</small>
-          <button type="button" class="space-btn ${canAfford ? 'space-btn--gold' : 'space-btn--ghost'} space-btn--xs" ${canAfford ? '' : 'disabled'}>
-            ${cost === null ? 'MAX MK V' : `Upgrade · ${cost}✦`}
+          <div class="space-mk-sockets" aria-label="Upgrade tier ${escapeHtml(mkLabel)} of Mk V">${gemsHtml}</div>
+          <small class="space-upgrade-stat">${escapeHtml(shortStat)}</small>
+          <button type="button" class="space-forge-btn${isMaxed ? ' is-maxed' : canAfford ? ' is-ready' : ''}" ${canAfford ? '' : 'disabled'}>
+            ${isMaxed ? 'MAXED · MK V' : `FORGE ${escapeHtml(nextMkLabel.toUpperCase())} · ${cost} ✦`}
           </button>
         `;
         card.querySelector('button')?.addEventListener('click', () => {
@@ -1281,7 +1866,9 @@ function initSpaceSim() {
           const fillBots = mpFillBotsInput ? mpFillBotsInput.checked : true;
           arenaDialog.close();
           engine.audio.unlock();
+          if (hangarCockpitPreview) setHangarCockpitPreviewState(false);
           engine.joinMultiplayer({ roomId, systemId: arena.systemId, callsign, fillBots });
+          unlockSpaceAchievement('space-arena-pilot');
           showBanner('ONLINE DOGFIGHT DEPLOYED', `${arena.name} · Room ${roomId.toUpperCase()}`, 3200);
         });
         mpArenaListEl.appendChild(card);
@@ -1343,7 +1930,9 @@ function initSpaceSim() {
   }
   root.querySelector('[data-launch-sortie]')?.addEventListener('click', () => {
     arenaDialog?.close();
+    if (hangarCockpitPreview) setHangarCockpitPreviewState(false);
     engine.startDailySortie();
+    unlockSpaceAchievement('space-arena-pilot');
   });
   root.querySelector('[data-spawn-boss-now]')?.addEventListener('click', () => {
     arenaDialog?.close();
@@ -1499,6 +2088,8 @@ function initSpaceSim() {
 
   // ── KEYBOARD & MOUSE CONTROLS (EVERSPACE 2 / FREELANCER FEEL!) ────────
   const keys = new Set();
+  const lastRollTapAt = { KeyA: 0, KeyD: 0, KeyQ: 0, KeyE: 0 };
+  const DOUBLE_TAP_WINDOW_MS = 260;
 
   function syncKeyboardAxes() {
     engine.input.throttleDelta = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
@@ -1610,6 +2201,25 @@ function initSpaceSim() {
       if (e.code === 'KeyF') {
         engine.triggerOrbitalScan();
         return;
+      }
+      if (e.code === 'KeyC' && !e.repeat) {
+        engine.triggerFlare?.();
+        return;
+      }
+      if (e.code === 'KeyB' && !e.repeat) {
+        const dir = (keys.has('KeyA') || keys.has('KeyQ') || keys.has('ArrowLeft')) ? -1 : 1;
+        triggerBarrelRollWithAchievements(dir);
+        return;
+      }
+      if (!e.repeat && (e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'KeyQ' || e.code === 'KeyE')) {
+        const dir = (e.code === 'KeyA' || e.code === 'KeyQ') ? -1 : 1;
+        const now = performance.now();
+        const isShiftRoll = e.shiftKey && (e.code === 'KeyA' || e.code === 'KeyD');
+        const isDoubleTap = now - lastRollTapAt[e.code] <= DOUBLE_TAP_WINDOW_MS;
+        lastRollTapAt[e.code] = isDoubleTap ? 0 : now;
+        if (isShiftRoll || isDoubleTap) {
+          triggerBarrelRollWithAchievements(dir);
+        }
       }
     }
 
@@ -1860,6 +2470,13 @@ function initSpaceSim() {
     demoExplosion: (opts) => engine.demoExplosion(opts),
     triggerUltimate: () => engine.fireSignatureUltimate({ force: true }),
     triggerOrbitalScan: () => engine.triggerOrbitalScan(),
+    triggerFlare: () => engine.triggerFlare?.(),
+    triggerBarrelRoll: (dir = 1) => triggerBarrelRollWithAchievements(dir),
+    setHangarCockpitPreview: (v) => setHangarCockpitPreviewState(v),
+    showOrbitalTransition: (fx) => showOrbitalTransition(fx),
+    triggerHitmarker: (ev) => triggerHitmarker(ev),
+    triggerIncomingThreat: (ev) => triggerIncomingThreat(ev),
+    showWingmanChatter: (ev) => showWingmanChatter(ev),
     engine,
   };
 }

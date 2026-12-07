@@ -326,9 +326,25 @@ export function createPlanetMaterial(THREE, bodyConfig = {}, texture = null) {
   const hasOceans = Boolean(bodyConfig.hasOceans);
   const hasClouds = Boolean(bodyConfig.hasClouds);
 
+  // Night-side city/capital lights: enabled for Azeroth & pristine inhabited worlds (or via explicit cityLights)
+  let cityLightsStrength = 0.0;
+  if (bodyConfig.cityLights !== undefined) {
+    cityLightsStrength = typeof bodyConfig.cityLights === 'number'
+      ? Math.max(0, Math.min(1.5, bodyConfig.cityLights))
+      : (bodyConfig.cityLights ? 1.0 : 0.0);
+  } else if (bodyConfig.id === 'azeroth') {
+    cityLightsStrength = 1.0;
+  } else if (bodyConfig.type === 'pristine' && !isFel && !isVoid) {
+    cityLightsStrength = hasOceans ? 0.85 : 0.62;
+  }
+
   const atmoColor = new THREE.Color(bodyConfig.atmosphereColor || '#5cb8ff');
   const felColor = new THREE.Color(bodyConfig.id === 'sargeras-titan-echo' ? '#ff6424' : '#3dff78');
   const voidColor = new THREE.Color('#9c54ff');
+  const cityColor = new THREE.Color(bodyConfig.cityColor || '#ffbc58');
+  const cityAccent = new THREE.Color(
+    bodyConfig.cityAccent || (bodyConfig.id === 'azeroth' ? '#8ce0ff' : '#ffe39a'),
+  );
 
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -343,6 +359,9 @@ export function createPlanetMaterial(THREE, bodyConfig = {}, texture = null) {
       uVoidIntensity: { value: isVoid ? 1.0 : 0.0 },
       uOceanSpec: { value: hasOceans ? 1.0 : 0.0 },
       uCloudStrength: { value: hasClouds ? 1.0 : 0.0 },
+      uCityLights: { value: cityLightsStrength },
+      uCityColor: { value: cityColor },
+      uCityAccent: { value: cityAccent },
       uScanPulse: { value: 0.0 },
     },
     vertexShader: /* glsl */ `
@@ -372,6 +391,9 @@ export function createPlanetMaterial(THREE, bodyConfig = {}, texture = null) {
       uniform float uVoidIntensity;
       uniform float uOceanSpec;
       uniform float uCloudStrength;
+      uniform float uCityLights;
+      uniform vec3 uCityColor;
+      uniform vec3 uCityAccent;
       uniform float uScanPulse;
 
       varying vec2 vUv;
@@ -413,17 +435,39 @@ export function createPlanetMaterial(THREE, bodyConfig = {}, texture = null) {
         vec3 sunsetHue = mix(vec3(1.0, 0.46, 0.22), uAtmosphereColor, 0.42);
         litColor += sunsetHue * twilight * 0.18 * (0.4 + 0.6 * length(albedo));
 
-        // Specular ocean glint + subtle golden night-side settlements on inhabited water worlds
+        // Ocean water mask shared by specular reflections and land-only night city lights
+        float waterMask = smoothstep(0.02, 0.16, albedo.b - max(albedo.r, albedo.g) * 0.82);
+
+        // Specular ocean glint on pristine water worlds
         if (uOceanSpec > 0.5) {
-          float waterMask = smoothstep(0.02, 0.16, albedo.b - max(albedo.r, albedo.g) * 0.82);
           float spec = pow(max(dot(N, H), 0.0), 56.0) * smoothstep(-0.04, 0.25, NdotL);
           litColor += vec3(0.92, 0.97, 1.0) * spec * waterMask * 0.85;
+        }
 
-          // Subtle night-side kingdom/capital lights on continents in shadow
-          float nightMask = smoothstep(0.06, -0.28, NdotL) * (1.0 - waterMask);
-          float cityNoise = fbm3D(vLocalPos * 26.0);
-          float citySpark = smoothstep(0.68, 0.86, cityNoise) * smoothstep(0.55, 0.85, noise3D(vLocalPos * 64.0));
-          litColor += vec3(1.0, 0.78, 0.42) * citySpark * nightMask * 0.55;
+        // Procedural night-side capital-city clusters & arcane hubs (strictly dark terminator night-side, zero day washout!)
+        if (uCityLights > 0.01) {
+          float darkSide = smoothstep(-0.02, -0.32, NdotL);
+          if (darkSide > 0.001) {
+            // Keep cities strictly on temperate dry continents (no oceans, no polar ice sheets)
+            float iceMask = smoothstep(0.74, 0.88, min(albedo.r, min(albedo.g, albedo.b)));
+            float latMask = smoothstep(0.84, 0.56, abs(vLocalPos.y));
+            float landMask = (1.0 - waterMask) * (1.0 - iceMask) * latMask;
+
+            // Multi-scale metropolitan sprawl + bright capital hubs + delicate arcane spires
+            float regionCluster = fbm3D(vLocalPos * 14.5 + vec3(3.1, -1.4, 2.7));
+            float urbanSpread = smoothstep(0.56, 0.80, regionCluster);
+            float districtNodes = smoothstep(0.54, 0.84, noise3D(vLocalPos * 46.0));
+            float fineSparks = smoothstep(0.62, 0.90, noise3D(vLocalPos * 104.0));
+            float capitalHub = smoothstep(0.72, 0.88, regionCluster) * smoothstep(0.60, 0.88, noise3D(vLocalPos * 68.0));
+
+            float twinkle = 0.88 + 0.12 * sin(uTime * 1.9 + regionCluster * 34.0 + vLocalPos.x * 48.0);
+            float cityGlow = (urbanSpread * districtNodes * 0.62 + urbanSpread * fineSparks * 0.88 + capitalHub * 1.15) * landMask * darkSide * twinkle;
+
+            // Warm golden lantern/hearth clusters with subtle arcane sapphire-gold capital cores
+            float arcaneMix = smoothstep(0.70, 0.92, noise3D(vLocalPos * 38.0 + vec3(9.4))) * capitalHub;
+            vec3 cityCol = mix(uCityColor, uCityAccent, clamp(arcaneMix * 0.72, 0.0, 0.72));
+            litColor += cityCol * cityGlow * 0.82 * uCityLights;
+          }
         }
 
         // Animated rotating clouds + subtle cloud shadows
@@ -1584,4 +1628,970 @@ export function createPlanetaryRingTexture(THREE, colorHex = '#e8d79b') {
   tex.wrapT = THREE.RepeatWrapping;
   tex.needsUpdate = true;
   return tex;
+}
+
+/**
+ * Volumetric 3D Dimensional Warp Vortex Tunnel + Exit Shockwave Flash Ring.
+ * Features swirling multi-octave plasma ribbons, GPU hyperspace star-streaks,
+ * chromatic color-shifting uniforms, soft entrance/exit fades, and zero-allocation
+ * camera forward-vector alignment.
+ */
+export function createWarpTunnelVFX(THREE) {
+  const group = new THREE.Group();
+  group.name = 'WarpTunnelVFX';
+  group.visible = false;
+
+  const colorA = new THREE.Color('#48d8ff');
+  const colorB = new THREE.Color('#a65cff');
+
+  // Open-ended converging funnel aligned along -Z ahead of camera (radius 18 far -> 52 near)
+  const tunnelGeo = new THREE.CylinderGeometry(18, 52, 220, 32, 16, true);
+  tunnelGeo.rotateX(-Math.PI / 2);
+
+  const tunnelMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uIntensity: { value: 0 },
+      uColorA: { value: colorA.clone() },
+      uColorB: { value: colorB.clone() },
+    },
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vLocalPos;
+      void main() {
+        vUv = uv;
+        vLocalPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uIntensity;
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      varying vec2 vUv;
+      varying vec3 vLocalPos;
+
+      ${GLSL_NOISE_3D}
+
+      float hash21w(vec2 p) {
+        p = fract(p * vec2(127.1, 311.7));
+        p += dot(p, p + 34.53);
+        return fract(p.x * p.y);
+      }
+
+      void main() {
+        float angle = vUv.x * 6.2831853;
+        float zCoord = vUv.y; // 0 near camera (+Z), 1 far ahead (-Z)
+
+        // Soft entrance & exit axial fade so geometry rims never hard-clip
+        float entranceFade = smoothstep(0.0, 0.18, zCoord);
+        float exitFade = smoothstep(1.0, 0.78, zCoord);
+        float radialFade = entranceFade * exitFade;
+
+        // Multi-octave swirling plasma vortex ribbons rushing toward the camera
+        float rushSpeed = uTime * (4.8 + uIntensity * 8.5);
+        float twist = angle + zCoord * 5.6 - uTime * (2.2 + uIntensity * 2.8);
+        vec3 flowCoordA = vec3(cos(twist) * 2.15, sin(twist) * 2.15, zCoord * 8.5 + rushSpeed * 0.72);
+        vec3 flowCoordB = vec3(cos(twist * 1.5 - 0.8) * 3.6, sin(twist * 1.5 - 0.8) * 3.6, zCoord * 14.0 + rushSpeed * 1.18);
+
+        float oct1 = fbm3D(flowCoordA);
+        float oct2 = ridgedFbm3D(flowCoordB);
+        float trigRibbon = 0.5 + 0.5 * sin(twist * 5.0 + oct1 * 4.2 + zCoord * 10.0 + uTime * 4.5);
+        float plasma = smoothstep(0.26, 0.86, oct1 * 0.62 + trigRibbon * 0.38);
+        float filaments = pow(clamp(oct2, 0.0, 1.0), 2.25);
+
+        // Procedural GPU hyperspace star-streaks rushing straight toward the camera
+        float laneCount = 72.0;
+        float laneId = floor(vUv.x * laneCount);
+        float laneU = fract(vUv.x * laneCount) - 0.5;
+        float seed = hash21w(vec2(laneId, 19.37));
+        float streakSpeed = 1.6 + seed * 2.8;
+        float streakPhase = fract(zCoord * 2.2 + uTime * streakSpeed * (0.7 + uIntensity * 1.1) + seed * 11.7);
+        float streakHead = smoothstep(0.0, 0.14, streakPhase) * smoothstep(0.55, 0.06, streakPhase);
+        float streakWidth = exp(-pow(laneU * (11.0 + seed * 9.0), 2.0));
+        float starStreaks = streakHead * streakWidth * step(0.32, seed);
+
+        // Chromatic gold/cyan/fel/violet spectral prism shift across plasma channels
+        float chromaShift = smoothstep(0.18, 0.85, oct1 * 0.7 + sin(angle * 3.0 - uTime * 2.4) * 0.18 + 0.15);
+        vec3 prismCol = mix(uColorA, uColorB, chromaShift);
+        vec3 spectralRim = mix(uColorB, vec3(1.0, 0.92, 0.72), 0.35);
+        vec3 col = prismCol * (0.48 + plasma * 0.85)
+          + spectralRim * filaments * 0.92
+          + mix(uColorA, vec3(0.95, 0.99, 1.0), 0.68) * starStreaks * 1.65;
+
+        // Luminous vanishing-point core hint deep ahead
+        float farGlow = smoothstep(0.55, 0.94, zCoord) * exitFade * 0.28;
+        col += mix(uColorA, vec3(1.0), 0.5) * farGlow;
+
+        float power = smoothstep(0.0, 0.22, uIntensity);
+        float alpha = clamp((plasma * 0.38 + filaments * 0.52 + starStreaks * 0.88 + farGlow) * radialFade * power, 0.0, 0.86);
+        gl_FragColor = vec4(col * alpha, alpha);
+      }
+    `,
+  });
+
+  const tunnelMesh = new THREE.Mesh(tunnelGeo, tunnelMat);
+  tunnelMesh.position.z = -90;
+  tunnelMesh.frustumCulled = false;
+  tunnelMesh.renderOrder = 20;
+  group.add(tunnelMesh);
+
+  // Outer radial shockwave flash ring expanding cleanly on warp exit
+  const ringGeo = new THREE.RingGeometry(8, 28, 64, 2);
+  const ringMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uProgress: { value: 1.0 },
+      uTime: { value: 0 },
+      uColorA: { value: colorA.clone() },
+      uColorB: { value: colorB.clone() },
+    },
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    vertexShader: /* glsl */ `
+      varying vec2 vLocal;
+      void main() {
+        vLocal = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uProgress;
+      uniform float uTime;
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      varying vec2 vLocal;
+
+      void main() {
+        float r = length(vLocal);
+        float rad = clamp((r - 8.0) / 20.0, 0.0, 1.0);
+        float angle = atan(vLocal.y, vLocal.x);
+
+        float leadingEdge = exp(-pow((rad - 0.72) * 8.5, 2.0));
+        float innerWake = smoothstep(0.0, 0.42, rad) * smoothstep(1.0, 0.78, rad) * 0.45;
+        float rays = 0.78 + 0.22 * sin(angle * 16.0 - uTime * 9.0) * cos(angle * 9.0 + uTime * 5.0);
+
+        float env = smoothstep(0.0, 0.08, uProgress) * pow(1.0 - clamp(uProgress, 0.0, 1.0), 1.65);
+        vec3 col = mix(uColorB, uColorA, rad);
+        col = mix(col, vec3(1.0, 0.98, 0.92), leadingEdge * 0.72);
+
+        float alpha = clamp((leadingEdge * 1.15 + innerWake) * rays * env, 0.0, 0.94);
+        gl_FragColor = vec4(col * alpha * 1.35, alpha);
+      }
+    `,
+  });
+
+  const shockwaveRing = new THREE.Mesh(ringGeo, ringMat);
+  shockwaveRing.position.z = -46;
+  shockwaveRing.visible = false;
+  shockwaveRing.frustumCulled = false;
+  shockwaveRing.renderOrder = 22;
+  group.add(shockwaveRing);
+
+  // Zero-allocation scratch objects
+  const _camPos = new THREE.Vector3();
+  const _camQuat = new THREE.Quaternion();
+
+  let intensity = 0;
+  let exitFlashActive = false;
+  let exitFlashTime = 0;
+  const EXIT_FLASH_DURATION = 0.85;
+
+  function syncVisibility() {
+    const showTunnel = intensity >= 0.01;
+    tunnelMesh.visible = showTunnel;
+    shockwaveRing.visible = exitFlashActive;
+    group.visible = showTunnel || exitFlashActive;
+  }
+
+  function setIntensity(v) {
+    intensity = Math.max(0, Math.min(1, Number(v) || 0));
+    tunnelMat.uniforms.uIntensity.value = intensity;
+    syncVisibility();
+  }
+
+  function setThemeColors(hexA, hexB = null) {
+    if (hexA) {
+      colorA.set(hexA);
+      tunnelMat.uniforms.uColorA.value.copy(colorA);
+      ringMat.uniforms.uColorA.value.copy(colorA);
+    }
+    if (hexB) {
+      colorB.set(hexB);
+    } else if (hexA) {
+      colorB.copy(colorA).offsetHSL(0.14, 0.08, -0.06);
+    }
+    tunnelMat.uniforms.uColorB.value.copy(colorB);
+    ringMat.uniforms.uColorB.value.copy(colorB);
+  }
+
+  function triggerExitFlash() {
+    exitFlashActive = true;
+    exitFlashTime = 0;
+    ringMat.uniforms.uProgress.value = 0;
+    shockwaveRing.scale.setScalar(0.35);
+    syncVisibility();
+  }
+
+  function update(dt = 0.016, elapsed = null, camera = null) {
+    const delta = Math.min(0.1, dt || 0.016);
+    const t = typeof elapsed === 'number' ? elapsed : tunnelMat.uniforms.uTime.value + delta;
+
+    if (exitFlashActive) {
+      exitFlashTime += delta;
+      const p = Math.min(1, exitFlashTime / EXIT_FLASH_DURATION);
+      ringMat.uniforms.uProgress.value = p;
+      ringMat.uniforms.uTime.value = t;
+      const expandScale = 0.35 + (1 - Math.pow(1 - p, 2.4)) * 7.8;
+      shockwaveRing.scale.setScalar(expandScale);
+      shockwaveRing.rotation.z += delta * 1.4;
+      if (p >= 1) {
+        exitFlashActive = false;
+      }
+    }
+
+    syncVisibility();
+    if (!group.visible) return;
+
+    tunnelMat.uniforms.uTime.value = t;
+    if (camera) {
+      if (typeof camera.getWorldPosition === 'function') {
+        camera.getWorldPosition(_camPos);
+        camera.getWorldQuaternion(_camQuat);
+        group.position.copy(_camPos);
+        group.quaternion.copy(_camQuat);
+      } else if (camera.position && camera.quaternion) {
+        group.position.copy(camera.position);
+        group.quaternion.copy(camera.quaternion);
+      }
+    }
+  }
+
+  function dispose() {
+    tunnelGeo.dispose();
+    tunnelMat.dispose();
+    ringGeo.dispose();
+    ringMat.dispose();
+  }
+
+  return {
+    group,
+    tunnelMesh,
+    shockwaveRing,
+    setIntensity,
+    setThemeColors,
+    triggerExitFlash,
+    update,
+    dispose,
+  };
+}
+
+/**
+ * Generates a crisp horizontal cinema anamorphic optical flare CanvasTexture.
+ */
+function createAnamorphicStreakTexture(THREE) {
+  if (typeof document === 'undefined') return null;
+  const w = 512;
+  const h = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+
+  // Soft outer radial solar bloom
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, h * 0.48);
+  halo.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
+  halo.addColorStop(0.22, 'rgba(255, 245, 224, 0.52)');
+  halo.addColorStop(0.55, 'rgba(180, 222, 255, 0.16)');
+  halo.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, w, h);
+
+  // Wide primary horizontal anamorphic optical streak (exponential edge fade to zero)
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1.0, 0.085);
+  const wideStreak = ctx.createRadialGradient(0, 0, 0, 0, 0, cx);
+  wideStreak.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+  wideStreak.addColorStop(0.14, 'rgba(245, 250, 255, 0.82)');
+  wideStreak.addColorStop(0.42, 'rgba(165, 218, 255, 0.34)');
+  wideStreak.addColorStop(0.74, 'rgba(110, 175, 255, 0.09)');
+  wideStreak.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = wideStreak;
+  ctx.beginPath();
+  ctx.arc(0, 0, cx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Razor-thin incandescent inner core needle
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1.0, 0.026);
+  const razor = ctx.createRadialGradient(0, 0, 0, 0, 0, cx * 0.82);
+  razor.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+  razor.addColorStop(0.28, 'rgba(255, 252, 240, 0.72)');
+  razor.addColorStop(0.68, 'rgba(210, 238, 255, 0.18)');
+  razor.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = razor;
+  ctx.beginPath();
+  ctx.arc(0, 0, cx * 0.82, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates a delicate hexagonal aperture bokeh ghost CanvasTexture for secondary lens flares.
+ */
+function createHexLensGhostTexture(THREE) {
+  if (typeof document === 'undefined') return null;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const cx = size * 0.5;
+  const r = size * 0.39;
+
+  ctx.save();
+  ctx.translate(cx, cx);
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+
+  const fillGrad = ctx.createRadialGradient(0, 0, r * 0.12, 0, 0, r * 1.05);
+  fillGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.08)');
+  fillGrad.addColorStop(0.66, 'rgba(235, 246, 255, 0.24)');
+  fillGrad.addColorStop(0.88, 'rgba(255, 255, 255, 0.56)');
+  fillGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+  ctx.fillStyle = fillGrad;
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Anamorphic Star Lens Flare System:
+ * Additive optical horizontal streak + 2 screen-axis hexagonal aperture lens ghosts
+ * that dynamically position in world space and smoothly fade by view alignment & occlusion.
+ */
+export function createStarLensFlare(THREE, colorHex = '#fff0c2', scale = 1.0) {
+  const group = new THREE.Group();
+  group.name = 'StarLensFlare';
+  group.visible = false;
+
+  const baseColor = new THREE.Color(colorHex);
+  const ghostColorA = baseColor.clone().offsetHSL(0.06, 0.14, 0.04);
+  const ghostColorB = baseColor.clone().offsetHSL(-0.12, 0.18, 0.02);
+
+  const streakTex = createAnamorphicStreakTexture(THREE);
+  const hexTex = createHexLensGhostTexture(THREE);
+
+  const streakMat = new THREE.SpriteMaterial({
+    map: streakTex,
+    color: baseColor.clone(),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    depthTest: false,
+    fog: false,
+  });
+  const streakSprite = new THREE.Sprite(streakMat);
+  streakSprite.frustumCulled = false;
+  streakSprite.renderOrder = 950;
+  group.add(streakSprite);
+
+  const ghostMatA = new THREE.SpriteMaterial({
+    map: hexTex,
+    color: ghostColorA,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    depthTest: false,
+    fog: false,
+  });
+  const ghostSpriteA = new THREE.Sprite(ghostMatA);
+  ghostSpriteA.frustumCulled = false;
+  ghostSpriteA.renderOrder = 949;
+  group.add(ghostSpriteA);
+
+  const ghostMatB = new THREE.SpriteMaterial({
+    map: hexTex,
+    color: ghostColorB,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    depthTest: false,
+    fog: false,
+  });
+  const ghostSpriteB = new THREE.Sprite(ghostMatB);
+  ghostSpriteB.frustumCulled = false;
+  ghostSpriteB.renderOrder = 948;
+  group.add(ghostSpriteB);
+
+  // Zero-allocation scratch vectors
+  const _starPos = new THREE.Vector3();
+  const _camPos = new THREE.Vector3();
+  const _camFwd = new THREE.Vector3();
+  const _toStar = new THREE.Vector3();
+  const _ndc = new THREE.Vector3();
+  const _ghostNdc = new THREE.Vector3();
+  const _ghostRay = new THREE.Vector3();
+
+  let currentOpacity = 0;
+
+  function setColor(hex) {
+    baseColor.set(hex);
+    streakMat.color.copy(baseColor);
+    ghostMatA.color.copy(baseColor).offsetHSL(0.06, 0.14, 0.04);
+    ghostMatB.color.copy(baseColor).offsetHSL(-0.12, 0.18, 0.02);
+  }
+
+  function update(camera, starWorldPos, occlusionFactor = 1.0) {
+    if (!camera || !starWorldPos) {
+      group.visible = false;
+      return;
+    }
+
+    if (Array.isArray(starWorldPos)) {
+      _starPos.set(starWorldPos[0], starWorldPos[1], starWorldPos[2]);
+    } else {
+      _starPos.copy(starWorldPos);
+    }
+
+    if (typeof camera.getWorldPosition === 'function') {
+      camera.getWorldPosition(_camPos);
+      camera.getWorldDirection(_camFwd);
+    } else {
+      _camPos.copy(camera.position);
+      _camFwd.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+    }
+
+    _toStar.subVectors(_starPos, _camPos);
+    const dist = _toStar.length();
+    if (dist < 1e-3) {
+      group.visible = false;
+      return;
+    }
+    _toStar.multiplyScalar(1 / dist);
+
+    const alignDot = _camFwd.dot(_toStar);
+    const occ = Math.max(0, Math.min(1, Number.isFinite(occlusionFactor) ? occlusionFactor : 1.0));
+
+    let targetOpacity = 0;
+    if (alignDot > 0.08 && occ > 0.005) {
+      _ndc.copy(_starPos).project(camera);
+      const ndcRadius = Math.hypot(_ndc.x, _ndc.y);
+      const alignFade = Math.max(0, Math.min(1, (alignDot - 0.12) / 0.72));
+      const screenFade = Math.max(0, Math.min(1, 1.28 - ndcRadius * 0.76));
+      targetOpacity = alignFade * alignFade * screenFade * occ;
+    }
+
+    // Smooth cinema exposure damping when entering/exiting planetary occlusion
+    currentOpacity += (targetOpacity - currentOpacity) * 0.22;
+    if (currentOpacity < 0.004 && targetOpacity < 0.004) {
+      currentOpacity = 0;
+      group.visible = false;
+      return;
+    }
+
+    group.visible = true;
+
+    // Place optical flare at a frustum-safe depth along the star view ray
+    const flareDepth = Math.min(dist * 0.85, 420);
+    streakSprite.position.copy(_camPos).addScaledVector(_toStar, flareDepth);
+
+    const baseWidth = flareDepth * 0.74 * scale;
+    const baseHeight = baseWidth * 0.24;
+    const pulseScale = 0.92 + currentOpacity * 0.18;
+    streakSprite.scale.set(baseWidth * pulseScale, baseHeight * pulseScale, 1);
+    streakMat.opacity = Math.min(0.92, currentOpacity * 0.86);
+
+    // Position the 2 subtle hexagonal lens ghosts mirrored through optical screen center
+    const placeGhost = (sprite, mat, mirrorScale, sizeFactor, opacityFactor) => {
+      _ghostNdc.set(-_ndc.x * mirrorScale, -_ndc.y * mirrorScale, 0.5).unproject(camera);
+      _ghostRay.subVectors(_ghostNdc, _camPos).normalize();
+      sprite.position.copy(_camPos).addScaledVector(_ghostRay, flareDepth);
+      const sz = flareDepth * sizeFactor * scale;
+      sprite.scale.set(sz, sz, 1);
+      mat.opacity = Math.min(0.45, currentOpacity * opacityFactor);
+    };
+
+    placeGhost(ghostSpriteA, ghostMatA, 0.42, 0.078, 0.28);
+    placeGhost(ghostSpriteB, ghostMatB, 0.86, 0.125, 0.20);
+  }
+
+  function dispose() {
+    streakTex?.dispose();
+    hexTex?.dispose();
+    streakMat.dispose();
+    ghostMatA.dispose();
+    ghostMatB.dispose();
+  }
+
+  return {
+    group,
+    streakSprite,
+    ghostSpriteA,
+    ghostSpriteB,
+    setColor,
+    update,
+    dispose,
+  };
+}
+
+/**
+ * Ship Flight VFX Rig:
+ * 1. Dual zero-allocation ring-buffered 32-segment wingtip engine contrail ribbons
+ *    updated in world space so trails curve gracefully during banks, climbs, and barrel rolls.
+ * 2. Translucent Fresnel Mach boost shock-cone mounted around the ship's prow with animated
+ *    plasma ripples when boosting or super-boosting.
+ */
+export function createShipFlightVFX(THREE, accentHex = '#ffdc7a', secondaryHex = '#6be5ff') {
+  const SEGMENTS = 32;
+  const POINTS = SEGMENTS + 1;
+  const VERTEX_COUNT = POINTS * 2;
+  const INDEX_COUNT = SEGMENTS * 6;
+
+  const accentColor = new THREE.Color(accentHex);
+  const secondaryColor = new THREE.Color(secondaryHex);
+
+  const trailGroup = new THREE.Group();
+  trailGroup.name = 'ShipWingtipTrails';
+
+  // Shared static index & UV buffers for both wingtip ribbons
+  const sharedIndices = new Uint16Array(INDEX_COUNT);
+  for (let i = 0; i < SEGMENTS; i++) {
+    const v0 = i * 2;
+    const idx = i * 6;
+    sharedIndices[idx] = v0;
+    sharedIndices[idx + 1] = v0 + 1;
+    sharedIndices[idx + 2] = v0 + 2;
+    sharedIndices[idx + 3] = v0 + 2;
+    sharedIndices[idx + 4] = v0 + 1;
+    sharedIndices[idx + 5] = v0 + 3;
+  }
+
+  const sharedUvs = new Float32Array(VERTEX_COUNT * 2);
+  for (let i = 0; i < POINTS; i++) {
+    const u = i / SEGMENTS;
+    sharedUvs[i * 4] = u;
+    sharedUvs[i * 4 + 1] = 0;
+    sharedUvs[i * 4 + 2] = u;
+    sharedUvs[i * 4 + 3] = 1;
+  }
+
+  const trailMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uAccentColor: { value: accentColor.clone() },
+      uSecondaryColor: { value: secondaryColor.clone() },
+      uBoostGlow: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    vertexShader: /* glsl */ `
+      attribute float aAlpha;
+      varying vec2 vUv;
+      varying float vAlpha;
+      void main() {
+        vUv = uv;
+        vAlpha = aAlpha;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uAccentColor;
+      uniform vec3 uSecondaryColor;
+      uniform float uBoostGlow;
+      varying vec2 vUv;
+      varying float vAlpha;
+
+      void main() {
+        float across = abs(vUv.y * 2.0 - 1.0);
+        float core = exp(-across * across * 6.5);
+        float edgeFade = smoothstep(1.0, 0.15, across);
+        float lengthFade = pow(1.0 - vUv.x, 1.45) * smoothstep(0.0, 0.04, vUv.x);
+
+        float ripple = 0.84 + 0.16 * sin(vUv.x * 26.0 - uTime * 22.0);
+        vec3 baseCol = mix(uAccentColor, uSecondaryColor, smoothstep(0.05, 0.72, vUv.x));
+        vec3 col = mix(baseCol, vec3(1.0, 0.99, 0.95), core * (0.48 + uBoostGlow * 0.34));
+
+        float alpha = clamp((edgeFade * 0.58 + core * 0.62) * lengthFade * vAlpha * ripple, 0.0, 0.95);
+        if (alpha < 0.004) discard;
+        gl_FragColor = vec4(col * alpha * (1.1 + uBoostGlow * 0.55), alpha);
+      }
+    `,
+  });
+
+  function createRibbonSlot() {
+    const positions = new Float32Array(VERTEX_COUNT * 3);
+    const alphas = new Float32Array(VERTEX_COUNT);
+    const geo = new THREE.BufferGeometry();
+    const posAttr = new THREE.BufferAttribute(positions, 3);
+    const alphaAttr = new THREE.BufferAttribute(alphas, 1);
+    if (THREE.DynamicDrawUsage !== undefined) {
+      posAttr.setUsage(THREE.DynamicDrawUsage);
+      alphaAttr.setUsage(THREE.DynamicDrawUsage);
+    }
+    geo.setAttribute('position', posAttr);
+    geo.setAttribute('aAlpha', alphaAttr);
+    geo.setAttribute('uv', new THREE.BufferAttribute(sharedUvs, 2));
+    geo.setIndex(new THREE.BufferAttribute(sharedIndices, 1));
+
+    const mesh = new THREE.Mesh(geo, trailMat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 14;
+    trailGroup.add(mesh);
+
+    return {
+      geo,
+      mesh,
+      posAttr,
+      alphaAttr,
+      positions,
+      alphas,
+      ringPos: new Float32Array(POINTS * 3),
+      ringAxis: new Float32Array(POINTS * 3),
+      ringIntensity: new Float32Array(POINTS),
+      head: 0,
+      initialized: false,
+    };
+  }
+
+  const ribbons = [createRibbonSlot(), createRibbonSlot()];
+
+  // Boost Mach Shock-Cone mounted around the ship's prow (apex along -Z forward)
+  const coneGeo = new THREE.ConeGeometry(3.8, 9.5, 24, 1, true);
+  coneGeo.rotateX(-Math.PI / 2);
+
+  const coneMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uIntensity: { value: 0 },
+      uAccentColor: { value: accentColor.clone() },
+      uSecondaryColor: { value: secondaryColor.clone() },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uIntensity;
+      uniform vec3 uAccentColor;
+      uniform vec3 uSecondaryColor;
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+
+      void main() {
+        // vUv.y = 1 at prow apex, 0 at open trailing skirt
+        float along = vUv.y;
+        float tipFade = smoothstep(1.0, 0.84, along);
+        float skirtFade = smoothstep(0.0, 0.34, along);
+        float axialMask = tipFade * skirtFade;
+
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(vViewDir);
+        float fresnel = pow(1.0 - abs(dot(N, V)), 1.9);
+
+        // Animated Mach plasma shock ripples sweeping aft across the cone
+        float angle = vUv.x * 6.2831853;
+        float wave1 = 0.5 + 0.5 * sin(along * 28.0 + uTime * 28.0);
+        float wave2 = 0.5 + 0.5 * sin(along * 15.0 + uTime * 19.0 + sin(angle * 4.0) * 1.4);
+        float shockRing = exp(-pow((along - 0.58) * 6.5, 2.0)) * 0.72;
+        float ripples = 0.42 + wave1 * 0.34 + wave2 * 0.24 + shockRing;
+
+        vec3 col = mix(uSecondaryColor, uAccentColor, smoothstep(0.25, 0.88, along));
+        col = mix(col, vec3(1.0, 0.99, 0.95), clamp(shockRing * 0.55 + fresnel * 0.35, 0.0, 1.0));
+
+        float alpha = clamp((fresnel * 0.85 + shockRing * 0.42) * ripples * axialMask * uIntensity, 0.0, 0.82);
+        if (alpha < 0.004) discard;
+        gl_FragColor = vec4(col * alpha * 1.35, alpha);
+      }
+    `,
+  });
+
+  const coneMesh = new THREE.Mesh(coneGeo, coneMat);
+  coneMesh.name = 'ShipBoostShockCone';
+  coneMesh.position.set(0, 0, -2.2);
+  coneMesh.visible = false;
+  coneMesh.frustumCulled = false;
+  coneMesh.renderOrder = 15;
+
+  // Pre-allocated scratch math objects (ZERO per-frame heap allocation)
+  const _wingLocal = new THREE.Vector3();
+  const _wingWorld = new THREE.Vector3();
+  const _shipRight = new THREE.Vector3();
+  const _shipUp = new THREE.Vector3();
+  const _ribbonAxis = new THREE.Vector3();
+  const _shipQuat = new THREE.Quaternion();
+  const _defaultOffsets = [
+    [-3.6, -0.2, 2.8],
+    [3.6, -0.2, 2.8],
+  ];
+
+  let sampleAccum = 0;
+  let coneIntensity = 0;
+  let boostGlowSmooth = 0;
+
+  function setColors(newAccentHex, newSecondaryHex = null) {
+    if (newAccentHex) {
+      accentColor.set(newAccentHex);
+      trailMat.uniforms.uAccentColor.value.copy(accentColor);
+      coneMat.uniforms.uAccentColor.value.copy(accentColor);
+    }
+    if (newSecondaryHex) {
+      secondaryColor.set(newSecondaryHex);
+      trailMat.uniforms.uSecondaryColor.value.copy(secondaryColor);
+      coneMat.uniforms.uSecondaryColor.value.copy(secondaryColor);
+    }
+  }
+
+  function resetRibbon(slot, wx = 0, wy = 0, wz = 0, initialized = false) {
+    slot.head = 0;
+    slot.initialized = initialized;
+    for (let i = 0; i < POINTS; i++) {
+      const i3 = i * 3;
+      slot.ringPos[i3] = wx;
+      slot.ringPos[i3 + 1] = wy;
+      slot.ringPos[i3 + 2] = wz;
+      slot.ringAxis[i3] = 1;
+      slot.ringAxis[i3 + 1] = 0;
+      slot.ringAxis[i3 + 2] = 0;
+      slot.ringIntensity[i] = 0;
+    }
+    slot.positions.fill(0);
+    slot.alphas.fill(0);
+    slot.posAttr.needsUpdate = true;
+    slot.alphaAttr.needsUpdate = true;
+  }
+
+  function reset() {
+    sampleAccum = 0;
+    coneIntensity = 0;
+    boostGlowSmooth = 0;
+    coneMat.uniforms.uIntensity.value = 0;
+    coneMesh.visible = false;
+    resetRibbon(ribbons[0]);
+    resetRibbon(ribbons[1]);
+  }
+
+  function update(
+    dt = 0.016,
+    elapsed = null,
+    shipGroup = null,
+    wingOffsets = null,
+    speedRatio = 0,
+    boostFactor = 0,
+    evading = false,
+    superBoost = 0,
+  ) {
+    const delta = Math.min(0.1, dt || 0.016);
+    const t = typeof elapsed === 'number' ? elapsed : trailMat.uniforms.uTime.value + delta;
+
+    const spd = Math.max(0, Math.min(2, Number(speedRatio) || 0));
+    const bst = Math.max(0, Math.min(2, Number(boostFactor) || 0));
+    const sup = Math.max(0, Math.min(2, Number(superBoost) || 0));
+    const evadeMul = evading ? 1.0 : 0.0;
+
+    // 1. Update Mach Boost Shock-Cone
+    const rawConeTarget = bst > 0.2 || sup > 0
+      ? Math.min(1.0, Math.max((bst - 0.2) / 0.8, sup) * 0.95 + evadeMul * 0.25)
+      : 0.0;
+    const coneRate = rawConeTarget > coneIntensity ? 7.5 : 5.0;
+    coneIntensity += (rawConeTarget - coneIntensity) * Math.min(1, delta * coneRate);
+
+    if (coneIntensity > 0.005) {
+      coneMesh.visible = true;
+      coneMat.uniforms.uTime.value = t;
+      coneMat.uniforms.uIntensity.value = coneIntensity;
+      const pulse = 1.0 + Math.sin(t * 24.0) * 0.025 + sup * 0.08;
+      coneMesh.scale.set(pulse, pulse, 0.92 + coneIntensity * 0.22);
+    } else {
+      coneIntensity = 0;
+      coneMat.uniforms.uIntensity.value = 0;
+      coneMesh.visible = false;
+    }
+
+    // 2. Update World-Space Ring-Buffered Wingtip Contrail Ribbons
+    if (!shipGroup) return;
+
+    shipGroup.updateMatrixWorld?.();
+    if (typeof shipGroup.getWorldQuaternion === 'function') {
+      shipGroup.getWorldQuaternion(_shipQuat);
+    } else {
+      _shipQuat.copy(shipGroup.quaternion);
+    }
+    _shipRight.set(1, 0, 0).applyQuaternion(_shipQuat).normalize();
+    _shipUp.set(0, 1, 0).applyQuaternion(_shipQuat).normalize();
+    // Tilt ribbon cross-axis slightly so trails read vividly from both chase-cam & side angles
+    _ribbonAxis.copy(_shipRight).multiplyScalar(0.82).addScaledVector(_shipUp, 0.57).normalize();
+
+    const targetBoostGlow = Math.min(1.2, bst * 0.85 + sup * 0.9 + evadeMul * 0.75);
+    boostGlowSmooth += (targetBoostGlow - boostGlowSmooth) * Math.min(1, delta * 8.0);
+    trailMat.uniforms.uTime.value = t;
+    trailMat.uniforms.uBoostGlow.value = boostGlowSmooth;
+
+    sampleAccum += delta;
+    const shouldAdvance = sampleAccum >= 0.016;
+    if (shouldAdvance) {
+      sampleAccum = Math.min(sampleAccum - 0.016, 0.016);
+    }
+
+    const activeIntensity = Math.min(
+      1.0,
+      Math.max(0, (spd - 0.08) * 0.65) + bst * 0.55 + sup * 0.65 + evadeMul * 0.62,
+    );
+    const halfWidthBase = 0.22 + bst * 0.16 + sup * 0.14 + evadeMul * 0.14;
+    const offsets = Array.isArray(wingOffsets) && wingOffsets.length >= 2 ? wingOffsets : _defaultOffsets;
+
+    let anyVisible = false;
+
+    for (let r = 0; r < 2; r++) {
+      const slot = ribbons[r];
+      const off = offsets[r];
+      if (Array.isArray(off)) {
+        _wingLocal.set(off[0], off[1], off[2]);
+      } else if (off) {
+        _wingLocal.copy(off);
+      } else {
+        _wingLocal.set(r === 0 ? -3.6 : 3.6, -0.2, 2.8);
+      }
+
+      _wingWorld.copy(_wingLocal).applyMatrix4(shipGroup.matrixWorld);
+
+      if (!slot.initialized) {
+        resetRibbon(slot, _wingWorld.x, _wingWorld.y, _wingWorld.z, true);
+      } else {
+        const prevIdx3 = slot.head * 3;
+        const dx = _wingWorld.x - slot.ringPos[prevIdx3];
+        const dy = _wingWorld.y - slot.ringPos[prevIdx3 + 1];
+        const dz = _wingWorld.z - slot.ringPos[prevIdx3 + 2];
+        const distSq = dx * dx + dy * dy + dz * dz;
+
+        // Guard against warp-jump / respawn teleports stretching ribbons across space
+        if (distSq > 14400) {
+          resetRibbon(slot, _wingWorld.x, _wingWorld.y, _wingWorld.z, true);
+        } else if (shouldAdvance) {
+          slot.head = (slot.head - 1 + POINTS) % POINTS;
+        }
+      }
+
+      // Lock head sample directly onto current wingtip world coordinate (zero gap!)
+      const h3 = slot.head * 3;
+      slot.ringPos[h3] = _wingWorld.x;
+      slot.ringPos[h3 + 1] = _wingWorld.y;
+      slot.ringPos[h3 + 2] = _wingWorld.z;
+      slot.ringAxis[h3] = _ribbonAxis.x;
+      slot.ringAxis[h3 + 1] = _ribbonAxis.y;
+      slot.ringAxis[h3 + 2] = _ribbonAxis.z;
+      slot.ringIntensity[slot.head] = activeIntensity;
+
+      const posArr = slot.positions;
+      const alphaArr = slot.alphas;
+
+      for (let i = 0; i < POINTS; i++) {
+        const ringIdx = (slot.head + i) % POINTS;
+        const r3 = ringIdx * 3;
+        const px = slot.ringPos[r3];
+        const py = slot.ringPos[r3 + 1];
+        const pz = slot.ringPos[r3 + 2];
+        const ax = slot.ringAxis[r3];
+        const ay = slot.ringAxis[r3 + 1];
+        const az = slot.ringAxis[r3 + 2];
+        const segInt = slot.ringIntensity[ringIdx];
+        if (segInt > 0.01) anyVisible = true;
+
+        const frac = i / SEGMENTS;
+        // Graceful aerodynamic taper: sleek at wingtip, fuller mid-wake, needle tip at tail
+        const widthProfile = (0.55 + Math.sin(frac * Math.PI) * 0.65) * (1.0 - frac * 0.85);
+        const hw = halfWidthBase * widthProfile;
+
+        const vBase = i * 6;
+        posArr[vBase] = px - ax * hw;
+        posArr[vBase + 1] = py - ay * hw;
+        posArr[vBase + 2] = pz - az * hw;
+        posArr[vBase + 3] = px + ax * hw;
+        posArr[vBase + 4] = py + ay * hw;
+        posArr[vBase + 5] = pz + az * hw;
+
+        const aBase = i * 2;
+        alphaArr[aBase] = segInt;
+        alphaArr[aBase + 1] = segInt;
+      }
+
+      slot.posAttr.needsUpdate = true;
+      slot.alphaAttr.needsUpdate = true;
+    }
+
+    trailGroup.visible = anyVisible;
+  }
+
+  function dispose() {
+    for (const slot of ribbons) {
+      slot.geo.dispose();
+    }
+    trailMat.dispose();
+    coneGeo.dispose();
+    coneMat.dispose();
+  }
+
+  return {
+    trailGroup,
+    coneMesh,
+    setColors,
+    reset,
+    update,
+    dispose,
+  };
 }

@@ -14,6 +14,7 @@ import {
   parseADTRoot,
   parseADTTex0,
   parseWDT,
+  parseWMORoot,
   sampleTileHeight,
   tileToWorld,
   worldToTile,
@@ -22,6 +23,8 @@ import {
   ATMOSPHERE_PRESETS,
   CASC_WORLD_REGIONS,
   cascWorldToContinentUv,
+  decodeStreetView3DParam,
+  encodeStreetView3DParam,
   inferAtmosphereForPoint,
   resolveGlobeUvToCascWorld,
   resolveNodeCascMeta,
@@ -246,10 +249,73 @@ test('Live 3D Street View is wired across Worker, dev server, Globe, Pegman, Vie
 
   assert.ok(workerSrc.includes('handleCascProxyRequest'), 'worker.js should serve /api/casc/:fid');
   assert.ok(serveSrc.includes('handleCascProxyRequest'), 'serve.js should serve /api/casc/:fid');
-  assert.ok(globeSrc.includes('resolveCascDropAtScreen'), 'globe.js should expose resolveCascDropAtScreen');
-  assert.ok(pegmanSrc.includes('resolveAnywhereDrop'), 'streetview-pegman.js should support anywhere drops');
+  assert.ok(globeSrc.includes('resolveCascDropAtScreen') && globeSrc.includes('getStreetViewLandShapes'), 'globe.js should expose resolveCascDropAtScreen and getStreetViewLandShapes');
+  assert.ok(pegmanSrc.includes('resolveAnywhereDrop') && pegmanSrc.includes('getLandShapes'), 'streetview-pegman.js should support anywhere drops and blue land coverage');
   assert.ok(viewerSrc.includes("import('./streetview-3d-world.js')"), 'streetview-viewer.js should lazy-load Live 3D engine');
   assert.ok(viewerSrc.includes('data-sv-mode="live3d"') && viewerSrc.includes('data-sv-nav="fly"'), 'Viewer should expose Live 3D/Pano and Walk/Fly controls');
+  assert.ok(viewerSrc.includes('encodeStreetView3DParam') && viewerSrc.includes('Copy Link'), 'Viewer should copy exact spot + camera angle URL');
   assert.ok(guesserSrc.includes("import('./streetview-3d-world.js')") && guesserSrc.includes('allowMovement: false'), 'WoWGuesser should use stationary Live 3D for unbaked nodes');
   assert.ok(bakerSrc.includes('outWidth = 4096') && bakerSrc.includes('texRes = job.isCenter ? 2048 : 512'), 'Panorama baker should support 4K + 2048px center ground splat');
+
+  const [cssSrc, coverageSrc] = await Promise.all([
+    fs.readFile(path.join(ROOT, 'src/streetview-viewer.css'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'src/streetview-coverage.js'), 'utf8'),
+  ]);
+  assert.ok(cssSrc.includes('body.sv-pegman-carrying .map-target:hover .hit'), 'CSS should suppress yellow zone hover highlight during Pegman drag');
+  assert.ok(coverageSrc.includes('clipProjectedRingFrontHemisphere') && coverageSrc.includes('appendLimbArc'), 'Coverage layer should highlight explorable continents in blue with curved sphere limb clipping');
+});
+
+test('parseWMORoot resolves modern Retail shader 22/23 primary diffuse from tex2 and URL codec round-trips exact spot & camera angle', () => {
+  // Synthetic WMO root with shader 0 (classic tex1) and shader 23 (Dragonflight/TWW/Midnight tex2 diffuse)
+  const mohd = new Uint8Array(64);
+  new DataView(mohd.buffer).setUint32(0, 2, true);
+  const momt = new Uint8Array(128);
+  const dv = new DataView(momt.buffer);
+  // Material 0: classic shader 0, tex1=1001, tex2=1002
+  dv.setUint32(4, 0, true);
+  dv.setUint32(12, 1001, true);
+  dv.setUint32(24, 1002, true);
+  // Material 1: modern shader 23, tex1=312518 (env), tex2=5150113 (diffuse), tex3=4919273 (blend)
+  dv.setUint32(64 + 4, 23, true);
+  dv.setUint32(64 + 12, 312518, true);
+  dv.setUint32(64 + 24, 5150113, true);
+  dv.setUint32(64 + 36, 4919273, true);
+
+  const wmo = parseWMORoot(concatBytes([makeIffChunk('MOHD', mohd), makeIffChunk('MOMT', momt)]));
+  assert.equal(wmo.materials.length, 2);
+  assert.equal(wmo.materials[0].diffuseTexFid, 1001);
+  assert.equal(wmo.materials[1].diffuseTexFid, 5150113);
+  assert.equal(wmo.materials[1].tex3, 4919273);
+
+  // Exact spot + camera angle URL round-trip
+  const encoded = encodeStreetView3DParam({
+    regionId: 'eastern-kingdoms',
+    worldX: -9462.4,
+    worldY: 46.2,
+    yawDeg: 115.5,
+    pitchDeg: -22.3,
+    worldZ: 89.3,
+    fov: 64,
+    navMode: 'fly',
+  });
+  assert.equal(encoded, 'eastern-kingdoms,-9462.4,46.2,115.5,-22.3,89.3,64,fly');
+  const decoded = decodeStreetView3DParam(encoded);
+  assert.ok(decoded);
+  assert.equal(decoded.regionId, 'eastern-kingdoms');
+  assert.equal(decoded.worldX, -9462.4);
+  assert.equal(decoded.worldY, 46.2);
+  assert.equal(decoded.yawDeg, 115.5);
+  assert.equal(decoded.pitchDeg, -22.3);
+  assert.equal(decoded.worldZ, 89.3);
+  assert.equal(decoded.fov, 64);
+  assert.equal(decoded.navMode, 'fly');
+
+  // Backward-compatible 4-part legacy ?sv3d= link
+  const legacy = decodeStreetView3DParam('kalimdor,1372,-4374,355');
+  assert.ok(legacy);
+  assert.equal(legacy.regionId, 'kalimdor');
+  assert.equal(legacy.yawDeg, 355);
+  assert.equal(legacy.pitchDeg, 0);
+  assert.equal(legacy.worldZ, null);
+  assert.equal(legacy.navMode, null);
 });

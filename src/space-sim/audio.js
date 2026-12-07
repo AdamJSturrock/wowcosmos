@@ -190,6 +190,8 @@ export function createSpaceAudio() {
   let masterGain = null;
   let masterCompressor = null;
   let sfxGain = null;
+  let cockpitToneFilter = null;
+  let cockpitResonance = null;
   let reverbBus = null;
   let reverbConvolver = null;
   let reverbDamp = null;
@@ -205,6 +207,15 @@ export function createSpaceAudio() {
   let voiceVolume = 0.94;
   let unlocked = false;
   let disposed = false;
+
+  // Faction-bespoke engine archetype & camera acoustic mode
+  let shipArchetype = 'draenei'; // 'draenei' | 'naaru' | 'legion' | 'gunship'
+  let cameraMode = 'third'; // 'first' | 'third'
+
+  // Rate-limiting timestamps for frame-called / rapid combat SFX
+  let lastHitmarkerMs = -Infinity;
+  let lastLockToneMs = -Infinity;
+  let lastLowHullAlarmMs = -Infinity;
 
   // Dual-deck orchestral MP3 crossfader
   const decks = [createAudioDeck(true), createAudioDeck(true)];
@@ -264,7 +275,22 @@ export function createSpaceAudio() {
 
       sfxGain = ctx.createGain();
       sfxGain.gain.value = sfxVolume;
-      sfxGain.connect(masterCompressor);
+
+      // Cockpit acoustic enclosure stage (subtly warms 1st-person view with bridge resonance)
+      cockpitToneFilter = ctx.createBiquadFilter();
+      cockpitToneFilter.type = 'highshelf';
+      cockpitToneFilter.frequency.value = 2600;
+      cockpitToneFilter.gain.value = 0;
+
+      cockpitResonance = ctx.createBiquadFilter();
+      cockpitResonance.type = 'peaking';
+      cockpitResonance.frequency.value = 285;
+      cockpitResonance.Q.value = 1.4;
+      cockpitResonance.gain.value = 0;
+
+      sfxGain.connect(cockpitToneFilter);
+      cockpitToneFilter.connect(cockpitResonance);
+      cockpitResonance.connect(masterCompressor);
 
       // Procedural metallic starship bridge impulse-response ConvolverNode reverb bus
       reverbBus = ctx.createGain();
@@ -299,6 +325,8 @@ export function createSpaceAudio() {
 
       // Shared soft saturation curve for aggressive fel-plasma cannons
       felDriveCurve = createDriveCurve(20);
+
+      applyCameraAcoustics(true);
     }
 
     if (ctx.state === 'suspended') {
@@ -306,6 +334,71 @@ export function createSpaceAudio() {
     }
     unlocked = true;
     return ctx;
+  }
+
+  function normalizeArchetype(archetype) {
+    const key = String(archetype || '').toLowerCase().trim();
+    if (key === 'naaru' || key === 'astral' || key === 'void') return 'naaru';
+    if (key === 'legion' || key === 'illidari' || key === 'fel' || key === 'demon') return 'legion';
+    if (key === 'gunship' || key === 'alliance' || key === 'horde' || key === 'skyfire' || key === 'steam') return 'gunship';
+    return 'draenei';
+  }
+
+  function applyCameraAcoustics(immediate = false) {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const isFirst = cameraMode === 'first';
+    const shelfGain = isFirst ? -3.6 : 0;
+    const shelfFreq = isFirst ? 2550 : 3400;
+    const bodyGain = isFirst ? 2.5 : 0;
+    const revLevel = isFirst ? 0.29 : 0.22;
+    const consoleLevel = isFirst ? 0.02 : 0.0001;
+
+    if (cockpitToneFilter) {
+      if (immediate) {
+        cockpitToneFilter.frequency.value = shelfFreq;
+        cockpitToneFilter.gain.value = shelfGain;
+      } else {
+        cockpitToneFilter.frequency.setTargetAtTime(shelfFreq, now, 0.08);
+        cockpitToneFilter.gain.setTargetAtTime(shelfGain, now, 0.08);
+      }
+    }
+    if (cockpitResonance) {
+      if (immediate) {
+        cockpitResonance.gain.value = bodyGain;
+      } else {
+        cockpitResonance.gain.setTargetAtTime(bodyGain, now, 0.08);
+      }
+    }
+    if (reverbGain) {
+      if (immediate) {
+        reverbGain.gain.value = revLevel;
+      } else {
+        reverbGain.gain.setTargetAtTime(revLevel, now, 0.09);
+      }
+    }
+    if (engineNodes && engineNodes.consoleGain) {
+      if (immediate) {
+        engineNodes.consoleGain.gain.value = consoleLevel;
+      } else {
+        engineNodes.consoleGain.gain.setTargetAtTime(consoleLevel, now, 0.09);
+      }
+    }
+  }
+
+  function setCameraMode(mode = 'third') {
+    const key = String(mode || '').toLowerCase().trim();
+    cameraMode = (key === 'first' || key === 'cockpit' || key === '1st') ? 'first' : 'third';
+    applyCameraAcoustics(false);
+    return cameraMode;
+  }
+
+  function setShipArchetype(archetype = 'draenei') {
+    shipArchetype = normalizeArchetype(archetype);
+    if (engineNodes && ctx) {
+      applyArchetypeTimbre(engineNodes, ctx.currentTime, 0.2, 0);
+    }
+    return shipArchetype;
   }
 
   /**
@@ -820,6 +913,153 @@ export function createSpaceAudio() {
     rcsBp.connect(rcsGain);
     rcsGain.connect(out);
 
+    // Layer 5A: Draenei / Naaru warm crystalline fifth-chord harmonic choir pad
+    const choirOsc1 = ac.createOscillator();
+    choirOsc1.type = 'sine';
+    choirOsc1.frequency.value = 220;
+
+    const choirOsc2 = ac.createOscillator();
+    choirOsc2.type = 'triangle';
+    choirOsc2.frequency.value = 330; // Perfect fifth
+
+    const choirOsc3 = ac.createOscillator();
+    choirOsc3.type = 'sine';
+    choirOsc3.frequency.value = 440; // Octave shimmer
+
+    const choirFilter = ac.createBiquadFilter();
+    choirFilter.type = 'lowpass';
+    choirFilter.frequency.value = 960;
+    choirFilter.Q.value = 1.1;
+
+    const choirGain = ac.createGain();
+    choirGain.gain.value = 0.0001;
+
+    choirOsc1.connect(choirFilter);
+    choirOsc2.connect(choirFilter);
+    choirOsc3.connect(choirFilter);
+    choirFilter.connect(choirGain);
+    choirGain.connect(out);
+
+    // Layer 5B: Legion gritty detuned low-pass sawtooth fel-furnace rumble + crackling sub-bass
+    const felOsc1 = ac.createOscillator();
+    felOsc1.type = 'sawtooth';
+    felOsc1.frequency.value = 44;
+
+    const felOsc2 = ac.createOscillator();
+    felOsc2.type = 'sawtooth';
+    felOsc2.frequency.value = 62.2; // Detuned menacing tritone grit
+
+    const felDrive = ac.createWaveShaper();
+    felDrive.curve = felDriveCurve;
+
+    const felFilter = ac.createBiquadFilter();
+    felFilter.type = 'lowpass';
+    felFilter.frequency.value = 290;
+    felFilter.Q.value = 2.2;
+
+    const felGain = ac.createGain();
+    felGain.gain.value = 0.0001;
+
+    const felCrackleNoise = ac.createBufferSource();
+    felCrackleNoise.buffer = noiseBuffer;
+    felCrackleNoise.loop = true;
+
+    const felCrackleFilter = ac.createBiquadFilter();
+    felCrackleFilter.type = 'bandpass';
+    felCrackleFilter.frequency.value = 1580;
+    felCrackleFilter.Q.value = 3.2;
+
+    const felCrackleModGain = ac.createGain();
+    felCrackleModGain.gain.value = 0.08;
+
+    const felCrackleLfo = ac.createOscillator();
+    felCrackleLfo.type = 'sawtooth';
+    felCrackleLfo.frequency.value = 11.5;
+
+    const felCrackleLfoDepth = ac.createGain();
+    felCrackleLfoDepth.gain.value = 0.075;
+
+    felCrackleLfo.connect(felCrackleLfoDepth);
+    felCrackleLfoDepth.connect(felCrackleModGain.gain);
+    felCrackleNoise.connect(felCrackleFilter);
+    felCrackleFilter.connect(felCrackleModGain);
+    felCrackleModGain.connect(felGain);
+
+    felOsc1.connect(felDrive);
+    felOsc2.connect(felDrive);
+    felDrive.connect(felFilter);
+    felFilter.connect(felGain);
+    felGain.connect(out);
+
+    // Layer 5C: Gunship rhythmic low brass / steam turbine pulse
+    const gunshipOsc1 = ac.createOscillator();
+    gunshipOsc1.type = 'sawtooth';
+    gunshipOsc1.frequency.value = 55;
+
+    const gunshipOsc2 = ac.createOscillator();
+    gunshipOsc2.type = 'triangle';
+    gunshipOsc2.frequency.value = 82.5; // Warm low brass fifth
+
+    const gunshipFilter = ac.createBiquadFilter();
+    gunshipFilter.type = 'lowpass';
+    gunshipFilter.frequency.value = 280;
+    gunshipFilter.Q.value = 1.9;
+
+    const gunshipSteamNoise = ac.createBufferSource();
+    gunshipSteamNoise.buffer = brownNoiseBuffer;
+    gunshipSteamNoise.loop = true;
+
+    const gunshipSteamFilter = ac.createBiquadFilter();
+    gunshipSteamFilter.type = 'bandpass';
+    gunshipSteamFilter.frequency.value = 390;
+    gunshipSteamFilter.Q.value = 1.4;
+
+    const gunshipPulseGain = ac.createGain();
+    gunshipPulseGain.gain.value = 0.65;
+
+    const gunshipLfo = ac.createOscillator();
+    gunshipLfo.type = 'sine';
+    gunshipLfo.frequency.value = 2.8;
+
+    const gunshipLfoDepth = ac.createGain();
+    gunshipLfoDepth.gain.value = 0.32;
+
+    const gunshipGain = ac.createGain();
+    gunshipGain.gain.value = 0.0001;
+
+    gunshipLfo.connect(gunshipLfoDepth);
+    gunshipLfoDepth.connect(gunshipPulseGain.gain);
+
+    gunshipOsc1.connect(gunshipFilter);
+    gunshipOsc2.connect(gunshipFilter);
+    gunshipFilter.connect(gunshipPulseGain);
+    gunshipSteamNoise.connect(gunshipSteamFilter);
+    gunshipSteamFilter.connect(gunshipPulseGain);
+    gunshipPulseGain.connect(gunshipGain);
+    gunshipGain.connect(out);
+
+    // Layer 6: Subtle 1st-person enclosed cockpit console resonance
+    const consoleOsc1 = ac.createOscillator();
+    consoleOsc1.type = 'sine';
+    consoleOsc1.frequency.value = 124;
+
+    const consoleOsc2 = ac.createOscillator();
+    consoleOsc2.type = 'sine';
+    consoleOsc2.frequency.value = 186;
+
+    const consoleFilter = ac.createBiquadFilter();
+    consoleFilter.type = 'bandpass';
+    consoleFilter.frequency.value = 220;
+    consoleFilter.Q.value = 1.6;
+
+    const consoleGain = ac.createGain();
+    consoleGain.gain.value = cameraMode === 'first' ? 0.02 : 0.0001;
+
+    consoleOsc1.connect(consoleFilter);
+    consoleOsc2.connect(consoleFilter);
+    consoleFilter.connect(consoleGain);
+    consoleGain.connect(out);
+
     subOsc1.start();
     subOsc2.start();
     lfo.start();
@@ -827,6 +1067,19 @@ export function createSpaceAudio() {
     turbOsc2.start();
     exhaustNoise.start();
     rcsNoise.start();
+    choirOsc1.start();
+    choirOsc2.start();
+    choirOsc3.start();
+    felOsc1.start();
+    felOsc2.start();
+    felCrackleNoise.start();
+    felCrackleLfo.start();
+    gunshipOsc1.start();
+    gunshipOsc2.start();
+    gunshipSteamNoise.start();
+    gunshipLfo.start();
+    consoleOsc1.start();
+    consoleOsc2.start();
 
     engineNodes = {
       out,
@@ -848,9 +1101,85 @@ export function createSpaceAudio() {
       rcsHp,
       rcsBp,
       rcsGain,
+      choirOsc1,
+      choirOsc2,
+      choirOsc3,
+      choirFilter,
+      choirGain,
+      felOsc1,
+      felOsc2,
+      felDrive,
+      felFilter,
+      felGain,
+      felCrackleNoise,
+      felCrackleFilter,
+      felCrackleModGain,
+      felCrackleLfo,
+      felCrackleLfoDepth,
+      gunshipOsc1,
+      gunshipOsc2,
+      gunshipFilter,
+      gunshipSteamNoise,
+      gunshipSteamFilter,
+      gunshipPulseGain,
+      gunshipLfo,
+      gunshipLfoDepth,
+      gunshipGain,
+      consoleOsc1,
+      consoleOsc2,
+      consoleFilter,
+      consoleGain,
     };
     engineActive = true;
+    applyArchetypeTimbre(engineNodes, ac.currentTime, 0.2, 0);
     return engineNodes;
+  }
+
+  function applyArchetypeTimbre(nodes, now, drive01 = 0.2, bst = 0) {
+    if (!nodes) return;
+    const isDraenei = shipArchetype === 'draenei';
+    const isNaaru = shipArchetype === 'naaru';
+    const isLegion = shipArchetype === 'legion';
+    const isGunship = shipArchetype === 'gunship';
+
+    // Layer 5A: Crystalline fifth-chord harmonic choir (Draenei / Naaru)
+    if (isDraenei || isNaaru) {
+      const root = isNaaru ? 261.63 : 220;
+      const pitchLift = 1 + drive01 * 0.06 + bst * 0.1;
+      nodes.choirOsc1.frequency.setTargetAtTime(root * pitchLift, now, 0.14);
+      nodes.choirOsc2.frequency.setTargetAtTime(root * 1.5 * pitchLift, now, 0.14);
+      nodes.choirOsc3.frequency.setTargetAtTime(root * (isNaaru ? 2.25 : 2.0) * pitchLift, now, 0.14);
+      nodes.choirFilter.frequency.setTargetAtTime((isNaaru ? 1280 : 920) + drive01 * 380 + bst * 420, now, 0.14);
+      nodes.choirGain.gain.setTargetAtTime((isNaaru ? 0.056 : 0.044) + drive01 * 0.025 + bst * 0.028, now, 0.15);
+    } else {
+      nodes.choirGain.gain.setTargetAtTime(0.0001, now, 0.14);
+    }
+
+    // Layer 5B: Legion fel-furnace gritty sawtooth + crackling sub-bass
+    if (isLegion) {
+      const felRoot = 43 + drive01 * 14 + bst * 12;
+      nodes.felOsc1.frequency.setTargetAtTime(felRoot, now, 0.1);
+      nodes.felOsc2.frequency.setTargetAtTime(felRoot * 1.414, now, 0.1);
+      nodes.felFilter.frequency.setTargetAtTime(240 + drive01 * 320 + bst * 360, now, 0.1);
+      nodes.felCrackleFilter.frequency.setTargetAtTime(1400 + drive01 * 900 + bst * 750, now, 0.12);
+      nodes.felCrackleLfo.frequency.setTargetAtTime(10.5 + drive01 * 6.5 + bst * 5.5, now, 0.14);
+      nodes.felGain.gain.setTargetAtTime(0.095 + drive01 * 0.065 + bst * 0.07, now, 0.12);
+    } else {
+      nodes.felGain.gain.setTargetAtTime(0.0001, now, 0.14);
+    }
+
+    // Layer 5C: Gunship rhythmic brass / steam turbine pulse
+    if (isGunship) {
+      const brassRoot = 54 + drive01 * 13 + bst * 11;
+      nodes.gunshipOsc1.frequency.setTargetAtTime(brassRoot, now, 0.1);
+      nodes.gunshipOsc2.frequency.setTargetAtTime(brassRoot * 1.5, now, 0.1);
+      nodes.gunshipFilter.frequency.setTargetAtTime(250 + drive01 * 260 + bst * 310, now, 0.1);
+      nodes.gunshipSteamFilter.frequency.setTargetAtTime(340 + drive01 * 420 + bst * 450, now, 0.1);
+      nodes.gunshipLfo.frequency.setTargetAtTime(2.6 + drive01 * 2.8 + bst * 1.8, now, 0.12);
+      nodes.gunshipGain.gain.setTargetAtTime(0.11 + drive01 * 0.06 + bst * 0.065, now, 0.12);
+    } else {
+      nodes.gunshipGain.gain.setTargetAtTime(0.0001, now, 0.14);
+    }
   }
 
   function updateEngine(speedRatio = 0, boostRatio = 0, throttle = 0, turnRate = 0) {
@@ -866,22 +1195,29 @@ export function createSpaceAudio() {
     const load = clamp(spd * 0.6 + thr * 0.4 + bst * 0.65, 0, 2.0);
     const drive01 = clamp(load * 0.5, 0, 1.0);
 
-    // Layer 1: Sub-harmonic 36 Hz antimatter core
-    const reactorBase = 36 + drive01 * 11 + bst * 8;
+    const isLegion = shipArchetype === 'legion';
+    const isNaaru = shipArchetype === 'naaru';
+    const isGunship = shipArchetype === 'gunship';
+
+    // Layer 1: Sub-harmonic antimatter / fel / boiler core shaped by archetype
+    const baseHz = isLegion ? 32 : isGunship ? 41 : isNaaru ? 40 : 36;
+    const fifthRatio = isLegion ? 1.414 : 1.5;
+    const reactorBase = baseHz + drive01 * 11 + bst * 8;
     nodes.subOsc1.frequency.setTargetAtTime(reactorBase, now, 0.1);
-    nodes.subOsc2.frequency.setTargetAtTime(reactorBase * 1.5, now, 0.1);
-    nodes.subFilter.frequency.setTargetAtTime(120 + drive01 * 55 + bst * 45, now, 0.1);
+    nodes.subOsc2.frequency.setTargetAtTime(reactorBase * fifthRatio, now, 0.1);
+    nodes.subFilter.frequency.setTargetAtTime((isLegion ? 145 : 120) + drive01 * 55 + bst * 45, now, 0.1);
     nodes.reactorGain.gain.setTargetAtTime(0.18 + drive01 * 0.08 + bst * 0.06, now, 0.1);
-    nodes.lfo.frequency.setTargetAtTime(0.45 + bst * 0.35, now, 0.18);
+    nodes.lfo.frequency.setTargetAtTime((isLegion ? 0.65 : 0.45) + bst * 0.35, now, 0.18);
 
     // Layer 2: Resonant ion/crystal turbine sweep (160 Hz idle -> 1,350 Hz full boost)
-    const turbBase = 72 + load * 42 + bst * 62;
+    const turbScale = isNaaru ? 1.18 : isGunship ? 0.78 : isLegion ? 0.88 : 1.0;
+    const turbBase = (72 + load * 42 + bst * 62) * turbScale;
     nodes.turbOsc1.frequency.setTargetAtTime(turbBase, now, 0.07);
-    nodes.turbOsc2.frequency.setTargetAtTime(turbBase * 1.498, now, 0.07);
-    const turbCutoff = clamp(160 + drive01 * 560 + bst * 630, 160, 1380);
+    nodes.turbOsc2.frequency.setTargetAtTime(turbBase * (isLegion ? 1.44 : 1.498), now, 0.07);
+    const turbCutoff = clamp((160 + drive01 * 560 + bst * 630) * (isNaaru ? 1.15 : isGunship ? 0.82 : 1.0), 140, 1480);
     nodes.turbFilter.frequency.setTargetAtTime(turbCutoff, now, 0.07);
-    nodes.turbFilter.Q.setTargetAtTime(3.0 + bst * 1.6, now, 0.09);
-    nodes.turbGain.gain.setTargetAtTime(0.042 + drive01 * 0.075 + bst * 0.085, now, 0.08);
+    nodes.turbFilter.Q.setTargetAtTime((isNaaru ? 3.8 : 3.0) + bst * 1.6, now, 0.09);
+    nodes.turbGain.gain.setTargetAtTime((isGunship ? 0.032 : 0.042) + drive01 * 0.075 + bst * 0.085, now, 0.08);
 
     // Layer 3: Warm brown/pink plasma exhaust roar
     nodes.exhaustFilter.frequency.setTargetAtTime(140 + drive01 * 480 + bst * 620, now, 0.08);
@@ -892,6 +1228,12 @@ export function createSpaceAudio() {
     const rcsLevel = rcsNorm > 0 ? 0.004 + rcsNorm * rcsNorm * 0.145 : 0.0001;
     nodes.rcsGain.gain.setTargetAtTime(rcsLevel, now, rcsNorm > 0 ? 0.035 : 0.09);
     nodes.rcsBp.frequency.setTargetAtTime(1650 + rcsNorm * 720, now, 0.05);
+
+    // Layer 5: Faction-bespoke engine timbre bed
+    applyArchetypeTimbre(nodes, now, drive01, bst);
+
+    // Layer 6: Subtle enclosed cockpit bridge console resonance in 1st-person
+    nodes.consoleGain.gain.setTargetAtTime(cameraMode === 'first' ? 0.018 + drive01 * 0.008 : 0.0001, now, 0.1);
 
     // Overall engine bed volume
     nodes.out.gain.setTargetAtTime(0.24 + drive01 * 0.16 + bst * 0.2 + rcsNorm * 0.05, now, 0.08);
@@ -2137,6 +2479,656 @@ export function createSpaceAudio() {
     osc.stop(now + 0.038);
   }
 
+  // ---- AAA Combat & Flight Maneuver SFX ----
+
+  function playHitmarker(kind = 'hull') {
+    if (disposed || muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const tMs = nowMs();
+    if (kind !== 'kill' && tMs - lastHitmarkerMs < 28) return;
+    lastHitmarkerMs = tMs;
+
+    const now = ac.currentTime;
+    const jitter = 0.97 + Math.random() * 0.06;
+
+    if (kind === 'shield') {
+      // Shimmering high crystalline chime
+      triggerNoiseBurst(ac, {
+        startTime: now,
+        duration: 0.024,
+        filterType: 'highpass',
+        freqStart: 4200 * jitter,
+        freqEnd: 2600,
+        Q: 1.8,
+        peakGain: 0.09,
+        attack: 0.001,
+        reverbSend: 0.22,
+      });
+
+      const osc1 = ac.createOscillator();
+      const osc2 = ac.createOscillator();
+      const g = ac.createGain();
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+      osc1.frequency.setValueAtTime(1960 * jitter, now);
+      osc1.frequency.exponentialRampToValueAtTime(1520, now + 0.075);
+      osc2.frequency.setValueAtTime(2940 * jitter, now);
+      osc2.frequency.exponentialRampToValueAtTime(2280, now + 0.075);
+
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.115, now + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
+
+      osc1.connect(g);
+      osc2.connect(g);
+      routeSfx(g, 0.26);
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.095);
+      osc2.stop(now + 0.095);
+    } else if (kind === 'crit') {
+      // Resonant metallic double-ping with crisp impact transient
+      triggerNoiseBurst(ac, {
+        startTime: now,
+        duration: 0.02,
+        filterType: 'bandpass',
+        freqStart: 3600,
+        freqEnd: 1900,
+        Q: 2.8,
+        peakGain: 0.11,
+        attack: 0.001,
+        reverbSend: 0.24,
+      });
+
+      const pings = [
+        { offset: 0, f1: 1480 * jitter, f2: 2960 * jitter, dur: 0.11, peak: 0.125 },
+        { offset: 0.048, f1: 2217.46 * jitter, f2: 3322.44 * jitter, dur: 0.16, peak: 0.14 },
+      ];
+      for (const p of pings) {
+        const t = now + p.offset;
+        const osc1 = ac.createOscillator();
+        const osc2 = ac.createOscillator();
+        const g = ac.createGain();
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(p.f1, t);
+        osc2.frequency.setValueAtTime(p.f2, t);
+
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(p.peak, t + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + p.dur);
+
+        osc1.connect(g);
+        osc2.connect(g);
+        routeSfx(g, 0.3);
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + p.dur + 0.015);
+        osc2.stop(t + p.dur + 0.015);
+      }
+    } else if (kind === 'kill') {
+      // Deep harmonic kill-confirm thump + ascending crystalline confirmation chime
+      triggerPunchThump(ac, {
+        startTime: now,
+        freqStart: 148,
+        freqEnd: 46,
+        duration: 0.14,
+        peakGain: 0.28,
+        type: 'sine',
+        reverbSend: 0.22,
+      });
+
+      triggerNoiseBurst(ac, {
+        startTime: now,
+        duration: 0.025,
+        filterType: 'bandpass',
+        freqStart: 3400,
+        freqEnd: 1800,
+        Q: 2.4,
+        peakGain: 0.11,
+        attack: 0.001,
+        reverbSend: 0.24,
+      });
+
+      const chord = [880, 1318.51, 1760];
+      chord.forEach((freq, idx) => {
+        const t = now + idx * 0.036;
+        const osc = ac.createOscillator();
+        const over = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        over.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        over.frequency.setValueAtTime(freq * 1.5, t);
+
+        const overGain = ac.createGain();
+        overGain.gain.setValueAtTime(0.24, t);
+        overGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.135 - idx * 0.015, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+
+        osc.connect(g);
+        over.connect(overGain);
+        overGain.connect(g);
+        routeSfx(g, 0.42);
+        osc.start(t);
+        over.start(t);
+        osc.stop(t + 0.36);
+        over.stop(t + 0.22);
+      });
+    } else {
+      // 'hull': crisp tactile hitmarker tick
+      triggerNoiseBurst(ac, {
+        startTime: now,
+        duration: 0.018,
+        filterType: 'bandpass',
+        freqStart: 2700 * jitter,
+        freqEnd: 1350,
+        Q: 2.5,
+        peakGain: 0.12,
+        attack: 0.001,
+        reverbSend: 0.1,
+      });
+
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1680 * jitter, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.028);
+
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
+
+      osc.connect(g);
+      routeSfx(g, 0.09);
+      osc.start(now);
+      osc.stop(now + 0.038);
+    }
+  }
+
+  function playMissileLockTone(progress01 = 0) {
+    if (disposed || muted || !unlocked) return;
+    const p = clamp(Number(progress01) || 0, 0, 1);
+    const minIntervalMs = p >= 0.98 ? 115 : Math.round(235 - p * 150);
+    const tMs = nowMs();
+    if (tMs - lastLockToneMs < minIntervalMs) return;
+
+    const ac = ensureContext();
+    if (!ac || ac.state === 'suspended') return;
+    lastLockToneMs = tMs;
+
+    const now = ac.currentTime;
+    const baseFreq = 640 + p * 780;
+    const dur = p >= 0.98 ? 0.068 : 0.042;
+
+    const osc = ac.createOscillator();
+    const harm = ac.createOscillator();
+    const filt = ac.createBiquadFilter();
+    const g = ac.createGain();
+
+    osc.type = 'triangle';
+    harm.type = 'sine';
+    osc.frequency.setValueAtTime(baseFreq, now);
+    harm.frequency.setValueAtTime(baseFreq * (p >= 0.98 ? 1.5 : 2.0), now);
+
+    filt.type = 'bandpass';
+    filt.frequency.value = baseFreq * 1.25;
+    filt.Q.value = 2.2;
+
+    const harmGain = ac.createGain();
+    harmGain.gain.value = p >= 0.85 ? 0.45 : 0.22;
+
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(p >= 0.98 ? 0.11 : 0.088, now + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    osc.connect(filt);
+    harm.connect(harmGain);
+    harmGain.connect(filt);
+    filt.connect(g);
+    routeSfx(g, 0.18);
+
+    osc.start(now);
+    harm.start(now);
+    osc.stop(now + dur + 0.012);
+    harm.stop(now + dur + 0.012);
+  }
+
+  function playFlareDeploy() {
+    if (disposed || muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+
+    // 1. Crisp pneumatic countermeasure dispenser pop
+    triggerPunchThump(ac, {
+      startTime: now,
+      freqStart: 190,
+      freqEnd: 58,
+      duration: 0.065,
+      peakGain: 0.28,
+      type: 'triangle',
+      reverbSend: 0.18,
+    });
+    triggerNoiseBurst(ac, {
+      startTime: now,
+      duration: 0.032,
+      filterType: 'bandpass',
+      freqStart: 2500,
+      freqEnd: 1150,
+      Q: 3.0,
+      peakGain: 0.19,
+      attack: 0.001,
+      reverbSend: 0.22,
+    });
+
+    // 2. Sizzling magnesium / arcane flare crackle tail
+    triggerNoiseBurst(ac, {
+      startTime: now + 0.018,
+      duration: 0.36,
+      filterType: 'bandpass',
+      freqStart: 3300,
+      freqEnd: 1450,
+      Q: 1.4,
+      peakGain: 0.17,
+      attack: 0.012,
+      reverbSend: 0.3,
+    });
+
+    const pops = [0.035, 0.088, 0.15, 0.225];
+    pops.forEach((offset, idx) => {
+      triggerNoiseBurst(ac, {
+        startTime: now + offset,
+        duration: 0.024 + (idx % 2) * 0.01,
+        filterType: 'highpass',
+        freqStart: 3600 + idx * 420,
+        freqEnd: 2100,
+        Q: 2.0,
+        peakGain: 0.12 - idx * 0.018,
+        attack: 0.001,
+        reverbSend: 0.24,
+      });
+    });
+  }
+
+  function playBarrelRoll() {
+    if (disposed || muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+
+    // 1. Crisp lateral thruster impulse pop
+    triggerPunchThump(ac, {
+      startTime: now,
+      freqStart: 124,
+      freqEnd: 52,
+      duration: 0.095,
+      peakGain: 0.22,
+      type: 'sine',
+      reverbSend: 0.18,
+    });
+
+    // 2. Dynamic whoosh-sweep bandpass noise burst (air-shear spin arc)
+    const shear = ac.createBufferSource();
+    shear.buffer = noiseBuffer;
+    const shearFilt = ac.createBiquadFilter();
+    shearFilt.type = 'bandpass';
+    shearFilt.frequency.setValueAtTime(420, now);
+    shearFilt.frequency.exponentialRampToValueAtTime(2650, now + 0.24);
+    shearFilt.frequency.exponentialRampToValueAtTime(560, now + 0.52);
+    shearFilt.Q.value = 2.1;
+
+    const shearGain = ac.createGain();
+    shearGain.gain.setValueAtTime(0.001, now);
+    shearGain.gain.linearRampToValueAtTime(0.24, now + 0.14);
+    shearGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.54);
+
+    shear.connect(shearFilt);
+    shearFilt.connect(shearGain);
+    routeSfx(shearGain, 0.28);
+    shear.start(now);
+    shear.stop(now + 0.56);
+
+    // 3. Warm brown-noise body swirl
+    const body = ac.createBufferSource();
+    body.buffer = brownNoiseBuffer;
+    const bodyFilt = ac.createBiquadFilter();
+    bodyFilt.type = 'bandpass';
+    bodyFilt.frequency.setValueAtTime(180, now);
+    bodyFilt.frequency.exponentialRampToValueAtTime(920, now + 0.25);
+    bodyFilt.frequency.exponentialRampToValueAtTime(220, now + 0.54);
+    bodyFilt.Q.value = 1.3;
+
+    const bodyGain = ac.createGain();
+    bodyGain.gain.setValueAtTime(0.001, now);
+    bodyGain.gain.linearRampToValueAtTime(0.28, now + 0.12);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.56);
+
+    body.connect(bodyFilt);
+    bodyFilt.connect(bodyGain);
+    routeSfx(bodyGain, 0.24);
+    body.start(now);
+    body.stop(now + 0.58);
+
+    // 4. Subtle gyroscopic turbine spin whistle
+    const gyro = ac.createOscillator();
+    const gyroGain = ac.createGain();
+    gyro.type = 'triangle';
+    gyro.frequency.setValueAtTime(320, now);
+    gyro.frequency.exponentialRampToValueAtTime(690, now + 0.23);
+    gyro.frequency.exponentialRampToValueAtTime(280, now + 0.52);
+
+    gyroGain.gain.setValueAtTime(0.001, now);
+    gyroGain.gain.linearRampToValueAtTime(0.068, now + 0.11);
+    gyroGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.53);
+
+    gyro.connect(gyroGain);
+    routeSfx(gyroGain, 0.26);
+    gyro.start(now);
+    gyro.stop(now + 0.55);
+  }
+
+  function playBoostSonicBoom() {
+    if (disposed || muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+
+    // 1. Deep sub-bass sonic punch
+    const sub = ac.createOscillator();
+    const subDrive = ac.createWaveShaper();
+    subDrive.curve = felDriveCurve;
+    const subFilt = ac.createBiquadFilter();
+    subFilt.type = 'lowpass';
+    subFilt.frequency.setValueAtTime(240, now);
+    subFilt.frequency.exponentialRampToValueAtTime(68, now + 0.44);
+
+    const subGain = ac.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(158, now);
+    sub.frequency.exponentialRampToValueAtTime(28, now + 0.42);
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.linearRampToValueAtTime(0.42, now + 0.008);
+    subGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.46);
+
+    sub.connect(subDrive);
+    subDrive.connect(subFilt);
+    subFilt.connect(subGain);
+    routeSfx(subGain, 0.3);
+    sub.start(now);
+    sub.stop(now + 0.48);
+
+    // 2. Shockwave pressure crack transient
+    triggerNoiseBurst(ac, {
+      startTime: now,
+      duration: 0.075,
+      filterType: 'highpass',
+      freqStart: 2800,
+      freqEnd: 680,
+      Q: 1.1,
+      peakGain: 0.24,
+      attack: 0.002,
+      reverbSend: 0.36,
+    });
+
+    // 3. Air-rush plasma ignition transient
+    const rush = ac.createBufferSource();
+    rush.buffer = brownNoiseBuffer;
+    const rushFilt = ac.createBiquadFilter();
+    rushFilt.type = 'lowpass';
+    rushFilt.frequency.setValueAtTime(240, now);
+    rushFilt.frequency.exponentialRampToValueAtTime(1950, now + 0.14);
+    rushFilt.frequency.exponentialRampToValueAtTime(280, now + 0.62);
+    rushFilt.Q.value = 1.4;
+
+    const rushGain = ac.createGain();
+    rushGain.gain.setValueAtTime(0.001, now);
+    rushGain.gain.linearRampToValueAtTime(0.32, now + 0.04);
+    rushGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.64);
+
+    rush.connect(rushFilt);
+    rushFilt.connect(rushGain);
+    routeSfx(rushGain, 0.32);
+    rush.start(now);
+    rush.stop(now + 0.66);
+  }
+
+  function playWarpTunnel(phase = 'enter') {
+    if (disposed || muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+
+    if (phase === 'exit') {
+      // Resonant deceleration thump + falling spool + crystalline settlement
+      triggerPunchThump(ac, {
+        startTime: now,
+        freqStart: 162,
+        freqEnd: 29,
+        duration: 0.9,
+        peakGain: 0.46,
+        type: 'sine',
+        reverbSend: 0.46,
+      });
+
+      const spool = ac.createOscillator();
+      const spoolFilt = ac.createBiquadFilter();
+      const spoolGain = ac.createGain();
+      spool.type = 'triangle';
+      spool.frequency.setValueAtTime(490, now);
+      spool.frequency.exponentialRampToValueAtTime(62, now + 0.78);
+      spoolFilt.type = 'lowpass';
+      spoolFilt.frequency.setValueAtTime(1550, now);
+      spoolFilt.frequency.exponentialRampToValueAtTime(210, now + 0.8);
+      spoolGain.gain.setValueAtTime(0.001, now);
+      spoolGain.gain.linearRampToValueAtTime(0.24, now + 0.02);
+      spoolGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.84);
+
+      spool.connect(spoolFilt);
+      spoolFilt.connect(spoolGain);
+      routeSfx(spoolGain, 0.44);
+      spool.start(now);
+      spool.stop(now + 0.88);
+
+      triggerNoiseBurst(ac, {
+        buffer: brownNoiseBuffer,
+        startTime: now,
+        duration: 0.72,
+        filterType: 'lowpass',
+        freqStart: 1500,
+        freqEnd: 170,
+        Q: 1.2,
+        peakGain: 0.24,
+        attack: 0.015,
+        reverbSend: 0.42,
+      });
+
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + 0.05 + idx * 0.04);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.75, now + 0.95);
+        g.gain.setValueAtTime(0.001, now + 0.05 + idx * 0.04);
+        g.gain.linearRampToValueAtTime(0.085, now + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 1.02);
+        osc.connect(g);
+        routeSfx(g, 0.52);
+        osc.start(now + 0.05 + idx * 0.04);
+        osc.stop(now + 1.06);
+      });
+    } else {
+      // 'enter': dramatic bass-drop swell + slipstream rush + crystalline shimmer
+      const sub = ac.createOscillator();
+      const sGain = ac.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(195, now);
+      sub.frequency.exponentialRampToValueAtTime(28, now + 1.25);
+      sGain.gain.setValueAtTime(0.001, now);
+      sGain.gain.linearRampToValueAtTime(0.5, now + 0.05);
+      sGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.38);
+      sub.connect(sGain);
+      routeSfx(sGain, 0.36);
+      sub.start(now);
+      sub.stop(now + 1.42);
+
+      const rush = ac.createBufferSource();
+      rush.buffer = noiseBuffer;
+      const rushFilt = ac.createBiquadFilter();
+      rushFilt.type = 'bandpass';
+      rushFilt.frequency.setValueAtTime(320, now);
+      rushFilt.frequency.exponentialRampToValueAtTime(3100, now + 0.48);
+      rushFilt.frequency.exponentialRampToValueAtTime(640, now + 1.35);
+      rushFilt.Q.value = 1.6;
+      const rushGain = ac.createGain();
+      rushGain.gain.setValueAtTime(0.001, now);
+      rushGain.gain.linearRampToValueAtTime(0.24, now + 0.18);
+      rushGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.4);
+      rush.connect(rushFilt);
+      rushFilt.connect(rushGain);
+      routeSfx(rushGain, 0.44);
+      rush.start(now);
+      rush.stop(now + 1.45);
+
+      const shimmerNotes = [392.0, 587.33, 880.0, 1174.66];
+      shimmerNotes.forEach((freq, idx) => {
+        const t = now + idx * 0.055;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq * 0.94, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.18, t + 1.15);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.072, t + 0.16);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 1.28);
+        osc.connect(g);
+        routeSfx(g, 0.56);
+        osc.start(t);
+        osc.stop(t + 1.32);
+      });
+    }
+  }
+
+  function playLowHullAlarm() {
+    if (disposed || muted || !unlocked) return;
+    const tMs = nowMs();
+    if (tMs - lastLowHullAlarmMs < 1600) return;
+
+    const ac = ensureContext();
+    if (!ac || ac.state === 'suspended') return;
+    lastLowHullAlarmMs = tMs;
+
+    const now = ac.currentTime;
+    // Subtle, tasteful dual-tone cockpit klaxon pulse (warm filtered triangle/sine)
+    const pulses = [
+      { offset: 0, fStart: 520, fEnd: 492, dur: 0.135, peak: 0.092 },
+      { offset: 0.19, fStart: 392, fEnd: 368, dur: 0.165, peak: 0.082 },
+    ];
+    for (const p of pulses) {
+      const t = now + p.offset;
+      const osc = ac.createOscillator();
+      const sub = ac.createOscillator();
+      const filt = ac.createBiquadFilter();
+      const g = ac.createGain();
+
+      osc.type = 'triangle';
+      sub.type = 'sine';
+      osc.frequency.setValueAtTime(p.fStart, t);
+      osc.frequency.exponentialRampToValueAtTime(p.fEnd, t + p.dur);
+      sub.frequency.setValueAtTime(p.fStart * 0.5, t);
+      sub.frequency.exponentialRampToValueAtTime(p.fEnd * 0.5, t + p.dur);
+
+      filt.type = 'lowpass';
+      filt.frequency.value = 1350;
+      filt.Q.value = 1.2;
+
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(p.peak, t + 0.012);
+      g.gain.setValueAtTime(p.peak * 0.85, t + p.dur * 0.65);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + p.dur);
+
+      osc.connect(filt);
+      sub.connect(filt);
+      filt.connect(g);
+      routeSfx(g, 0.22);
+
+      osc.start(t);
+      sub.start(t);
+      osc.stop(t + p.dur + 0.02);
+      sub.stop(t + p.dur + 0.02);
+    }
+  }
+
+  function playLeyGateChime() {
+    if (disposed || muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+
+    // 1. Warm soaring sub-bloom
+    const sub = ac.createOscillator();
+    const subGain = ac.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(110, now);
+    sub.frequency.exponentialRampToValueAtTime(146.83, now + 0.48);
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.linearRampToValueAtTime(0.22, now + 0.035);
+    subGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+    sub.connect(subGain);
+    routeSfx(subGain, 0.34);
+    sub.start(now);
+    sub.stop(now + 0.68);
+
+    // 2. Sparkling aetheric gate transit shimmer
+    triggerNoiseBurst(ac, {
+      startTime: now,
+      duration: 0.42,
+      filterType: 'bandpass',
+      freqStart: 920,
+      freqEnd: 3800,
+      Q: 2.2,
+      peakGain: 0.11,
+      attack: 0.03,
+      reverbSend: 0.46,
+    });
+
+    // 3. Soaring ascending harmonic chord (A4, C#5, E5, A5, C#6, E6)
+    const chord = [440.0, 554.37, 659.25, 880.0, 1108.73, 1318.51];
+    chord.forEach((freq, idx) => {
+      const t = now + idx * 0.042;
+      const osc = ac.createOscillator();
+      const over = ac.createOscillator();
+      const overGain = ac.createGain();
+      const g = ac.createGain();
+
+      osc.type = 'sine';
+      over.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      over.frequency.setValueAtTime(freq * 2, t);
+
+      overGain.gain.setValueAtTime(0.24, t);
+      overGain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.115 - idx * 0.008, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.96);
+
+      osc.connect(g);
+      over.connect(overGain);
+      overGain.connect(g);
+      routeSfx(g, 0.54);
+
+      osc.start(t);
+      over.start(t);
+      osc.stop(t + 1.0);
+      over.stop(t + 0.46);
+    });
+  }
+
   function setMuted(val) {
     muted = Boolean(val);
     applyGainLevels();
@@ -2196,6 +3188,19 @@ export function createSpaceAudio() {
         engineNodes.turbOsc2.stop();
         engineNodes.exhaustNoise.stop();
         engineNodes.rcsNoise.stop();
+        engineNodes.choirOsc1.stop();
+        engineNodes.choirOsc2.stop();
+        engineNodes.choirOsc3.stop();
+        engineNodes.felOsc1.stop();
+        engineNodes.felOsc2.stop();
+        engineNodes.felCrackleNoise.stop();
+        engineNodes.felCrackleLfo.stop();
+        engineNodes.gunshipOsc1.stop();
+        engineNodes.gunshipOsc2.stop();
+        engineNodes.gunshipSteamNoise.stop();
+        engineNodes.gunshipLfo.stop();
+        engineNodes.consoleOsc1.stop();
+        engineNodes.consoleOsc2.stop();
       } catch {}
       engineNodes = null;
     }
@@ -2215,6 +3220,8 @@ export function createSpaceAudio() {
     stopVoiceover,
     isVoiceoverPlaying,
     getVoiceoverUrl,
+    setShipArchetype,
+    setCameraMode,
     updateEngine,
     stopEngine,
     playWeaponFire,
@@ -2224,6 +3231,14 @@ export function createSpaceAudio() {
     playHullHit,
     playExplosion,
     playLockOn,
+    playHitmarker,
+    playMissileLockTone,
+    playFlareDeploy,
+    playBarrelRoll,
+    playBoostSonicBoom,
+    playWarpTunnel,
+    playLowHullAlarm,
+    playLeyGateChime,
     playWarpCharge,
     playWarpJump,
     playWarpExit,

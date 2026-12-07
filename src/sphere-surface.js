@@ -3,7 +3,7 @@ import { whirlpoolTexture } from './game-maps.js';
 import { paintedOcean } from './ocean-texture.js';
 import { textureBounds, unprojectSphere } from './sphere.js';
 import { paintSwordPixels, projectSilithusSword, SWORD_PLACEMENT, SWORD_SHOWCASE_ID } from './silithus-sword.js';
-import { createMonumentPass, monumentFrameOnPose, monumentFrameOnSphere } from './world-landmark-gl.js';
+import { createMonumentPass, monumentFrameOnFlight, monumentFrameOnPose, monumentFrameOnSphere } from './world-landmark-gl.js';
 import { computeElevationScale, createTerrain3DRenderer } from './terrain-3d.js';
 
 const vertexSource = `
@@ -951,11 +951,13 @@ function gpuSurface(canvas, options = {}) {
           Math.abs(earth3d.tilt || 0) > 0.001
           || Math.abs(earth3d.bearing || 0) > 0.001
           || earth3d.basemap === 'minimap'
+          || Boolean(earth3d.flightCamera)
         )
       );
       if (use3DTerrain) {
         terrain3d ??= createTerrain3DRenderer(gl, { onDemReady: earth3d.onDemReady });
         const atlasTex = textureCache && savedBaseImage ? textureCache.get(savedBaseImage)?.tex : textures[0];
+        const flightCam = earth3d.flightCamera || null;
         terrain3d.draw({
           width,
           height,
@@ -989,6 +991,7 @@ function gpuSurface(canvas, options = {}) {
           maelstrom: earth3d.maelstrom || null,
           fire,
           fireTime,
+          flightCamera: flightCam,
           clearColor: true,
           pixelRatio: ratio,
         });
@@ -996,7 +999,7 @@ function gpuSurface(canvas, options = {}) {
         gl.bindBuffer(gl.ARRAY_BUFFER, quad);
         gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
         gl.enableVertexAttribArray(attribute);
-        // Placed 3D models ride the same tilt/bearing/perspective/relief camera as the terrain.
+        // Placed 3D models ride the same tilt/bearing/perspective/relief (or unified 3D flight) camera as the terrain.
         const poseMonuments = monuments && monuments.length
           ? monuments
           : sword
@@ -1004,38 +1007,62 @@ function gpuSurface(canvas, options = {}) {
             : null;
         if (poseMonuments?.length) {
           const animTime = monumentOptions?.animTimeMs ?? 0;
-          const elevationScale = computeElevationScale(view.scale, earth3d.tilt || 0);
+          const elevationScale = flightCam
+            ? (Number.isFinite(flightCam.elevationScale) ? flightCam.elevationScale : 0.0045)
+            : computeElevationScale(view.scale, earth3d.tilt || 0);
           const drawItems = [];
           for (const item of poseMonuments) {
             const u = (item.site[0] - textureBounds[0]) / textureBounds[2];
             const v = (item.site[1] - textureBounds[1]) / textureBounds[3];
-            const frame = monumentFrameOnPose(item.site, view, {
-              tilt: earth3d.tilt || 0,
-              bearing: earth3d.bearing || 0,
-              radius,
-              height,
-              elevation: terrain3d?.sampleElevation?.(earth3d.regionId || null, u, v) || 0,
-              elevationScale,
-            }, item.placement, animTime);
-            if (!frame) continue;
-            const sx = center[0] + frame.radial[0] * radius;
-            const sy = center[1] - frame.radial[1] * radius;
-            const pad = radius * Math.max(0.24, (frame.screenHeight ?? frame.height) * 1.8);
-            if (sx + pad < 0 || sx - pad > width || sy + pad < 0 || sy - pad > height) continue;
-            drawItems.push({ ...item, frame });
+            const elev = terrain3d?.sampleElevation?.(earth3d.regionId || null, u, v) || 0;
+            if (flightCam) {
+              const frame = monumentFrameOnFlight(item.site, view, {
+                ...flightCam,
+                elevation: elev,
+                elevationScale,
+              }, item.placement, animTime);
+              if (!frame) continue;
+              drawItems.push({ ...item, frame });
+            } else {
+              const frame = monumentFrameOnPose(item.site, view, {
+                tilt: earth3d.tilt || 0,
+                bearing: earth3d.bearing || 0,
+                radius,
+                height,
+                elevation: elev,
+                elevationScale,
+              }, item.placement, animTime);
+              if (!frame) continue;
+              const sx = center[0] + frame.radial[0] * radius;
+              const sy = center[1] - frame.radial[1] * radius;
+              const pad = radius * Math.max(0.24, (frame.screenHeight ?? frame.height) * 1.8);
+              if (sx + pad < 0 || sx - pad > width || sy + pad < 0 || sy - pad > height) continue;
+              drawItems.push({ ...item, frame });
+            }
           }
           if (drawItems.length) {
             monumentPass3d ??= createMonumentPass(gl, compile, { sphereClip: false, zScale: 0.45, premultiplied: false });
+            let activeMonumentSun = sun;
+            if (flightCam) {
+              const baseSun = sun || defaultSun;
+              const hdg = Number(flightCam.heading) || 0;
+              const cb = Math.cos(hdg);
+              const sb = Math.sin(hdg);
+              const sbx = baseSun[0] * cb - baseSun[1] * sb;
+              const sby = baseSun[0] * sb + baseSun[1] * cb;
+              activeMonumentSun = [sbx, baseSun[2], -sby];
+            }
             const res = monumentPass3d(
               drawItems,
               [center[0] * ratio, center[1] * ratio],
               radius * ratio,
               pixelWidth,
               pixelHeight,
-              sun,
+              activeMonumentSun,
               monumentOptions?.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0),
               monumentOptions?.hoveredId || null,
               monumentOptions?.onReady || null,
+              flightCam,
             );
             gl.useProgram(program);
             gl.bindBuffer(gl.ARRAY_BUFFER, quad);

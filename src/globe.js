@@ -20,7 +20,7 @@ import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './characte
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
 import { CASC_REGION_ART_SUBRECTS, DEFAULT_3D_TILT_RAD, MAX_TILT_RAD, calibrateCascRegionRect, computeElevationScale, effectiveTiltForScale, loadRegionMinimapImage, projectTiltedPoint, rankCameraRegions, unprojectTiltedPoint } from './terrain-3d.js';
-import { resolveGlobeUvToCascWorld } from './streetview-world-coords.js';
+import { CASC_WORLD_REGIONS, resolveGlobeUvToCascWorld } from './streetview-world-coords.js';
 import { azerothOrbitalCloudMix, createSpherePreviewRenderer, createSurface, retailFogBand, retailFogVisible } from './sphere-surface.js';
 import { surfaceCapital } from './capital-layout.js';
 import { capitalMaskBounds, capitalMaskRings } from './capital-masks.js';
@@ -1025,6 +1025,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   let settleTimer;
   let monumentFocus = null;
   let activeCameraRegionId = null;
+  let activeFlightCamera = null;
 
   const toAtlasRect = r => {
     const c = regionChart(r);
@@ -1760,9 +1761,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const launchVfxAnimated = Boolean(launchVfx && launchVfx.count > 0 && !reducedMotion.matches && !document.hidden);
     let monumentFading = false;
     const idleFloatOnly = hasFloatingMonuments && !cameraMotion && !animated && !fireAnimated && !launchVfxAnimated && !clouds && !cityFading && !monumentFading;
-    const interval = plane
-      ? ((chartMotion || hasFloatingMonuments) && !cameraMotion ? 32 : 0)
-      : idleFloatOnly ? 33 : surface?.frameInterval ?? 0;
+    const interval = state.flightSim
+      ? 0
+      : plane
+        ? ((chartMotion || hasFloatingMonuments) && !cameraMotion ? 32 : 0)
+        : idleFloatOnly ? 33 : surface?.frameInterval ?? 0;
     const redraw = brokenWorld ? lastFrame === -Infinity || cameraMoving : now - lastFrame >= interval;
     if (redraw) {
       if (plane) {
@@ -1860,11 +1863,13 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
           ? (cameraEntry?.rect || (terrainFallback ? toAtlasRect(terrainFallback) : null))
           : (terrainFallback ? toAtlasRect(terrainFallback) : null);
         const tiltNow = activeTilt();
+        const flightCamNow = state.flightSim ? activeFlightCamera : null;
+        if (!state.flightSim && activeFlightCamera) activeFlightCamera = null;
         const maelstromActive = onAzeroth && !region?.standaloneChart && !standaloneZone() && element.dataset.texture === 'game';
         const maelstromRiftActive = state.edition === 'retail' && availableAtExpansion(state.expansion, 'the-maelstrom');
         if (animated) lastMaelstromTime = (now % 3600000) / 1000;
         const maelstromTime = reducedMotion.matches ? 12.4 : lastMaelstromTime;
-        const earth3d = (Math.abs(tiltNow) > 0.001 || Math.abs(view.bearing || 0) > 0.001 || basemap === 'minimap')
+        const earth3d = (Math.abs(tiltNow) > 0.001 || Math.abs(view.bearing || 0) > 0.001 || basemap === 'minimap' || Boolean(flightCamNow))
           ? {
               tilt: tiltNow,
               bearing: view.bearing || 0,
@@ -1872,6 +1877,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
               regionRect: resolvedRegionRect,
               worldMinimapRegions,
               basemap,
+              flightCamera: flightCamNow,
               maelstrom: maelstromActive ? {
                 active: true,
                 time: maelstromTime,
@@ -3080,6 +3086,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   function restoreView(saved) {
     cameraMotion = null;
+    activeFlightCamera = null;
     if (monumentFocus) {
       monumentFocus = null;
       delete element.dataset.monumentFocus;
@@ -3591,7 +3598,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   });
 
   element.addEventListener('pointermove', event => {
-    if (state.cinematic || state.audioTour?.tour || state.flightSim) {
+    const pegmanDragging = typeof document !== 'undefined' && (
+      document.body?.classList?.contains('sv-coverage-active') ||
+      document.body?.classList?.contains('sv-pegman-carrying')
+    );
+    if (state.cinematic || state.audioTour?.tour || state.flightSim || pegmanDragging) {
       element.classList.remove('over-land');
       clearHoverLabel();
       return;
@@ -3868,7 +3879,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     };
   }
 
-  function setFlightPose({ yaw, pitch, lon, lat, bearing, tilt, scale } = {}) {
+  function setFlightPose({ yaw, pitch, lon, lat, bearing, tilt, scale, flightCamera = null, syncRender = false } = {}) {
     cameraMotion = null;
     if (pointers.size || orbitDrag) {
       pointers.clear();
@@ -3883,6 +3894,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
     // Planar & floating-crust realms (Outland, Mardum, etc.): pan flatFocus + deep 3D horizon slab tilt.
     if (plane && region) {
+      activeFlightCamera = null;
       const [left, top, spanW, spanH] = flatMapExtent(region);
       const u = Number.isFinite(nextYaw) ? Math.max(-1, Math.min(1, nextYaw)) * 0.5 + 0.5 : (flatFocus[0] - left) / (spanW || 1);
       const v = Number.isFinite(nextPitch) ? 0.5 - Math.max(-1, Math.min(1, nextPitch)) * 0.5 : (flatFocus[1] - top) / (spanH || 1);
@@ -3897,27 +3909,66 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (Number.isFinite(scale)) {
         view.scale = Math.max(1.3, Math.min(15.5, scale * 0.42));
       }
-      schedule();
+      if (syncRender && !element.hidden) {
+        if (frameRequest !== undefined) {
+          cancelAnimationFrame(frameRequest);
+          frameRequest = undefined;
+        }
+        lastFrame = -Infinity;
+        render(performance.now());
+      } else {
+        schedule();
+      }
       return true;
     }
 
     // Broken-world Argus sphere: smoothly orbit yaw/pitch/scale across Krokuun, Antoran Wastes & Eredath.
     if (isArgus()) {
+      activeFlightCamera = null;
       if (Number.isFinite(nextYaw)) view.yaw = Math.max(-0.82, Math.min(0.82, normalizeYaw(nextYaw)));
       if (Number.isFinite(nextPitch)) view.pitch = Math.max(-0.72, Math.min(0.72, nextPitch));
       if (Number.isFinite(scale)) view.scale = Math.max(1.1, Math.min(16, scale * 0.46));
-      schedule();
+      if (syncRender && !element.hidden) {
+        if (frameRequest !== undefined) {
+          cancelAnimationFrame(frameRequest);
+          frameRequest = undefined;
+        }
+        lastFrame = -Infinity;
+        render(performance.now());
+      } else {
+        schedule();
+      }
       return true;
     }
 
-    // Spherical worlds (Azeroth, Draenor): full 3D tilted horizon + compass bearing + treetop-to-orbit scale up to 46x.
+    // Spherical worlds (Azeroth, Draenor): unified true-3D flight camera or tilted horizon pose.
+    activeFlightCamera = flightCamera && flightCamera.viewProj ? flightCamera : null;
     if (Number.isFinite(nextYaw)) view.yaw = normalizeYaw(nextYaw);
     if (Number.isFinite(nextPitch)) view.pitch = Math.max(-1.42, Math.min(1.42, nextPitch));
     if (Number.isFinite(bearing)) view.bearing = normalizeYaw(bearing);
     if (Number.isFinite(tilt)) view.tilt = Math.max(0, Math.min(MAX_TILT_RAD, tilt));
     if (Number.isFinite(scale)) view.scale = Math.max(0.75, Math.min(46, scale));
-    schedule();
+    if (syncRender && !element.hidden) {
+      if (frameRequest !== undefined) {
+        cancelAnimationFrame(frameRequest);
+        frameRequest = undefined;
+      }
+      lastFrame = -Infinity;
+      render(performance.now());
+    } else {
+      schedule();
+    }
     return true;
+  }
+
+  function sampleFlightElevation(yaw = view.yaw, pitch = view.pitch) {
+    if (flatTransform || isArgus() || !surface?.sampleElevation) return 0;
+    const regionId = elevationRegionId();
+    if (!regionId) return 0;
+    const u = (((yaw / (Math.PI * 2) + 0.5) % 1) + 1) % 1;
+    const north = Math.max(-0.9999999, Math.min(0.9999999, Math.sin(pitch)));
+    const v = 0.5 - Math.atanh(north) / Math.PI;
+    return surface.sampleElevation(regionId, u, v) || 0;
   }
 
   function getFlightLocation() {
@@ -3991,6 +4042,113 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     return project(wx, wy);
   }
 
+  function pointInRing2D(x, y, ring) {
+    if (!Array.isArray(ring) || ring.length < 3) return false;
+    let insideRing = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0];
+      const yi = ring[i][1];
+      const xj = ring[j][0];
+      const yj = ring[j][1];
+      if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / ((yj - yi) || 1e-9) + xi)) {
+        insideRing = !insideRing;
+      }
+    }
+    return insideRing;
+  }
+
+  function pointInAnyRing(x, y, rings) {
+    if (!Array.isArray(rings) || !rings.length) return false;
+    for (const ring of rings) {
+      if (pointInRing2D(x, y, ring)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Collect exact chart-space landmass shoreline polygons for all CASC-explorable
+   * regions visible on the active world so Pegman drag highlights land in blue
+   * with zero rectangular boxes or interior holes.
+   */
+  function getStreetViewLandShapes() {
+    if (state.worlds) return { regions: [], project };
+    const region = currentRegion();
+    const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
+    const regions = [];
+    const seenIds = new Set();
+
+    const addRegionRings = (regionId, rawRings) => {
+      if (!regionId || !Array.isArray(rawRings) || !rawRings.length) return;
+      const valid = rawRings.filter(r => Array.isArray(r) && r.length >= 3);
+      if (!valid.length) return;
+      regions.push({ regionId, rings: valid });
+      seenIds.add(regionId);
+    };
+
+    const addZoneFallbackRings = regObj => {
+      if (!regObj || !CASC_WORLD_REGIONS[regObj.id]) return;
+      const frame = regionChart(regObj);
+      const zoneRings = [];
+      for (const z of state.catalog?.zones || []) {
+        if (z.region !== regObj.id || z.diagram || z.detachedCityChart) continue;
+        const srcRings = z.detailOutline || z.outline || [];
+        for (const r of srcRings) {
+          if (Array.isArray(r) && r.length >= 3) {
+            zoneRings.push(r.map(pt => chartPoint(frame, pt[0], pt[1])));
+          }
+        }
+      }
+      if (zoneRings.length) addRegionRings(regObj.id, zoneRings);
+    };
+
+    if (!region || isAzeroth(region)) {
+      if (base?.regions) {
+        for (const [id, layer] of base.regions.entries()) {
+          if (!CASC_WORLD_REGIONS[id]) continue;
+          if (state.expansion && !availableAtExpansion(state.expansion, id)) continue;
+          if (layer?.shoreline?.length) addRegionRings(id, layer.shoreline);
+        }
+      }
+      if (Array.isArray(base?.islands)) {
+        for (const isl of base.islands) {
+          const rid = isl?.id === 'siren-isle' ? 'khaz-algar' : isl?.id;
+          if (!rid || !CASC_WORLD_REGIONS[rid]) continue;
+          if (state.expansion && !availableAtExpansion(state.expansion, rid)) continue;
+          if (isl?.shoreline?.length) {
+            regions.push({ regionId: rid, rings: isl.shoreline.filter(r => r?.length >= 3) });
+            seenIds.add(rid);
+          }
+        }
+      }
+      // Fallback for any CASC-explorable Azeroth region whose shoreline is not yet in base
+      for (const regObj of state.catalog?.regions || []) {
+        if (seenIds.has(regObj.id) || !CASC_WORLD_REGIONS[regObj.id] || !isAzeroth(regObj)) continue;
+        if (regObj.diagram || regObj.standaloneChart) continue;
+        if (state.expansion && !availableAtExpansion(state.expansion, regObj.id)) continue;
+        addZoneFallbackRings(regObj);
+      }
+    } else if (isArgus()) {
+      for (const z of state.catalog?.zones || []) {
+        if (z.region !== region.id || !CASC_WORLD_REGIONS[z.id]) continue;
+        const ext = localZoneChart(region, z);
+        const rings = z.outline?.map(r => r.map(pt => chartPoint(ext, ...pt))) || [];
+        if (rings.length) addRegionRings(z.id, rings);
+      }
+    } else {
+      const layer = base?.regions?.get(region.id);
+      if (CASC_WORLD_REGIONS[region.id] && layer?.shoreline?.length) {
+        addRegionRings(region.id, layer.shoreline);
+      } else {
+        addZoneFallbackRings(region);
+      }
+    }
+
+    const globeDisc = !flatTransform && !isArgus() && !has3DPose()
+      ? { cx: center[0], cy: center[1], r: radius }
+      : null;
+    return { regions, project, globeDisc };
+  }
+
   /**
    * Unproject any screen coordinate on the globe/map into an arbitrary Live 3D Blizzard CASC
    * Street View drop node so Wayfarer Pegman can land literally anywhere on Azeroth or Outland/Draenor.
@@ -4045,6 +4203,24 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (!resolved) return null;
 
     const zone = coords ? visibleZoneAt(coords, false) : null;
+
+    // On Azeroth globe view, ensure drop sits on actual landmass (inside shoreline or zone)
+    // so Pegman highlights & lands on real continents rather than empty ocean corners!
+    if (coords && !flatTransform && !isArgus() && (!region || isAzeroth(region))) {
+      const base = visibleBase?.catalog === state.catalog ? visibleBase : null;
+      const regLayer = base?.regions?.get(resolved.regionId);
+      const islMatch = base?.islands?.filter(i => (i.id === 'siren-isle' ? 'khaz-algar' : i.id) === resolved.regionId);
+      const shoreRings = [
+        ...(regLayer?.shoreline || []),
+        ...((islMatch || []).flatMap(i => i.shoreline || [])),
+      ];
+      if (shoreRings.length > 0 && !zone) {
+        const onShore = pointInAnyRing(coords[0], coords[1], shoreRings);
+        const onSeaLand = base?.seaLand?.(coords[0] - 1.5, coords[1] - 1.5, 3, 3);
+        if (!onShore && !onSeaLand) return null;
+      }
+    }
+
     const zoneName = zone?.name || resolved.name;
     const worldUv = flatTransform || isArgus() ? [0.5, 0.5] : [u, v];
 
@@ -4132,6 +4308,6 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     startTourOrbit, pauseTourOrbit, stopTourOrbit, captureView, restoreView,
     focusMonument, clearMonumentFocus, focusChartPoint,
     setTilt, toggle3D, setBasemap, getBasemap, setBearing, orbitBy, resetNorth, getEarthPose,
-    setFlightPose, getFlightLocation,
-    projectWorldPoint, projectWorldUv, resolveCascDropAtScreen, diveToWorldUv, subscribeFrame };
+    setFlightPose, getFlightLocation, sampleFlightElevation,
+    projectWorldPoint, projectWorldUv, resolveCascDropAtScreen, getStreetViewLandShapes, diveToWorldUv, subscribeFrame };
 }

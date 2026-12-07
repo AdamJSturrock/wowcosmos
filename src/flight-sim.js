@@ -12,6 +12,7 @@ const CATALOG_MOUNTS_URL = `${SHOWCASE_3D_BASE_URL}/catalog/mounts.json`;
 
 const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
 const lerp = (a, b, t) => a + (b - a) * t;
+const expLerp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-Math.max(0, rate) * Math.max(0, dt)));
 const normalizeYaw = rad => Math.atan2(Math.sin(rad), Math.cos(rad));
 
 // ── Curated Fleet: Starships & Airships ─────────────────────────────────
@@ -233,6 +234,28 @@ export const FLIGHT_STARSHIPS = [
     scaleFactor: 1.15,
     modelYawOffset: Math.PI,
     engineOffsets: [[0, -0.1, 1.0]],
+  },
+  {
+    id: 'the-genedar',
+    name: 'The Genedar',
+    kind: 'starship',
+    classLabel: 'Ancient Exodus Vessel',
+    blurb: 'Hallowed Naaru dimensional ship that carried Prophet Velen and the Draenei across the cosmos.',
+    showcaseSlug: 'the-genedar',
+    urls: [
+      `${SHOWCASE_3D_BASE_URL}/showcase/the-genedar.glb`,
+      `${SHOWCASE_3D_BASE_URL}/showcase/the-exodar.glb`,
+    ],
+    lighting: 'void',
+    accent: '#c2a6ff',
+    thrustColor: '#ffe296',
+    spaceCapable: true,
+    cruiseSpeedKts: 305,
+    maxSpeedKts: 565,
+    turnRate: 1.08,
+    scaleFactor: 1.1,
+    modelYawOffset: Math.PI,
+    engineOffsets: [[-0.55, 0.0, 1.08], [0.55, 0.0, 1.08]],
   },
 ];
 
@@ -605,6 +628,7 @@ const SINGLE_STERN_SHIPS = new Set([
 const TWIN_STERN_SHIPS = new Set([
   'the-vindicaar',
   'the-xenedar',
+  'the-genedar',
   'the-skybreaker',
   'orgrims-hammer',
   'horde-zeppelin',
@@ -801,6 +825,88 @@ export function formatFlightLocationLine(loc = {}) {
 
 export const MIN_ALTITUDE_FT = 120;
 export const MAX_ALTITUDE_FT = 18000;
+export const FLIGHT_PLANET_RADIUS = 240;
+
+/**
+ * Maps aircraft altitude (FT AGL) monotonically into unified 3D ship-centered world units
+ * above the curved planet sphere (`R = FLIGHT_PLANET_RADIUS = 240`):
+ * - 120 FT -> 2.40 units (exhilarating coastal/treetop skimming with full camera clearance)
+ * - 2,400 FT -> 12.1 units (atmospheric cruise below/among cumulus decks)
+ * - 18,000 FT -> 180.0 units (true orbital curvature framing Azeroth below the starship)
+ */
+export function altitudeToWorldHeight(altitudeFt) {
+  const alt = Math.max(0, Number(altitudeFt) || 0);
+  if (alt < MIN_ALTITUDE_FT) {
+    return 2.4 * (alt / MIN_ALTITUDE_FT);
+  }
+  const aboveFloor = alt - MIN_ALTITUDE_FT;
+  const norm = clamp(aboveFloor / (MAX_ALTITUDE_FT - MIN_ALTITUDE_FT), 0, 1);
+  return 2.4 + aboveFloor * 0.0042 + Math.pow(norm, 2.4) * 102.5;
+}
+
+export const ORBITAL_REENTRY_START_ALT_FT = 15800;
+export const ORBITAL_REENTRY_CRUISE_ALT_FT = 4800;
+export const ORBITAL_REENTRY_DURATION_SEC = 2.4;
+export const ORBITAL_REENTRY_INITIAL_PITCH_DEG = -18;
+
+export const ORBITAL_ASCENT_CEILING_FT = 17600;
+export const ORBITAL_ASCENT_MIN_PITCH_DEG = 14;
+export const ORBITAL_ASCENT_TARGET_PITCH_DEG = 32;
+export const ORBITAL_ASCENT_DURATION_SEC = 1.55;
+
+export const FLIGHT_WORLD_TO_SPACE_SYSTEM = Object.freeze({
+  azeroth: 'azeroth-system',
+  outland: 'outland-nether',
+  draenor: 'draenor-system',
+  argus: 'argus-system',
+  mardum: 'mardum-front',
+});
+
+const FLIGHT_SHIP_ID_ALIASES = Object.freeze({
+  vindicaar: 'the-vindicaar',
+  'fel-hammer': 'the-fel-hammer',
+  xenedar: 'the-xenedar',
+  exodar: 'the-exodar',
+  genedar: 'the-genedar',
+  skybreaker: 'the-skybreaker',
+  'orgrim-hammer': 'orgrims-hammer',
+  'orgrims-hammer-gunship': 'orgrims-hammer',
+  'skybreaker-gunship': 'the-skybreaker',
+  interceptor: 'immortal-squadron-fighter',
+});
+
+/**
+ * Resolves a ship or mount by canonical ID (or common alias) for seamless
+ * orbital re-entry handoff from `/space/`, falling back cleanly to the primary
+ * orbital-capable starship when unknown.
+ */
+export function resolveFlightVehicleById(shipId, { preferSpaceCapable = true } = {}) {
+  const raw = String(shipId || '').trim().toLowerCase();
+  const normalized = FLIGHT_SHIP_ID_ALIASES[raw] || raw;
+  if (normalized) {
+    const starship = FLIGHT_STARSHIPS.find(s => s.id === normalized);
+    if (starship) return starship;
+    const mount = FLIGHT_HERO_MOUNTS.find(m => m.id === normalized);
+    if (mount) return mount;
+  }
+  if (preferSpaceCapable) {
+    return FLIGHT_STARSHIPS.find(s => s.spaceCapable) || FLIGHT_STARSHIPS[0];
+  }
+  return FLIGHT_STARSHIPS[0];
+}
+
+/**
+ * Returns true when an orbital-capable starship crosses the upper stratosphere
+ * Karman line pitching skyward under active thrust/boost.
+ */
+export function shouldTriggerOrbitalAscent(physicsState, vehicle) {
+  if (!vehicle?.spaceCapable || !physicsState) return false;
+  const altFt = Number(physicsState.altitudeFt) || 0;
+  const pitchDeg = Number(physicsState.pitchDeg) || 0;
+  const throttle = Number(physicsState.throttle) || 0;
+  const boosting = Boolean(physicsState.boosting);
+  return altFt >= ORBITAL_ASCENT_CEILING_FT && pitchDeg > ORBITAL_ASCENT_MIN_PITCH_DEG && (boosting || throttle >= 0.55);
+}
 
 export function normalizeHeadingDeg(deg) {
   let d = ((Number(deg) || 0) % 360 + 360) % 360;
@@ -840,6 +946,7 @@ export function createFlightPhysicsState(options = {}) {
     verticalSpeedFpm: 0,
     boostFuel: 1,
     boosting: false,
+    boostIntensity: 0,
     flightTime: 0,
     wingPhase: 0,
     cloudWorldX: 0,
@@ -851,7 +958,9 @@ export function createFlightPhysicsState(options = {}) {
 
 /**
  * Steps aircraft/mount flight physics deterministically over `dt` seconds.
- * Bank-to-turn inertia: A/D or mouse aim banks smoothly up to +-46 deg and heading turns cleanly proportional to bank angle.
+ * Features frame-rate-independent exponential damping, weight-differentiated bank-to-turn inertia,
+ * honest 1:1 vertical speed with rock-solid level altitude hold, dive/climb energy management,
+ * hover-turn authority, and ground/orbital boundary cushions.
  * Mutates and returns `state` so it can run allocation-free at 60fps.
  */
 export function stepFlightPhysics(state, input = {}, dtRaw = 1 / 60, vehicle = {}) {
@@ -869,7 +978,7 @@ export function stepFlightPhysics(state, input = {}, dtRaw = 1 / 60, vehicle = {
     state.throttle = clamp(state.throttle + throttleDelta * 0.56 * dt, 0, 1);
   }
 
-  // Boost / Surge management
+  // Boost / Surge management with smooth ramp intensity for camera/plume/audio polish
   const wantsBoost = Boolean(input.boost) && state.throttle > 0.08;
   if (wantsBoost && state.boostFuel > 0.02) {
     state.boosting = true;
@@ -878,50 +987,84 @@ export function stepFlightPhysics(state, input = {}, dtRaw = 1 / 60, vehicle = {
     state.boosting = false;
     state.boostFuel = clamp(state.boostFuel + 0.18 * dt, 0, 1);
   }
+  state.boostIntensity = expLerp(state.boostIntensity || 0, state.boosting ? 1 : 0, 6.5, dt);
 
-  // Climb / Dive pitch control (+-38 deg) with realistic speed-altitude coupling
+  // Climb / Dive pitch control (+-38 deg) with soft ground-proximity auto-flare & clean auto-level
   const climbInput = clamp((Number(input.climb) || 0) - (Number(input.descend) || 0), -1, 1);
-  const targetPitchDeg = climbInput * 38;
-  state.pitchDeg = lerp(state.pitchDeg, targetPitchDeg, clamp(dt * 6.2, 0, 1));
+  const floorFlare = climbInput < 0 && state.altitudeFt < 240
+    ? clamp((state.altitudeFt - MIN_ALTITUDE_FT) / 120, 0.12, 1)
+    : 1;
+  const targetPitchDeg = climbInput * 38 * floorFlare;
+  state.pitchDeg = expLerp(state.pitchDeg, targetPitchDeg, climbInput !== 0 ? 8.5 : 7.8, dt);
+  if (climbInput === 0 && Math.abs(state.pitchDeg) < 0.06) state.pitchDeg = 0;
 
-  // Diving builds airspeed, climbing trades speed unless afterburner/surge boost is active
-  const diveBonusKts = state.pitchDeg < -5 ? (-state.pitchDeg - 5) * 4.4 : 0;
-  const climbPenaltyKts = !state.boosting && state.pitchDeg > 6 ? (state.pitchDeg - 6) * 2.1 : 0;
+  // Weight-differentiated bank-to-turn inertia (+-38 deg capitals .. +-48 deg interceptors/mounts)
+  const steerInput = clamp((Number(input.steerRight) || 0) - (Number(input.steerLeft) || 0), -1, 1);
+  const maxBankDeg = vehicle.kind === 'mount'
+    ? 46
+    : baseTurnRate < 1.0
+      ? 38
+      : baseTurnRate >= 1.4
+        ? 48
+        : 45;
+  const kRollIn = baseTurnRate < 1.0 ? 4.8 : baseTurnRate >= 1.4 ? 8.2 : 6.5;
+  const kRollOut = baseTurnRate < 1.0 ? 3.8 : baseTurnRate >= 1.4 ? 6.4 : 5.0;
+  const hoverFactor = clamp(1 - state.speedKts / 65, 0, 1);
+  const speedBankScale = lerp(0.54 + 0.46 * clamp(state.speedKts / cruiseKts, 0.25, 1), 0.28, hoverFactor);
+  const targetRollDeg = steerInput * maxBankDeg * speedBankScale;
+  state.rollDeg = expLerp(state.rollDeg, targetRollDeg, steerInput !== 0 ? kRollIn : kRollOut, dt);
+  if (steerInput === 0 && Math.abs(state.rollDeg) < 0.06) state.rollDeg = 0;
+
+  // Energy management: dives build speed, climbs trade speed unless boosting, hard banks add induced drag,
+  // and deceleration coasts more gently than acceleration so dive energy carries through pull-ups.
+  const bankFactor = clamp(state.rollDeg / maxBankDeg, -1, 1);
+  const diveBonusKts = state.pitchDeg < -3 ? (-state.pitchDeg - 3) * 5.2 : 0;
+  const climbPenaltyKts = !state.boosting && state.pitchDeg > 4 ? (state.pitchDeg - 4) * 3.0 : 0;
+  const turnDragKts = bankFactor * bankFactor * (cruiseKts * 0.12);
   const boostBonusKts = state.boosting ? (maxKts - cruiseKts) * 0.95 : 0;
   const targetSpeedKts = clamp(
-    state.throttle * cruiseKts * 1.25 + boostBonusKts + diveBonusKts - climbPenaltyKts,
+    state.throttle * cruiseKts * 1.25 + boostBonusKts + diveBonusKts - climbPenaltyKts - turnDragKts,
     0,
     maxKts * 1.15,
   );
-  const accelRate = state.boosting ? 4.5 : 2.8;
-  state.speedKts = lerp(state.speedKts, targetSpeedKts, clamp(dt * accelRate, 0, 1));
+  const accelRate = state.boosting ? 4.8 : (targetSpeedKts > state.speedKts ? 2.4 : 1.5);
+  state.speedKts = expLerp(state.speedKts, targetSpeedKts, accelRate, dt);
 
-  // Smooth bank-to-turn with spring inertia (+-46 deg max bank)
-  const steerInput = clamp((Number(input.steerRight) || 0) - (Number(input.steerLeft) || 0), -1, 1);
-  const maxBankDeg = vehicle.kind === 'mount' ? 44 : 46;
-  const targetRollDeg = steerInput * maxBankDeg * (0.52 + 0.48 * clamp(state.speedKts / cruiseKts, 0.25, 1));
-  state.rollDeg = lerp(state.rollDeg, targetRollDeg, clamp(dt * 7.2, 0, 1));
-
-  const turnAuthority = 0.48 + 0.52 * clamp(state.speedKts / Math.max(120, cruiseKts), 0, 1.2);
-  const bankFactor = clamp(state.rollDeg / maxBankDeg, -1, 1);
-  const turnSpeed = bankFactor * baseTurnRate * turnAuthority * 1.15;
+  // Coordinated bank-to-turn + hover-yaw turn authority at low/zero throttle
+  const forwardTurnAuthority = 0.50 + 0.50 * clamp(state.speedKts / Math.max(120, cruiseKts), 0, 1.2);
+  const bankTurnSpeed = bankFactor * baseTurnRate * forwardTurnAuthority * 1.16;
+  const hoverYawSpeed = steerInput * baseTurnRate * 0.62 * hoverFactor;
+  const turnSpeed = lerp(bankTurnSpeed, hoverYawSpeed, hoverFactor * 0.75);
   state.heading = normalizeYaw(state.heading + turnSpeed * dt);
   state.headingDeg = normalizeHeadingDeg(state.heading * RAD_TO_DEG);
 
-  // Altitude climb/dive integration with smooth realistic vertical-speed damping (120 FT to 18,000 FT)
-  const targetVsi = clamp(
-    (state.pitchDeg / 34) * (1750 + state.speedKts * 5.0) + (state.boosting && climbInput > 0 ? 1200 : 0),
-    -4600,
-    4600,
-  );
-  state.verticalSpeedFpm = lerp(state.verticalSpeedFpm || 0, targetVsi, clamp(dt * 7.2, 0, 1));
-  state.altitudeFt = clamp(state.altitudeFt + (state.verticalSpeedFpm / 60) * dt * 4.8, MIN_ALTITUDE_FT, MAX_ALTITUDE_FT);
+  // Honest 1:1 vertical-speed integration (FT/M -> FT/s) with rock-solid level altitude hold
+  // plus soft ground-proximity (120..420 FT) & orbital ceiling (16,500..18,000 FT) cushions.
+  const isLevelHold = climbInput === 0 && Math.abs(state.pitchDeg) < 0.35;
+  let targetVsi = isLevelHold
+    ? 0
+    : clamp(
+        (state.pitchDeg / 34) * (2400 + state.speedKts * 12.5) + (state.boosting && climbInput > 0 ? 3600 : 0),
+        -9500,
+        state.boosting ? 11500 : 9500,
+      );
+  if (targetVsi < 0 && state.altitudeFt < 420) {
+    targetVsi *= clamp((state.altitudeFt - MIN_ALTITUDE_FT) / 300, 0.08, 1);
+  } else if (targetVsi > 0 && state.altitudeFt > 16500) {
+    targetVsi *= clamp((MAX_ALTITUDE_FT - state.altitudeFt) / 1500, 0.08, 1);
+  }
+  state.verticalSpeedFpm = expLerp(state.verticalSpeedFpm || 0, targetVsi, isLevelHold ? 14.0 : 10.5, dt);
+  if (isLevelHold && Math.abs(state.verticalSpeedFpm) < 4) state.verticalSpeedFpm = 0;
+  state.altitudeFt = clamp(state.altitudeFt + (state.verticalSpeedFpm / 60) * dt, MIN_ALTITUDE_FT, MAX_ALTITUDE_FT);
 
-  // Move across the active world in the direction of `state.heading`
-  // Scale angular speed inversely with zoom magnification so low-altitude skimming feels fast yet controllable
+  // Move across the active world in the direction of `state.heading`.
+  // Low-altitude skimming feels swift and visceral; high orbital flight feels stately & majestic.
   const scale = altitudeToGlobeScale(state.altitudeFt);
   const projection = vehicle.worldProjection || state.worldProjection || 'sphere';
-  const groundAngularSpeed = (state.speedKts / 3400) * (1.35 / Math.pow(scale, 0.72));
+  const altNorm = Math.log(state.altitudeFt / MIN_ALTITUDE_FT) / Math.log(MAX_ALTITUDE_FT / MIN_ALTITUDE_FT);
+  const orbitalT = clamp((altNorm - 0.55) / 0.45, 0, 1);
+  const orbitalMajesty = lerp(1.0, 0.38, orbitalT * orbitalT * (3 - 2 * orbitalT));
+  const groundAngularSpeed = (state.speedKts / 3400) * (1.42 / Math.pow(scale, 0.58)) * orbitalMajesty;
   const ds = groundAngularSpeed * dt;
   if (ds > 0) {
     if (projection === 'plane') {
@@ -943,7 +1086,9 @@ export function stepFlightPhysics(state, input = {}, dtRaw = 1 / 60, vehicle = {
 
   state.flightTime += dt;
   const speedRatio = clamp(state.speedKts / Math.max(100, cruiseKts), 0, 1.8);
-  const cloudTravel = (0.35 + speedRatio * 3.15 + (state.boosting ? 2.4 : 0)) * dt;
+  // Match cloud horizontal advection smoothly to true world speed over the planet sphere
+  const worldSpeed = Math.max(0.35, groundAngularSpeed * FLIGHT_PLANET_RADIUS);
+  const cloudTravel = worldSpeed * dt;
   state.cloudWorldX = (state.cloudWorldX || 0) + Math.sin(state.heading) * cloudTravel;
   state.cloudWorldZ = (state.cloudWorldZ || 0) - Math.cos(state.heading) * cloudTravel;
   const isHovering = speedRatio < 0.14;
@@ -1273,6 +1418,115 @@ function createFlightAudio() {
     return muted;
   }
 
+  function playReentry() {
+    resume();
+    if (!initialized || !ctx || !masterGain || muted) return;
+    try {
+      const now = ctx.currentTime;
+      const dur = ORBITAL_REENTRY_DURATION_SEC;
+
+      // Fiery thermal plasma roar: deep low-pass resonant rumble sweeping down
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(118, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + dur * 0.85);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(140, now + dur);
+      filter.Q.value = 2.4;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+
+      // High-altitude cloud-break rush (swept bandpass noise)
+      const bufLen = Math.floor(ctx.sampleRate * dur);
+      const nBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const ch = nBuf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) ch[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource();
+      noise.buffer = nBuf;
+
+      const nFilter = ctx.createBiquadFilter();
+      nFilter.type = 'bandpass';
+      nFilter.frequency.setValueAtTime(1350, now);
+      nFilter.frequency.exponentialRampToValueAtTime(340, now + dur);
+      nFilter.Q.value = 1.1;
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.linearRampToValueAtTime(0.28, now + 0.18);
+      nGain.gain.linearRampToValueAtTime(0.18, now + dur * 0.55);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(nFilter);
+      nFilter.connect(nGain);
+      nGain.connect(masterGain);
+      noise.start(now);
+      noise.stop(now + dur + 0.05);
+    } catch { /* ignore Web Audio gesture restrictions */ }
+  }
+
+  function playOrbitalAscent() {
+    resume();
+    if (!initialized || !ctx || !masterGain || muted) return;
+    try {
+      const now = ctx.currentTime;
+      const dur = ORBITAL_ASCENT_DURATION_SEC;
+
+      // Distinct rising harmonic gravity-break thrust (dual crystal-harmonic sweep)
+      const oscA = ctx.createOscillator();
+      oscA.type = 'triangle';
+      oscA.frequency.setValueAtTime(124, now);
+      oscA.frequency.exponentialRampToValueAtTime(496, now + dur);
+
+      const oscB = ctx.createOscillator();
+      oscB.type = 'sine';
+      oscB.frequency.setValueAtTime(186, now);
+      oscB.frequency.exponentialRampToValueAtTime(744, now + dur);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.22);
+      gain.gain.linearRampToValueAtTime(0.28, now + dur * 0.72);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.04);
+
+      oscA.connect(gain);
+      oscB.connect(gain);
+      gain.connect(masterGain);
+      oscA.start(now);
+      oscB.start(now);
+      oscA.stop(now + dur + 0.06);
+      oscB.stop(now + dur + 0.06);
+
+      // Mach / Gravity-Break sonic ring chime at t + 0.30s
+      const ringAt = now + 0.30;
+      const ringOsc = ctx.createOscillator();
+      ringOsc.type = 'sine';
+      ringOsc.frequency.setValueAtTime(660, ringAt);
+      ringOsc.frequency.exponentialRampToValueAtTime(1320, ringAt + 0.55);
+
+      const ringGain = ctx.createGain();
+      ringGain.gain.setValueAtTime(0.001, ringAt);
+      ringGain.gain.linearRampToValueAtTime(0.18, ringAt + 0.06);
+      ringGain.gain.exponentialRampToValueAtTime(0.001, ringAt + 0.78);
+
+      ringOsc.connect(ringGain);
+      ringGain.connect(masterGain);
+      ringOsc.start(ringAt);
+      ringOsc.stop(ringAt + 0.82);
+    } catch { /* ignore Web Audio gesture restrictions */ }
+  }
+
   function dispose() {
     if (ctx) {
       try {
@@ -1283,7 +1537,7 @@ function createFlightAudio() {
     initialized = false;
   }
 
-  return { init, resume, update, setMuted, isMuted, dispose };
+  return { init, resume, update, setMuted, isMuted, playReentry, playOrbitalAscent, dispose };
 }
 
 // ── DOM Helper ──────────────────────────────────────────────────────────
@@ -1333,10 +1587,14 @@ export function createAzerothFlightSim({
   const keys = new Set();
   const touchInput = { steerX: 0, climbY: 0, directThrottle: null, boost: false, climbBtn: false, descendBtn: false };
   const mouseAim = {
-    enabled: !isTouchDevice,
+    enabled: false,
     x: 0,
     y: 0,
     active: false,
+    keyboardLockUntil: 0,
+    needsFreshMove: false,
+    anchorX: 0,
+    anchorY: 0,
   };
   const orbitOffset = {
     yaw: 0,
@@ -1348,12 +1606,31 @@ export function createAzerothFlightSim({
     lastX: 0,
     lastY: 0,
     idleTime: 0,
+    recentering: false,
   };
   const chaseCam = {
     yawLag: 0,
     pitchLag: 0,
     rollLag: 0,
     lookUpRatio: 0,
+    pos: null,
+    look: null,
+    up: null,
+    snapped: false,
+    unified3D: false,
+  };
+  const transitionFx = {
+    mode: 'none', // 'none' | 'reentry' | 'ascent' | 'warp-handoff'
+    elapsed: 0,
+    duration: 0,
+    startAltFt: 0,
+    startPitchDeg: 0,
+    startRollDeg: 0,
+    startSpeedKts: 0,
+    bodyId: '',
+    systemId: '',
+    navigated: false,
+    karmanWarned: false,
   };
 
   // Three.js scene state
@@ -1361,6 +1638,11 @@ export function createAzerothFlightSim({
   let renderer = null;
   let scene = null;
   let camera = null;
+  let sunKeyLight = null;
+  let flightViewProjMat = null;
+  let flightInvViewProjMat = null;
+  let lastViewportW = 0;
+  let lastViewportH = 0;
   let vehiclePivot = null;
   let currentModelRoot = null;
   let currentModelBounds = null;
@@ -1443,6 +1725,8 @@ export function createAzerothFlightSim({
   let controlsHintEl = null;
   let aimReticleEl = null;
   let aimTetherEl = null;
+  let transitionFxEl = null;
+  let transitionCalloutEl = null;
   let thrusterCones = [];
   let exhaustParticles = null;
   let softExhaustTexture = null;
@@ -2357,8 +2641,8 @@ export function createAzerothFlightSim({
           <button type="button" class="flight-pill-btn" data-flight-sound aria-pressed="true" title="Toggle flight audio (M)">
             <span>Audio</span>
           </button>
-          <button type="button" class="flight-pill-btn flight-pill-btn--space" data-flight-ascend-space title="Launch Great Dark Beyond Deep Space Sim">
-            <span>Space ↗</span>
+          <button type="button" class="flight-pill-btn flight-pill-btn--space" data-flight-ascend-space title="Ascend to Orbit · Great Dark Beyond Deep Space Sim">
+            <span data-flight-ascend-label>Space ↗</span>
           </button>
           <button type="button" class="flight-pill-btn flight-pill-btn--exit" data-flight-exit aria-label="Exit Flight Simulator" title="Exit Flight Simulator (Esc)">
             <span>✕ Exit</span>
@@ -2397,7 +2681,7 @@ export function createAzerothFlightSim({
       </aside>
 
       <div class="flight-controls-hint" data-flight-hint>
-        Mouse Aim Pitch/Turn · Drag Orbit &amp; Look Up · <kbd>W</kbd>/<kbd>S</kbd> Throttle · <kbd>A</kbd>/<kbd>D</kbd> Bank · <kbd>Space</kbd>/<kbd>C</kbd> Climb/Dive · <kbd>Shift</kbd> Boost · <kbd>Tab</kbd> Aim/Cam · <kbd>R</kbd> Center
+        <kbd>W</kbd>/<kbd>S</kbd> Throttle · <kbd>A</kbd>/<kbd>D</kbd> Bank · <kbd>Space</kbd>/<kbd>C</kbd> Climb/Dive · <kbd>X</kbd> Hover · Drag 360° Orbit · <kbd>Shift</kbd> Boost · <kbd>Tab</kbd> Mouse Aim · <kbd>V</kbd> Cam · <kbd>R</kbd> Center
       </div>
 
       <div class="flight-touch-controls" aria-label="Touch flight controls">
@@ -2420,11 +2704,29 @@ export function createAzerothFlightSim({
     `;
 
     root.appendChild(hud);
+
+    const fxOverlay = doc.createElement('div');
+    fxOverlay.className = 'flight-transition-fx';
+    fxOverlay.setAttribute('data-flight-transition-fx', '');
+    fxOverlay.setAttribute('aria-hidden', 'true');
+    fxOverlay.hidden = true;
+    fxOverlay.innerHTML = `
+      <div class="flight-fx-reentry-heat"></div>
+      <div class="flight-fx-reentry-clouds"></div>
+      <div class="flight-fx-ascent-void"></div>
+      <div class="flight-fx-ascent-stars"></div>
+      <div class="flight-fx-ascent-ring"></div>
+      <div class="flight-fx-callout" data-flight-transition-callout></div>
+    `;
+    root.appendChild(fxOverlay);
+
     parent.appendChild(root);
 
     overlayRoot = root;
     canvasEl = canvas;
     hudEl = hud;
+    transitionFxEl = fxOverlay;
+    transitionCalloutEl = fxOverlay.querySelector('[data-flight-transition-callout]');
     atmoGlowEl = hud.querySelector('[data-flight-atmo]');
     aimReticleEl = hud.querySelector('[data-flight-aim-reticle]');
     aimTetherEl = hud.querySelector('[data-flight-aim-tether]');
@@ -2538,12 +2840,17 @@ export function createAzerothFlightSim({
       event.stopPropagation();
       audio.resume();
       orbitOffset.dragging = true;
+      orbitOffset.recentering = false;
       orbitOffset.pointerId = event.pointerId;
       orbitOffset.lastX = event.clientX;
       orbitOffset.lastY = event.clientY;
       orbitOffset.idleTime = 0;
       mouseAim.x = 0;
       mouseAim.y = 0;
+      mouseAim.active = false;
+      mouseAim.needsFreshMove = true;
+      mouseAim.anchorX = event.clientX;
+      mouseAim.anchorY = event.clientY;
       updateAimReticleVisual(0, 0);
       canvasEl.setPointerCapture?.(event.pointerId);
     });
@@ -2557,11 +2864,16 @@ export function createAzerothFlightSim({
         orbitOffset.lastY = event.clientY;
         orbitOffset.idleTime = 0;
         orbitOffset.targetYaw = normalizeYaw(orbitOffset.targetYaw - dx * 0.0085);
-        // Expanded vertical orbit range (-0.84 rad looking UP into the sky -> +0.96 rad looking DOWN from above)
-        orbitOffset.targetPitch = clamp(orbitOffset.targetPitch + dy * 0.0068, -0.84, 0.96);
+        // Full true-3D vertical orbit range (-1.08 rad looking steeply UP under ship -> +1.36 rad overhead)
+        orbitOffset.targetPitch = clamp(orbitOffset.targetPitch + dy * 0.0068, -1.08, 1.36);
         return;
       }
       if (mouseAim.enabled && !isTouchDevice && event.pointerType !== 'touch') {
+        if (performance.now() < mouseAim.keyboardLockUntil) return;
+        if (mouseAim.needsFreshMove) {
+          if (Math.hypot(event.clientX - mouseAim.anchorX, event.clientY - mouseAim.anchorY) < 6) return;
+          mouseAim.needsFreshMove = false;
+        }
         const rect = canvasEl.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           mouseAim.x = clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
@@ -2585,6 +2897,13 @@ export function createAzerothFlightSim({
       event.stopPropagation();
       orbitOffset.dragging = false;
       orbitOffset.pointerId = null;
+      mouseAim.x = 0;
+      mouseAim.y = 0;
+      mouseAim.active = false;
+      mouseAim.needsFreshMove = true;
+      mouseAim.anchorX = event.clientX;
+      mouseAim.anchorY = event.clientY;
+      updateAimReticleVisual(0, 0);
     };
     listen(canvasEl, 'pointerup', endOrbit);
     listen(canvasEl, 'pointercancel', endOrbit);
@@ -2593,6 +2912,7 @@ export function createAzerothFlightSim({
       event.stopPropagation();
       orbitOffset.targetYaw = 0;
       orbitOffset.targetPitch = 0;
+      orbitOffset.recentering = true;
       announceStatus('Camera centered behind ship');
     });
 
@@ -2660,6 +2980,7 @@ export function createAzerothFlightSim({
     bindHoldBtn('[data-touch-descend]', 'descendBtn');
 
     // Keyboard controls while flying
+    const STEER_OR_PITCH_KEYS = new Set(['KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyC', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
     listen(window, 'keydown', event => {
       if (!active || hangarOpen) return;
       if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -2669,12 +2990,26 @@ export function createAzerothFlightSim({
         audio.resume();
         keys.add(code);
         touchInput.directThrottle = null;
+        if (STEER_OR_PITCH_KEYS.has(code)) {
+          // Keyboard always takes immediate priority over Mouse Aim so releasing C/Space never snaps back to cursor!
+          mouseAim.x = 0;
+          mouseAim.y = 0;
+          mouseAim.active = false;
+          mouseAim.keyboardLockUntil = performance.now() + 450;
+          updateAimReticleVisual(0, 0);
+        }
         if (controlsHintEl && !controlsHintEl.dataset.faded) {
           controlsHintEl.dataset.faded = 'true';
         }
         return;
       }
-      if (code === 'Tab') {
+      if (code === 'KeyX') {
+        event.preventDefault();
+        physics.throttle = 0;
+        touchInput.directThrottle = null;
+        syncTouchThrottleSlider();
+        announceStatus('Airbrake · Hover');
+      } else if (code === 'Tab') {
         event.preventDefault();
         setMouseAimMode(!mouseAim.enabled, true);
       } else if (code === 'KeyV') {
@@ -2684,6 +3019,7 @@ export function createAzerothFlightSim({
         event.preventDefault();
         orbitOffset.targetYaw = 0;
         orbitOffset.targetPitch = 0;
+        orbitOffset.recentering = true;
         announceStatus('Camera centered behind ship');
       } else if (code === 'KeyM') {
         event.preventDefault();
@@ -2719,6 +3055,8 @@ export function createAzerothFlightSim({
     orbitOffset.targetPitch = 0;
     orbitOffset.yaw = 0;
     orbitOffset.pitch = 0;
+    orbitOffset.recentering = false;
+    chaseCam.snapped = false;
     const mode = FLIGHT_CAMERA_MODES[cameraModeIndex];
     if (cameraBtnEl) cameraBtnEl.textContent = mode.label;
     announceStatus(`Camera: ${mode.label}`);
@@ -2749,8 +3087,14 @@ export function createAzerothFlightSim({
     THREE = await loadThreeEngine();
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(58, 1, 0.04, 240);
+    camera = new THREE.PerspectiveCamera(58, 1, 0.08, 1200);
     camera.position.set(0, 0.34, 2.2);
+    flightViewProjMat = new THREE.Matrix4();
+    flightInvViewProjMat = new THREE.Matrix4();
+    chaseCam.pos = new THREE.Vector3(0, 0.34, 2.2);
+    chaseCam.look = new THREE.Vector3(0, 0.02, -0.3);
+    chaseCam.up = new THREE.Vector3(0, 1, 0);
+    chaseCam.snapped = false;
 
     renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
@@ -2776,9 +3120,9 @@ export function createAzerothFlightSim({
       const hemi = new THREE.HemisphereLight(0xf8f1ff, 0x403558, 1.18);
       scene.add(hemi);
     }
-    const sunKey = new THREE.DirectionalLight(0xfff3d6, 2.48);
-    sunKey.position.set(-4.5, 7.6, 5.6);
-    scene.add(sunKey);
+    sunKeyLight = new THREE.DirectionalLight(0xfff3d6, 2.48);
+    sunKeyLight.position.set(-4.5, 7.6, 5.6);
+    scene.add(sunKeyLight);
 
     const skyFill = new THREE.DirectionalLight(0xc8dcff, 1.12);
     skyFill.position.set(5.2, 4.0, 4.2);
@@ -2809,6 +3153,8 @@ export function createAzerothFlightSim({
     if (!renderer || !camera || !overlayRoot) return;
     const w = Math.max(1, overlayRoot.clientWidth || window.innerWidth || 1);
     const h = Math.max(1, overlayRoot.clientHeight || window.innerHeight || 1);
+    lastViewportW = w;
+    lastViewportH = h;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
@@ -2877,8 +3223,7 @@ export function createAzerothFlightSim({
     if (!THREE || !scene || !THREE.ShaderMaterial || !THREE.BufferGeometry || !THREE.Mesh) return;
     if (cloudField) return;
 
-    const CLOUD_SPAN = 52.0;
-    const FT_TO_WORLD = 0.0022;
+    const CLOUD_SPAN = 64.0;
     const puffs = [];
 
     // Deterministic pseudo-random generator so cloud banks are rich and evenly distributed every launch
@@ -2899,17 +3244,17 @@ export function createAzerothFlightSim({
         const driftZ = (rand() - 0.5) * 0.10;
 
         for (let p = 0; p < layer.puffsPerCluster; p++) {
-          const spread = layer.baseSize * 0.52;
+          const spread = layer.baseSize * 0.65;
           const ox = (p === 0 ? 0 : (rand() - 0.5) * 2 * spread);
           const oz = (p === 0 ? 0 : (rand() - 0.5) * 2 * spread);
-          const oyFt = (p === 0 ? 0 : (rand() - 0.42) * 300);
+          const oyFt = (p === 0 ? 0 : (rand() - 0.42) * 320);
           puffs.push({
             wx: cx + ox,
             wz: cz + oz,
             driftOffsetX: 0,
             driftOffsetZ: 0,
-            altFt: altFt + oyFt,
-            size: layer.baseSize + rand() * layer.sizeJitter,
+            altFt: Math.max(900, altFt + oyFt),
+            size: (layer.baseSize + rand() * layer.sizeJitter) * 1.25,
             opacity: layer.opacity * (0.78 + rand() * 0.36),
             rot: (rand() - 0.5) * 0.32,
             shade: 0.38 + rand() * 0.62,
@@ -2930,13 +3275,15 @@ export function createAzerothFlightSim({
     const quadCorners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
     const quadUvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
 
+    const initShipAlt = altitudeToWorldHeight(2400);
     for (let i = 0; i < total; i++) {
       const pf = puffs[i];
       const vBase = i * 4;
+      const initY = altitudeToWorldHeight(pf.altFt) - initShipAlt;
       for (let v = 0; v < 4; v++) {
         const vi = vBase + v;
         positions[vi * 3 + 0] = pf.wx;
-        positions[vi * 3 + 1] = (pf.altFt - 1800) * FT_TO_WORLD;
+        positions[vi * 3 + 1] = initY;
         positions[vi * 3 + 2] = pf.wz;
 
         corners[vi * 2 + 0] = quadCorners[v][0];
@@ -3017,10 +3364,10 @@ export function createAzerothFlightSim({
           vec3 cloudUp = normalize(mix(vec3(0.0, 1.0, 0.0), flatDepth, elev * 0.78));
           vec3 worldPos = position + worldRight * scaled.x + cloudUp * scaled.y;
 
-          float nearFade = smoothstep(2.6, 7.2, camDist);
+          float nearFade = smoothstep(1.5, 5.2, camDist);
           float horizDist = length(position.xz);
-          float farFade = 1.0 - smoothstep(uSpan * 0.58, uSpan * 0.95, horizDist);
-          float vertFade = 1.0 - smoothstep(14.0, 26.0, abs(position.y));
+          float farFade = 1.0 - smoothstep(uSpan * 0.56, uSpan * 0.96, horizDist);
+          float vertFade = 1.0 - smoothstep(46.0, 96.0, abs(position.y));
 
           vAlpha = baseOp * nearFade * farFade * vertFade * uAtmoFade;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
@@ -3053,7 +3400,6 @@ export function createAzerothFlightSim({
       mesh,
       puffs,
       span: CLOUD_SPAN,
-      ftToWorld: FT_TO_WORLD,
       realmKey: '',
     };
   }
@@ -3094,7 +3440,7 @@ export function createAzerothFlightSim({
 
   function updateSkyClouds(dt) {
     if (!cloudField) return;
-    const { mesh, puffs, span, ftToWorld } = cloudField;
+    const { mesh, puffs, span } = cloudField;
     const uniforms = mesh.material?.uniforms;
     if (!uniforms) return;
 
@@ -3120,14 +3466,16 @@ export function createAzerothFlightSim({
       }
     }
 
-    // Exact world-space cloud positions transformed by -physics.heading every frame (ZERO drift, NEVER camera-attached!)
+    // Exact world-space cloud positions on concentric spherical shells above the curved planet (NEVER clip underground!)
     const motionMul = reducedMotion ? 0.15 : 1.0;
     const worldX = physics.cloudWorldX || 0;
     const worldZ = physics.cloudWorldZ || 0;
     const heading = physics.heading || 0;
     const posAttr = mesh.geometry.getAttribute('position');
     const arr = posAttr.array;
-    const altFt = physics.altitudeFt;
+    const shipAltWorld = altitudeToWorldHeight(physics.altitudeFt);
+    const isSphericalWorld = (physics.worldProjection || 'sphere') === 'sphere';
+    const planetCenterDist = FLIGHT_PLANET_RADIUS + shipAltWorld;
 
     for (let i = 0; i < puffs.length; i++) {
       const pf = puffs[i];
@@ -3137,7 +3485,15 @@ export function createAzerothFlightSim({
       const dx = wrapCloudCoord(pf.wx + pf.driftOffsetX - worldX, span);
       const dz = wrapCloudCoord(pf.wz + pf.driftOffsetZ - worldZ, span);
       const local = worldToHeadingFrame(dx, dz, heading);
-      const y = (pf.altFt - altFt) * ftToWorld;
+      const puffAltWorld = altitudeToWorldHeight(pf.altFt);
+      let y;
+      if (isSphericalWorld) {
+        const horizDist = Math.hypot(local.x, local.z);
+        const theta = horizDist / FLIGHT_PLANET_RADIUS;
+        y = (FLIGHT_PLANET_RADIUS + puffAltWorld) * Math.cos(theta) - planetCenterDist;
+      } else {
+        y = puffAltWorld - shipAltWorld;
+      }
 
       const base = i * 12;
       arr[base + 0] = local.x; arr[base + 1] = y; arr[base + 2] = local.z;
@@ -3533,7 +3889,9 @@ export function createAzerothFlightSim({
     buildVehicleEffects(vehicle, modelBounds);
 
     if (loadingPillEl) loadingPillEl.hidden = true;
-    announceStatus(`Airborne: ${vehicle.name}`);
+    if (transitionFx.mode === 'none') {
+      announceStatus(`Airborne: ${vehicle.name}`);
+    }
   }
 
   function syncFlightAnimation(immediate = false) {
@@ -3571,6 +3929,161 @@ export function createAzerothFlightSim({
     }
   }
 
+  function resolveCurrentWorldBodyId() {
+    const poseWorld = String(globe?.getEarthPose?.()?.worldId || '').trim().toLowerCase();
+    if (poseWorld && FLIGHT_WORLD_TO_SPACE_SYSTEM[poseWorld]) return poseWorld;
+    const locWorld = String(currentLocation?.world || '').trim().toLowerCase();
+    if (locWorld && FLIGHT_WORLD_TO_SPACE_SYSTEM[locWorld]) return locWorld;
+    return 'azeroth';
+  }
+
+  function resetTransitionFx() {
+    transitionFx.mode = 'none';
+    transitionFx.elapsed = 0;
+    transitionFx.duration = 0;
+    transitionFx.navigated = false;
+    if (transitionFxEl) {
+      transitionFxEl.hidden = true;
+      transitionFxEl.setAttribute('data-flight-transition-fx', '');
+      transitionFxEl.style.removeProperty('--fx-progress');
+      transitionFxEl.style.removeProperty('--fx-heat');
+      transitionFxEl.style.removeProperty('--fx-clouds');
+      transitionFxEl.style.removeProperty('--fx-void');
+      transitionFxEl.style.removeProperty('--fx-stars');
+      transitionFxEl.style.removeProperty('--fx-ring');
+    }
+    if (transitionCalloutEl) transitionCalloutEl.textContent = '';
+    if (windParticles?.material?.color) {
+      windParticles.material.color.setHex(0xd9ecff);
+    }
+  }
+
+  function beginOrbitalReentryFx(bodyId = '') {
+    transitionFx.mode = 'reentry';
+    transitionFx.elapsed = 0;
+    transitionFx.duration = ORBITAL_REENTRY_DURATION_SEC;
+    transitionFx.startAltFt = ORBITAL_REENTRY_START_ALT_FT;
+    transitionFx.startPitchDeg = ORBITAL_REENTRY_INITIAL_PITCH_DEG;
+    transitionFx.startRollDeg = 0;
+    transitionFx.startSpeedKts = physics.speedKts;
+    transitionFx.bodyId = bodyId || resolveCurrentWorldBodyId();
+    transitionFx.systemId = FLIGHT_WORLD_TO_SPACE_SYSTEM[transitionFx.bodyId] || 'azeroth-system';
+    transitionFx.navigated = false;
+    transitionFx.karmanWarned = false;
+
+    if (transitionFxEl) {
+      transitionFxEl.hidden = false;
+      transitionFxEl.setAttribute('data-flight-transition-fx', 'reentry');
+      transitionFxEl.style.setProperty('--fx-progress', '0');
+      transitionFxEl.style.setProperty('--fx-heat', '1');
+      transitionFxEl.style.setProperty('--fx-clouds', '0');
+      transitionFxEl.style.setProperty('--fx-void', '0');
+      transitionFxEl.style.setProperty('--fx-stars', '0');
+      transitionFxEl.style.setProperty('--fx-ring', '0');
+    }
+    if (transitionCalloutEl) {
+      transitionCalloutEl.textContent = 'ATMOSPHERIC RE-ENTRY · HEAT SHIELDS NOMINAL';
+    }
+    if (windParticles?.material?.color) {
+      windParticles.material.color.setHex(0xffe6b3);
+    }
+    audio.playReentry();
+  }
+
+  function completeSpaceSimNavigation(vehicle, context = {}) {
+    const bodyId = context.bodyId || resolveCurrentWorldBodyId();
+    const systemId = context.systemId || FLIGHT_WORLD_TO_SPACE_SYSTEM[bodyId] || 'azeroth-system';
+    stop({ restoreView: false, keepOverlayForNavigation: true });
+    if (typeof onLaunchSpaceSim === 'function') {
+      onLaunchSpaceSim(vehicle, { bodyId, systemId, fromOrbit: true });
+    } else if (typeof window !== 'undefined') {
+      const params = new URLSearchParams();
+      if (vehicle?.kind === 'starship' && vehicle?.id) {
+        params.set('ship', vehicle.id);
+      }
+      params.set('fromOrbit', '1');
+      params.set('body', bodyId);
+      params.set('system', systemId);
+      window.location.href = `/space/?${params.toString()}`;
+    }
+  }
+
+  function beginOrbitalAscent({ reason = 'hud', quickHandoff = false } = {}) {
+    if (transitionFx.mode === 'ascent' || transitionFx.mode === 'warp-handoff') return;
+    ensureOverlay();
+    const bodyId = resolveCurrentWorldBodyId();
+    const systemId = FLIGHT_WORLD_TO_SPACE_SYSTEM[bodyId] || 'azeroth-system';
+
+    transitionFx.mode = quickHandoff ? 'warp-handoff' : 'ascent';
+    transitionFx.elapsed = 0;
+    transitionFx.duration = quickHandoff ? 0.65 : ORBITAL_ASCENT_DURATION_SEC;
+    transitionFx.startAltFt = physics.altitudeFt;
+    transitionFx.startPitchDeg = physics.pitchDeg;
+    transitionFx.startRollDeg = physics.rollDeg;
+    transitionFx.startSpeedKts = physics.speedKts;
+    transitionFx.bodyId = bodyId;
+    transitionFx.systemId = systemId;
+    transitionFx.navigated = false;
+
+    if (transitionFxEl) {
+      transitionFxEl.hidden = false;
+      transitionFxEl.setAttribute('data-flight-transition-fx', 'ascent');
+      transitionFxEl.style.setProperty('--fx-progress', '0');
+      transitionFxEl.style.setProperty('--fx-heat', '0');
+      transitionFxEl.style.setProperty('--fx-clouds', '0');
+      transitionFxEl.style.setProperty('--fx-void', '0');
+      transitionFxEl.style.setProperty('--fx-stars', '0');
+      transitionFxEl.style.setProperty('--fx-ring', '0');
+    }
+    if (transitionCalloutEl) {
+      transitionCalloutEl.textContent = quickHandoff
+        ? 'TRANSFERRING TO ORBITAL FLEET · GREAT DARK BEYOND'
+        : 'ESCAPING GRAVITY WELL · ENTERING GREAT DARK BEYOND';
+    }
+    if (windParticles?.material?.color) {
+      windParticles.material.color.setHex(0x9be7ff);
+    }
+    mouseAim.x = 0;
+    mouseAim.y = 0;
+    mouseAim.active = false;
+    updateAimReticleVisual(0, 0);
+    if (!quickHandoff) {
+      audio.playOrbitalAscent();
+    } else if (reason === 'hud') {
+      announceStatus(`${selectedVehicle?.name || 'Craft'} is atmospheric-only · Launching orbital fleet…`);
+    }
+  }
+
+  function advanceGroundDuringTransition(dt) {
+    const scale = altitudeToGlobeScale(physics.altitudeFt);
+    const projection = physics.worldProjection || 'sphere';
+    const groundAngularSpeed = (physics.speedKts / 3400) * (1.35 / Math.pow(scale, 0.72));
+    const ds = groundAngularSpeed * dt;
+    if (ds > 0) {
+      if (projection === 'plane') {
+        const planeStep = ds * 1.55;
+        physics.pitch = clamp(physics.pitch + Math.cos(physics.heading) * planeStep, -0.95, 0.95);
+        physics.yaw = clamp(physics.yaw + Math.sin(physics.heading) * planeStep, -0.95, 0.95);
+      } else if (projection === 'argus') {
+        const argusStep = ds * 1.2;
+        physics.pitch = clamp(physics.pitch + Math.cos(physics.heading) * argusStep, -0.70, 0.70);
+        physics.yaw = clamp(physics.yaw + Math.sin(physics.heading) * argusStep, -0.80, 0.80);
+      } else {
+        const dLat = Math.cos(physics.heading) * ds;
+        const cosLat = Math.max(0.24, Math.cos(physics.pitch));
+        const dLon = (Math.sin(physics.heading) * ds) / cosLat;
+        physics.pitch = clamp(physics.pitch + dLat, -1.30, 1.30);
+        physics.yaw = normalizeYaw(physics.yaw + dLon);
+      }
+    }
+    const speedRatio = clamp(physics.speedKts / Math.max(100, selectedVehicle?.cruiseSpeedKts || 260), 0, 1.8);
+    const cloudTravel = (0.55 + speedRatio * 3.8 + (physics.boosting ? 2.6 : 0)) * dt;
+    physics.cloudWorldX = (physics.cloudWorldX || 0) + Math.sin(physics.heading) * cloudTravel;
+    physics.cloudWorldZ = (physics.cloudWorldZ || 0) - Math.cos(physics.heading) * cloudTravel;
+    physics.flightTime += dt;
+    physics.wingPhase += dt * 6.0;
+  }
+
   // ── Main 60fps Simulation Loop ────────────────────────────────────────
   function frame(now) {
     if (!active) return;
@@ -3580,24 +4093,147 @@ export function createAzerothFlightSim({
 
     // Collect combined keyboard + Space-Sim Mouse Aim + mobile touch input
     // W/S: throttle | A/D or Left/Right or Mouse X: bank-to-turn | Space/C or Up/Down or Mouse Y: pitch climb/dive
-    const aimActive = mouseAim.enabled && mouseAim.active && !orbitOffset.dragging && !hangarOpen && !isTouchDevice;
+    const inLockedTransition = transitionFx.mode === 'ascent' || transitionFx.mode === 'warp-handoff';
+    const aimActive = !inLockedTransition && mouseAim.enabled && mouseAim.active && !orbitOffset.dragging && !hangarOpen && !isTouchDevice;
     const mSteer = aimActive ? shapeFlightMouseAxis(mouseAim.x, 0.06, 1.48) : 0;
     const mClimb = aimActive ? -shapeFlightMouseAxis(mouseAim.y, 0.06, 1.48) : 0;
 
-    const input = {
-      throttleUp: keys.has('KeyW') ? 1 : 0,
-      throttleDown: keys.has('KeyS') ? 1 : 0,
-      steerLeft: clamp((keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (touchInput.steerX < -0.06 ? -touchInput.steerX : 0) + (mSteer < 0 ? -mSteer : 0), 0, 1),
-      steerRight: clamp((keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) + (touchInput.steerX > 0.06 ? touchInput.steerX : 0) + (mSteer > 0 ? mSteer : 0), 0, 1),
-      climb: clamp((keys.has('Space') || keys.has('ArrowUp') || keys.has('KeyE') || touchInput.climbBtn ? 1 : 0) + (touchInput.climbY > 0.08 ? touchInput.climbY : 0) + (mClimb > 0 ? mClimb : 0), 0, 1),
-      descend: clamp((keys.has('KeyC') || keys.has('ArrowDown') || keys.has('KeyQ') || touchInput.descendBtn ? 1 : 0) + (touchInput.climbY < -0.08 ? -touchInput.climbY : 0) + (mClimb < 0 ? -mClimb : 0), 0, 1),
-      boost: keys.has('ShiftLeft') || keys.has('ShiftRight') || touchInput.boost,
-      directThrottle: touchInput.directThrottle,
-    };
+    const input = inLockedTransition
+      ? { throttleUp: 0, throttleDown: 0, steerLeft: 0, steerRight: 0, climb: 0, descend: 0, boost: true, directThrottle: null }
+      : {
+          throttleUp: keys.has('KeyW') ? 1 : 0,
+          throttleDown: keys.has('KeyS') ? 1 : 0,
+          steerLeft: clamp((keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (touchInput.steerX < -0.06 ? -touchInput.steerX : 0) + (mSteer < 0 ? -mSteer : 0), 0, 1),
+          steerRight: clamp((keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) + (touchInput.steerX > 0.06 ? touchInput.steerX : 0) + (mSteer > 0 ? mSteer : 0), 0, 1),
+          climb: clamp((keys.has('Space') || keys.has('ArrowUp') || keys.has('KeyE') || touchInput.climbBtn ? 1 : 0) + (touchInput.climbY > 0.08 ? touchInput.climbY : 0) + (mClimb > 0 ? mClimb : 0), 0, 1),
+          descend: clamp((keys.has('KeyC') || keys.has('ArrowDown') || keys.has('KeyQ') || touchInput.descendBtn ? 1 : 0) + (touchInput.climbY < -0.08 ? -touchInput.climbY : 0) + (mClimb < 0 ? -mClimb : 0), 0, 1),
+          boost: keys.has('ShiftLeft') || keys.has('ShiftRight') || touchInput.boost,
+          directThrottle: touchInput.directThrottle,
+        };
 
     const poseNow = globe?.getEarthPose?.();
     if (poseNow?.projection) physics.worldProjection = poseNow.projection;
-    stepFlightPhysics(physics, input, dt, selectedVehicle);
+
+    let transitionFovBoost = 0;
+    let transitionDistScale = 1;
+    let transitionShakeAmp = 0;
+    let transitionStarBoost = 0;
+    let transitionPlumeBoost = 0;
+    let transitionStreakOpacity = 0;
+
+    if (transitionFx.mode === 'reentry') {
+      transitionFx.elapsed += dt;
+      const t = clamp(transitionFx.elapsed / Math.max(0.1, transitionFx.duration), 0, 1);
+      const altEase = 1 - Math.pow(1 - t, 2.6);
+      const pitchNorm = clamp((t - 0.22) / 0.78, 0, 1);
+      const smoothPitch = pitchNorm * pitchNorm * (3 - 2 * pitchNorm);
+
+      physics.altitudeFt = lerp(ORBITAL_REENTRY_START_ALT_FT, ORBITAL_REENTRY_CRUISE_ALT_FT, altEase);
+      physics.pitchDeg = lerp(ORBITAL_REENTRY_INITIAL_PITCH_DEG, 0, smoothPitch);
+      physics.verticalSpeedFpm = Math.round(-4400 * Math.pow(1 - t, 1.45));
+      const cruiseTarget = (selectedVehicle?.cruiseSpeedKts || 300) * 1.06;
+      physics.speedKts = lerp(transitionFx.startSpeedKts, cruiseTarget, altEase);
+      physics.throttle = lerp(0.78, 0.60, t);
+      physics.boosting = false;
+
+      // Gentle lateral bank authority once punching out of cloud deck (t > 0.65)
+      if (t > 0.65) {
+        const steer = clamp((input.steerRight || 0) - (input.steerLeft || 0), -1, 1);
+        physics.rollDeg = lerp(physics.rollDeg, steer * 26, clamp(dt * 4.5, 0, 1));
+        physics.heading = normalizeYaw(physics.heading + (physics.rollDeg / 46) * (selectedVehicle?.turnRate || 1.1) * dt);
+        physics.headingDeg = normalizeHeadingDeg(physics.heading * RAD_TO_DEG);
+      } else {
+        physics.rollDeg = lerp(physics.rollDeg, 0, clamp(dt * 6, 0, 1));
+      }
+      advanceGroundDuringTransition(dt);
+
+      const heatIntensity = clamp(1 - Math.max(0, (t - 0.26) / 0.50), 0, 1);
+      const cloudPhase = clamp((t - 0.34) / 0.62, 0, 1);
+      const cloudBreakIntensity = Math.sin(cloudPhase * Math.PI);
+
+      transitionFovBoost = 12 * Math.pow(1 - t, 1.8);
+      transitionShakeAmp = reducedMotion ? 0 : heatIntensity * 0.015;
+      transitionStreakOpacity = clamp(0.46 * (1 - t * 0.85), 0, 0.48);
+
+      if (transitionFxEl) {
+        transitionFxEl.style.setProperty('--fx-progress', t.toFixed(3));
+        transitionFxEl.style.setProperty('--fx-heat', heatIntensity.toFixed(3));
+        transitionFxEl.style.setProperty('--fx-clouds', cloudBreakIntensity.toFixed(3));
+      }
+      if (transitionCalloutEl && t >= 0.54) {
+        transitionCalloutEl.textContent = 'CLOUD DECK BREACHED · ATMOSPHERIC FLIGHT ENGAGED';
+      }
+
+      if (t >= 1) {
+        resetTransitionFx();
+        syncTouchThrottleSlider();
+        announceStatus(`Atmospheric flight stabilized · ${selectedVehicle?.name || 'Starship'}`);
+      }
+    } else if (transitionFx.mode === 'ascent' || transitionFx.mode === 'warp-handoff') {
+      transitionFx.elapsed += dt;
+      const t = clamp(transitionFx.elapsed / Math.max(0.1, transitionFx.duration), 0, 1);
+      const isFullAscent = transitionFx.mode === 'ascent';
+      const easeOutQuad = 1 - (1 - t) * (1 - t);
+      const easeInOutCubic = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      if (isFullAscent) {
+        physics.pitchDeg = lerp(transitionFx.startPitchDeg, ORBITAL_ASCENT_TARGET_PITCH_DEG, easeOutQuad);
+        physics.rollDeg = lerp(transitionFx.startRollDeg, 0, easeOutQuad);
+        physics.boosting = true;
+        physics.throttle = 1;
+        physics.speedKts = lerp(transitionFx.startSpeedKts, (selectedVehicle?.maxSpeedKts || 540) * 1.28, easeOutQuad);
+        physics.altitudeFt = clamp(lerp(transitionFx.startAltFt, MAX_ALTITUDE_FT, easeOutQuad), MIN_ALTITUDE_FT, MAX_ALTITUDE_FT);
+        physics.verticalSpeedFpm = Math.round(lerp(2800, 4600, easeOutQuad));
+        advanceGroundDuringTransition(dt);
+
+        orbitOffset.targetYaw = 0;
+        orbitOffset.targetPitch = lerp(orbitOffset.targetPitch, -0.32, clamp(dt * 5.2, 0, 1));
+        transitionFovBoost = 14 * easeInOutCubic;
+        transitionDistScale = 1 + 0.24 * easeInOutCubic;
+        transitionShakeAmp = reducedMotion ? 0 : Math.sin(t * Math.PI) * 0.011;
+        transitionStarBoost = clamp(0.45 + t * 0.65, 0, 1);
+        transitionPlumeBoost = 0.55 + t * 0.45;
+        transitionStreakOpacity = clamp(0.28 + t * 0.34, 0, 0.56);
+      } else {
+        advanceGroundDuringTransition(dt);
+        transitionStarBoost = t;
+      }
+
+      const voidFade = clamp(Math.pow(t, isFullAscent ? 1.32 : 1.0) * 1.06, 0, 1);
+      const starStreakVis = isFullAscent ? clamp((t - 0.12) / 0.72, 0, 1) : t * 0.85;
+      const ringPhase = isFullAscent ? clamp((t - 0.16) / 0.58, 0, 1) : 0;
+      const sonicRing = isFullAscent ? Math.sin(ringPhase * Math.PI) : 0;
+
+      if (transitionFxEl) {
+        transitionFxEl.style.setProperty('--fx-progress', t.toFixed(3));
+        transitionFxEl.style.setProperty('--fx-void', voidFade.toFixed(3));
+        transitionFxEl.style.setProperty('--fx-stars', starStreakVis.toFixed(3));
+        transitionFxEl.style.setProperty('--fx-ring', sonicRing.toFixed(3));
+      }
+
+      if (t >= 1 && !transitionFx.navigated) {
+        transitionFx.navigated = true;
+        completeSpaceSimNavigation(selectedVehicle, {
+          bodyId: transitionFx.bodyId,
+          systemId: transitionFx.systemId,
+        });
+        return;
+      }
+    } else {
+      stepFlightPhysics(physics, input, dt, selectedVehicle);
+
+      // Automatic Karman / Stratosphere orbital breakout for space-capable starships
+      if (!hangarOpen && selectedVehicle?.spaceCapable) {
+        if (shouldTriggerOrbitalAscent(physics, selectedVehicle)) {
+          beginOrbitalAscent({ reason: 'ceiling' });
+        } else if (physics.altitudeFt >= 14800 && physics.pitchDeg > 10 && !transitionFx.karmanWarned) {
+          transitionFx.karmanWarned = true;
+          announceStatus('Approaching Karman Line · Pitch up & boost to break orbit');
+        } else if (physics.altitudeFt < 12000 && transitionFx.karmanWarned) {
+          transitionFx.karmanWarned = false;
+        }
+      }
+    }
 
     // Smooth spring-damped camera orbit around the steadily flying ship!
     const steerActive = Math.abs((input.steerRight || 0) - (input.steerLeft || 0)) > 0.14;
@@ -3676,13 +4312,14 @@ export function createAzerothFlightSim({
     updateSkyClouds(dt);
     if (skyStars) {
       skyStars.rotation.y = physics.heading;
-      const starOp = clamp((chaseCam.lookUpRatio - 0.14) * 1.15 + Math.max(0, (physics.altitudeFt - 7800) / 9000) * 0.85, 0, 0.92);
+      const baseStarOp = clamp((chaseCam.lookUpRatio - 0.14) * 1.15 + Math.max(0, (physics.altitudeFt - 7800) / 9000) * 0.85, 0, 0.92);
+      const starOp = clamp(Math.max(baseStarOp, transitionStarBoost), 0, 1);
       skyStars.material.opacity = starOp;
       skyStars.visible = starOp > 0.01;
     }
 
     // Update volumetric GLSL thruster plasma cones & tight stern exhaust particles
-    const plumePower = clamp(0.3 + physics.throttle * 0.65 + (physics.boosting ? 0.45 : 0), 0.3, 1.4);
+    const plumePower = clamp(0.3 + physics.throttle * 0.65 + (physics.boosting ? 0.45 : 0) + transitionPlumeBoost, 0.3, 2.0);
     for (const cone of thrusterCones) {
       cone.scale.set(
         0.78 + plumePower * 0.25,
@@ -3719,17 +4356,18 @@ export function createAzerothFlightSim({
     if (windParticles?.userData?.radialMeta) {
       const maxKts = Number(selectedVehicle?.maxSpeedKts) || 480;
       const highSpeedRatio = physics.speedKts / maxKts;
-      const showStreaks = physics.boosting || highSpeedRatio > 0.82;
-      const targetOpacity = showStreaks
+      const showStreaks = physics.boosting || highSpeedRatio > 0.82 || transitionStreakOpacity > 0.01;
+      const normalOpacity = (physics.boosting || highSpeedRatio > 0.82)
         ? clamp((physics.boosting ? 0.34 : 0) + Math.max(0, (highSpeedRatio - 0.82) / 0.18) * 0.24, 0, 0.42)
         : 0;
+      const targetOpacity = showStreaks ? Math.max(normalOpacity, transitionStreakOpacity) : 0;
       windParticles.material.opacity = lerp(windParticles.material.opacity, targetOpacity, clamp(dt * 8, 0, 1));
       if (windParticles.material.opacity > 0.005) {
         const { radialMeta } = windParticles.userData;
         const posAttr = windParticles.geometry.getAttribute('position');
         const arr = posAttr.array;
         const count = radialMeta.length / 3;
-        const advance = (physics.boosting ? 2.4 : 1.55) * dt;
+        const advance = (physics.boosting || transitionStreakOpacity > 0.05 ? 2.55 : 1.55) * dt;
         for (let i = 0; i < count; i++) {
           const angle = radialMeta[i * 3 + 0];
           const rad = radialMeta[i * 3 + 1];
@@ -3737,7 +4375,7 @@ export function createAzerothFlightSim({
           if (phase > 1) phase -= Math.floor(phase);
           radialMeta[i * 3 + 2] = phase;
           const z0 = -20 + phase * 26;
-          const len = physics.boosting ? 2.1 : 1.35;
+          const len = physics.boosting || transitionStreakOpacity > 0.05 ? 2.25 : 1.35;
           const expand0 = 0.58 + phase * 0.72;
           const expand1 = expand0 + (len / 26) * 0.72;
           const ca = Math.cos(angle);
@@ -3755,15 +4393,15 @@ export function createAzerothFlightSim({
 
     // Update Three.js camera framing — elastic Space-Sim-grade chase camera with full look-up freedom!
     if (camera) {
-      let baseDist = scaleSpec.chaseDist;
+      let baseDist = scaleSpec.chaseDist * transitionDistScale;
       let baseHeight = scaleSpec.chaseHeight;
       let targetFov = scaleSpec.fov;
       if (mode === 'low') {
-        baseDist = scaleSpec.chaseDist * 0.84;
+        baseDist = scaleSpec.chaseDist * 0.84 * transitionDistScale;
         baseHeight = scaleSpec.chaseHeight * 0.42;
         targetFov = 62;
       } else if (mode === 'hero') {
-        baseDist = scaleSpec.chaseDist * 0.94;
+        baseDist = scaleSpec.chaseDist * 0.94 * transitionDistScale;
         baseHeight = scaleSpec.chaseHeight * 0.85;
         targetFov = 55;
       } else if (mode === 'nose') {
@@ -3772,8 +4410,9 @@ export function createAzerothFlightSim({
         targetFov = 66;
       }
 
-      if (physics.boosting) targetFov = Math.min(72, targetFov + 8);
+      if (physics.boosting && transitionFx.mode === 'none') targetFov = Math.min(72, targetFov + 8);
       else targetFov += clamp(speedRatio * 2.8, 0, 4);
+      targetFov = clamp(targetFov + transitionFovBoost, 52, 82);
 
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = lerp(camera.fov, targetFov, clamp(dt * 5.2, 0, 1));
@@ -3785,17 +4424,20 @@ export function createAzerothFlightSim({
       const camBankRad = mode === 'hero' ? 0 : -chaseCam.rollLag * orbitActiveFactor;
       camera.up.set(Math.sin(camBankRad), Math.cos(camBankRad), 0);
 
+      const shakeX = transitionShakeAmp > 0 ? Math.sin(physics.flightTime * 62) * transitionShakeAmp : 0;
+      const shakeY = transitionShakeAmp > 0 ? Math.cos(physics.flightTime * 79) * transitionShakeAmp * 0.8 : 0;
+
       if (mode === 'nose') {
         const noseZ = (currentModelBounds?.minZ ?? -0.32) - 0.12;
-        camera.position.set(0, 0.08, noseZ);
+        camera.position.set(shakeX, 0.08 + shakeY, noseZ);
         camera.lookAt(0, 0.04 + Math.sin(physics.pitchDeg * DEG_TO_RAD) * 6.5, -12);
       } else {
         // Elastic yaw & pitch chase: pitching up drops camera smoothly beneath the tail & looks skyward!
         const effectiveYaw = normalizeYaw(camYaw - chaseCam.yawLag * orbitActiveFactor);
         const camPitch = clamp(0.14 + orbitOffset.pitch - chaseCam.pitchLag * orbitActiveFactor, -0.86, 1.04);
         const lookUpBlend = clamp(-camPitch * 1.15, 0, 1);
-        const cx = Math.sin(effectiveYaw) * Math.cos(camPitch) * baseDist;
-        const cy = baseHeight * (1 - lookUpBlend * 0.85) + Math.sin(camPitch) * baseDist * 0.86;
+        const cx = Math.sin(effectiveYaw) * Math.cos(camPitch) * baseDist + shakeX;
+        const cy = baseHeight * (1 - lookUpBlend * 0.85) + Math.sin(camPitch) * baseDist * 0.86 + shakeY;
         const cz = Math.cos(effectiveYaw) * Math.cos(camPitch) * baseDist;
         camera.position.set(cx, cy, cz);
 
@@ -3866,6 +4508,10 @@ export function createAzerothFlightSim({
     if (ascendBtnEl) {
       const highAltOrbital = Boolean(selectedVehicle?.spaceCapable) && physics.altitudeFt >= 13500;
       ascendBtnEl.classList.toggle('is-orbital-ready', highAltOrbital);
+      const lbl = ascendBtnEl.querySelector('[data-flight-ascend-label]');
+      if (lbl) {
+        lbl.textContent = highAltOrbital ? 'Orbit ↗' : 'Space ↗';
+      }
     }
 
     // Throttle live world/zone location lookup to ~4Hz (accurately shows Mardum/Outland/Draenor/Argus/Azeroth!)
@@ -3882,6 +4528,8 @@ export function createAzerothFlightSim({
   // ── Public Lifecycle Methods ──────────────────────────────────────────
 
   function openHangar() {
+    if (transitionFx.mode === 'ascent' || transitionFx.mode === 'warp-handoff') return;
+    if (transitionFx.mode === 'reentry') resetTransitionFx();
     ensureHangarDialog();
     if (!userPickedStart) {
       const currentWorld = globe?.getEarthPose?.()?.worldId;
@@ -3897,11 +4545,12 @@ export function createAzerothFlightSim({
     renderHangarCards();
   }
 
-  async function startFlight({ vehicle = selectedVehicle, startLocationId = selectedStartId } = {}) {
+  async function startFlight({ vehicle = selectedVehicle, startLocationId = selectedStartId, entryMode = 'standard', bodyId = '' } = {}) {
     selectedVehicle = vehicle || FLIGHT_STARSHIPS[0];
     selectedStartId = startLocationId || 'current';
     stopHangarPreviewLoop();
     ensureOverlay();
+    resetTransitionFx();
 
     if (!active) {
       savedGlobeView = globe?.captureView?.() || null;
@@ -3909,26 +4558,34 @@ export function createAzerothFlightSim({
     }
 
     // Resolve departure realm & coordinates
+    const normalizedBodyId = String(bodyId || '').trim().toLowerCase();
     const preset = FLIGHT_START_LOCATIONS.find(l => l.id === selectedStartId) || FLIGHT_START_LOCATIONS[0];
     const beforePose = globe?.getEarthPose?.() || {};
-    if (preset.worldId && preset.worldId !== beforePose.worldId) {
-      await onSelectWorld?.(preset.worldId);
+    const targetWorldId = preset.worldId || (normalizedBodyId && normalizedBodyId !== 'azeroth' ? normalizedBodyId : null);
+    if (targetWorldId && targetWorldId !== beforePose.worldId) {
+      await onSelectWorld?.(targetWorldId);
     }
 
     const currentPose = globe?.getEarthPose?.() || {};
     const startYaw = preset.yaw !== null ? preset.yaw : (Number.isFinite(currentPose.yaw) ? currentPose.yaw : 0);
     const startPitch = preset.pitch !== null ? preset.pitch : (Number.isFinite(currentPose.pitch) ? currentPose.pitch : 0);
+    const isOrbitalReentry = entryMode === 'orbital';
 
     physics = createFlightPhysicsState({
       yaw: startYaw,
       pitch: startPitch,
       headingDeg: preset.headingDeg ?? 0,
-      altitudeFt: Math.min(preset.altitudeFt ?? 1800, 2400),
-      throttle: 0.52,
+      altitudeFt: isOrbitalReentry ? ORBITAL_REENTRY_START_ALT_FT : Math.min(preset.altitudeFt ?? 1800, 2400),
+      throttle: isOrbitalReentry ? 0.78 : 0.52,
+      speedKts: isOrbitalReentry ? Math.round((selectedVehicle.maxSpeedKts || 520) * 1.12) : undefined,
       cruiseSpeedKts: selectedVehicle.cruiseSpeedKts,
       maxSpeedKts: selectedVehicle.maxSpeedKts,
     });
-    physics.worldProjection = currentPose.projection || (preset.worldId === 'outland' || preset.worldId === 'mardum' ? 'plane' : preset.worldId === 'argus' ? 'argus' : 'sphere');
+    if (isOrbitalReentry) {
+      physics.pitchDeg = ORBITAL_REENTRY_INITIAL_PITCH_DEG;
+      physics.verticalSpeedFpm = -4200;
+    }
+    physics.worldProjection = currentPose.projection || (targetWorldId === 'outland' || targetWorldId === 'mardum' ? 'plane' : targetWorldId === 'argus' ? 'argus' : 'sphere');
     orbitOffset.yaw = 0;
     orbitOffset.pitch = 0;
     orbitOffset.targetYaw = 0;
@@ -3967,40 +4624,53 @@ export function createAzerothFlightSim({
     if (vehiclePillNameEl) vehiclePillNameEl.textContent = selectedVehicle.name;
     if (ascendBtnEl) {
       ascendBtnEl.classList.toggle('is-starship', Boolean(selectedVehicle.spaceCapable));
+      ascendBtnEl.classList.toggle('is-orbital-ready', Boolean(selectedVehicle.spaceCapable) && physics.altitudeFt >= 13500);
     }
     const locNow = globe?.getFlightLocation?.() || {};
     const initLoc = {
       zone: preset.zone || locNow.zone || '',
       region: preset.worldId ? preset.region : (locNow.region || ''),
-      world: locNow.world || (preset.worldId ? preset.region : ''),
+      world: locNow.world || (preset.worldId ? preset.region : (normalizedBodyId || '')),
     };
+    currentLocation = initLoc;
     if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(initLoc).toUpperCase();
 
     active = true;
     overlayRoot.hidden = false;
-    onActiveChange?.(true, { vehicle: selectedVehicle });
+    onActiveChange?.(true, { vehicle: selectedVehicle, entryMode });
 
     audio.resume();
-    await loadVehicleModel(selectedVehicle);
-
-    if (!rafId && active) {
-      lastFrameTs = 0;
-      rafId = requestAnimationFrame(frame);
+    await ensureThreeScene();
+    if (isOrbitalReentry) {
+      beginOrbitalReentryFx(normalizedBodyId || currentPose.worldId || 'azeroth');
+      if (!rafId && active) {
+        lastFrameTs = 0;
+        rafId = requestAnimationFrame(frame);
+      }
+      await loadVehicleModel(selectedVehicle);
+    } else {
+      await loadVehicleModel(selectedVehicle);
+      if (!rafId && active) {
+        lastFrameTs = 0;
+        rafId = requestAnimationFrame(frame);
+      }
     }
   }
 
-  function launchSpaceSim() {
+  function launchSpaceSim({ immediate = false } = {}) {
     const vehicle = selectedVehicle;
-    stop({ restoreView: false });
-    if (typeof onLaunchSpaceSim === 'function') {
-      onLaunchSpaceSim(vehicle);
-    } else if (typeof window !== 'undefined') {
-      const q = vehicle?.kind === 'starship' ? `?ship=${encodeURIComponent(vehicle.id)}` : '';
-      window.location.href = `/space/${q}`;
+    if (immediate || !active || hangarOpen) {
+      completeSpaceSimNavigation(vehicle);
+      return;
+    }
+    if (vehicle?.spaceCapable) {
+      beginOrbitalAscent({ reason: 'hud', quickHandoff: false });
+    } else {
+      beginOrbitalAscent({ reason: 'hud', quickHandoff: true });
     }
   }
 
-  function stop({ restoreView = true } = {}) {
+  function stop({ restoreView = true, keepOverlayForNavigation = false } = {}) {
     if (hangarDialog?.open) hangarDialog.close('stop');
     stopHangarPreviewLoop();
     const wasActive = active;
@@ -4014,7 +4684,10 @@ export function createAzerothFlightSim({
       cancelAnimationFrame(rafId);
       rafId = null;
     }
-    if (overlayRoot) overlayRoot.hidden = true;
+    if (!keepOverlayForNavigation) {
+      resetTransitionFx();
+      if (overlayRoot) overlayRoot.hidden = true;
+    }
     audio.setMuted(true);
 
     if (wasActive && restoreView) {
@@ -4028,12 +4701,36 @@ export function createAzerothFlightSim({
       savedBasemap = null;
     }
 
-    if (wasActive) {
+    if (wasActive && !keepOverlayForNavigation) {
       onActiveChange?.(false);
     }
   }
 
-  function open() {
+  async function openDirect({ shipId = '', entryMode = 'orbital', bodyId = '' } = {}) {
+    const vehicle = resolveFlightVehicleById(shipId, { preferSpaceCapable: true });
+    const normalizedBody = String(bodyId || '').trim().toLowerCase();
+    const poseWorld = String(globe?.getEarthPose?.()?.worldId || '').trim().toLowerCase();
+    const presetForBody = normalizedBody && normalizedBody !== poseWorld
+      ? FLIGHT_START_LOCATIONS.find(l => l.worldId === normalizedBody)
+      : null;
+    const startLocationId = presetForBody ? presetForBody.id : 'current';
+    if (hangarDialog?.open) hangarDialog.close('direct');
+    await startFlight({
+      vehicle,
+      startLocationId,
+      entryMode: entryMode || 'orbital',
+      bodyId: normalizedBody || poseWorld || 'azeroth',
+    });
+  }
+
+  function open(options = null) {
+    if (options && typeof options === 'object' && options.autoStart) {
+      return openDirect({
+        shipId: options.shipId || '',
+        entryMode: options.entryMode || 'orbital',
+        bodyId: options.bodyId || '',
+      });
+    }
     openHangar();
   }
 
@@ -4093,8 +4790,10 @@ export function createAzerothFlightSim({
 
   return {
     open,
+    openDirect,
     openHangar,
     startFlight,
+    launchSpaceSim,
     stop,
     isActive: () => active,
     getState: () => ({
@@ -4103,6 +4802,7 @@ export function createAzerothFlightSim({
       physics: { ...physics },
       location: { ...currentLocation },
       cameraMode: FLIGHT_CAMERA_MODES[cameraModeIndex]?.id || 'chase',
+      transitionMode: transitionFx.mode,
     }),
     dispose,
   };

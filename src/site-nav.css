@@ -952,6 +952,75 @@
     padding-inline: 8px;
     font-size: 12.5px;
   }
+
+  .site-report-issue-btn {
+    inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+/* ── Report an Issue Header & Footer Triggers ──────────────────────────── */
+.site-report-issue-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 38px;
+  min-block-size: 38px;
+  padding: 0;
+  border: 1px solid var(--nav-subtle-edge, #3e3450);
+  border-radius: 6px;
+  background: #181524e0;
+  color: var(--nav-muted, #bdb2c8);
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.site-report-issue-btn:is(:hover, :focus-visible) {
+  border-color: #ff6b6b;
+  background: #331928;
+  color: #ffd0cc;
+  box-shadow: 0 0 14px -4px #e0313188;
+}
+
+.footer-report-issue {
+  appearance: none;
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.home-footer nav .footer-report-issue {
+  color: var(--accent, #ddd0ff);
+  font-weight: 500;
+}
+
+.home-footer nav .footer-report-issue:is(:hover, :focus-visible) {
+  color: var(--gold-bright, #ffe5b8);
+  text-decoration: underline;
+}
+
+.library-footer nav .footer-report-issue,
+.policy-footer nav .footer-report-issue {
+  color: inherit;
+}
+
+.library-footer nav .footer-report-issue:is(:hover, :focus-visible),
+.policy-footer nav .footer-report-issue:is(:hover, :focus-visible) {
+  color: var(--gold, #efc98e);
+  text-decoration: underline;
+}
+
+.docs-footer-links .footer-report-issue {
+  color: var(--docs-gold, #efc98e);
+}
+
+.docs-footer-links .footer-report-issue:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 
 /* ── High-Contrast / Forced Colors ─────────────────────────────────────── */

@@ -1623,8 +1623,195 @@ dialog.flight-hangar-dialog[open] {
   }
 }
 
+/* ── Bidirectional Orbital Re-Entry & Gravity-Break Ascent VFX Overlay ─── */
+.flight-transition-fx {
+  --fx-progress: 0;
+  --fx-heat: 0;
+  --fx-clouds: 0;
+  --fx-void: 0;
+  --fx-stars: 0;
+  --fx-ring: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.flight-transition-fx[hidden] {
+  display: none;
+}
+
+.flight-fx-reentry-heat,
+.flight-fx-reentry-clouds,
+.flight-fx-ascent-void,
+.flight-fx-ascent-stars,
+.flight-fx-ascent-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+/* A. Atmospheric Re-Entry: Golden-Amber & Cyan Plasma Heat-Shield Edge Bloom */
+.flight-transition-fx[data-flight-transition-fx="reentry"] .flight-fx-reentry-heat {
+  opacity: var(--fx-heat, 0);
+  background:
+    radial-gradient(
+      ellipse 72% 62% at 50% 48%,
+      transparent 44%,
+      rgba(125, 226, 255, 0.24) 68%,
+      rgba(255, 196, 74, 0.56) 84%,
+      rgba(255, 118, 34, 0.82) 100%
+    ),
+    radial-gradient(
+      ellipse 115% 44% at 50% 100%,
+      rgba(255, 166, 56, 0.68) 0%,
+      rgba(255, 224, 130, 0.26) 42%,
+      transparent 74%
+    );
+  box-shadow:
+    inset 0 0 96px rgba(255, 148, 38, 0.72),
+    inset 0 0 36px rgba(132, 232, 255, 0.44);
+}
+
+/* A2. Atmospheric Re-Entry: Rushing Bright Upper-Atmosphere Cloud-Break Streaks */
+.flight-transition-fx[data-flight-transition-fx="reentry"] .flight-fx-reentry-clouds {
+  opacity: calc(var(--fx-clouds, 0) * 0.86);
+  background:
+    radial-gradient(
+      ellipse 125% 75% at 50% 52%,
+      rgba(255, 252, 244, 0.34) 0%,
+      rgba(220, 238, 255, 0.52) 48%,
+      rgba(255, 244, 222, 0.22) 78%,
+      transparent 100%
+    ),
+    repeating-linear-gradient(
+      108deg,
+      transparent 0 46px,
+      rgba(255, 252, 245, 0.26) 46px 54px,
+      transparent 54px 128px
+    );
+}
+
+/* B. Orbital Ascent: Stratosphere-to-Cosmos Deep Indigo-Black Sky Darkening */
+.flight-transition-fx[data-flight-transition-fx="ascent"] .flight-fx-ascent-void {
+  opacity: var(--fx-void, 0);
+  background:
+    radial-gradient(
+      ellipse 120% 85% at 50% 24%,
+      rgba(16, 26, 62, 0.76) 0%,
+      rgba(7, 10, 26, 0.94) 55%,
+      rgba(3, 4, 12, 0.99) 100%
+    );
+}
+
+/* B2. Orbital Ascent: Crisp Vertical Blue-White Starfield Emergence Streaks */
+.flight-transition-fx[data-flight-transition-fx="ascent"] .flight-fx-ascent-stars {
+  opacity: calc(var(--fx-stars, 0) * 0.94);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 58px,
+      rgba(218, 244, 255, 0.42) 58px 59.5px,
+      transparent 59.5px 146px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 112px,
+      rgba(148, 212, 255, 0.55) 112px 114px,
+      transparent 114px 238px
+    ),
+    radial-gradient(1.5px 18px at 14% 24%, rgba(240, 250, 255, 0.92), transparent),
+    radial-gradient(1.5px 24px at 31% 62%, rgba(168, 224, 255, 0.9), transparent),
+    radial-gradient(2px 28px at 47% 18%, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(1.5px 22px at 66% 54%, rgba(196, 178, 255, 0.88), transparent),
+    radial-gradient(2px 30px at 82% 30%, rgba(182, 236, 255, 0.95), transparent),
+    radial-gradient(1.5px 20px at 91% 72%, rgba(240, 250, 255, 0.88), transparent);
+  background-size: 100% 240px, 100% 320px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.85) 68%, transparent 100%);
+}
+
+/* B3. Orbital Ascent: Mach / Gravity-Break Sonic Shockwave Ring */
+.flight-transition-fx[data-flight-transition-fx="ascent"] .flight-fx-ascent-ring {
+  left: 50%;
+  top: 50%;
+  width: 24vmin;
+  height: 24vmin;
+  margin: -12vmin 0 0 -12vmin;
+  border-radius: 999px;
+  border: 2.5px solid rgba(152, 232, 255, 0.92);
+  box-shadow:
+    0 0 38px rgba(102, 208, 255, 0.82),
+    0 0 84px rgba(176, 132, 255, 0.54),
+    inset 0 0 26px rgba(214, 246, 255, 0.62);
+  opacity: calc(var(--fx-ring, 0) * 0.95);
+  transform: scale(calc(0.45 + var(--fx-progress, 0) * 6.8));
+}
+
+/* Diegetic Telemetry Callout Pill (distinct styling per direction) */
+.flight-fx-callout {
+  position: absolute;
+  left: 50%;
+  top: 104px;
+  transform: translateX(-50%);
+  padding: 7px 18px;
+  border-radius: 999px;
+  font: 700 11.5px/1.25 'Cinzel', Georgia, serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(4, 3, 12, 0.68);
+}
+
+.flight-fx-callout:empty {
+  display: none;
+}
+
+.flight-transition-fx[data-flight-transition-fx="reentry"] .flight-fx-callout {
+  border: 1px solid rgba(255, 198, 92, 0.72);
+  background: linear-gradient(135deg, rgba(46, 20, 8, 0.86), rgba(20, 14, 28, 0.88));
+  color: #ffefc8;
+  text-shadow: 0 0 12px rgba(255, 178, 66, 0.75);
+}
+
+.flight-transition-fx[data-flight-transition-fx="ascent"] .flight-fx-callout {
+  border: 1px solid rgba(146, 224, 255, 0.76);
+  background: linear-gradient(135deg, rgba(10, 20, 52, 0.88), rgba(24, 14, 52, 0.9));
+  color: #e4f6ff;
+  text-shadow: 0 0 14px rgba(120, 214, 255, 0.85);
+}
+
 /* Motion strictly gated behind prefers-reduced-motion: no-preference */
 @media (prefers-reduced-motion: no-preference) {
+  @keyframes flight-reentry-cloud-rush {
+    0% {
+      transform: scale(1.04) translateY(3%);
+    }
+    100% {
+      transform: scale(1.22) translateY(-5%);
+    }
+  }
+
+  @keyframes flight-ascent-star-climb {
+    0% {
+      background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
+    }
+    100% {
+      background-position: 0 240px, 0 320px, 0 160px, 0 180px, 0 210px, 0 170px, 0 230px, 0 190px;
+    }
+  }
+
+  .flight-transition-fx[data-flight-transition-fx="reentry"] .flight-fx-reentry-clouds {
+    animation: flight-reentry-cloud-rush 1.3s ease-out infinite;
+  }
+
+  .flight-transition-fx[data-flight-transition-fx="ascent"] .flight-fx-ascent-stars {
+    animation: flight-ascent-star-climb 0.72s linear infinite;
+  }
+
   .flight-pill-btn,
   .flight-vehicle-card,
   .flight-filter-chip,
@@ -1777,6 +1964,16 @@ dialog.flight-hangar-dialog[open] {
   .flight-panel-inner {
     padding: 10px 12px 24px;
   }
+
+  .flight-fx-callout {
+    top: 124px;
+    max-width: calc(100vw - 28px);
+    padding: 6px 12px;
+    font-size: 10px;
+    letter-spacing: 0.09em;
+    white-space: normal;
+    text-align: center;
+  }
 }
 
 /* Forced Colors / High Contrast Mode */
@@ -1793,7 +1990,8 @@ dialog.flight-hangar-dialog[open] {
   .flight-bay-telemetry,
   .flight-bay-tool-btn,
   .flight-pill-btn,
-  .flight-launch-btn {
+  .flight-launch-btn,
+  .flight-fx-callout {
     background: Canvas;
     color: CanvasText;
     border-color: ButtonText;

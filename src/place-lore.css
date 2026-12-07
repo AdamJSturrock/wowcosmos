@@ -1056,7 +1056,8 @@
 }
 
 @media (max-width: 370px) {
-  .map-brand .about-open { display: none; }
+  .map-brand .about-open,
+  .map-brand .report-issue-open { display: none; }
 }
 
 /* Searchable & indexable atlas lore + child directory (uses hidden="until-found").

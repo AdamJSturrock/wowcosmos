@@ -47,3 +47,37 @@
 .about-source h3 { margin: 0 0 6px; font: 600 17px var(--title); }
 .about-source p { margin: 6px 0 0; color: var(--chrome-muted); line-height: 1.45; }
 .about-source a { color: var(--chrome-accent); text-decoration: underline; text-underline-offset: 3px; }
+.about-report-trigger {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffb8b8;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.about-report-trigger:is(:hover, :focus-visible) { color: #ffe5b8; }
+
+.atlas-header-button.report-issue-open:is(:hover, :focus-visible) {
+  border-color: #ff6b6b;
+  background: #35192a;
+  color: #ffd0cc;
+}
+
+.index-footer-button {
+  appearance: none;
+  margin-left: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.index-footer-button:is(:hover, :focus-visible) {
+  color: var(--gold);
+  text-decoration: underline;
+}

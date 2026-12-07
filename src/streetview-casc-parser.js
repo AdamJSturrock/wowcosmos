@@ -776,12 +776,21 @@ export function parseWMORoot(input) {
         const blendMode = dv.getUint32(o + 8, true);
         const tex1 = dv.getUint32(o + 12, true);
         const tex2 = dv.getUint32(o + 24, true);
+        const tex3 = dv.getUint32(o + 36, true);
+        // Modern Retail WMO shaders 22 (Parallax) & 23 (MapObj2LayerEnv used across
+        // Dragon Isles, Khaz Algar & Midnight) store an optional env/height map in tex1
+        // and the primary diffuse texture in tex2 (with secondary blend diffuse in tex3).
+        const diffuseTexFid = (shader === 22 || shader === 23)
+          ? (tex2 || tex3 || tex1 || 0)
+          : (tex1 || tex2 || tex3 || 0);
         materials.push({
           flags,
           shader,
           blendMode,
           tex1,
           tex2,
+          tex3,
+          diffuseTexFid,
           unlit: (flags & 0x01) !== 0,
           twoSided: (flags & 0x04) !== 0,
           clampS: (flags & 0x40) !== 0,

@@ -11,9 +11,11 @@ import {
 } from './streetview-data.js';
 import {
   cascWorldToContinentUv,
+  encodeStreetView3DParam,
   resolveNodeCascMeta,
 } from './streetview-world-coords.js';
 import { calibrateCascRegionRect } from './terrain-3d.js';
+import { unlockGameAchievement } from './achievement-toast.js';
 
 let live3dModulePromise = null;
 function loadLive3DModule() {
@@ -823,6 +825,14 @@ export function createStreetViewViewer({
     return viewMode === 'live3d' ? liveStage : stage;
   }
 
+  function recordStreetViewAchievements(node, mode = viewMode) {
+    const events = ['streetview-first-walk'];
+    const vistaKey = node?.id || node?.name;
+    if (vistaKey) events.push(`streetview-vista:${vistaKey}`);
+    if (mode === 'live3d') events.push('streetview-live-3d');
+    unlockGameAchievement(events);
+  }
+
   function resolveNodes(explicitNodes) {
     if (Array.isArray(explicitNodes) && explicitNodes.length) {
       allNodes = explicitNodes;
@@ -937,11 +947,12 @@ export function createStreetViewViewer({
           <button type="button" class="sv-icon-btn sv-icon-btn--text" data-sv-action="copy-way" title="Copy /way coordinates">
             /way
           </button>
-          <button type="button" class="sv-icon-btn" data-sv-action="share" title="Copy share link" aria-label="Copy share link">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <button type="button" class="sv-icon-btn sv-icon-btn--share" data-sv-action="share" title="Copy URL to this exact spot &amp; camera angle" aria-label="Copy URL to this exact spot and camera angle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M10 13a5 5 0 0 0 7.54.54l2.92-2.92a5 5 0 0 0-7.07-7.07l-1.67 1.67"/>
               <path d="M14 11a5 5 0 0 0-7.54-.54l-2.92 2.92a5 5 0 0 0 7.07 7.07l1.67-1.67"/>
             </svg>
+            <span>Copy Link</span>
           </button>
           <button type="button" class="sv-icon-btn" data-sv-action="gyro" title="Toggle Gyroscope" aria-label="Toggle Gyroscope" aria-pressed="false">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
@@ -1044,17 +1055,39 @@ export function createStreetViewViewer({
         const prefix = url.pathname.replace(/\/$/, '');
         url.pathname = `${prefix}/atlas/`;
       }
-      if (viewMode === 'live3d' && liveWorldPos && (currentNode.isLive3dDrop || !currentNode.hasLivePano)) {
+      const curStage = activeStage();
+      const orient = curStage?.getOrientation?.() || { yawDeg: 0, pitchDeg: 0, fov: 70 };
+
+      if (viewMode === 'live3d') {
+        const pos = liveStage?.getWorldPosition?.() || liveWorldPos;
+        const nav = liveStage?.getNavMode?.() || liveNavMode || 'walk';
+        const regionId = pos?.regionId || currentNode.regionId || 'eastern-kingdoms';
+        const wx = Number.isFinite(pos?.worldX) ? pos.worldX : Number(currentNode.worldX ?? currentNode.worldPos?.[0] ?? 0);
+        const wy = Number.isFinite(pos?.worldY) ? pos.worldY : Number(currentNode.worldY ?? currentNode.worldPos?.[1] ?? 0);
+        const wz = Number.isFinite(pos?.worldZ) ? pos.worldZ : null;
         url.searchParams.delete('sv');
-        url.searchParams.set(
-          'sv3d',
-          `${currentNode.regionId},${Math.round(liveWorldPos.worldX)},${Math.round(liveWorldPos.worldY)},${Math.round(liveWorldPos.yawDeg || 0)}`,
-        );
+        url.searchParams.delete('yaw');
+        url.searchParams.delete('pitch');
+        url.searchParams.delete('fov');
+        url.searchParams.set('sv3d', encodeStreetView3DParam({
+          regionId,
+          worldX: wx,
+          worldY: wy,
+          yawDeg: orient.yawDeg,
+          pitchDeg: orient.pitchDeg,
+          worldZ: wz,
+          fov: orient.fov,
+          navMode: nav,
+        }));
+        copyToClipboard(url.toString(), 'Copied exact spot & camera angle URL');
       } else {
         url.searchParams.delete('sv3d');
         url.searchParams.set('sv', currentNode.id);
+        url.searchParams.set('yaw', String(Math.round(orient.yawDeg || 0)));
+        url.searchParams.set('pitch', String(Math.round(orient.pitchDeg || 0)));
+        url.searchParams.set('fov', String(Math.round(orient.fov || 70)));
+        copyToClipboard(url.toString(), `Copied Street View URL for ${currentNode.name}`);
       }
-      copyToClipboard(url.toString(), `Copied Street View link for ${currentNode.name}`);
     });
     gyroBtnEl?.addEventListener('click', async () => {
       if (viewMode !== 'pano' || !stage) {
@@ -1188,9 +1221,12 @@ export function createStreetViewViewer({
     liveStage = null;
   }
 
-  async function mountModeStage(targetMode, node, { initialYawDeg } = {}) {
+  async function mountModeStage(targetMode, node, { initialYawDeg, initialPitchDeg, initialFov, navMode = null } = {}) {
     if (disposed || !node || !stageHostEl) return;
     viewMode = targetMode;
+    if (navMode === 'fly' || navMode === 'walk') {
+      liveNavMode = navMode;
+    }
     syncModeUi();
 
     if (targetMode === 'live3d') {
@@ -1222,10 +1258,21 @@ export function createStreetViewViewer({
       liveStage.setNavMode(liveNavMode);
       const cascMeta = resolveNodeCascMeta(node);
       if (Number.isFinite(initialYawDeg)) cascMeta.headingDeg = initialYawDeg;
-      liveWorldPos = { regionId: cascMeta.regionId, worldX: cascMeta.worldX, worldY: cascMeta.worldY, worldZ: 0, yawDeg: cascMeta.headingDeg };
+      if (Number.isFinite(initialPitchDeg)) cascMeta.pitchDeg = initialPitchDeg;
+      if (Number.isFinite(initialFov)) cascMeta.fov = initialFov;
+      if (navMode === 'fly' || navMode === 'walk') cascMeta.navMode = navMode;
+      liveWorldPos = {
+        regionId: cascMeta.regionId,
+        worldX: cascMeta.worldX,
+        worldY: cascMeta.worldY,
+        worldZ: cascMeta.fixedEyeZ ?? 0,
+        yawDeg: cascMeta.headingDeg,
+        pitchDeg: cascMeta.pitchDeg,
+      };
       await liveStage.loadLocation(cascMeta);
       liveStage?.resize();
       drawMinimap();
+      recordStreetViewAchievements(node, 'live3d');
     } else {
       liveStage?.dispose();
       liveStage = null;
@@ -1244,10 +1291,20 @@ export function createStreetViewViewer({
       }
       rebuildChevrons(node);
       await stage.loadNode(node, { initialYawDeg });
+      if (Number.isFinite(initialPitchDeg) || Number.isFinite(initialYawDeg)) {
+        const cur = stage.getOrientation();
+        stage.setOrientation(
+          Number.isFinite(initialYawDeg) ? initialYawDeg : cur.yawDeg,
+          Number.isFinite(initialPitchDeg) ? initialPitchDeg : cur.pitchDeg,
+          { animate: false },
+        );
+      }
+      if (Number.isFinite(initialFov)) stage.setFov(initialFov);
       stage?.resize();
       updateChevronsProjection();
       drawMinimap();
       prewarmCurrentNeighbors();
+      recordStreetViewAchievements(node, 'pano');
     }
   }
 
@@ -1489,6 +1546,7 @@ export function createStreetViewViewer({
     onNodeChange?.(targetNode);
     await stage.walkToNode(targetNode, bearingDeg);
     prewarmCurrentNeighbors();
+    recordStreetViewAchievements(targetNode, 'pano');
   }
 
   async function jumpToNode(targetNode) {
@@ -1503,6 +1561,7 @@ export function createStreetViewViewer({
       drawMinimap();
       await stage.loadNode(targetNode);
       prewarmCurrentNeighbors();
+      recordStreetViewAchievements(targetNode, 'pano');
     }
   }
 
@@ -1614,7 +1673,7 @@ export function createStreetViewViewer({
     onClose?.(currentNode);
   }
 
-  async function open(node, { nodes = null, initialYawDeg, mode = null } = {}) {
+  async function open(node, { nodes = null, initialYawDeg, initialPitchDeg, initialFov, navMode = null, mode = null } = {}) {
     if (disposed || !node) return;
     const dlg = ensureDialogDom();
     if (!dlg) return;
@@ -1634,7 +1693,7 @@ export function createStreetViewViewer({
 
     updateHeader(node);
     onNodeChange?.(node);
-    await mountModeStage(preferredMode, node, { initialYawDeg });
+    await mountModeStage(preferredMode, node, { initialYawDeg, initialPitchDeg, initialFov, navMode });
   }
 
   function close() {

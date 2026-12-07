@@ -9,6 +9,7 @@ import {
 } from '../src/achievements-data.js';
 import { achievementsTranslations } from '../src/achievements-i18n.js';
 import { achievementsKey, createAchievementsProgress } from '../src/achievements.js';
+import { showAchievementToast, unlockGameAchievement } from '../src/achievement-toast.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { sightings } from '../src/celestial-sightings-data.js';
 import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
@@ -248,4 +249,124 @@ test('Raid Lore Listener unlocks after 25 narrated audio tour stops', () => {
     }
     if (count >= 25) break;
   }
+});
+
+test('Games & Expeditions achievements track all 4 games, metrics, persistence, reset/undo, and meta unlock', () => {
+  assert.ok(achievementCategories.some(c => c.id === 'games' && c.label === 'Games & Expeditions'));
+
+  const expectedGameIds = [
+    'space-first-flight',
+    'space-cockpit-ace',
+    'space-tempest-keep',
+    'space-capital-slayer',
+    'space-arena-pilot',
+    'quiz-first-match',
+    'quiz-streak-5',
+    'quiz-perfect-round',
+    'quiz-all-variants',
+    'guesser-first-match',
+    'guesser-bullseye',
+    'guesser-high-score',
+    'streetview-first-walk',
+    'streetview-five-vistas',
+    'streetview-live-3d',
+    'meta-games-champion',
+  ];
+  const gamesItems = achievements.filter(a => a.category === 'games');
+  assert.equal(gamesItems.length, 16);
+  for (const id of expectedGameIds) {
+    assert.ok(achievementById.has(id), `missing game achievement ${id}`);
+  }
+
+  // Backwards-compatibility with legacy saves lacking gameEvents / gameMetrics
+  const storage = memoryStorage();
+  storage.setItem(achievementsKey, JSON.stringify({
+    visitedPlaces: ['elwynn-forest'],
+    readLore: [],
+    audioTourStops: [],
+    unlocked: {},
+    revision: 0,
+    previous: null,
+  }));
+
+  const progress = createAchievementsProgress({ storage, now: () => 9000 });
+  assert.equal(progress.hasVisited('elwynn-forest'), true);
+
+  // 1) Great Dark Beyond event
+  const spaceFirst = progress.recordGameEvent('space-first-flight');
+  assert.deepEqual(spaceFirst.map(a => a.id), ['space-first-flight']);
+  // Duplicate event is a no-op
+  assert.deepEqual(progress.recordGameEvent('space-first-flight'), []);
+
+  // 2) Boss Quiz: match + streak metric progression + multi-variant criteria
+  assert.deepEqual(progress.recordGameEvent('quiz-first-match').map(a => a.id), ['quiz-first-match']);
+  assert.deepEqual(progress.recordGameMetric('quiz-best-streak', 3), []);
+  assert.equal(progress.evaluate('quiz-streak-5').current, 3);
+  assert.equal(progress.evaluate('quiz-streak-5').complete, false);
+  const streakUnlock = progress.recordGameMetric('quiz-best-streak', 5);
+  assert.deepEqual(streakUnlock.map(a => a.id), ['quiz-streak-5']);
+
+  assert.deepEqual(progress.recordGameEvent('quiz-variant:raid-boss'), []);
+  assert.equal(progress.evaluate('quiz-all-variants').current, 1);
+  const variantsUnlock = progress.recordGameEvent('quiz-variant:hero');
+  assert.deepEqual(variantsUnlock.map(a => a.id), ['quiz-all-variants']);
+
+  // 3) WoWGuesser: high score metric
+  assert.deepEqual(progress.recordGameMetric('guesser-best-score', 14500), []);
+  assert.equal(progress.evaluate('guesser-high-score').complete, false);
+  const guesserHigh = progress.recordGameMetric('guesser-best-score', 21250);
+  assert.deepEqual(guesserHigh.map(a => a.id), ['guesser-high-score']);
+
+  // 5 earned so far -> meta-games-champion not yet complete
+  assert.equal(progress.evaluate('meta-games-champion').current, 5);
+  assert.equal(progress.evaluate('meta-games-champion').complete, false);
+
+  // 4) Azeroth Street View: 5 distinct vistas -> unlocks streetview-five-vistas AND meta-games-champion in the same tick!
+  for (const id of ['stormwind', 'ironforge', 'orgrimmar', 'dalaran']) {
+    assert.deepEqual(progress.recordGameEvent(`streetview-vista:${id}`), []);
+  }
+  assert.equal(progress.evaluate('streetview-five-vistas').current, 4);
+  const fifthVista = progress.recordGameEvent('streetview-vista:valdrakken');
+  assert.deepEqual(fifthVista.map(a => a.id).sort(), ['meta-games-champion', 'streetview-five-vistas']);
+  assert.equal(progress.evaluate('meta-games-champion').complete, true);
+  assert.ok(progress.getSummary().titles.includes('Champion of the Cosmos'));
+
+  // Persistence across pages/reloads
+  const reloaded = createAchievementsProgress({ storage, now: () => 9500 });
+  assert.equal(reloaded.hasGameEvent('space-first-flight'), true);
+  assert.equal(reloaded.getGameMetric('quiz-best-streak'), 5);
+  assert.equal(reloaded.getGameMetric('guesser-best-score'), 21250);
+  assert.equal(reloaded.evaluate('meta-games-champion').complete, true);
+
+  // Reset & Undo preserve gameEvents and gameMetrics
+  assert.equal(reloaded.reset(), true);
+  assert.equal(reloaded.hasGameEvent('space-first-flight'), false);
+  assert.equal(reloaded.getGameMetric('quiz-best-streak'), 0);
+  assert.equal(reloaded.evaluate('meta-games-champion').complete, false);
+  assert.equal(reloaded.undoReset(), true);
+  assert.equal(reloaded.hasGameEvent('space-first-flight'), true);
+  assert.equal(reloaded.getGameMetric('quiz-best-streak'), 5);
+  assert.equal(reloaded.evaluate('meta-games-champion').complete, true);
+});
+
+test('unlockGameAchievement helper persists events/metrics and returns only newly unlocked achievements', () => {
+  const storage = memoryStorage();
+  const first = unlockGameAchievement(
+    ['space-tempest-keep', 'space-capital-slayer'],
+    { storage, silent: true },
+  );
+  assert.deepEqual(first.map(a => a.id).sort(), ['space-capital-slayer', 'space-tempest-keep']);
+
+  // Calling again does not re-emit already unlocked achievements
+  const dup = unlockGameAchievement('space-tempest-keep', { storage, silent: true });
+  assert.deepEqual(dup, []);
+
+  // Cumulative metric mode & SSR-safe showAchievementToast no-op
+  const byMetric = unlockGameAchievement(null, {
+    storage,
+    silent: true,
+    metrics: { 'streetview-vistas-visited': { value: 5, mode: 'add' } },
+  });
+  assert.deepEqual(byMetric.map(a => a.id), ['streetview-five-vistas']);
+  assert.doesNotThrow(() => showAchievementToast(byMetric));
 });

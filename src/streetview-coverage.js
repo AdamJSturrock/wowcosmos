@@ -22,6 +22,95 @@ function normalizeRoadEndpoints(road, nodeById) {
   return a && b ? [a, b] : null;
 }
 
+function appendLimbArc(out, fromPt, toPt, disc) {
+  if (!disc || !(disc.r > 1)) return;
+  const dist = Math.hypot(toPt[0] - fromPt[0], toPt[1] - fromPt[1]);
+  if (dist < 18) return;
+  const a0 = Math.atan2(fromPt[1] - disc.cy, fromPt[0] - disc.cx);
+  const a1 = Math.atan2(toPt[1] - disc.cy, toPt[0] - disc.cx);
+  let delta = a1 - a0;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  const steps = Math.max(4, Math.min(32, Math.ceil(Math.abs(delta) * disc.r / 14)));
+  for (let s = 1; s < steps; s++) {
+    const ang = a0 + (delta * s) / steps;
+    out.push([disc.cx + Math.cos(ang) * disc.r, disc.cy + Math.sin(ang) * disc.r]);
+  }
+}
+
+function clipProjectedRingFrontHemisphere(pts, zMin = 0.02, disc = null) {
+  if (!pts.length) return [];
+  const out = [];
+  let prev = pts[pts.length - 1];
+  let prevIn = prev[2] >= zMin;
+  let exitPt = null;
+  let firstEntryPt = null;
+  let startedOutside = !prevIn;
+
+  for (let i = 0; i < pts.length; i++) {
+    const cur = pts[i];
+    const curIn = cur[2] >= zMin;
+    if (curIn !== prevIn) {
+      const dz = cur[2] - prev[2];
+      const t = Math.abs(dz) > 1e-6 ? clamp((zMin - prev[2]) / dz, 0, 1) : 0.5;
+      const cross = [
+        prev[0] + (cur[0] - prev[0]) * t,
+        prev[1] + (cur[1] - prev[1]) * t,
+      ];
+      if (curIn) {
+        // Re-entering front hemisphere: bridge along curved globe horizon if we exited earlier
+        if (exitPt) {
+          appendLimbArc(out, exitPt, cross, disc);
+          exitPt = null;
+        } else if (startedOutside && !firstEntryPt) {
+          firstEntryPt = cross;
+        }
+        out.push(cross);
+      } else {
+        // Exiting front hemisphere
+        out.push(cross);
+        exitPt = cross;
+      }
+    }
+    if (curIn) out.push([cur[0], cur[1]]);
+    prev = cur;
+    prevIn = curIn;
+  }
+  if (exitPt && firstEntryPt) {
+    appendLimbArc(out, exitPt, firstEntryPt, disc);
+  }
+  return out;
+}
+
+function projectChartRing(ring, chartProject, disc = null) {
+  if (!Array.isArray(ring) || ring.length < 3) return [];
+  const projected = [];
+  const count = ring.length;
+  for (let i = 0; i < count; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % count];
+    const pA = chartProject(a[0], a[1]);
+    if (pA && Number.isFinite(pA[0]) && Number.isFinite(pA[1])) {
+      projected.push(pA);
+    }
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const dist = Math.hypot(dx, dy);
+    if (dist > 7) {
+      const steps = Math.min(24, Math.ceil(dist / 7));
+      const inv = 1 / steps;
+      for (let s = 1; s < steps; s++) {
+        const t = s * inv;
+        const pMid = chartProject(a[0] + dx * t, a[1] + dy * t);
+        if (pMid && Number.isFinite(pMid[0]) && Number.isFinite(pMid[1])) {
+          projected.push(pMid);
+        }
+      }
+    }
+  }
+  return clipProjectedRingFrontHemisphere(projected, 0.02, disc);
+}
+
 export function createStreetViewCoverageLayer({ container } = {}) {
   const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
   let ctx = null;
@@ -88,6 +177,7 @@ export function createStreetViewCoverageLayer({ container } = {}) {
   function render({
     nodes = [],
     roads = null,
+    landShapes = null,
     project,
     width,
     height,
@@ -101,9 +191,66 @@ export function createStreetViewCoverageLayer({ container } = {}) {
     if (!syncSize(width, height)) return;
 
     ctx.clearRect(0, 0, lastCssWidth, lastCssHeight);
-    if (!visible || !nodes.length) return;
+    if (!visible) return;
 
     const zoomFactor = clamp(0.75 + Math.log2(Math.max(1, scale)) * 0.24, 0.75, 1.55);
+
+    // -----------------------------------------------------------------------
+    // 0. Google Street View Electric-Blue Explorable Landmass Regions
+    //    Highlights every CASC-explorable continent & island along its true
+    //    coastline with zero holes so players immediately see where Pegman can land!
+    // -----------------------------------------------------------------------
+    if (landShapes?.regions?.length && typeof landShapes.project === 'function') {
+      const pulse = 0.92 + 0.08 * Math.sin(time * 0.0038);
+      const projectedPolys = [];
+      for (const reg of landShapes.regions) {
+        for (const ring of reg.rings || []) {
+          const poly = projectChartRing(ring, landShapes.project, landShapes.globeDisc);
+          if (poly.length >= 3) projectedPolys.push(poly);
+        }
+      }
+
+      if (projectedPolys.length) {
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // Soft outer sky-blue coastal aura
+        ctx.strokeStyle = `rgba(14, 165, 233, ${(0.34 * pulse).toFixed(3)})`;
+        ctx.lineWidth = clamp(7.5 * zoomFactor, 5, 11);
+        for (const poly of projectedPolys) {
+          ctx.beginPath();
+          ctx.moveTo(poly[0][0], poly[0][1]);
+          for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
+          ctx.closePath();
+          ctx.stroke();
+        }
+
+        // Solid translucent electric-blue land wash (nonzero rule -> zero holes!)
+        ctx.fillStyle = `rgba(28, 162, 248, ${(0.30 * pulse).toFixed(3)})`;
+        ctx.beginPath();
+        for (const poly of projectedPolys) {
+          ctx.moveTo(poly[0][0], poly[0][1]);
+          for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
+          ctx.closePath();
+        }
+        ctx.fill('nonzero');
+
+        // Crisp glowing cyan shoreline edge
+        ctx.strokeStyle = `rgba(125, 211, 252, ${(0.88 * pulse).toFixed(3)})`;
+        ctx.lineWidth = clamp(1.9 * zoomFactor, 1.4, 2.8);
+        for (const poly of projectedPolys) {
+          ctx.beginPath();
+          ctx.moveTo(poly[0][0], poly[0][1]);
+          for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    if (!nodes.length) return;
     const nodeById = new Map();
     const projected = new Map();
     const visibleItems = [];

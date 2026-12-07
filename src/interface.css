@@ -242,7 +242,7 @@ body { background: var(--chrome-ink); }
     top: 8px;
   }
   .map-shell[data-worlds="true"] .map-navigation .breadcrumbs,
-  .map-navigation .map-brand > :is(.about-open, .collection-launch, .index-open, .achievements-launch),
+  .map-navigation .map-brand > :is(.about-open, .report-issue-open, .collection-launch, .index-open, .achievements-launch),
   #place-lore-toggle,
   .workspace:not([data-cinematic]) .map-shell > :is(.atlas-library, .atlas-videos, .atlas-tours, .atlas-site-menu),
   .lang-switcher--atlas {

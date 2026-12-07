@@ -1,3 +1,5 @@
+import './report-issue.js';
+
 // Feature-detect native Popover API and conditionally load polyfill only when missing.
 if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
   import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});

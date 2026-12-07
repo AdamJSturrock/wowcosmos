@@ -64,6 +64,7 @@ import {
   shareScoreText,
   submitGlobalScore,
 } from './leaderboard-client.js';
+import { unlockGameAchievement } from './achievement-toast.js';
 
 const STORAGE_KEY = 'wowcosmos-boss-quiz-v1';
 const DOSSIER_URL = '/models-dossier.json';
@@ -1146,6 +1147,12 @@ function initBossQuiz() {
     if (correct) {
       state.streak += 1;
       state.bestStreak = Math.max(state.bestStreak, state.streak);
+      if (state.streak >= 5) {
+        unlockGameAchievement('quiz-streak-5', {
+          metrics: { 'quiz-best-streak': state.streak },
+          muteAudio: !sfx.isEnabled(),
+        });
+      }
     } else {
       state.streak = 0;
       if (state.mode === 'endless') {
@@ -1441,6 +1448,15 @@ function initBossQuiz() {
     store.leaderboard.sort((a, b) => b.score - a.score);
     store.leaderboard = store.leaderboard.slice(0, 60);
     saveStore(store);
+
+    const quizAchEvents = ['quiz-first-match', `quiz-variant:${state.variant}`];
+    if (totalRounds > 0 && correctCount === totalRounds && accuracy === 100) {
+      quizAchEvents.push('quiz-perfect-round');
+    }
+    unlockGameAchievement(quizAchEvents, {
+      metrics: { 'quiz-best-streak': state.bestStreak },
+      muteAudio: !sfx.isEnabled(),
+    });
 
     const modeLabel = state.mode === 'daily'
       ? `DAILY #${state.dailyNum}`

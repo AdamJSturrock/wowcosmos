@@ -686,6 +686,10 @@ const TERRAIN_VS_BASE = `
   uniform float uElevationScale;
   uniform vec4 uWhirlpool;
   uniform vec4 uMaelstrom;
+  uniform float uFlightMode;
+  uniform mat4 uFlightViewProj;
+  uniform vec2 uFlightPlanet;
+  uniform vec3 uFlightCameraPos;
 
   varying vec3 vSourceSphere;
   varying vec3 vWorldPoint;
@@ -693,6 +697,7 @@ const TERRAIN_VS_BASE = `
   varying vec3 vNormalView;
   varying float vViewDepth;
   varying float vHorizon;
+  varying vec3 vViewDir;
 
   float sampleDemHeight(vec2 uv) {
     vec2 rg = texture2D(uDemMap, clamp(uv, 0.0, 1.0)).rg;
@@ -707,7 +712,8 @@ const TERRAIN_VS_BASE = `
       aGrid.y * sqrt(max(0.0, 1.0 - 0.5 * aGrid.x * aGrid.x))
     );
     float dLen = length(disc);
-    float theta = dLen * uCapAngle;
+    float radialT = uFlightMode > 0.5 ? mix(dLen, dLen * dLen, 0.55) : dLen;
+    float theta = radialT * uCapAngle;
     vec2 dir2 = dLen > 1e-5 ? (disc / dLen) : vec2(0.0);
     vec2 bPlane = dir2 * sin(theta);
     float pz0 = cos(theta);
@@ -758,34 +764,62 @@ const TERRAIN_VS_BASE = `
     }
     vHeight = h;
 
-    // Radial elevation displacement in bearing-aligned tangent space (matches projectTiltedPoint).
-    float radial = 1.0 + h * uElevationScale;
-    vec3 bPos = vec3(bPlane.x * radial, bPlane.y * radial, pz0 * radial - 1.0);
+    if (uFlightMode > 0.5) {
+      // Unified true-3D Flight Simulator projection sharing Three.js camera viewProj in ship-centered space:
+      // ship = (0,0,0), sub-ship sea level = (0,-H,0), planet center = (0,-(R+H),0), +X starboard, +Y up, -Z forward.
+      float sHalf = sin(theta * 0.5);
+      float cosMinus1 = -2.0 * sHalf * sHalf;
+      float planetR = max(uFlightPlanet.x, 1.0);
+      float altH = uFlightPlanet.y;
+      float elevWorld = h * uElevationScale * planetR;
+      vec3 shipPos = vec3(
+        bPlane.x * (planetR + elevWorld),
+        planetR * cosMinus1 + elevWorld * pz0 - altH,
+        -bPlane.y * (planetR + elevWorld)
+      );
+      gl_Position = uFlightViewProj * vec4(shipPos, 1.0);
 
-    // Tilt rotation around X axis (matches projectTiltedPoint).
-    float ct = uTiltTrig.x;
-    float st = uTiltTrig.y;
-    float tx = bPos.x;
-    float ty = bPos.y * ct + bPos.z * st;
-    float tz = -bPos.y * st + bPos.z * ct;
+      // Keep vNormalView in bearing-aligned tangent space so nadir is (0,0,1) (zero pole-singularity under ship).
+      vNormalView = normalize(vec3(bPlane.x, bPlane.y, pz0));
+      vec3 nShip = normalize(vec3(bPlane.x, pz0, -bPlane.y));
+      vec3 toCam = uFlightCameraPos - shipPos;
+      float distToCam = max(length(toCam), 0.001);
+      vec3 viewDirShip = toCam / distToCam;
+      vViewDepth = dot(nShip, viewDirShip);
+      vViewDir = vec3(viewDirShip.x, -viewDirShip.z, viewDirShip.y);
+      float horizonDist = sqrt(max(0.01, 2.0 * planetR * max(altH, 0.25) + altH * altH));
+      vHorizon = clamp(distToCam / max(horizonDist, 0.01), 0.0, 1.0);
+    } else {
+      // Radial elevation displacement in bearing-aligned tangent space (matches projectTiltedPoint).
+      float radial = 1.0 + h * uElevationScale;
+      vec3 bPos = vec3(bPlane.x * radial, bPlane.y * radial, pz0 * radial - 1.0);
 
-    // Perspective projection (matches projectTiltedPoint bit-for-bit).
-    float denom = max(0.05, 1.0 - tz * uPerspK);
-    float sx = uCenter.x + (tx * uRadius) / denom;
-    float sy = uCenter.y - (ty * uRadius) / denom;
+      // Tilt rotation around X axis (matches projectTiltedPoint).
+      float ct = uTiltTrig.x;
+      float st = uTiltTrig.y;
+      float tx = bPos.x;
+      float ty = bPos.y * ct + bPos.z * st;
+      float tz = -bPos.y * st + bPos.z * ct;
 
-    float ndcX = (2.0 * sx) / max(uViewport.x, 1.0) - 1.0;
-    float ndcY = 1.0 - (2.0 * sy) / max(uViewport.y, 1.0);
-    float ndcZ = clamp(-tz * 0.45, -0.98, 0.98);
-    gl_Position = vec4(ndcX, ndcY, ndcZ, 1.0);
+      // Perspective projection (matches projectTiltedPoint bit-for-bit).
+      float denom = max(0.05, 1.0 - tz * uPerspK);
+      float sx = uCenter.x + (tx * uRadius) / denom;
+      float sy = uCenter.y - (ty * uRadius) / denom;
 
-    // Outward unit normal in tilted view space for lighting and horizon culling.
-    vec3 nTilted = normalize(vec3(bPlane.x, bPlane.y * ct + pz0 * st, -bPlane.y * st + pz0 * ct));
-    vNormalView = nTilted;
+      float ndcX = (2.0 * sx) / max(uViewport.x, 1.0) - 1.0;
+      float ndcY = 1.0 - (2.0 * sy) / max(uViewport.y, 1.0);
+      float ndcZ = clamp(-tz * 0.45, -0.98, 0.98);
+      gl_Position = vec4(ndcX, ndcY, ndcZ, 1.0);
 
-    vec3 viewVec = normalize(vec3(-uPerspK * tx, -uPerspK * ty, denom));
-    vViewDepth = dot(nTilted, viewVec);
-    vHorizon = clamp((bPlane.y / max(sin(min(uCapAngle, 1.5707963)), 0.001)) * 0.5 + 0.5, 0.0, 1.0);
+      // Outward unit normal in tilted view space for lighting and horizon culling.
+      vec3 nTilted = normalize(vec3(bPlane.x, bPlane.y * ct + pz0 * st, -bPlane.y * st + pz0 * ct));
+      vNormalView = nTilted;
+
+      vec3 viewVec = normalize(vec3(-uPerspK * tx, -uPerspK * ty, denom));
+      vViewDepth = dot(nTilted, viewVec);
+      vViewDir = vec3(0.0, 0.0, 1.0);
+      vHorizon = clamp((bPlane.y / max(sin(min(uCapAngle, 1.5707963)), 0.001)) * 0.5 + 0.5, 0.0, 1.0);
+    }
   }
 `;
 
@@ -840,6 +874,7 @@ const TERRAIN_FS = `
   varying vec3 vNormalView;
   varying float vViewDepth;
   varying float vHorizon;
+  varying vec3 vViewDir;
 
   float hashCell(vec3 p) {
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -1513,7 +1548,7 @@ const TERRAIN_FS = `
     // Subtle water specular sheen at sea level when tilted in 3D, plus sunlit plunging Maelstrom walls in 2D & 3D.
     float waterMask = max((1.0 - smoothstep(0.015, 0.04, h)) * reliefMix * orbitalCloudTransmit, maelstromWallSpec * mix(0.32, 0.94, reliefMix));
     if (waterMask > 0.001) {
-      vec3 viewDir = vec3(0.0, 0.0, 1.0);
+      vec3 viewDir = normalize(vViewDir);
       vec3 halfVec = normalize(sunDir + viewDir);
       vec3 specN = maelstromWallSpec > 0.01 ? surfaceNormal : normalize(vNormalView);
       float specDot = max(0.0, dot(specN, halfVec));
@@ -1537,6 +1572,70 @@ const TERRAIN_FS = `
 
     float edgeAlpha = smoothstep(-0.04, 0.03, vViewDepth);
     gl_FragColor = vec4(finalColor, edgeAlpha);
+  }
+`;
+
+// Unified 3D Flight Simulator atmospheric sky dome & curved orbital limb halo (lazily compiled on first flight frame).
+const FLIGHT_SKY_VS = `
+  precision highp float;
+  attribute vec2 aPos;
+  varying vec2 vNdc;
+  void main() {
+    vNdc = aPos;
+    gl_Position = vec4(aPos, 0.999, 1.0);
+  }
+`;
+
+const FLIGHT_SKY_FS = `
+  precision highp float;
+  uniform mat4 uInvViewProj;
+  uniform vec2 uFlightPlanet;
+  uniform vec3 uCameraPos;
+  uniform vec3 uSunDir;
+  uniform vec3 uZenithColor;
+  uniform vec3 uHorizonColor;
+  uniform float uSpaceMix;
+  varying vec2 vNdc;
+
+  void main() {
+    vec4 nearP = uInvViewProj * vec4(vNdc, -1.0, 1.0);
+    vec4 farP = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+    vec3 rayDir = normalize(farP.xyz / max(abs(farP.w), 1e-5) - nearP.xyz / max(abs(nearP.w), 1e-5));
+
+    float planetR = max(uFlightPlanet.x, 1.0);
+    float altH = max(uFlightPlanet.y, 0.1);
+    vec3 center = vec3(0.0, -(planetR + altH), 0.0);
+    vec3 oc = uCameraPos - center;
+    float camD = max(length(oc), planetR + 0.05);
+    vec3 upLocal = oc / camD;
+
+    float sinHoriz = clamp(planetR / camD, 0.0, 0.9999);
+    float cosLimb = sqrt(max(0.0, 1.0 - sinHoriz * sinHoriz));
+    float aboveHoriz = dot(rayDir, upLocal) + cosLimb;
+
+    // Closest approach of camera ray to the curved sphere for physical orbital limb glow.
+    float proj = dot(oc, rayDir);
+    float dMin = proj < 0.0 ? length(oc - proj * rayDir) : camD;
+    float hAbove = max(0.0, dMin - planetR);
+    float forwardMask = smoothstep(-0.08, 0.22, -proj / camD);
+    float limbHalo = exp(-hAbove / max(planetR * 0.052, 1.0)) * forwardMask;
+
+    float atmo = clamp(1.0 - uSpaceMix, 0.0, 1.0);
+    float elev = clamp(aboveHoriz / max(1.0 + cosLimb, 0.001), 0.0, 1.0);
+    float horizBand = pow(1.0 - elev, 3.8);
+    vec3 skyCol = mix(uZenithColor, uHorizonColor, horizBand);
+
+    vec3 sunN = normalize(uSunDir);
+    float sunDot = max(0.0, dot(rayDir, sunN));
+    float sunGlow = pow(sunDot, 12.0) * 0.30 + pow(sunDot, 96.0) * 0.62;
+    vec3 sunTint = vec3(1.0, 0.92, 0.76);
+    skyCol += sunTint * sunGlow * mix(0.22, 1.0, atmo) * smoothstep(-0.08, 0.14, aboveHoriz);
+
+    vec3 limbCol = mix(uHorizonColor * 1.16, vec3(0.42, 0.76, 1.0), 0.42);
+    float spaceLimb = limbHalo * mix(0.32, 0.92, uSpaceMix);
+    float skyAlpha = clamp(atmo * mix(0.84, 0.98, horizBand) + spaceLimb, 0.0, 0.98);
+    vec3 finalCol = mix(skyCol, limbCol, clamp(spaceLimb * 0.80, 0.0, 0.80));
+    gl_FragColor = vec4(finalCol, skyAlpha);
   }
 `;
 
@@ -1658,6 +1757,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     'uCloudMode', 'uCloudTime', 'uFogBand', 'uOrbitalClouds', 'uWhirlpool',
     'uWhirlpoolPhase', 'uMaelstrom',
     'uTeldrassilFire', 'uTeldrassilGlow',
+    'uFlightMode', 'uFlightViewProj', 'uFlightPlanet', 'uFlightCameraPos',
   ].map(name => [name, gl.getUniformLocation(program, name)]));
 
   const { vertices, indices } = buildGridGeometry(cols, rows);
@@ -1693,6 +1793,52 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
   let worldMinimapTex = null;
   let worldMinimapSig = '';
   let manifestPromise = null;
+  let flightSky = null;
+  let flightSkyFailed = false;
+
+  function ensureFlightSky() {
+    if (flightSky || flightSkyFailed) return flightSky;
+    if (typeof gl.uniformMatrix4fv !== 'function' || typeof gl.drawArrays !== 'function') {
+      flightSkyFailed = true;
+      return null;
+    }
+    try {
+      const svs = compileShader(gl, gl.VERTEX_SHADER, FLIGHT_SKY_VS);
+      const sfs = compileShader(gl, gl.FRAGMENT_SHADER, FLIGHT_SKY_FS);
+      const prog = gl.createProgram();
+      gl.attachShader(prog, svs);
+      gl.attachShader(prog, sfs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.deleteShader?.(svs);
+        gl.deleteShader?.(sfs);
+        gl.deleteProgram?.(prog);
+        flightSkyFailed = true;
+        return null;
+      }
+      gl.deleteShader?.(svs);
+      gl.deleteShader?.(sfs);
+      const quadVbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      flightSky = {
+        program: prog,
+        vbo: quadVbo,
+        aPos: gl.getAttribLocation(prog, 'aPos'),
+        uInvViewProj: gl.getUniformLocation(prog, 'uInvViewProj'),
+        uFlightPlanet: gl.getUniformLocation(prog, 'uFlightPlanet'),
+        uCameraPos: gl.getUniformLocation(prog, 'uCameraPos'),
+        uSunDir: gl.getUniformLocation(prog, 'uSunDir'),
+        uZenithColor: gl.getUniformLocation(prog, 'uZenithColor'),
+        uHorizonColor: gl.getUniformLocation(prog, 'uHorizonColor'),
+        uSpaceMix: gl.getUniformLocation(prog, 'uSpaceMix'),
+      };
+      return flightSky;
+    } catch {
+      flightSkyFailed = true;
+      return null;
+    }
+  }
   let manifestData = null;
   let disposed = false;
 
@@ -1991,6 +2137,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       maelstrom = null,
       fire = null,
       fireTime = 0,
+      flightCamera = null,
     } = options;
 
     // Track the continent(s) currently under the camera viewport so panning in Satellite/3D mode
@@ -2061,6 +2208,13 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       prevMini2Tex = gl.getParameter?.(gl.TEXTURE_BINDING_2D) ?? null;
     }
 
+    const useFlightCam = Boolean(
+      flightCamera
+      && flightCamera.viewProj
+      && flightCamera.viewProj.length === 16
+      && typeof gl.uniformMatrix4fv === 'function'
+    );
+
     gl.viewport(0, 0, pixelWidth, pixelHeight);
     if (clearColor) {
       gl.clearColor?.(0, 0, 0, 0);
@@ -2069,12 +2223,58 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
       gl.clear?.(gl.DEPTH_BUFFER_BIT);
     }
 
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc?.(gl.LESS);
-    gl.depthMask?.(true);
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate?.(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    const flightPlanetR = useFlightCam ? Math.max(1, Number(flightCamera.planetRadius) || 240) : 240;
+    const flightAltH = useFlightCam ? Math.max(0.2, Number(flightCamera.altitudeWorld) || 10) : 10;
+    const flightCamPos = useFlightCam && Array.isArray(flightCamera.cameraPos) ? flightCamera.cameraPos : [0, 0.3, 2.0];
+    const flightHeading = useFlightCam && Number.isFinite(flightCamera.heading) ? flightCamera.heading : safeBearing;
+    const activeBearing = useFlightCam ? flightHeading : safeBearing;
+    const baseSun = sun || DEFAULT_SUN;
+    const activeCb = Math.cos(activeBearing);
+    const activeSb = Math.sin(activeBearing);
+    const activeSun = useFlightCam
+      ? [
+          baseSun[0] * activeCb - baseSun[1] * activeSb,
+          baseSun[0] * activeSb + baseSun[1] * activeCb,
+          baseSun[2],
+        ]
+      : baseSun;
+    const flightSpaceMix = useFlightCam ? clamp(Number(flightCamera.spaceMix) || 0, 0, 1) : 0;
+    const flightHorizonCol = useFlightCam && Array.isArray(flightCamera.horizonColor)
+      ? flightCamera.horizonColor
+      : [0.46, 0.66, 0.86];
+    const flightZenithCol = useFlightCam && Array.isArray(flightCamera.zenithColor)
+      ? flightCamera.zenithColor
+      : [0.06, 0.14, 0.30];
+
+    // Draw true 3D ray-cast atmospheric sky dome + orbital limb halo behind the planet in flight mode.
+    if (useFlightCam && flightCamera.invViewProj && flightCamera.invViewProj.length === 16) {
+      const skyPass = ensureFlightSky();
+      if (skyPass) {
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask?.(false);
+        gl.useProgram(skyPass.program);
+        gl.uniformMatrix4fv(skyPass.uInvViewProj, false, flightCamera.invViewProj);
+        gl.uniform2f(skyPass.uFlightPlanet, flightPlanetR, flightAltH);
+        gl.uniform3f(skyPass.uCameraPos, flightCamPos[0] || 0, flightCamPos[1] || 0, flightCamPos[2] || 0);
+        gl.uniform3f(skyPass.uSunDir, activeSun[0], activeSun[2], -activeSun[1]);
+        gl.uniform3fv(skyPass.uZenithColor, flightZenithCol);
+        gl.uniform3fv(skyPass.uHorizonColor, flightHorizonCol);
+        gl.uniform1f(skyPass.uSpaceMix, flightSpaceMix);
+        gl.bindBuffer(gl.ARRAY_BUFFER, skyPass.vbo);
+        gl.enableVertexAttribArray(skyPass.aPos);
+        gl.vertexAttribPointer(skyPass.aPos, 2, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.disableVertexAttribArray(skyPass.aPos);
+      }
+    }
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc?.(gl.LESS);
+    gl.depthMask?.(true);
 
     gl.useProgram(program);
 
@@ -2103,15 +2303,38 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     const rect = demRect || (activeDem?.source === 'casc' && calibratedRegionRect && !activeDem.hasOwnRect ? calibratedRegionRect : activeDem?.rect) || [0, 0, 1, 1];
     const demW = activeDem?.width || 256;
     const demH = activeDem?.height || 128;
-    const elevScale = elevationScale !== undefined
-      ? (Number(elevationScale) || 0)
-      : computeElevationScale(view.scale, safeTilt);
+    const elevScale = useFlightCam
+      ? (Number.isFinite(flightCamera.elevationScale) ? flightCamera.elevationScale : 0.0045)
+      : (elevationScale !== undefined ? (Number(elevationScale) || 0) : computeElevationScale(view.scale, safeTilt));
 
     const sinT = Math.sin(safeTilt);
     const cosT = Math.cos(safeTilt);
-    const capAngle = computeTerrainCapAngle(width, height, center, radius, safeTilt);
+    let capAngle;
+    if (useFlightCam) {
+      const camD = Math.hypot(
+        flightCamPos[0] || 0,
+        flightPlanetR + flightAltH + (flightCamPos[1] || 0),
+        flightCamPos[2] || 0,
+      );
+      const thetaHor = Math.acos(clamp(flightPlanetR / Math.max(camD, flightPlanetR + 0.01), 0, 1));
+      capAngle = clamp(thetaHor + 0.14, 0.18, Math.PI * 0.5 + 0.14);
+    } else {
+      capAngle = computeTerrainCapAngle(width, height, center, radius, safeTilt);
+    }
     const perspK = radius * perspectiveInvDistance(height, safeTilt);
-    const normalStrength = 2.2 + 2.4 * smoothstep(0.1, MAX_TILT_RAD, safeTilt);
+    const normalStrength = useFlightCam
+      ? 4.0
+      : 2.2 + 2.4 * smoothstep(0.1, MAX_TILT_RAD, safeTilt);
+    const effectiveTiltFactor = useFlightCam
+      ? clamp(1.0 - flightSpaceMix * 0.58, 0.38, 0.96)
+      : safeTilt / MAX_TILT_RAD;
+    const effectiveSkyColor = useFlightCam
+      ? [
+          flightHorizonCol[0] * (1 - flightSpaceMix * 0.38) + skyColor[0] * (flightSpaceMix * 0.38),
+          flightHorizonCol[1] * (1 - flightSpaceMix * 0.38) + skyColor[1] * (flightSpaceMix * 0.38),
+          flightHorizonCol[2] * (1 - flightSpaceMix * 0.38) + skyColor[2] * (flightSpaceMix * 0.38),
+        ]
+      : skyColor;
 
     gl.uniform1f(u.uUseVertexDem, supportsVertexDem ? 1.0 : 0.0);
     gl.uniform4f(u.uDemRect, rect[0], rect[1], rect[2], rect[3]);
@@ -2121,15 +2344,15 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.uniform1f(u.uCapAngle, capAngle);
     gl.uniform1f(u.uYaw, view.yaw || 0);
     gl.uniform2f(u.uPitch, Math.cos(view.pitch || 0), Math.sin(view.pitch || 0));
-    gl.uniform2f(u.uBearingTrig, Math.cos(safeBearing), Math.sin(safeBearing));
+    gl.uniform2f(u.uBearingTrig, activeCb, activeSb);
     gl.uniform2f(u.uTiltTrig, cosT, sinT);
     gl.uniform1f(u.uPerspK, perspK);
     gl.uniform1f(u.uElevationScale, elevScale);
     gl.uniform2f(u.uDemTexel, 1 / demW, 1 / demH);
-    gl.uniform3fv(u.uSunDirection, sun || DEFAULT_SUN);
+    gl.uniform3fv(u.uSunDirection, activeSun);
     gl.uniform1f(u.uNormalStrength, normalStrength);
-    gl.uniform1f(u.uTiltFactor, safeTilt / MAX_TILT_RAD);
-    gl.uniform3fv(u.uSkyColor, skyColor);
+    gl.uniform1f(u.uTiltFactor, effectiveTiltFactor);
+    gl.uniform3fv(u.uSkyColor, effectiveSkyColor);
     gl.uniform1f(u.uCloudMode, Number(cloudMode) || 0);
     gl.uniform1f(u.uCloudTime, Number(cloudTime) || 0);
     gl.uniform2f(u.uFogBand, fogBand?.[0] || 0, fogBand?.[1] || 0);
@@ -2138,6 +2361,12 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
     gl.uniform1f(u.uWhirlpoolPhase, Number.isFinite(whirlpoolPhase) ? whirlpoolPhase : -1);
     gl.uniform4f(u.uTeldrassilFire, fire ? fire.u : 0, fire ? fire.v : 0, fire ? fire.rx : 0, fire ? fire.ry : 0);
     gl.uniform2f(u.uTeldrassilGlow, fire ? fire.intensity : 0, Number(fireTime) || 0);
+    gl.uniform1f(u.uFlightMode, useFlightCam ? 1.0 : 0.0);
+    if (useFlightCam) {
+      gl.uniformMatrix4fv?.(u.uFlightViewProj, false, flightCamera.viewProj);
+      gl.uniform2f(u.uFlightPlanet, flightPlanetR, flightAltH);
+      gl.uniform3f(u.uFlightCameraPos, flightCamPos[0] || 0, flightCamPos[1] || 0, flightCamPos[2] || 0);
+    }
 
     // Overlay samplers reuse the caller's texture units 1-5 (regional, local, upper, native, city),
     // which sphere-surface.js has already populated; no rebinding is needed here.
@@ -2297,6 +2526,11 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
         gl.deleteBuffer?.(vbo);
         gl.deleteBuffer?.(ibo);
         gl.deleteProgram?.(program);
+        if (flightSky) {
+          gl.deleteBuffer?.(flightSky.vbo);
+          gl.deleteProgram?.(flightSky.program);
+          flightSky = null;
+        }
         gl.deleteTexture?.(flatDemTex);
         gl.deleteTexture?.(fallbackColorTex);
         for (const entry of demCache.values()) {

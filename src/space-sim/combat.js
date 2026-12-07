@@ -436,6 +436,37 @@ const CAPITAL_BOSS_SPECS = {
       { key: 'command-bridge', name: 'Command Bridge', role: 'core', maxHp: 820, localOffset: [0, 26, -30], hitRadius: 32, color: 0xffe066 },
     ],
   },
+  'tempest-keep': {
+    bossType: 'tempest-keep',
+    bossName: 'TEMPEST KEEP: THE EYE',
+    bossTitle: "Kael'thas Sunfury Dimensional Citadel",
+    modelUrl: 'https://models.wowcosmos.com/showcase/tempest-keep.glb',
+    targetScale: 188,
+    rotationY: Math.PI,
+    maxHp: 2500,
+    maxShield: 1100,
+    radius: 96,
+    shieldScale: [1.22, 0.98, 1.22],
+    speed: 18,
+    turnRate: 0.24,
+    orbitRadius: 440,
+    salvoCooldown: 2.8,
+    projectileSpeed: 260,
+    damage: 19,
+    score: 5200,
+    debrisCount: 36,
+    hangarInterval: 16,
+    hangarWaveCap: 10,
+    primaryColor: 0xf294ff,
+    secondaryColor: 0xffb066,
+    shieldColor: 0x7ce2ff,
+    boltColor: 0xf294ff,
+    subsystems: [
+      { key: 'mechanar-shield', name: 'The Mechanar Shield Array', role: 'shield', maxHp: 500, localOffset: [-64, 8, 6], hitRadius: 32, color: 0x7ce2ff },
+      { key: 'botanica-conduit', name: 'The Botanica Mana Conduit', role: 'weapon', maxHp: 500, localOffset: [64, 8, 6], hitRadius: 32, color: 0xf294ff },
+      { key: 'arcatraz-vault', name: 'The Arcatraz Void Vault', role: 'core', maxHp: 960, localOffset: [0, 32, -10], hitRadius: 36, color: 0xffb066 },
+    ],
+  },
   'legion-flagship': {
     bossType: 'legion-flagship',
     bossName: 'Doombringer Command Ship',
@@ -467,6 +498,9 @@ const CAPITAL_BOSS_SPECS = {
 function resolveBossType(systemId, explicitType) {
   if (explicitType && CAPITAL_BOSS_SPECS[explicitType]) return explicitType;
   const sys = String(systemId || '').toLowerCase();
+  if (sys === 'outland-nether' || sys.includes('outland') || sys.includes('nether') || sys.includes('tempest')) {
+    return 'tempest-keep';
+  }
   if (sys.includes('argus') || sys.includes('cleaved') || sys.includes('pantheon')) {
     return 'legion-dreadnought';
   }
@@ -573,6 +607,105 @@ function buildCapitalBossMesh(THREE, spec) {
         const bead = new THREE.Mesh(new THREE.OctahedronGeometry(4.5, 0), magentaGlow);
         bead.position.set(Math.cos(a) * rc.r, Math.sin(a) * rc.r, 0);
         ringHolder.add(bead);
+      }
+      group.add(ringHolder);
+      animatedParts.riftRings.push({ node: ringHolder, speed: rc.speed });
+    }
+    return { group, animatedParts };
+  }
+
+  if (bossType === 'tempest-keep') {
+    // Tempest Keep: The Eye — Iconic Crystalline Naaru Dimensional Citadel (procedural hero fallback while GLB loads)
+    const naaruAlloyMat = new THREE.MeshStandardMaterial({
+      color: 0xd8c6e8,
+      emissive: 0x3a1858,
+      emissiveIntensity: 0.45,
+      metalness: 0.72,
+      roughness: 0.24,
+    });
+    const goldTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xffc46b,
+      emissive: 0x6b3a0e,
+      emissiveIntensity: 0.48,
+      metalness: 0.78,
+      roughness: 0.26,
+    });
+    const magentaCrystalMat = new THREE.MeshStandardMaterial({
+      color: 0xf294ff,
+      emissive: 0xb838e8,
+      emissiveIntensity: 0.65,
+      metalness: 0.45,
+      roughness: 0.18,
+    });
+    const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x7ce2ff });
+    const phoenixGoldGlow = new THREE.MeshBasicMaterial({ color: 0xffb066 });
+    const magentaGlow = new THREE.MeshBasicMaterial({ color: 0xf294ff });
+
+    // Central crystalline Eye sanctum dome & faceted lower keel
+    const sanctumDome = new THREE.Mesh(new THREE.OctahedronGeometry(42, 1), naaruAlloyMat);
+    sanctumDome.scale.set(1.18, 0.76, 1.18);
+    group.add(sanctumDome);
+
+    const eyeCore = new THREE.Mesh(new THREE.SphereGeometry(20, 20, 16), phoenixGoldGlow);
+    eyeCore.position.set(0, 6, 0);
+    group.add(eyeCore);
+
+    // Tall dorsal Arcatraz Void Vault spire & ventral crystalline anchor
+    const dorsalSpire = new THREE.Mesh(new THREE.ConeGeometry(18, 68, 6), magentaCrystalMat);
+    dorsalSpire.position.set(0, 44, -8);
+    group.add(dorsalSpire);
+
+    const ventralSpire = new THREE.Mesh(new THREE.ConeGeometry(16, 56, 6), naaruAlloyMat);
+    ventralSpire.rotation.x = Math.PI;
+    ventralSpire.position.set(0, -40, 0);
+    group.add(ventralSpire);
+
+    // Flanking Mechanar (port) & Botanica (starboard) crystalline wing cathedrals
+    for (const s of [-1, 1]) {
+      const bridgeArm = new THREE.Mesh(new THREE.BoxGeometry(44, 10, 18), goldTrimMat);
+      bridgeArm.position.set(s * 38, 4, 4);
+      bridgeArm.rotation.z = s * 0.12;
+      group.add(bridgeArm);
+
+      const wingSpire = new THREE.Mesh(new THREE.OctahedronGeometry(22, 0), s < 0 ? naaruAlloyMat : magentaCrystalMat);
+      wingSpire.scale.set(0.75, 1.65, 1.15);
+      wingSpire.position.set(s * 64, 8, 6);
+      group.add(wingSpire);
+
+      const conduit = new THREE.Mesh(new THREE.BoxGeometry(36, 3.2, 4.5), s < 0 ? cyanGlow : magentaGlow);
+      conduit.position.set(s * 38, 9, 4);
+      group.add(conduit);
+
+      const crownFin = new THREE.Mesh(new THREE.ConeGeometry(8, 34, 4), goldTrimMat);
+      crownFin.position.set(s * 64, 34, 6);
+      group.add(crownFin);
+    }
+
+    // Twin golden-magenta orbiting Naaru dimensional halo rings (animated in update loop!)
+    const ringConfigs = [
+      { r: 82, tube: 2.3, rot: [Math.PI * 0.46, 0.12, 0], speed: 0.45, color: 0xf294ff },
+      { r: 96, tube: 1.9, rot: [Math.PI * 0.34, -0.28, 0.22], speed: -0.34, color: 0x7ce2ff },
+      { r: 66, tube: 2.0, rot: [Math.PI * 0.5, 0, 0], speed: 0.62, color: 0xffb066 },
+    ];
+    for (const rc of ringConfigs) {
+      const ringHolder = new THREE.Group();
+      ringHolder.rotation.set(rc.rot[0], rc.rot[1], rc.rot[2]);
+      const ringMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(rc.r, rc.tube, 10, 44),
+        new THREE.MeshBasicMaterial({
+          color: rc.color,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      ringHolder.add(ringMesh);
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2;
+        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(4.2, 0), phoenixGoldGlow);
+        crystal.position.set(Math.cos(a) * rc.r, Math.sin(a) * rc.r, 0);
+        ringHolder.add(crystal);
       }
       group.add(ringHolder);
       animatedParts.riftRings.push({ node: ringHolder, speed: rc.speed });
@@ -799,6 +932,305 @@ function buildBossSubsystemNode(THREE, subSpec) {
   return { holder, coreMesh, coreMat, ringMesh, ringMat, baseColor: subSpec.color };
 }
 
+// ── ALLIED WINGMEN SQUADRON PROFILES & PROCEDURAL FACTION INTERCEPTORS ────────
+function normalizeWingmanFaction(faction) {
+  const f = String(faction || 'lightforged').toLowerCase();
+  if (f.includes('legion') || f.includes('illidari') || f.includes('fel') || f.includes('demon')) {
+    return 'illidari';
+  }
+  if (f.includes('gunship') || f.includes('sky') || f.includes('korkron') || f.includes('alliance') || f.includes('horde')) {
+    return 'gunship';
+  }
+  return 'lightforged';
+}
+
+function getFlarePalette(faction) {
+  const key = normalizeWingmanFaction(faction);
+  if (key === 'illidari') {
+    return { core: 0xeaffd4, halo: 0x52ff7d, spark: 0xc970ff };
+  }
+  if (key === 'gunship') {
+    return { core: 0xfff5d6, halo: 0xffa838, spark: 0xffe484 };
+  }
+  return { core: 0xfffce0, halo: 0xffd75e, spark: 0x6eeeff };
+}
+
+const WINGMAN_SQUADRONS = {
+  lightforged: {
+    faction: 'lightforged',
+    boltColor: 0x72f0ff,
+    plumeColor: 0x6eeeff,
+    trailColor: 0xffe07a,
+    warpColor: 0xffdf78,
+    pilots: [
+      {
+        name: 'Exarch Maladaar',
+        side: -1,
+        spawnLine: 'Exarch Maladaar on your port wing. The Army of the Light stands with you!',
+        killLines: [
+          'Target purified in the Light!',
+          'Another demon craft shattered!',
+          'Flank secured — pressing the assault!',
+        ],
+      },
+      {
+        name: 'Vindicator Boros',
+        side: 1,
+        spawnLine: 'Vindicator Boros locked in formation. Point us at the Legion!',
+        killLines: [
+          'Hostile neutralized — keeping your wing clear!',
+          'For the Army of the Light!',
+          'Direct hit — target vaporized!',
+        ],
+      },
+    ],
+  },
+  illidari: {
+    faction: 'illidari',
+    boltColor: 0x52ff7d,
+    plumeColor: 0x4eff78,
+    trailColor: 0xc66eff,
+    warpColor: 0x4eff7b,
+    pilots: [
+      {
+        name: 'Kayn Sunfury',
+        side: -1,
+        spawnLine: 'Kayn Sunfury on port flank. The Illidari vanguard hunts at your side!',
+        killLines: [
+          'Prey eliminated. Who is next?',
+          'Fel fire claims another!',
+          'Their fleet crumbles before us!',
+        ],
+      },
+      {
+        name: "Kor'vas Bloodthorn",
+        side: 1,
+        spawnLine: "Kor'vas locked on starboard. Let's tear their squadron apart!",
+        killLines: [
+          'Burned to ash!',
+          'We have sacrificed everything — they will fall!',
+          'Scratch one hostile — pushing forward!',
+        ],
+      },
+    ],
+  },
+  gunship: {
+    faction: 'gunship',
+    boltColor: 0xffc652,
+    plumeColor: 0xff9a38,
+    trailColor: 0x7ed8ff,
+    warpColor: 0xffc24d,
+    pilots: [
+      {
+        name: 'Sky-Captain Rogers',
+        side: -1,
+        spawnLine: 'Sky-Captain Rogers on your port wing. All cannons primed!',
+        killLines: [
+          'Scratch one bogey! These skies are ours!',
+          'Direct hit — hostile going down in flames!',
+          'Target neutralized — staying on your wing!',
+        ],
+      },
+      {
+        name: 'Korkron Ace',
+        side: 1,
+        spawnLine: "Lok'tar! Korkron Ace on starboard — show them no mercy!",
+        killLines: [
+          'For Azeroth! Target obliterated!',
+          'Boom! Send me another!',
+          'Iron and thunder — hostile shredded!',
+        ],
+      },
+    ],
+  },
+};
+
+function buildWingmanMesh(THREE, styleKey) {
+  const visual = new THREE.Group();
+  const plumeGeo = new THREE.ConeGeometry(0.62, 4.6, 10, 1, true);
+  plumeGeo.rotateX(Math.PI / 2);
+  plumeGeo.translate(0, 0, 2.3);
+
+  let plumeColor = 0x6eeeff;
+  let wingtipOffsets = [[-4.8, 0, 1.8], [4.8, 0, 1.8]];
+
+  if (styleKey === 'illidari') {
+    plumeColor = 0x4eff78;
+    const obsidianMat = new THREE.MeshStandardMaterial({
+      color: 0x262d38,
+      emissive: 0x0d1b18,
+      emissiveIntensity: 0.42,
+      metalness: 0.72,
+      roughness: 0.34,
+    });
+    const bladeMat = new THREE.MeshStandardMaterial({
+      color: 0x3b4942,
+      emissive: 0x164a28,
+      emissiveIntensity: 0.55,
+      metalness: 0.68,
+      roughness: 0.28,
+    });
+    const felGlow = new THREE.MeshBasicMaterial({ color: 0x52ff7d });
+    const violetGlow = new THREE.MeshBasicMaterial({ color: 0xc96eff });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(1.45, 7.2, 4), obsidianMat);
+    nose.rotation.x = -Math.PI / 2;
+    nose.rotation.y = Math.PI / 4;
+    nose.position.z = -1.6;
+    visual.add(nose);
+
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.95, 5.2), obsidianMat);
+    spine.position.z = 1.6;
+    visual.add(spine);
+
+    const coreCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), violetGlow);
+    coreCrystal.scale.set(0.8, 0.65, 1.9);
+    coreCrystal.position.set(0, 0.62, -0.4);
+    visual.add(coreCrystal);
+
+    // Jagged forward-swept Illidari warglaive wing-blades
+    for (const s of [-1, 1]) {
+      const glaive = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.28, 2.1), bladeMat);
+      glaive.position.set(s * 3.1, 0, 0.4);
+      glaive.rotation.y = -s * 0.42;
+      glaive.rotation.z = s * 0.14;
+      visual.add(glaive);
+
+      const runeStrip = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.16, 0.35), felGlow);
+      runeStrip.position.set(s * 3.2, 0.14, -0.2);
+      runeStrip.rotation.y = -s * 0.42;
+      runeStrip.rotation.z = s * 0.14;
+      visual.add(runeStrip);
+
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.45, 3.2, 4), bladeMat);
+      tip.rotation.x = -Math.PI / 2;
+      tip.position.set(s * 5.2, 0.15, -1.5);
+      visual.add(tip);
+
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), felGlow);
+      beacon.position.set(s * 5.2, 0.15, -2.6);
+      visual.add(beacon);
+    }
+    wingtipOffsets = [[-5.2, 0.15, 0.6], [5.2, 0.15, 0.6]];
+  } else if (styleKey === 'gunship') {
+    plumeColor = 0xff9a38;
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0x5c6876,
+      emissive: 0x1a222c,
+      emissiveIntensity: 0.38,
+      metalness: 0.66,
+      roughness: 0.38,
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xc99a4a,
+      emissive: 0x3b260c,
+      emissiveIntensity: 0.36,
+      metalness: 0.72,
+      roughness: 0.32,
+    });
+    const amberGlow = new THREE.MeshBasicMaterial({ color: 0xffc857 });
+    const blueGlow = new THREE.MeshBasicMaterial({ color: 0x6ce0ff });
+
+    const fuselage = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 7.6), steelMat);
+    visual.add(fuselage);
+
+    const prow = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.6, 6), brassMat);
+    prow.rotation.x = -Math.PI / 2;
+    prow.position.z = -5.4;
+    visual.add(prow);
+
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.65, 2.4), blueGlow);
+    canopy.position.set(0, 0.85, -1.2);
+    visual.add(canopy);
+
+    const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.9, 2.4), brassMat);
+    tailFin.position.set(0, 1.35, 2.4);
+    visual.add(tailFin);
+
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.42, 2.6), brassMat);
+      wing.position.set(s * 3.3, -0.1, 0.6);
+      wing.rotation.y = s * 0.18;
+      visual.add(wing);
+
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 3.4, 8), steelMat);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(s * 4.4, -0.35, -0.4);
+      visual.add(pod);
+
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), amberGlow);
+      beacon.position.set(s * 5.6, -0.1, 1.2);
+      visual.add(beacon);
+    }
+    wingtipOffsets = [[-5.6, -0.1, 1.2], [5.6, -0.1, 1.2]];
+  } else {
+    // 'lightforged' / 'naaru': sleek gold-and-cyan Lightforged star-dart
+    plumeColor = 0x6eeeff;
+    const ivoryGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xf0e4c8,
+      emissive: 0x3b2f16,
+      emissiveIntensity: 0.32,
+      metalness: 0.68,
+      roughness: 0.26,
+    });
+    const goldTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xffd56a,
+      emissive: 0x5c3f0c,
+      emissiveIntensity: 0.45,
+      metalness: 0.78,
+      roughness: 0.24,
+    });
+    const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x72f2ff });
+
+    const dart = new THREE.Mesh(new THREE.ConeGeometry(1.55, 8.6, 6), ivoryGoldMat);
+    dart.rotation.x = -Math.PI / 2;
+    dart.position.z = -1.2;
+    visual.add(dart);
+
+    const canopy = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), cyanGlow);
+    canopy.scale.set(0.85, 0.55, 2.1);
+    canopy.position.set(0, 0.65, -0.6);
+    visual.add(canopy);
+
+    const dorsalCrest = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.5, 3.4), goldTrimMat);
+    dorsalCrest.position.set(0, 1.05, 1.4);
+    visual.add(dorsalCrest);
+
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.28, 2.6), ivoryGoldMat);
+      wing.position.set(s * 3.1, -0.1, 1.1);
+      wing.rotation.y = s * 0.36;
+      wing.rotation.z = -s * 0.14;
+      visual.add(wing);
+
+      const crystalEdge = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 0.45), cyanGlow);
+      crystalEdge.position.set(s * 3.2, 0.06, 0.1);
+      crystalEdge.rotation.y = s * 0.36;
+      crystalEdge.rotation.z = -s * 0.14;
+      visual.add(crystalEdge);
+
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), cyanGlow);
+      beacon.position.set(s * 5.4, -0.35, 2.0);
+      visual.add(beacon);
+    }
+    wingtipOffsets = [[-5.4, -0.35, 2.0], [5.4, -0.35, 2.0]];
+  }
+
+  const plumeMat = new THREE.MeshBasicMaterial({
+    color: plumeColor,
+    transparent: true,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const plumeMesh = new THREE.Mesh(plumeGeo, plumeMat);
+  plumeMesh.position.set(0, 0, 3.6);
+  visual.add(plumeMesh);
+
+  return { visual, plumeMesh, plumeMat, wingtipOffsets };
+}
+
 const SLAB_RENDER_STYLES = new Set([
   'slab-outland',
   'slab-fel',
@@ -890,7 +1322,15 @@ export function createCombatSystem({
   onEnemyDestroyed,
   onPlayerDamaged,
   onBossEvent,
+  onHitmarker,
+  onIncomingThreat,
+  onWingmanChatter,
+  callbacks = null,
 } = {}) {
+  const hitmarkerCb = onHitmarker || callbacks?.onHitmarker || null;
+  const incomingThreatCb = onIncomingThreat || callbacks?.onIncomingThreat || null;
+  const wingmanChatterCb = onWingmanChatter || callbacks?.onWingmanChatter || null;
+
   const enemies = [];
   const projectiles = [];
   const missiles = [];
@@ -899,9 +1339,34 @@ export function createCombatSystem({
   const embers = [];
   const ultimates = [];
   const warpRings = [];
+  const flares = [];
+  const wingmen = [];
 
   let nextEnemyId = 1;
   let lockedTargetId = null;
+
+  // Micro-hitstop / slow-mo pulse state on epic kills (Capital Boss / Battleship / Ace)
+  let killSlowMoTimer = 0;
+  let killSlowMoDuration = 0.11;
+  let killSlowMoScale = 0.38;
+  let wingmanChatterCooldown = 0;
+
+  function triggerKillSlowMo(duration = 0.11, scale = 0.38) {
+    if (duration > killSlowMoTimer) {
+      killSlowMoTimer = duration;
+      killSlowMoDuration = Math.max(0.04, duration);
+      killSlowMoScale = Math.max(0.2, Math.min(0.95, scale));
+    }
+  }
+
+  function getTimeScale() {
+    if (killSlowMoTimer <= 0) return 1.0;
+    const remainingRatio = Math.max(0, Math.min(1, killSlowMoTimer / killSlowMoDuration));
+    // Hold crisp slow-mo for first 65%, then smoothly ease back to 1.0
+    if (remainingRatio >= 0.35) return killSlowMoScale;
+    const easeOut = 1 - remainingRatio / 0.35;
+    return killSlowMoScale + (1.0 - killSlowMoScale) * easeOut * easeOut;
+  }
 
   // Shared geometries & materials for pooled VFX
   const boltGeo = new THREE.CylinderGeometry(0.28, 0.28, 12, 6);
@@ -922,6 +1387,9 @@ export function createCombatSystem({
   const cloudGeo = new THREE.IcosahedronGeometry(1, 3);
   const coreFlashGeo = new THREE.SphereGeometry(1, 16, 14);
   const emberGeo = new THREE.BoxGeometry(0.22, 0.22, 3.8);
+  const flareCoreGeo = new THREE.SphereGeometry(1.05, 10, 8);
+  const flareHaloGeo = new THREE.SphereGeometry(2.85, 10, 8);
+  const flareStarGeo = new THREE.OctahedronGeometry(2.1, 0);
 
   // 4 distinct faceted metallic hull-plate geometries for physical shattering
   const shardGeos = [
@@ -956,17 +1424,207 @@ export function createCombatSystem({
     return promise;
   }
 
-  // Reusable scratch vectors
+  async function loadBossTemplate(spec) {
+    if (!loader || !spec?.modelUrl) return null;
+    const cacheKey = `boss::${spec.bossType}`;
+    if (templateCache.has(cacheKey)) return templateCache.get(cacheKey);
+    const promise = (async () => {
+      try {
+        const gltf = await new Promise((resolve, reject) => {
+          loader.load(spec.modelUrl, resolve, undefined, reject);
+        });
+        if (gltf?.scene) return gltf;
+      } catch {
+        // Fallback procedural boss hull remains active seamlessly
+      }
+      return null;
+    })();
+    templateCache.set(cacheKey, promise);
+    return promise;
+  }
+
+  // Reusable scratch vectors (zero per-frame allocations)
   const tmpV1 = new THREE.Vector3();
   const tmpV2 = new THREE.Vector3();
   const tmpV3 = new THREE.Vector3();
+  const tmpV4 = new THREE.Vector3();
+  const tmpV5 = new THREE.Vector3();
+  const tmpV6 = new THREE.Vector3();
   const tmpQuat = new THREE.Quaternion();
+  const tmpQuat2 = new THREE.Quaternion();
   const obsCenter = new THREE.Vector3();
   const obsOffset = new THREE.Vector3();
   const obsNormal = new THREE.Vector3();
   const obsTangent = new THREE.Vector3();
   const upAxis = new THREE.Vector3(0, 1, 0);
   const forwardAxis = new THREE.Vector3(0, 0, -1);
+
+  // ── POOLED 3D WORLD-SPACE FLOATING DAMAGE CALLOUTS (16 REUSABLE SPRITES, 0 PER-FRAME ALLOC) ──
+  const CALLOUT_POOL_SIZE = 16;
+  const calloutPool = [];
+  const canCreateCallouts = typeof document !== 'undefined'
+    && typeof THREE.Sprite === 'function'
+    && typeof THREE.SpriteMaterial === 'function'
+    && typeof THREE.CanvasTexture === 'function';
+
+  if (canCreateCallouts) {
+    for (let i = 0; i < CALLOUT_POOL_SIZE; i++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 76;
+      const ctx = canvas.getContext('2d');
+      const texture = new THREE.CanvasTexture(canvas);
+      if (THREE.SRGBColorSpace) {
+        texture.colorSpace = THREE.SRGBColorSpace;
+      }
+      const mat = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        opacity: 0,
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.visible = false;
+      sprite.renderOrder = 12;
+      sprite.frustumCulled = false;
+      scene.add(sprite);
+      calloutPool.push({
+        canvas,
+        ctx,
+        texture,
+        mat,
+        sprite,
+        vel: new THREE.Vector3(),
+        age: 0,
+        maxAge: 0.9,
+        baseScaleX: 24,
+        baseScaleY: 7.2,
+        priority: 0,
+        active: false,
+      });
+    }
+  }
+
+  function spawnDamageCallout({ text, worldPos, kind = 'hull', scaleMult = 1.0 } = {}) {
+    if (!calloutPool.length || !worldPos || !text) return;
+    const priority = kind === 'kill' ? 2 : kind === 'crit' ? 1 : 0;
+
+    // Pick first inactive slot, or recycle oldest lower-priority slot
+    let slot = null;
+    let bestScore = -1;
+    for (let i = 0; i < calloutPool.length; i++) {
+      const s = calloutPool[i];
+      if (!s.active) {
+        slot = s;
+        break;
+      }
+      const ageRatio = s.age / Math.max(0.01, s.maxAge);
+      const priorityBias = s.priority > priority ? -1.5 : 0;
+      const score = ageRatio + priorityBias;
+      if (score > bestScore) {
+        bestScore = score;
+        slot = s;
+      }
+    }
+    if (!slot || !slot.ctx) return;
+
+    const { ctx, canvas, texture, sprite, mat } = slot;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const isBig = kind === 'kill' || kind === 'crit';
+    const fontSize = text.length > 11 ? (isBig ? 28 : 24) : (isBig ? 36 : 30);
+    ctx.font = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+
+    let strokeColor = 'rgba(28, 14, 6, 0.92)';
+    let glowColor = 'rgba(255, 210, 130, 0.55)';
+    let fillStyle = '#fff2d6';
+
+    if (kind === 'shield') {
+      strokeColor = 'rgba(4, 32, 54, 0.95)';
+      glowColor = 'rgba(72, 232, 255, 0.8)';
+      fillStyle = '#7bf2ff';
+    } else if (kind === 'crit') {
+      strokeColor = 'rgba(62, 26, 0, 0.95)';
+      glowColor = 'rgba(255, 214, 74, 0.9)';
+      const grad = ctx.createLinearGradient(0, 14, 0, 62);
+      grad.addColorStop(0, '#fff9cc');
+      grad.addColorStop(0.55, '#ffe066');
+      grad.addColorStop(1, '#ff9f2e');
+      fillStyle = grad;
+    } else if (kind === 'kill') {
+      strokeColor = 'rgba(54, 6, 0, 0.96)';
+      glowColor = 'rgba(255, 92, 42, 0.95)';
+      const grad = ctx.createLinearGradient(0, 12, 0, 64);
+      grad.addColorStop(0, '#fff5b8');
+      grad.addColorStop(0.45, '#ff9438');
+      grad.addColorStop(1, '#ff3e24');
+      fillStyle = grad;
+    }
+
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = isBig ? 14 : 8;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = isBig ? 7 : 5.5;
+    ctx.strokeStyle = strokeColor;
+    ctx.strokeText(text, canvas.width * 0.5, canvas.height * 0.52);
+    ctx.fillStyle = fillStyle;
+    ctx.fillText(text, canvas.width * 0.5, canvas.height * 0.52);
+    ctx.restore();
+    texture.needsUpdate = true;
+
+    const jitterX = (Math.random() - 0.5) * 14;
+    const jitterY = 6 + Math.random() * 8;
+    const jitterZ = (Math.random() - 0.5) * 14;
+    sprite.position.set(worldPos.x + jitterX, worldPos.y + jitterY, worldPos.z + jitterZ);
+    slot.vel.set((Math.random() - 0.5) * 10, 22 + Math.random() * 12, (Math.random() - 0.5) * 10);
+    slot.age = 0;
+    slot.maxAge = kind === 'kill' ? 1.25 : kind === 'crit' ? 1.05 : 0.85;
+    slot.baseScaleX = (isBig ? 28 : 22) * scaleMult;
+    slot.baseScaleY = (isBig ? 8.4 : 6.6) * scaleMult;
+    slot.priority = priority;
+    slot.active = true;
+    mat.opacity = 1;
+    sprite.scale.set(slot.baseScaleX * 0.65, slot.baseScaleY * 0.65, 1);
+    sprite.visible = true;
+  }
+
+  function updateDamageCallouts(safeDt, playerPos) {
+    for (let i = 0; i < calloutPool.length; i++) {
+      const s = calloutPool[i];
+      if (!s.active) continue;
+      s.age += safeDt;
+      const t = s.age / s.maxAge;
+      if (t >= 1) {
+        s.active = false;
+        s.sprite.visible = false;
+        continue;
+      }
+      s.sprite.position.addScaledVector(s.vel, safeDt);
+      s.vel.multiplyScalar(1 - safeDt * 1.4);
+
+      // Crisp pop-in then gentle distance-proportional scale for readability near & far
+      const pop = t < 0.14 ? (0.65 + (t / 0.14) * 0.52) : (1.17 - Math.min(0.17, (t - 0.14) * 0.4));
+      let distFactor = 1.0;
+      if (playerPos) {
+        const d = s.sprite.position.distanceTo(playerPos);
+        distFactor = Math.max(0.75, Math.min(3.4, d / 165));
+      }
+      s.sprite.scale.set(s.baseScaleX * pop * distFactor, s.baseScaleY * pop * distFactor, 1);
+      s.mat.opacity = t > 0.52 ? Math.max(0, 1 - (t - 0.52) / 0.48) : 1.0;
+    }
+  }
+
+  function resetDamageCallouts() {
+    for (let i = 0; i < calloutPool.length; i++) {
+      calloutPool[i].active = false;
+      calloutPool[i].sprite.visible = false;
+      calloutPool[i].mat.opacity = 0;
+    }
+  }
 
   // ── OBSTACLE / PLANET COLLISION & AVOIDANCE HELPERS ───────────────────
   function hitsObstacle(pos, obstacles, pad = 2.0) {
@@ -1600,6 +2258,43 @@ export function createCombatSystem({
     syncBossSubsystemsWorldPos(boss);
     spawnWarpRing(origin, spec.radius * 1.85, spec.primaryColor);
     enemies.push(boss);
+
+    // Asynchronously upgrade Tempest Keep: The Eye (or any GLB-backed capital boss) to its real 3D fortress GLB!
+    if (spec.modelUrl) {
+      loadBossTemplate(spec).then((gltf) => {
+        if (!gltf?.scene || boss.state === 'dead') return;
+        const model = cloneSkinnedEnemyScene(gltf.scene);
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const centerVec = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+        const scaleFactor = (spec.targetScale || spec.radius * 2) / maxDim;
+        model.position.sub(centerVec);
+        model.traverse((child) => {
+          if (child.isMesh && child.material) {
+            child.frustumCulled = false;
+          }
+        });
+
+        const pivot = new THREE.Group();
+        pivot.scale.setScalar(scaleFactor);
+        pivot.rotation.y = spec.rotationY ?? Math.PI;
+        pivot.add(model);
+
+        // Preserve animated orbiting Naaru / Rift rings even after swapping hull to GLB!
+        const preservedRings = (boss.animatedParts?.riftRings || []).map((r) => r.node);
+        visualHolder.remove(hullMesh);
+        visualHolder.add(pivot);
+        for (const ringNode of preservedRings) {
+          visualHolder.add(ringNode);
+        }
+
+        if (gltf.animations && gltf.animations.length > 0) {
+          boss.animController = createModelAnimController(THREE, model, gltf.animations);
+        }
+      }).catch(() => {});
+    }
+
     onBossEvent?.('boss-spawned', boss);
     return boss;
   }
@@ -1608,7 +2303,7 @@ export function createCombatSystem({
     return enemies.find((e) => e.isBoss && e.alive && e.state !== 'dead') || null;
   }
 
-  // ── PLAYER WEAPONS ────────────────────────────────────────────────────
+  // ── PLAYER, WINGMAN & ENEMY WEAPONS ──────────────────────────────────
   function fireProjectile({
     origin,
     direction,
@@ -1616,6 +2311,9 @@ export function createCombatSystem({
     damage = 22,
     color = 0xffd76e,
     fromPlayer = true,
+    fromWingman = false,
+    wingman = null,
+    shooter = null,
     isMeteor = false,
     isHeavyPlasma = false,
   }) {
@@ -1663,8 +2361,13 @@ export function createCombatSystem({
     projectiles.push({
       group,
       velocity: direction.clone().normalize().multiplyScalar(speed),
+      speed,
       damage,
       fromPlayer,
+      fromWingman,
+      wingman,
+      shooter,
+      sourcePos: origin.clone(),
       isMeteor,
       isHeavyPlasma,
       color,
@@ -1722,6 +2425,7 @@ export function createCombatSystem({
       group,
       velocity: forward.clone().multiplyScalar(250),
       target: target && target.alive ? target : findNearestEnemy(shipPos, forward),
+      fromPlayer: true,
       color,
       damage,
       age: 0,
@@ -1729,6 +2433,276 @@ export function createCombatSystem({
       trailTimer: 0,
     });
     (audio?.playMissileLaunch || audio?.playMissile)?.();
+  }
+
+  function fireEnemySeekerMissile({ origin, direction, color = 0xff5a42, damage = 22, shooter = null, speed = 235 }) {
+    const group = new THREE.Group();
+    group.position.copy(origin);
+    const body = new THREE.Mesh(
+      missileGeo,
+      new THREE.MeshBasicMaterial({ color: 0xffd0b8 }),
+    );
+    const glow = new THREE.Mesh(
+      new THREE.SphereGeometry(1.55, 10, 8),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    glow.position.z = 2.4;
+    group.add(body, glow);
+    group.lookAt(tmpV1.copy(origin).add(direction));
+    scene.add(group);
+
+    missiles.push({
+      group,
+      velocity: direction.clone().normalize().multiplyScalar(speed),
+      speed,
+      target: null,
+      fromPlayer: false,
+      shooter,
+      sourcePos: origin.clone(),
+      color,
+      damage,
+      age: 0,
+      maxAge: 5.8,
+      trailTimer: 0,
+    });
+  }
+
+  // ── CHAFF / LIGHTFORGED FLARE COUNTERMEASURES ─────────────────────────
+  function deployFlares(shipPos, shipQuat, shipVel, faction = 'lightforged') {
+    let pos = shipPos;
+    let quat = shipQuat;
+    let vel = shipVel;
+    let fac = faction;
+    if (shipPos && typeof shipPos === 'object' && !('x' in shipPos) && shipPos.shipPos) {
+      pos = shipPos.shipPos;
+      quat = shipPos.shipQuat;
+      vel = shipPos.shipVel;
+      fac = shipPos.faction || faction;
+    }
+    if (!pos) return { deployed: 0, duration: 3.5, flaresActive: flares.length };
+
+    const palette = getFlarePalette(fac);
+    const forward = tmpV1.set(0, 0, -1);
+    const right = tmpV2.set(1, 0, 0);
+    const up = tmpV3.set(0, 1, 0);
+    if (quat) {
+      forward.applyQuaternion(quat);
+      right.applyQuaternion(quat);
+      up.applyQuaternion(quat);
+    }
+
+    const baseVelX = vel && typeof vel.x === 'number' ? vel.x * 0.42 : 0;
+    const baseVelY = vel && typeof vel.y === 'number' ? vel.y * 0.42 : 0;
+    const baseVelZ = vel && typeof vel.z === 'number' ? vel.z * 0.42 : 0;
+
+    // 6 dazzling incandescent flare orbs fanning out port & starboard behind the ship
+    const flarePatterns = [
+      { side: -1, out: 0.72, back: 0.65, elev: 0.18, spd: 86 },
+      { side: 1, out: 0.72, back: 0.65, elev: 0.18, spd: 86 },
+      { side: -1, out: 0.96, back: 0.46, elev: -0.22, spd: 108 },
+      { side: 1, out: 0.96, back: 0.46, elev: -0.22, spd: 108 },
+      { side: -1, out: 0.44, back: 0.88, elev: -0.36, spd: 72 },
+      { side: 1, out: 0.44, back: 0.88, elev: -0.36, spd: 72 },
+    ];
+
+    for (let i = 0; i < flarePatterns.length; i++) {
+      const pat = flarePatterns[i];
+      const group = new THREE.Group();
+      group.position.set(
+        pos.x - forward.x * 7 + right.x * (pat.side * 4.5),
+        pos.y - forward.y * 7 + right.y * (pat.side * 4.5),
+        pos.z - forward.z * 7 + right.z * (pat.side * 4.5),
+      );
+
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: palette.core,
+        transparent: true,
+        opacity: 0.98,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: palette.halo,
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const starMat = new THREE.MeshBasicMaterial({
+        color: palette.spark,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const coreMesh = new THREE.Mesh(flareCoreGeo, coreMat);
+      const haloMesh = new THREE.Mesh(flareHaloGeo, haloMat);
+      const starMesh = new THREE.Mesh(flareStarGeo, starMat);
+      group.add(coreMesh, haloMesh, starMesh);
+      scene.add(group);
+
+      const ejectDir = new THREE.Vector3(
+        right.x * pat.side * pat.out - forward.x * pat.back + up.x * pat.elev,
+        right.y * pat.side * pat.out - forward.y * pat.back + up.y * pat.elev,
+        right.z * pat.side * pat.out - forward.z * pat.back + up.z * pat.elev,
+      ).normalize();
+
+      const flareVel = ejectDir.multiplyScalar(pat.spd);
+      flareVel.x += baseVelX;
+      flareVel.y += baseVelY;
+      flareVel.z += baseVelZ;
+
+      flares.push({
+        group,
+        coreMat,
+        haloMat,
+        starMat,
+        haloMesh,
+        starMesh,
+        position: group.position,
+        velocity: flareVel,
+        age: 0,
+        maxAge: 3.35 + (i % 3) * 0.16,
+        emberTimer: 0.02 * i,
+        haloColor: palette.halo,
+        sparkColor: palette.spark,
+        alive: true,
+      });
+    }
+
+    // Immediate aft burst of sparkling countermeasure chaff
+    const aftPos = tmpV4.copy(pos).addScaledVector(forward, -9);
+    spawnEmberBurst(aftPos, 36, [32, 125], palette.halo, palette.spark, 1.15);
+    onCameraTrauma?.(0.14);
+    onExplosionFlash?.(palette.halo, 0.34);
+    (audio?.playFlareDeploy || audio?.playCountermeasure)?.();
+
+    return { deployed: flarePatterns.length, duration: 3.5, flaresActive: flares.length };
+  }
+
+  // ── AUTONOMOUS ALLIED WINGMEN ESCORT SQUADRON ─────────────────────────
+  function emitWingmanChatter(name, text, faction) {
+    if (!wingmanChatterCb || !text) return;
+    wingmanChatterCb({ name, text, faction });
+  }
+
+  function emitWingmanKillChatter(wingman) {
+    if (!wingman || wingmanChatterCooldown > 0) return;
+    wingmanChatterCooldown = 7.5;
+    const lines = wingman.killLines || ['Hostile eliminated!'];
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    emitWingmanChatter(wingman.name, line, wingman.faction);
+  }
+
+  function clearWingmen() {
+    for (let i = 0; i < wingmen.length; i++) {
+      const w = wingmen[i];
+      scene.remove(w.root);
+      w.root.traverse?.((child) => {
+        if (child.isMesh) {
+          child.geometry?.dispose?.();
+          if (Array.isArray(child.material)) {
+            child.material.forEach((m) => m?.dispose?.());
+          } else {
+            child.material?.dispose?.();
+          }
+        }
+      });
+    }
+    wingmen.length = 0;
+  }
+
+  function spawnWingmen(shipPos, shipQuat, faction = 'lightforged') {
+    let pos = shipPos;
+    let quat = shipQuat;
+    let fac = faction;
+    if (shipPos && typeof shipPos === 'object' && !('x' in shipPos) && shipPos.shipPos) {
+      pos = shipPos.shipPos;
+      quat = shipPos.shipQuat;
+      fac = shipPos.faction || faction;
+    }
+
+    clearWingmen();
+
+    const styleKey = normalizeWingmanFaction(fac);
+    const squadron = WINGMAN_SQUADRONS[styleKey] || WINGMAN_SQUADRONS.lightforged;
+    const origin = pos ? new THREE.Vector3(pos.x, pos.y, pos.z) : new THREE.Vector3(0, 0, 0);
+    const baseQuat = quat ? quat.clone() : new THREE.Quaternion();
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(baseQuat);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(baseQuat);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(baseQuat);
+
+    for (let i = 0; i < squadron.pilots.length; i++) {
+      const pilot = squadron.pilots[i];
+      const root = new THREE.Group();
+      const spawnPos = origin.clone()
+        .addScaledVector(right, pilot.side * 54)
+        .addScaledVector(forward, -28)
+        .addScaledVector(up, pilot.side * 4);
+      root.position.copy(spawnPos);
+      root.quaternion.copy(baseQuat);
+
+      const { visual, plumeMesh, plumeMat, wingtipOffsets } = buildWingmanMesh(THREE, styleKey);
+      root.add(visual);
+      scene.add(root);
+
+      spawnWarpRing(spawnPos, 16, squadron.warpColor);
+
+      wingmen.push({
+        id: `wingman-${i + 1}`,
+        name: pilot.name,
+        faction: squadron.faction,
+        styleKey,
+        side: pilot.side,
+        root,
+        visual,
+        plumeMesh,
+        plumeMat,
+        wingtipOffsets,
+        position: root.position,
+        quaternion: root.quaternion,
+        velocity: forward.clone().multiplyScalar(140),
+        speed: 140,
+        hp: 420,
+        maxHp: 420,
+        status: 'formation',
+        boltColor: squadron.boltColor,
+        trailColor: squadron.trailColor,
+        fireCooldown: 0.6 + i * 0.35,
+        trailTimer: 0.05 * i,
+        bankAngle: 0,
+        seed: Math.random() * Math.PI * 2,
+        targetId: null,
+        killLines: pilot.killLines,
+      });
+    }
+
+    // Crisp squadron arrival radio callout from wing leader
+    const leader = squadron.pilots[0];
+    if (leader) {
+      wingmanChatterCooldown = 4.5;
+      emitWingmanChatter(leader.name, leader.spawnLine, squadron.faction);
+    }
+
+    return getWingmen();
+  }
+
+  function getWingmen() {
+    return wingmen.map((w) => ({
+      id: w.id,
+      name: w.name,
+      faction: w.faction,
+      worldPos: w.position.clone(),
+      hpPct: w.maxHp > 0 ? Math.max(0, Math.min(1, w.hp / w.maxHp)) : 0,
+      status: w.status,
+    }));
   }
 
   // ── 4 SIGNATURE ULTIMATES [E] ─────────────────────────────────────────
@@ -1830,11 +2804,11 @@ export function createCombatSystem({
               if (!sub.alive) continue;
               const sd = sub.worldPos.distanceTo(shipPos);
               if (sd < 380) {
-                damageBossSubsystem(e, sub, 145 * Math.max(0.25, 1 - sd / 460), shipPos);
+                damageBossSubsystem(e, sub, 145 * Math.max(0.25, 1 - sd / 460), shipPos, { fromPlayer: true, isCrit: true, isUltimate: true, hitPos: sub.worldPos });
               }
             }
           }
-          damageEnemy(e, 220 * Math.max(0.2, 1 - d / (440 + (e.isBoss ? e.radius : 0))), shipPos);
+          damageEnemy(e, 220 * Math.max(0.2, 1 - d / (440 + (e.isBoss ? e.radius : 0))), shipPos, { fromPlayer: true, isCrit: true, isUltimate: true, hitPos: e.position });
         }
       }
       ultimates.push({ type, group, sphere, sphereMat, ring, ringMat, age: 0, maxAge: 1.85 });
@@ -1896,6 +2870,7 @@ export function createCombatSystem({
           group,
           velocity: spreadDir.multiplyScalar(225 + (i % 3) * 20),
           target: tgt,
+          fromPlayer: true,
           color,
           damage: 62,
           age: -i * 0.05,
@@ -1937,6 +2912,12 @@ export function createCombatSystem({
       ringColor: boss.shieldColor,
       playerPos,
     });
+    spawnDamageCallout({
+      text: 'SHIELD DOWN!',
+      worldPos: boss.position,
+      kind: 'shield',
+      scaleMult: 1.55,
+    });
     onBossEvent?.('phase2', boss);
   }
 
@@ -1976,24 +2957,28 @@ export function createCombatSystem({
         boss.shieldMesh.visible = false;
       }
       clearBossLocks(boss);
+      triggerKillSlowMo(0.14, 0.36);
     }
   }
 
-  function damageBossSubsystem(boss, sub, amount, playerPos) {
+  function damageBossSubsystem(boss, sub, amount, playerPos, meta = {}) {
     if (!boss || !boss.isBoss || !boss.alive || boss.state !== 'active') return;
     if (!sub || !sub.alive) return;
 
+    const fromPlayer = meta.fromPlayer !== false;
     const hasShieldGens = boss.subsystems.some((s) => s.role === 'shield');
     const aliveShieldGens = boss.subsystems.filter((s) => s.alive && s.role === 'shield').length;
     const aliveNonCore = boss.subsystems.filter((s) => s.alive && s.role !== 'core').length;
 
     let dmgMult = 1.0;
+    let mitigated = false;
     if (sub.role === 'core') {
       const coreMitigated = hasShieldGens
         ? aliveShieldGens > 0
         : (boss.phase === 1 && aliveNonCore > 0);
       if (coreMitigated) {
         dmgMult = 0.25;
+        mitigated = true;
         boss.shieldFlash = Math.max(boss.shieldFlash, 0.85);
       }
     }
@@ -2012,7 +2997,12 @@ export function createCombatSystem({
       boss.hp = Math.max(0, boss.hp - effective * 0.45);
     }
 
+    const hitWorldPos = meta.hitPos ? meta.hitPos.clone() : sub.worldPos.clone();
+    const roundedDmg = Math.max(1, Math.round(effective));
+    let subDestroyed = false;
+
     if (sub.hp <= 0 && sub.alive) {
+      subDestroyed = true;
       sub.alive = false;
       sub.hp = 0;
       if (sub.coreMat) {
@@ -2038,19 +3028,45 @@ export function createCombatSystem({
         // Destroying the exposed core ruptures the capital reactor!
         boss.hp = Math.max(0, boss.hp - boss.maxHp * 0.35);
       }
+      triggerKillSlowMo(0.11, 0.38);
       onBossEvent?.('subsystem-destroyed', boss, sub);
+    }
+
+    if (fromPlayer) {
+      const hitKind = subDestroyed ? 'kill' : (mitigated ? 'shield' : 'crit');
+      hitmarkerCb?.({
+        kind: hitKind,
+        damage: roundedDmg,
+        worldPos: hitWorldPos,
+        isBoss: true,
+      });
+      spawnDamageCallout({
+        text: subDestroyed
+          ? 'SUBSYSTEM DOWN!'
+          : (mitigated ? `-${roundedDmg}` : `CRIT -${roundedDmg}!`),
+        worldPos: hitWorldPos,
+        kind: hitKind,
+        scaleMult: subDestroyed ? 1.45 : (mitigated ? 0.95 : 1.18),
+      });
+    } else if (meta.fromWingman && subDestroyed) {
+      emitWingmanKillChatter(meta.wingman);
     }
 
     checkBossPhaseAndDeath(boss, playerPos);
   }
 
-  function damageEnemy(enemy, amount, playerPos) {
+  function damageEnemy(enemy, amount, playerPos, meta = {}) {
     if (!enemy || !enemy.alive || enemy.state !== 'active') return;
+
+    const fromPlayer = meta.fromPlayer !== false;
+    const hitWorldPos = meta.hitPos ? meta.hitPos.clone() : enemy.position.clone();
 
     if (enemy.isBoss) {
       let remaining = amount;
+      const hadShield = enemy.shield > 0;
+      let absorbed = 0;
       if (enemy.shield > 0) {
-        const absorbed = Math.min(enemy.shield, remaining);
+        absorbed = Math.min(enemy.shield, remaining);
         enemy.shield -= absorbed;
         remaining -= absorbed;
         enemy.shieldFlash = 1.0;
@@ -2058,18 +3074,49 @@ export function createCombatSystem({
           enemy.shieldMesh.visible = false;
         }
       }
+      const shieldJustBroke = hadShield && enemy.shield <= 0;
+      let hullDealt = 0;
       if (remaining > 0) {
         const nonCoreAlive = enemy.subsystems.some((s) => s.alive && s.role !== 'core');
         const hullScale = enemy.phase === 1 && nonCoreAlive ? 0.35 : 1.0;
-        enemy.hp = Math.max(0, enemy.hp - remaining * hullScale);
+        hullDealt = remaining * hullScale;
+        enemy.hp = Math.max(0, enemy.hp - hullDealt);
       }
+      const totalDealt = Math.max(1, Math.round(absorbed + hullDealt));
+      const killed = enemy.hp <= 0;
+      const isCrit = !killed && hullDealt > 0 && (enemy.phase >= 2 || Boolean(meta.isCrit) || Boolean(meta.isMissile));
+
+      if (fromPlayer) {
+        const kind = killed ? 'kill' : (shieldJustBroke || (absorbed > 0 && hullDealt <= 0) ? 'shield' : (isCrit ? 'crit' : 'hull'));
+        hitmarkerCb?.({
+          kind,
+          damage: totalDealt,
+          worldPos: hitWorldPos,
+          isBoss: true,
+        });
+        spawnDamageCallout({
+          text: killed
+            ? 'BOSS DOWN!'
+            : shieldJustBroke
+              ? 'SHIELD DOWN!'
+              : isCrit
+                ? `CRIT -${totalDealt}!`
+                : `-${totalDealt}`,
+          worldPos: hitWorldPos,
+          kind,
+          scaleMult: killed ? 1.55 : (isCrit || shieldJustBroke ? 1.2 : 1.0),
+        });
+      }
+
       checkBossPhaseAndDeath(enemy, playerPos);
       return;
     }
 
     let remaining = amount;
+    const hadShield = enemy.shield > 0;
+    let absorbed = 0;
     if (enemy.shield > 0) {
-      const absorbed = Math.min(enemy.shield, remaining);
+      absorbed = Math.min(enemy.shield, remaining);
       enemy.shield -= absorbed;
       remaining -= absorbed;
       enemy.shieldFlash = 1.0;
@@ -2077,12 +3124,57 @@ export function createCombatSystem({
         enemy.shieldMesh.visible = false;
       }
     }
+    const shieldJustBroke = hadShield && enemy.shield <= 0;
+
+    // Subtle weakpoint crit bonus on unshielded hull shots from player for crisp combat feel
+    let isCrit = false;
+    let hullDealt = 0;
     if (remaining > 0) {
-      enemy.hp -= remaining;
+      if (fromPlayer && (meta.isCrit || meta.isMissile || Math.random() < 0.16)) {
+        isCrit = true;
+        hullDealt = meta.isMissile ? remaining : remaining * 1.3;
+      } else {
+        hullDealt = remaining;
+      }
+      enemy.hp -= hullDealt;
     }
 
-    if (enemy.hp <= 0) {
+    const totalDealt = Math.max(1, Math.round(absorbed + hullDealt));
+    const killed = enemy.hp <= 0;
+
+    if (fromPlayer) {
+      const kind = killed
+        ? 'kill'
+        : (shieldJustBroke || (absorbed > 0 && hullDealt <= 0))
+          ? 'shield'
+          : isCrit
+            ? 'crit'
+            : 'hull';
+      hitmarkerCb?.({
+        kind,
+        damage: totalDealt,
+        worldPos: hitWorldPos,
+        isBoss: false,
+      });
+      spawnDamageCallout({
+        text: killed
+          ? `-${totalDealt}`
+          : shieldJustBroke
+            ? 'SHIELD DOWN!'
+            : isCrit
+              ? `CRIT -${totalDealt}!`
+              : `-${totalDealt}`,
+        worldPos: hitWorldPos,
+        kind,
+        scaleMult: killed ? 1.28 : (isCrit || shieldJustBroke ? 1.15 : 0.95),
+      });
+    }
+
+    if (killed) {
       enemy.hp = 0;
+      if (meta.fromWingman) {
+        emitWingmanKillChatter(meta.wingman);
+      }
       if (enemy.type === 'battleship') {
         // Capital Ship 1.6s dramatic Chain-Detonation Sequence + Death glTF animation!
         enemy.state = 'dying';
@@ -2090,6 +3182,7 @@ export function createCombatSystem({
         enemy.nextChainBlast = 0.05;
         enemy.animController?.playOneShot('Death', { holdEnd: true, fade: 0.12 });
         if (lockedTargetId === enemy.id) lockedTargetId = null;
+        if (fromPlayer) triggerKillSlowMo(0.11, 0.38);
       } else {
         // Fighter / Corvette immediate physical shattering into 12–16 tumbling 3D pieces!
         enemy.alive = false;
@@ -2102,6 +3195,9 @@ export function createCombatSystem({
           debrisCount: enemy.debrisCount,
           playerPos,
         });
+        if (fromPlayer && enemy.type === 'corvette') {
+          triggerKillSlowMo(0.09, 0.42);
+        }
         cleanupEnemy(enemy);
         onEnemyDestroyed?.(enemy);
       }
@@ -2345,14 +3441,66 @@ export function createCombatSystem({
       hostileCount: enemyCount,
       enemyCount,
       boss,
+      wingmen: getWingmen(),
+      activeFlares: flares.length,
+      incomingMissiles: missiles.filter((m) => m.fromPlayer === false).length,
     };
   }
 
+  function findNearestFlare(pos, maxDist = 420) {
+    if (flares.length === 0) return null;
+    const maxSq = maxDist * maxDist;
+    let best = null;
+    let bestSq = maxSq;
+    for (let i = 0; i < flares.length; i++) {
+      const f = flares[i];
+      if (!f.alive) continue;
+      const dSq = pos.distanceToSquared(f.position);
+      if (dSq < bestSq) {
+        bestSq = dSq;
+        best = f;
+      }
+    }
+    return best;
+  }
+
+  function handleIncomingPlayerHit(damage, sourceWorldPos, playerShield) {
+    const dmgRes = onPlayerDamaged?.(damage);
+    const shieldBroken = typeof dmgRes === 'object' && dmgRes !== null && 'shieldBroken' in dmgRes
+      ? Boolean(dmgRes.shieldBroken)
+      : (typeof playerShield === 'number' && playerShield > 0 && damage >= playerShield);
+    if (incomingThreatCb && sourceWorldPos) {
+      incomingThreatCb({
+        worldPos: sourceWorldPos.clone(),
+        damage: Math.round(damage),
+        shieldBroken,
+      });
+    }
+  }
+
   // ── MAIN COMBAT UPDATE LOOP ───────────────────────────────────────────
-  function update(dt, { playerPos, playerQuat, playerRadius = 9, paused = false, obstacles = [] } = {}) {
+  function update(dt, {
+    playerPos,
+    playerQuat,
+    playerRadius = 9,
+    paused = false,
+    obstacles = [],
+    playerShield = null,
+    rawDt = null,
+  } = {}) {
     if (paused) return;
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    const realDt = typeof rawDt === 'number' && Number.isFinite(rawDt)
+      ? Math.min(0.05, Math.max(0.001, rawDt))
+      : safeDt;
     const hasObstacles = Array.isArray(obstacles) && obstacles.length > 0;
+
+    if (killSlowMoTimer > 0) {
+      killSlowMoTimer = Math.max(0, killSlowMoTimer - realDt);
+    }
+    if (wingmanChatterCooldown > 0) {
+      wingmanChatterCooldown = Math.max(0, wingmanChatterCooldown - safeDt);
+    }
 
     // 1. Update Enemies, Capital Bosses & AI Squadrons
     for (let i = enemies.length - 1; i >= 0; i--) {
@@ -2416,6 +3564,7 @@ export function createCombatSystem({
             ringColor: e.primaryColor,
             playerPos,
           });
+          triggerKillSlowMo(0.15, 0.35);
           cleanupEnemy(e);
           onBossEvent?.('boss-defeated', e);
           onEnemyDestroyed?.(e);
@@ -2466,6 +3615,7 @@ export function createCombatSystem({
             ringColor: 0x6dff92,
             playerPos,
           });
+          triggerKillSlowMo(0.12, 0.38);
           cleanupEnemy(e);
           onEnemyDestroyed?.(e);
           enemies.splice(i, 1);
@@ -2475,7 +3625,7 @@ export function createCombatSystem({
 
       // Active Capital Boss AI, Orbit, Sub-System Animation, Dual Plasma Salvos & Hangar Bay
       if (e.isBoss) {
-        // Animate Void Leviathan orbiting Rift Rings
+        // Animate Void Leviathan / Tempest Keep orbiting rings
         if (e.animatedParts?.riftRings) {
           for (const rr of e.animatedParts.riftRings) {
             rr.node.rotation.z += rr.speed * safeDt;
@@ -2576,7 +3726,37 @@ export function createCombatSystem({
           }
         }
 
-        // Heavy Dual Plasma Salvos with glowing tracers (readable & dodgeable!)
+        // Tempest Keep: The Eye — launches Sunfury Phoenix / Tempest Fighter defenders!
+        if (e.bossType === 'tempest-keep') {
+          const conduitSub = e.subsystems.find((s) => s.key === 'botanica-conduit') || e.subsystems.find((s) => s.alive);
+          if (conduitSub && conduitSub.alive) {
+            e.hangarTimer -= safeDt;
+            if (e.hangarTimer <= 0) {
+              e.hangarTimer = e.hangarInterval || 16;
+              const activeMinions = enemies.filter((en) => en.alive && !en.isBoss).length;
+              const cap = e.hangarWaveCap || 10;
+              if (activeMinions < cap) {
+                const launchCount = Math.min(2, cap - activeMinions);
+                const rightVec = new THREE.Vector3(1, 0, 0).applyQuaternion(e.quaternion);
+                for (let k = 0; k < launchCount; k++) {
+                  const side = k === 0 ? -1 : 1;
+                  const spawnPos = conduitSub.worldPos.clone()
+                    .addScaledVector(rightVec, side * 26)
+                    .add(new THREE.Vector3(0, 10, 0));
+                  const defender = spawnEnemy('fighter', spawnPos, { withWarp: false });
+                  defender.name = k === 0 ? 'Sunfury Phoenix Interceptor' : 'Tempest Keep Defender';
+                  if (defender.shieldMat?.uniforms?.uColor) {
+                    defender.shieldMat.uniforms.uColor.value.setHex(0xf294ff);
+                  }
+                  spawnWarpRing(spawnPos, 16, k === 0 ? 0xffb066 : 0xf294ff);
+                }
+                onBossEvent?.('hangar-launch', e, conduitSub);
+              }
+            }
+          }
+        }
+
+        // Heavy Dual Plasma Salvos + occasional Homing Seeker Missiles (counterable by Flares!)
         if (playerPos) {
           tmpV1.copy(playerPos).sub(e.position);
           const dist = tmpV1.length();
@@ -2594,7 +3774,8 @@ export function createCombatSystem({
               const salvoOffsets = e.phase >= 2
                 ? [[-46, 6], [46, 6], [-24, -10], [24, -10]]
                 : [[-46, 6], [46, 6]];
-              for (const [ox, oy] of salvoOffsets) {
+              for (let sIdx = 0; sIdx < salvoOffsets.length; sIdx++) {
+                const [ox, oy] = salvoOffsets[sIdx];
                 const emitterPos = e.position.clone()
                   .addScaledVector(rightVec, ox)
                   .addScaledVector(upVec, oy);
@@ -2603,16 +3784,35 @@ export function createCombatSystem({
                 aimDir.y += (Math.random() - 0.5) * 0.04;
                 aimDir.z += (Math.random() - 0.5) * 0.04;
                 aimDir.normalize();
+                const boltCol = e.bossType === 'tempest-keep'
+                  ? (sIdx % 2 === 0 ? 0xf294ff : 0xffb066)
+                  : e.boltColor;
                 fireProjectile({
                   origin: emitterPos,
                   direction: aimDir,
                   speed: e.projectileSpeed,
                   damage: e.damage,
-                  color: e.boltColor,
+                  color: boltCol,
                   fromPlayer: false,
+                  shooter: e,
                   isHeavyPlasma: true,
                 });
               }
+            }
+
+            // Occasional Capital Boss Homing Seeker (divertable by Flares!)
+            e.barrageCooldown -= safeDt;
+            if (e.barrageCooldown <= 0 && dist < 1350) {
+              e.barrageCooldown = e.phase >= 2 ? 6.5 : 8.5;
+              const launchOrigin = e.position.clone().add(new THREE.Vector3(0, 18, 0));
+              fireEnemySeekerMissile({
+                origin: launchOrigin,
+                direction: dirToPlayer.clone(),
+                color: e.bossType === 'tempest-keep' ? 0xffb066 : e.secondaryColor || 0xff5a42,
+                damage: Math.round(e.damage * 1.25),
+                shooter: e,
+                speed: 235,
+              });
             }
           }
         }
@@ -2668,7 +3868,18 @@ export function createCombatSystem({
                 damage: e.damage,
                 color: 0x4eff78,
                 fromPlayer: false,
+                shooter: e,
                 isMeteor: true,
+              });
+            }
+            if (Math.random() < 0.55) {
+              fireEnemySeekerMissile({
+                origin: e.position.clone().add(new THREE.Vector3(0, 10, 0)),
+                direction: dirToPlayer.clone(),
+                color: 0xff6b38,
+                damage: 20,
+                shooter: e,
+                speed: 225,
               });
             }
           }
@@ -2704,11 +3915,13 @@ export function createCombatSystem({
             clampOutsideObstacles(e.position, e.velocity, obstacles, e.radius);
           }
 
-          // Fire emerald fel bolts when facing player
+          // Fire emerald fel / Sunfury bolts when facing player
           e.fireCooldown -= safeDt;
           if (e.fireCooldown <= 0 && dist < 560 && fwd.dot(dirToPlayer) > 0.72) {
             e.fireCooldown = e.fireRate * (0.8 + Math.random() * 0.5);
             const shots = e.type === 'corvette' ? [-4, 4] : [0];
+            const isSunfury = e.name && (e.name.includes('Sunfury') || e.name.includes('Tempest'));
+            const boltColor = isSunfury ? 0xf294ff : 0x4eff78;
             for (const offset of shots) {
               fireProjectile({
                 origin: e.position.clone().add(new THREE.Vector3(offset, 0, 0)),
@@ -2719,8 +3932,25 @@ export function createCombatSystem({
                 )).normalize(),
                 speed: e.projectileSpeed,
                 damage: e.damage,
-                color: 0x4eff78,
+                color: boltColor,
                 fromPlayer: false,
+                shooter: e,
+              });
+            }
+          }
+
+          // Corvettes occasionally launch a dodgeable/flare-divertable homing seeker
+          if (e.type === 'corvette') {
+            e.barrageCooldown -= safeDt;
+            if (e.barrageCooldown <= 0 && dist < 680 && fwd.dot(dirToPlayer) > 0.6) {
+              e.barrageCooldown = 7.5 + Math.random() * 3.5;
+              fireEnemySeekerMissile({
+                origin: e.position.clone(),
+                direction: dirToPlayer.clone(),
+                color: 0xff6440,
+                damage: 16,
+                shooter: e,
+                speed: 230,
               });
             }
           }
@@ -2730,11 +3960,239 @@ export function createCombatSystem({
       }
     }
 
-    // 2. Update Projectiles & Hit Detection (Sub-Systems, Hulls, Player & Solid Planet Obstacles)
+    // 1B. Update Active Chaff / Lightforged Countermeasure Flares (~3.5s incandescent trails)
+    for (let i = flares.length - 1; i >= 0; i--) {
+      const f = flares[i];
+      f.age += safeDt;
+      const t = Math.min(1, f.age / f.maxAge);
+      f.position.addScaledVector(f.velocity, safeDt);
+      f.velocity.multiplyScalar(1 - safeDt * 0.85);
+      f.starMesh.rotation.x += safeDt * 7.5;
+      f.starMesh.rotation.y += safeDt * 9.2;
+      const flicker = 0.85 + Math.sin(f.age * 38 + i * 2.1) * 0.22;
+      const fade = t > 0.72 ? Math.max(0, 1 - (t - 0.72) / 0.28) : 1.0;
+      f.haloMesh.scale.setScalar((0.9 + Math.sin(f.age * 24 + i) * 0.16) * (0.45 + fade * 0.65));
+      f.coreMat.opacity = 0.98 * fade;
+      f.haloMat.opacity = 0.78 * flicker * fade;
+      f.starMat.opacity = 0.72 * flicker * fade;
+
+      f.emberTimer -= safeDt;
+      if (f.emberTimer <= 0 && t < 0.88) {
+        f.emberTimer = 0.055;
+        spawnEmberBurst(f.position, 2, [8, 32], f.haloColor, f.sparkColor, 0.52);
+      }
+
+      if (f.age >= f.maxAge) {
+        f.alive = false;
+        scene.remove(f.group);
+        f.coreMat.dispose();
+        f.haloMat.dispose();
+        f.starMat.dispose();
+        flares.splice(i, 1);
+      }
+    }
+
+    // 1C. Update Autonomous Allied Wingmen Escort Squadron AI
+    if (wingmen.length > 0 && playerPos) {
+      // Collect active hostile targets within 1400m of player
+      const nearbyHostiles = [];
+      const engageRangeSq = 1400 * 1400;
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (!e.alive || e.state !== 'active') continue;
+        if (e.isBoss && e.subsystems) {
+          const bossDistSq = e.position.distanceToSquared(playerPos);
+          if (bossDistSq <= engageRangeSq) {
+            const aliveSub = e.subsystems.find((s) => s.alive && s.role === 'shield')
+              || e.subsystems.find((s) => s.alive);
+            nearbyHostiles.push(aliveSub || e);
+          }
+        } else if (e.position.distanceToSquared(playerPos) <= engageRangeSq) {
+          nearbyHostiles.push(e);
+        }
+      }
+
+      const pFwd = tmpV4.set(0, 0, -1);
+      const pRight = tmpV5.set(1, 0, 0);
+      const pUp = tmpV6.set(0, 1, 0);
+      if (playerQuat) {
+        pFwd.applyQuaternion(playerQuat);
+        pRight.applyQuaternion(playerQuat);
+        pUp.applyQuaternion(playerQuat);
+      }
+
+      for (let i = 0; i < wingmen.length; i++) {
+        const w = wingmen[i];
+        w.seed += safeDt * 1.45;
+        w.fireCooldown = Math.max(0, w.fireCooldown - safeDt);
+
+        const distToPlayer = w.position.distanceTo(playerPos);
+        let target = null;
+        if (nearbyHostiles.length > 0 && distToPlayer < 2100) {
+          target = nearbyHostiles[i % nearbyHostiles.length];
+        }
+
+        const desiredDir = tmpV1;
+        let targetSpeed = 165;
+
+        if (target) {
+          const targetPos = target.worldPos || target.position;
+          const isCapitalTarget = Boolean(target.isBoss || target.isSubsystem || target.type === 'battleship');
+          w.status = isCapitalTarget ? 'strafing' : 'engaging';
+
+          desiredDir.copy(targetPos).sub(w.position);
+          const distToTarget = desiredDir.length();
+          if (distToTarget > 1e-4) {
+            desiredDir.divideScalar(distToTarget);
+          } else {
+            desiredDir.copy(pFwd);
+          }
+
+          const breakOffDist = isCapitalTarget ? 155 : 85;
+          if (distToTarget < breakOffDist) {
+            // Sweeping ace break-off banking weave
+            desiredDir.negate();
+            desiredDir.x += Math.cos(w.seed + w.side) * 0.85;
+            desiredDir.y += Math.sin(w.seed * 1.2) * 0.55;
+            desiredDir.normalize();
+            targetSpeed = 290;
+          } else {
+            // Predictive lead + slight flanking offset so wingmen carve cinematic dogfight arcs
+            if (target.velocity && distToTarget < 700) {
+              const leadT = Math.min(1.1, distToTarget / 560);
+              tmpV2.copy(targetPos).addScaledVector(target.velocity, leadT).sub(w.position);
+              if (tmpV2.lengthSq() > 1e-4) desiredDir.copy(tmpV2).normalize();
+            }
+            desiredDir.x += Math.sin(w.seed * 1.15 + w.side) * 0.14;
+            desiredDir.y += Math.cos(w.seed * 0.85) * 0.11;
+            desiredDir.normalize();
+            targetSpeed = distToTarget > 480 ? 330 : 255;
+          }
+
+          // Fire twin faction plasma bolts when lined up cleanly!
+          const curFwd = tmpV3.set(0, 0, -1).applyQuaternion(w.quaternion);
+          if (w.fireCooldown <= 0 && distToTarget < 600 && distToTarget > 45 && curFwd.dot(desiredDir) > 0.82) {
+            w.fireCooldown = 0.64 + Math.random() * 0.34;
+            const wRight = tmpV2.set(1, 0, 0).applyQuaternion(w.quaternion);
+            for (const gunSide of [-2.4, 2.4]) {
+              const muzzle = w.position.clone()
+                .addScaledVector(curFwd, 4.5)
+                .addScaledVector(wRight, gunSide);
+              fireProjectile({
+                origin: muzzle,
+                direction: desiredDir.clone(),
+                speed: 560,
+                damage: 10,
+                color: w.boltColor,
+                fromPlayer: false,
+                fromWingman: true,
+                wingman: w,
+              });
+            }
+          }
+        } else {
+          // Crisp V-formation cruise (~54u flanking left/right & 26u aft of player)
+          w.hp = Math.min(w.maxHp, w.hp + safeDt * 18);
+          const slotPos = tmpV2.copy(playerPos)
+            .addScaledVector(pRight, w.side * 54)
+            .addScaledVector(pFwd, -26)
+            .addScaledVector(pUp, w.side * 4 + Math.sin(w.seed) * 3.0);
+
+          desiredDir.copy(slotPos).sub(w.position);
+          const distToSlot = desiredDir.length();
+          w.status = distToSlot > 260 ? 'regrouping' : 'formation';
+
+          if (distToSlot > 18) {
+            desiredDir.divideScalar(distToSlot);
+            // Smoothly blend toward player's forward heading as wingman settles into the slot
+            if (distToSlot < 75) {
+              const alignBlend = 1 - (distToSlot - 18) / 57;
+              desiredDir.lerp(pFwd, alignBlend * 0.72).normalize();
+            }
+            targetSpeed = Math.min(440, 120 + distToSlot * 1.65);
+          } else {
+            desiredDir.copy(pFwd);
+            // Gently glide straight onto exact formation point
+            w.position.lerp(slotPos, 1 - Math.exp(-3.6 * safeDt));
+            targetSpeed = 95;
+          }
+        }
+
+        if (hasObstacles) {
+          applyObstacleAvoidanceToDir(w.position, desiredDir, obstacles, 10);
+        }
+
+        if (forwardAxis.dot(desiredDir) < -0.999) {
+          tmpQuat.setFromAxisAngle(upAxis, Math.PI);
+        } else {
+          tmpQuat.setFromUnitVectors(forwardAxis, desiredDir);
+        }
+
+        // Compute dynamic banking roll into turns for authentic ace fighter feel
+        const prevRight = tmpV2.set(1, 0, 0).applyQuaternion(w.quaternion);
+        const turnSide = prevRight.dot(desiredDir);
+        const targetBank = Math.max(-0.95, Math.min(0.95, -turnSide * 1.45));
+        w.bankAngle += (targetBank - w.bankAngle) * (1 - Math.exp(-6.5 * safeDt));
+        w.visual.rotation.z = w.bankAngle;
+
+        const turnRate = target ? 3.2 : 3.8;
+        w.quaternion.slerp(tmpQuat, 1 - Math.exp(-turnRate * safeDt));
+        w.speed += (targetSpeed - w.speed) * (1 - Math.exp(-4.2 * safeDt));
+
+        const moveFwd = tmpV3.set(0, 0, -1).applyQuaternion(w.quaternion);
+        w.velocity.copy(moveFwd).multiplyScalar(w.speed);
+        w.position.addScaledVector(w.velocity, safeDt);
+        if (hasObstacles) {
+          clampOutsideObstacles(w.position, w.velocity, obstacles, 10);
+        }
+
+        // Dynamic glowing engine plume pulse + sleek wingtip spark trails
+        const plumeLen = 0.75 + (w.speed / 320) * 0.95 + Math.sin(w.seed * 12) * 0.12;
+        w.plumeMesh.scale.set(1, 1, plumeLen);
+        w.trailTimer -= safeDt;
+        if (w.trailTimer <= 0 && w.speed > 130) {
+          w.trailTimer = 0.095;
+          for (let tIdx = 0; tIdx < w.wingtipOffsets.length; tIdx++) {
+            const off = w.wingtipOffsets[tIdx];
+            tmpV2.set(off[0], off[1], off[2]).applyQuaternion(w.quaternion).add(w.position);
+            spawnEmberBurst(tmpV2, 1, [2, 8], w.trailColor, w.boltColor, 0.32);
+          }
+        }
+      }
+    }
+
+    // 2. Update Projectiles & Hit Detection (Sub-Systems, Hulls, Flares, Player & Solid Planet Obstacles)
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
       p.age += safeDt;
-      p.group.position.addScaledVector(p.velocity, safeDt);
+
+      // Enemy projectiles within 420u of an active Flare divert steering toward the flare and detonate harmlessly!
+      let flaredOut = false;
+      if (!p.fromPlayer && !p.fromWingman && flares.length > 0) {
+        const decoy = findNearestFlare(p.group.position, 420);
+        if (decoy) {
+          const toFlare = tmpV1.copy(decoy.position).sub(p.group.position);
+          const distToFlare = toFlare.length();
+          if (distToFlare <= 20) {
+            spawnEmberBurst(p.group.position, 14, [24, 95], decoy.haloColor, decoy.sparkColor, 0.55);
+            flaredOut = true;
+          } else if (distToFlare > 1e-4) {
+            toFlare.divideScalar(distToFlare);
+            const curSpd = p.speed || p.velocity.length() || 240;
+            tmpV2.copy(p.velocity).divideScalar(Math.max(1e-4, curSpd));
+            tmpV2.lerp(toFlare, 1 - Math.exp(-8.5 * safeDt)).normalize();
+            p.velocity.copy(tmpV2).multiplyScalar(curSpd);
+            if (!p.isMeteor) {
+              p.group.lookAt(tmpV3.copy(p.group.position).add(p.velocity));
+            }
+          }
+        }
+      }
+
+      if (!flaredOut) {
+        p.group.position.addScaledVector(p.velocity, safeDt);
+      }
+
       if (p.isMeteor) {
         p.group.rotation.x += safeDt * 3.5;
         p.group.rotation.y += safeDt * 2.8;
@@ -2746,15 +4204,18 @@ export function createCombatSystem({
         }
       }
 
-      let hit = false;
-      if (p.fromPlayer) {
+      let hit = flaredOut;
+      if (!hit && (p.fromPlayer || p.fromWingman)) {
+        const hitMeta = p.fromPlayer
+          ? { fromPlayer: true, hitPos: p.group.position }
+          : { fromPlayer: false, fromWingman: true, wingman: p.wingman, hitPos: p.group.position };
         for (const e of enemies) {
           if (!e.alive || e.state !== 'active') continue;
           if (e.isBoss && e.subsystems) {
             for (const sub of e.subsystems) {
               if (!sub.alive) continue;
               if (p.group.position.distanceTo(sub.worldPos) <= sub.hitRadius + 5.5) {
-                damageBossSubsystem(e, sub, p.damage, playerPos);
+                damageBossSubsystem(e, sub, p.damage, playerPos, hitMeta);
                 spawnEmberBurst(p.group.position, 12, [20, 72], p.color, 0xffffff, 0.48);
                 hit = true;
                 break;
@@ -2763,16 +4224,17 @@ export function createCombatSystem({
             if (hit) break;
           }
           if (p.group.position.distanceTo(e.position) <= e.radius + 5.5) {
-            damageEnemy(e, p.damage, playerPos);
+            damageEnemy(e, p.damage, playerPos, hitMeta);
             spawnEmberBurst(p.group.position, 10, [18, 65], p.color, 0xffffff, 0.45);
             hit = true;
             break;
           }
         }
-      } else if (playerPos) {
+      } else if (!hit && playerPos) {
         const hitRad = p.isMeteor ? playerRadius + 5.5 : p.isHeavyPlasma ? playerRadius + 4.2 : playerRadius + 2.5;
         if (p.group.position.distanceTo(playerPos) <= hitRad) {
-          onPlayerDamaged?.(p.damage);
+          const threatOrigin = (p.shooter && p.shooter.alive ? p.shooter.position : p.sourcePos) || p.group.position;
+          handleIncomingPlayerHit(p.damage, threatOrigin, playerShield);
           spawnEmberBurst(p.group.position, 14, [20, 75], p.color || 0x4eff78, 0xffae42, 0.5);
           hit = true;
         }
@@ -2793,66 +4255,128 @@ export function createCombatSystem({
       }
     }
 
-    // 3. Update Homing Missiles & Particle Exhaust Ribbon
+    // 3. Update Homing Missiles (Player & Enemy Seekers) + Flare Countermeasure Diversion
     for (let i = missiles.length - 1; i >= 0; i--) {
       const m = missiles[i];
       m.age += safeDt;
       if (m.age < 0) continue;
 
-      if (m.target && m.target.alive && m.target.state === 'active') {
-        const desired = tmpV1.copy(m.target.position).sub(m.group.position).normalize();
-        const curDir = m.velocity.clone().normalize();
-        curDir.lerp(desired, 1 - Math.exp(-5.8 * safeDt)).normalize();
-        m.velocity.copy(curDir).multiplyScalar(340);
+      const isPlayerMissile = m.fromPlayer !== false;
+      let hit = false;
+
+      if (isPlayerMissile) {
+        if (m.target && m.target.alive && m.target.state === 'active') {
+          const desired = tmpV1.copy(m.target.position).sub(m.group.position).normalize();
+          const curDir = tmpV2.copy(m.velocity).normalize();
+          curDir.lerp(desired, 1 - Math.exp(-5.8 * safeDt)).normalize();
+          m.velocity.copy(curDir).multiplyScalar(340);
+        }
+      } else {
+        // Enemy homing seeker: divert aggressively toward any active Flare within 420 units!
+        const decoy = findNearestFlare(m.group.position, 420);
+        const spd = m.speed || 235;
+        if (decoy) {
+          const toFlare = tmpV1.copy(decoy.position).sub(m.group.position);
+          const distF = toFlare.length();
+          if (distF <= 22) {
+            // Harmlessly detonated in a dazzling flare interception flash!
+            spawnExplosion({
+              position: m.group.position.clone(),
+              scale: 0.55,
+              isCapital: false,
+              debrisCount: 0,
+              innerColor: 0xfffce0,
+              outerColor: decoy.haloColor,
+              ringColor: decoy.sparkColor,
+              playerPos,
+              silent: false,
+            });
+            hit = true;
+          } else if (distF > 1e-4) {
+            toFlare.divideScalar(distF);
+            const curDir = tmpV2.copy(m.velocity).normalize();
+            curDir.lerp(toFlare, 1 - Math.exp(-9.5 * safeDt)).normalize();
+            m.velocity.copy(curDir).multiplyScalar(spd * 1.15);
+          }
+        } else if (playerPos) {
+          const desired = tmpV1.copy(playerPos).sub(m.group.position);
+          if (desired.lengthSq() > 1e-4) {
+            desired.normalize();
+            const curDir = tmpV2.copy(m.velocity).normalize();
+            curDir.lerp(desired, 1 - Math.exp(-2.6 * safeDt)).normalize();
+            m.velocity.copy(curDir).multiplyScalar(spd);
+          }
+        }
       }
-      m.group.position.addScaledVector(m.velocity, safeDt);
-      m.group.lookAt(tmpV2.copy(m.group.position).add(m.velocity));
+
+      if (!hit) {
+        m.group.position.addScaledVector(m.velocity, safeDt);
+        m.group.lookAt(tmpV2.copy(m.group.position).add(m.velocity));
+      }
 
       // Glowing exhaust ribbon particles
       m.trailTimer -= safeDt;
-      if (m.trailTimer <= 0) {
+      if (!hit && m.trailTimer <= 0) {
         m.trailTimer = 0.025;
         spawnEmberBurst(m.group.position, 2, [4, 16], m.color, 0xffffff, 0.42);
       }
 
-      let hit = false;
-      for (const e of enemies) {
-        if (!e.alive || e.state !== 'active') continue;
-        if (e.isBoss && e.subsystems) {
-          for (const sub of e.subsystems) {
-            if (!sub.alive) continue;
-            if (m.group.position.distanceTo(sub.worldPos) <= sub.hitRadius + 8.5) {
-              damageBossSubsystem(e, sub, m.damage, playerPos);
-              spawnExplosion({
-                position: m.group.position.clone(),
-                scale: 0.72,
-                isCapital: false,
-                debrisCount: 0,
-                innerColor: 0xfff5c0,
-                outerColor: m.color,
-                ringColor: m.color,
-                playerPos,
-              });
-              hit = true;
-              break;
+      if (!hit && isPlayerMissile) {
+        const hitMeta = { fromPlayer: true, isMissile: true, hitPos: m.group.position };
+        for (const e of enemies) {
+          if (!e.alive || e.state !== 'active') continue;
+          if (e.isBoss && e.subsystems) {
+            for (const sub of e.subsystems) {
+              if (!sub.alive) continue;
+              if (m.group.position.distanceTo(sub.worldPos) <= sub.hitRadius + 8.5) {
+                damageBossSubsystem(e, sub, m.damage, playerPos, hitMeta);
+                spawnExplosion({
+                  position: m.group.position.clone(),
+                  scale: 0.72,
+                  isCapital: false,
+                  debrisCount: 0,
+                  innerColor: 0xfff5c0,
+                  outerColor: m.color,
+                  ringColor: m.color,
+                  playerPos,
+                });
+                hit = true;
+                break;
+              }
             }
+            if (hit) break;
           }
-          if (hit) break;
+          if (m.group.position.distanceTo(e.position) <= e.radius + 7.5) {
+            damageEnemy(e, m.damage, playerPos, hitMeta);
+            spawnExplosion({
+              position: m.group.position.clone(),
+              scale: 0.65,
+              isCapital: false,
+              debrisCount: 0,
+              innerColor: 0xfff5c0,
+              outerColor: m.color,
+              ringColor: m.color,
+              playerPos,
+            });
+            hit = true;
+            break;
+          }
         }
-        if (m.group.position.distanceTo(e.position) <= e.radius + 7.5) {
-          damageEnemy(e, m.damage, playerPos);
+      } else if (!hit && playerPos) {
+        if (m.group.position.distanceTo(playerPos) <= playerRadius + 5.0) {
+          const threatOrigin = (m.shooter && m.shooter.alive ? m.shooter.position : m.sourcePos) || m.group.position;
+          handleIncomingPlayerHit(m.damage, threatOrigin, playerShield);
           spawnExplosion({
             position: m.group.position.clone(),
             scale: 0.65,
             isCapital: false,
             debrisCount: 0,
-            innerColor: 0xfff5c0,
+            innerColor: 0xffe4b8,
             outerColor: m.color,
             ringColor: m.color,
             playerPos,
           });
           hit = true;
-          break;
         }
       }
 
@@ -2895,7 +4419,7 @@ export function createCombatSystem({
                   tmpV2.copy(fwd).multiplyScalar(alongSub);
                   const perpSub = tmpV1.sub(tmpV2).length();
                   if (perpSub < sub.hitRadius + 24) {
-                    damageBossSubsystem(e, sub, 46, playerPos);
+                    damageBossSubsystem(e, sub, 46, playerPos, { fromPlayer: true, isUltimate: true, hitPos: sub.worldPos });
                     spawnEmberBurst(sub.worldPos, 8, [25, 95], 0xffe484, 0xffffff, 0.5);
                     hitSub = true;
                   }
@@ -2909,7 +4433,7 @@ export function createCombatSystem({
                 tmpV2.copy(fwd).multiplyScalar(along);
                 const perpDist = tmpV1.sub(tmpV2).length();
                 if (perpDist < e.radius + 26) {
-                  damageEnemy(e, 46, playerPos);
+                  damageEnemy(e, 46, playerPos, { fromPlayer: true, isUltimate: true, hitPos: e.position });
                   spawnEmberBurst(e.position, 8, [25, 95], 0xffe484, 0xffffff, 0.5);
                 }
               }
@@ -2953,12 +4477,12 @@ export function createCombatSystem({
             if (e.isBoss && e.subsystems) {
               for (const sub of e.subsystems) {
                 if (sub.alive && sub.worldPos.distanceTo(u.center) < 280) {
-                  damageBossSubsystem(e, sub, 160, playerPos);
+                  damageBossSubsystem(e, sub, 160, playerPos, { fromPlayer: true, isCrit: true, isUltimate: true, hitPos: sub.worldPos });
                 }
               }
             }
             if (e.position.distanceTo(u.center) < 260 + (e.isBoss ? e.radius : 0)) {
-              damageEnemy(e, 210, playerPos);
+              damageEnemy(e, 210, playerPos, { fromPlayer: true, isCrit: true, isUltimate: true, hitPos: e.position });
             }
           }
         }
@@ -3078,6 +4602,9 @@ export function createCombatSystem({
         warpRings.splice(i, 1);
       }
     }
+
+    // 9. Update Pooled 3D World-Space Floating Damage Callouts (0 allocations!)
+    updateDamageCallouts(safeDt, playerPos);
   }
 
   function clearAll() {
@@ -3097,6 +4624,18 @@ export function createCombatSystem({
     embers.length = 0;
     for (const wr of warpRings) scene.remove(wr.group);
     warpRings.length = 0;
+    for (const f of flares) {
+      f.alive = false;
+      scene.remove(f.group);
+      f.coreMat.dispose();
+      f.haloMat.dispose();
+      f.starMat.dispose();
+    }
+    flares.length = 0;
+    clearWingmen();
+    resetDamageCallouts();
+    killSlowMoTimer = 0;
+    wingmanChatterCooldown = 0;
     lockedTargetId = null;
   }
 
@@ -3116,6 +4655,12 @@ export function createCombatSystem({
     cycleTarget,
     getActiveTarget,
     getHudTelemetry,
+    getTimeScale,
+    deployFlares,
+    spawnWingmen,
+    clearWingmen,
+    getWingmen,
+    spawnDamageCallout,
     update,
     clearAll,
   };

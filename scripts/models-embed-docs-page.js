@@ -1197,6 +1197,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <a href="${escape(locAtlas)}">Interactive Atlas</a>
         <a href="${escape(locTerms)}">Terms</a>
         <a href="${escape(locPrivacy)}">Privacy</a>
+        <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">Report an issue</button>
       </nav>
     </div>
   </footer>

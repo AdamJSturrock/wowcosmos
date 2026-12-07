@@ -13,6 +13,7 @@ import {
   buildSocialShareLinks,
   createStatusReporter,
 } from './game-social-share.js';
+import { unlockGameAchievement } from './achievement-toast.js';
 import {
   BULLSEYE_RADIUS_YARDS,
   DEFAULT_BASE_POINTS,
@@ -2139,8 +2140,10 @@ function initWoWGuesser() {
     state.runningScore = roundToHundredth(state.runningScore + result.score);
     state.runningMax = roundToHundredth(state.runningMax + result.maxScore);
 
-    if (result.bullseye) sound.bullseye();
-    else if (result.score > 0) sound.good();
+    if (result.bullseye) {
+      sound.bullseye();
+      unlockGameAchievement('guesser-bullseye', { muteAudio: !sound.enabled });
+    } else if (result.score > 0) sound.good();
     else sound.miss();
 
     await showRoundReveal(roundRecord);
@@ -2804,6 +2807,20 @@ function initWoWGuesser() {
     await renderSummaryMapView(visitedRegions.length === 1 ? visitedRegions[0] : 'world');
 
     // Emit custom event for WoWCosmos Achievements integration
+    const guesserAchEvents = [];
+    if (state.rounds.length >= 5) guesserAchEvents.push('guesser-first-match');
+    if (bullseyes > 0) guesserAchEvents.push('guesser-bullseye');
+    const normalizedScore = totalScore >= 20000
+      ? Math.round(totalScore)
+      : (maxTotal > 0 && state.rounds.length >= 5 ? Math.round(ratio * 25000) : Math.round(totalScore));
+    if (totalScore >= 20000 || (maxTotal > 0 && ratio >= 0.8 && state.rounds.length >= 5)) {
+      guesserAchEvents.push('guesser-high-score');
+    }
+    unlockGameAchievement(guesserAchEvents, {
+      metrics: { 'guesser-best-score': normalizedScore },
+      muteAudio: !sound.enabled,
+    });
+
     window.dispatchEvent(new CustomEvent('wowcosmos:guesser-complete', {
       detail: {
         mode: state.mode,

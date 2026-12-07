@@ -1,4 +1,5 @@
 import './about.js';
+import './report-issue.js';
 import { recordAtlasView, recordAudioTourEvent } from './analytics.js';
 import { atlasRoute, atlasUrl, tourSearch } from './atlas-url.js';
 import { createFinder } from './finder.js';
@@ -54,7 +55,7 @@ import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubBy
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
 import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog } from './streetview-data.js';
-import { CASC_WORLD_REGIONS, inferAtmosphereForPoint } from './streetview-world-coords.js';
+import { CASC_WORLD_REGIONS, decodeStreetView3DParam, inferAtmosphereForPoint } from './streetview-world-coords.js';
 import { createStreetViewCoverageLayer } from './streetview-coverage.js';
 import { createPegmanController, createWayfarerPegmanSvg } from './streetview-pegman.js';
 import { createStreetViewViewer } from './streetview-viewer.js';
@@ -3688,15 +3689,34 @@ let flightSimModulePromise = null;
 let flightSimRestoreIndex = false;
 
 const FLIGHT_SIM_WORLDS = new Set(['azeroth', 'outland', 'draenor', 'mardum', 'argus']);
+const FLIGHT_WORLD_TO_SPACE_SYSTEM = Object.freeze({
+  azeroth: 'azeroth-system',
+  outland: 'outland-nether',
+  draenor: 'draenor-system',
+  argus: 'argus-system',
+  mardum: 'mardum-front',
+});
 
-async function openFlightSimulator() {
+async function openFlightSimulator({ autoStart = false, shipId = '', entryMode = '', bodyId = '' } = {}) {
   // Stay on the current world when flying over Azeroth, Outland, Draenor, Mardum, or Argus;
   // only switch to Azeroth when launching from the Worlds star-chart or an unsupported interior chart.
+  const requestedWorld = String(bodyId || '').trim().toLowerCase();
   const activeRegion = state.catalog?.regionById?.get(state.region);
   const currentWorld = activeRegion?.world || (state.region === 'argus' ? 'argus' : 'azeroth');
-  const supportedWorld = !state.worlds && FLIGHT_SIM_WORLDS.has(currentWorld) && !activeRegion?.standaloneChart;
-  if (!supportedWorld) {
-    activate('world', 'azeroth');
+  let resolvedWorld = currentWorld;
+  if (requestedWorld && FLIGHT_SIM_WORLDS.has(requestedWorld) && requestedWorld !== currentWorld) {
+    if (requestedWorld === 'azeroth') {
+      activate('world', 'azeroth');
+    } else if (state.catalog?.regionById?.has(requestedWorld)) {
+      go('region', requestedWorld);
+    }
+    resolvedWorld = requestedWorld;
+  } else {
+    const supportedWorld = !state.worlds && FLIGHT_SIM_WORLDS.has(currentWorld) && !activeRegion?.standaloneChart;
+    if (!supportedWorld) {
+      activate('world', 'azeroth');
+      resolvedWorld = 'azeroth';
+    }
   }
 
   if (!flightSimInstance) {
@@ -3719,9 +3739,24 @@ async function openFlightSimulator() {
           followPath(pathFor('region', worldId, 'retail', expansionById.get('midnight')));
         }
       },
-      onLaunchSpaceSim: vehicle => {
-        const shipQuery = vehicle?.kind === 'starship' && vehicle?.id ? `?ship=${encodeURIComponent(vehicle.id)}` : '';
-        location.href = localizePath('/space/', activeLocale) + shipQuery;
+      onLaunchSpaceSim: (vehicle, context = {}) => {
+        const curReg = state.catalog?.regionById?.get(state.region);
+        const detectedWorld = String(
+          context?.bodyId
+          || globe?.getEarthPose?.()?.worldId
+          || curReg?.world
+          || (state.region === 'argus' ? 'argus' : 'azeroth'),
+        ).trim().toLowerCase();
+        const bodyParam = FLIGHT_SIM_WORLDS.has(detectedWorld) ? detectedWorld : 'azeroth';
+        const systemParam = String(context?.systemId || FLIGHT_WORLD_TO_SPACE_SYSTEM[bodyParam] || 'azeroth-system');
+        const params = new URLSearchParams();
+        if (vehicle?.kind === 'starship' && vehicle?.id) {
+          params.set('ship', vehicle.id);
+        }
+        params.set('fromOrbit', '1');
+        params.set('body', bodyParam);
+        params.set('system', systemParam);
+        location.href = `${localizePath('/space/', activeLocale)}?${params.toString()}`;
       },
       onActiveChange: isActive => {
         state.flightSim = Boolean(isActive);
@@ -3743,7 +3778,14 @@ async function openFlightSimulator() {
     });
   }
 
-  if (flightSimInstance.isActive()) {
+  if (autoStart) {
+    await flightSimInstance.open({
+      autoStart: true,
+      shipId,
+      entryMode: entryMode || 'orbital',
+      bodyId: resolvedWorld,
+    });
+  } else if (flightSimInstance.isActive()) {
     flightSimInstance.openHangar();
   } else {
     flightSimInstance.open();
@@ -3817,6 +3859,7 @@ pegmanController = createPegmanController({
     });
   },
   getRoads: () => streetViewCatalog.roads,
+  getLandShapes: () => globe.getStreetViewLandShapes(),
   getProjector: () => (u, v, node) => globe.projectWorldUv(u, v, node),
   getViewport: () => globe.getEarthPose(),
   getActiveEra: () => state.expansion?.id || 'midnight',
@@ -3859,48 +3902,62 @@ if (typeof requestIdleCallback === 'function') {
   setTimeout(() => ensureStreetViewCatalog(), 1200);
 }
 
-// Check for `?sv=<nodeId>` or `?sv3d=<regionId>,<worldX>,<worldY>[,<yaw>]` deep-link.
+// Check for `?sv=<nodeId>[&yaw=&pitch=&fov=]` or `?sv3d=<regionId>,<worldX>,<worldY>[,<yaw>[,<pitch>[,<z>[,<fov>[,<mode>]]]]]` deep-link.
 {
   const params = new URLSearchParams(location.search);
   const initialSvId = params.get('sv');
   const initialSv3d = params.get('sv3d');
   if (initialSv3d) {
-    const parts = initialSv3d.split(',');
-    const regId = parts[0]?.trim();
-    const wx = Number(parts[1]);
-    const wy = Number(parts[2]);
-    const yaw = Number(parts[3] || 0);
-    const reg = CASC_WORLD_REGIONS[regId];
-    if (reg && Number.isFinite(wx) && Number.isFinite(wy)) {
+    const parsed = decodeStreetView3DParam(initialSv3d);
+    if (parsed) {
+      const { regionId, reg, worldX, worldY, yawDeg, pitchDeg, worldZ, fov, navMode } = parsed;
       streetViewViewer.open({
-        id: `live3d-${regId}-${Math.round(wx)}-${Math.round(wy)}`,
+        id: `live3d-${regionId}-${Math.round(worldX)}-${Math.round(worldY)}`,
         isLive3dDrop: true,
         hasLivePano: false,
-        regionId: regId,
+        regionId,
         name: reg.name,
         subzone: 'Live 3D CASC',
-        worldPos: [wx, wy, 0],
-        worldX: wx,
-        worldY: wy,
+        worldPos: [worldX, worldY, worldZ ?? 0],
+        worldX,
+        worldY,
+        fixedEyeZ: worldZ,
         mapDir: reg.mapDir,
         wdtFid: reg.wdtFid,
-        atmosphere: inferAtmosphereForPoint(regId, wx, wy),
-        defaultYawDeg: Number.isFinite(yaw) ? yaw : 0,
+        atmosphere: inferAtmosphereForPoint(regionId, worldX, worldY),
+        defaultYawDeg: yawDeg,
+        pitchDeg,
+        fov,
+        navMode,
         loreSnippet: `Live 3D exploration in ${reg.name}. Click ground to walk, use WASD, or press F to fly freely.`,
         eraMask: [state.expansion?.id || 'midnight'],
         links: [],
-      }, { mode: 'live3d' });
+      }, {
+        mode: 'live3d',
+        initialYawDeg: yawDeg,
+        initialPitchDeg: pitchDeg,
+        initialFov: fov ?? undefined,
+        navMode,
+      });
     }
   } else if (initialSvId) {
+    const rawYaw = params.get('yaw');
+    const rawPitch = params.get('pitch');
+    const rawFov = params.get('fov');
+    const openOpts = {
+      initialYawDeg: rawYaw !== null && Number.isFinite(Number(rawYaw)) ? Number(rawYaw) : undefined,
+      initialPitchDeg: rawPitch !== null && Number.isFinite(Number(rawPitch)) ? Number(rawPitch) : undefined,
+      initialFov: rawFov !== null && Number.isFinite(Number(rawFov)) ? Number(rawFov) : undefined,
+    };
     const findSvNode = cat => cat.nodeById?.get(initialSvId) || cat.nodes.find(n => n.id === initialSvId || n.cascPanoId === initialSvId);
     const immediateNode = findSvNode(streetViewCatalog);
     if (immediateNode) {
-      streetViewViewer.open(immediateNode);
+      streetViewViewer.open(immediateNode, openOpts);
       ensureStreetViewCatalog();
     } else {
       ensureStreetViewCatalog().then(cat => {
         const node = findSvNode(cat);
-        if (node) streetViewViewer.open(node);
+        if (node) streetViewViewer.open(node, openOpts);
       });
     }
   }
@@ -4026,9 +4083,40 @@ if (pendingDeepLinkTour?.tourId) {
     readPath();
   }
 } else {
-  setIndex(!indexOverlay.matches);
+  const initialSearchParams = new URLSearchParams(location.search);
+  const autoLaunchFlight = initialSearchParams.get('flight') === '1';
+  const initialFlightShip = initialSearchParams.get('ship') || '';
+  const initialFlightEntry = initialSearchParams.get('entry') || 'orbital';
+  const initialFlightBody = initialSearchParams.get('body') || '';
+  if (autoLaunchFlight) {
+    workspace.dataset.flightSim = 'true';
+    setIndex(false, false);
+  } else {
+    setIndex(!indexOverlay.matches);
+  }
   readPath();
-  if (new URLSearchParams(location.search).get('hunt') === '1') {
+  if (autoLaunchFlight) {
+    const cleanParams = new URLSearchParams(location.search);
+    for (const key of ['flight', 'entry', 'ship', 'body', 'system']) {
+      cleanParams.delete(key);
+    }
+    const nextSearch = cleanParams.toString();
+    const cleanUrl = `${location.pathname}${nextSearch ? `?${nextSearch}` : ''}${location.hash}`;
+    try {
+      history.replaceState(history.state, '', cleanUrl);
+    } catch { /* ignore history errors */ }
+    requestAnimationFrame(() => {
+      openFlightSimulator({
+        autoStart: true,
+        shipId: initialFlightShip,
+        entryMode: initialFlightEntry,
+        bodyId: initialFlightBody,
+      }).catch(() => {
+        delete workspace.dataset.flightSim;
+        earthControls?.update({ flightSimActive: false });
+      });
+    });
+  } else if (initialSearchParams.get('hunt') === '1') {
     requestAnimationFrame(() => {
       celestialSightings.openBook();
     });

@@ -164,6 +164,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     <nav aria-label="${escape(tr('Site policies', locale))}">
       <a href="${escape(localizePath('/terms/', locale))}"${privacyPage ? '' : ' aria-current="page"'}>${escape(tr('T&Cs', locale))}</a>
       <a href="${escape(localizePath('/privacy/', locale))}"${privacyPage ? ' aria-current="page"' : ''}>${escape(tr('Privacy', locale))}</a>
+      <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${escape(tr('Report an issue', locale))}</button>
     </nav>
   </footer>
 </body>

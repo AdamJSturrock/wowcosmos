@@ -741,7 +741,81 @@ export function resolveNodeCascMeta(node) {
     worldY,
     fixedEyeZ: Number.isFinite(node.fixedEyeZ) ? node.fixedEyeZ : null,
     headingDeg: Number.isFinite(node.defaultYawDeg) ? node.defaultYawDeg : (Number.isFinite(node.heading) ? node.heading : 0),
-    pitchDeg: Number.isFinite(node.pitch) ? node.pitch : 0,
+    pitchDeg: Number.isFinite(node.pitchDeg) ? node.pitchDeg : (Number.isFinite(node.pitch) ? node.pitch : 0),
+    fov: Number.isFinite(node.fov) ? node.fov : null,
+    navMode: node.navMode === 'fly' || node.navMode === 'walk' ? node.navMode : null,
     atmosphere: node.atmosphere || inferAtmosphereForPoint(regionId, worldX, worldY, node.zoneId),
+  };
+}
+
+function fmtCoord(n, digits = 1) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return '0';
+  const rounded = Number(num.toFixed(digits));
+  return Object.is(rounded, -0) ? '0' : String(rounded);
+}
+
+/**
+ * Encode an exact Live 3D Street View spot + camera orientation into a compact URL parameter:
+ * `<regionId>,<worldX>,<worldY>,<yawDeg>,<pitchDeg>,<worldZ>,<fov>,<navMode>`
+ */
+export function encodeStreetView3DParam({
+  regionId,
+  worldX,
+  worldY,
+  yawDeg = 0,
+  pitchDeg = 0,
+  worldZ = null,
+  fov = 70,
+  navMode = 'walk',
+} = {}) {
+  const regId = String(regionId || 'eastern-kingdoms').trim();
+  const mode = navMode === 'fly' ? 'fly' : 'walk';
+  const normYaw = (((Number(yawDeg) || 0) % 360) + 360) % 360;
+  const clampedPitch = Math.max(-82, Math.min(82, Number(pitchDeg) || 0));
+  const clampedFov = Math.max(32, Math.min(95, Number(fov) || 70));
+  const zPart = Number.isFinite(worldZ) ? fmtCoord(worldZ, 1) : '';
+  return [
+    regId,
+    fmtCoord(worldX, 1),
+    fmtCoord(worldY, 1),
+    fmtCoord(normYaw, 1),
+    fmtCoord(clampedPitch, 1),
+    zPart,
+    fmtCoord(clampedFov, 0),
+    mode,
+  ].join(',');
+}
+
+/**
+ * Decode `?sv3d=` URL parameter (supports both compact 4-part legacy links and full 8-part
+ * exact spot + altitude + yaw + pitch + fov + walk/fly mode links).
+ */
+export function decodeStreetView3DParam(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const parts = raw.split(',');
+  if (parts.length < 3) return null;
+  const regionId = parts[0]?.trim();
+  const reg = CASC_WORLD_REGIONS[regionId];
+  const worldX = Number(parts[1]);
+  const worldY = Number(parts[2]);
+  if (!reg || !Number.isFinite(worldX) || !Number.isFinite(worldY)) return null;
+
+  const yawNum = parts.length >= 4 && parts[3] !== '' ? Number(parts[3]) : 0;
+  const pitchNum = parts.length >= 5 && parts[4] !== '' ? Number(parts[4]) : 0;
+  const zNum = parts.length >= 6 && parts[5] !== '' ? Number(parts[5]) : null;
+  const fovNum = parts.length >= 7 && parts[6] !== '' ? Number(parts[6]) : null;
+  const rawMode = parts.length >= 8 ? parts[7]?.trim() : '';
+
+  return {
+    regionId,
+    reg,
+    worldX,
+    worldY,
+    yawDeg: Number.isFinite(yawNum) ? (((yawNum % 360) + 360) % 360) : 0,
+    pitchDeg: Number.isFinite(pitchNum) ? Math.max(-82, Math.min(82, pitchNum)) : 0,
+    worldZ: zNum !== null && Number.isFinite(zNum) ? zNum : null,
+    fov: fovNum !== null && Number.isFinite(fovNum) ? Math.max(32, Math.min(95, fovNum)) : null,
+    navMode: rawMode === 'fly' ? 'fly' : (rawMode === 'walk' ? 'walk' : null),
   };
 }
