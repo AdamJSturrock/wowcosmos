@@ -200,8 +200,12 @@ export function instanceFloorFor(chart, floorNumber) {
 export function bossesForFloor(chart, floorNumber) {
   const bosses = chart?.instanceBosses;
   if (!bosses?.length) return [];
-  const activeFloor = instanceFloorFor(chart, floorNumber)?.floor ?? 1;
-  return bosses.filter(boss => (boss.floor ?? 1) === activeFloor);
+  const floorObj = instanceFloorFor(chart, floorNumber);
+  const activeFloor = floorObj?.floor ?? 1;
+  const usingClassicArt = Boolean(chart?.classicImage && floorObj?.image === chart.classicImage);
+  const matched = bosses.filter(boss => (boss.floor ?? 1) === activeFloor);
+  if (!usingClassicArt) return matched;
+  return matched.map(boss => (Array.isArray(boss.classicPos) ? { ...boss, pos: boss.classicPos } : boss));
 }
 
 export function hubVisibleMembers(state, hubId, filter = 'all', availableCheck) {

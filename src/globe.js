@@ -903,6 +903,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   argusChart.className = 'argus-standalone-chart';
   argusChart.alt = '';
   argusChart.hidden = true;
+  argusChart.addEventListener('load', () => {
+    if (!argusChart.hidden) {
+      overlayKey = undefined;
+      schedule();
+    }
+  });
   element.insertBefore(argusChart, overlay);
   const argusFormation = createArgusFormation(element, schedule);
   const sightingMarkers = createSightingMarkers(element, {
@@ -1454,7 +1460,22 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         if (!brokenWorld || argusChart.hidden) return null;
         const nw = argusChart.naturalWidth || 1002;
         const nh = argusChart.naturalHeight || 668;
-        const scaleFit = Math.min(width / nw, height / nh);
+        const hostRect = element.getBoundingClientRect?.();
+        const imgRect = argusChart.getBoundingClientRect?.();
+        if (imgRect?.width > 0 && imgRect?.height > 0 && hostRect?.width > 0 && hostRect?.height > 0) {
+          const scaleFit = Math.min(imgRect.width / nw, imgRect.height / nh);
+          const bw = nw * scaleFit;
+          const bh = nh * scaleFit;
+          return [
+            (imgRect.left - hostRect.left) + (imgRect.width - bw) / 2,
+            (imgRect.top - hostRect.top) + (imgRect.height - bh) / 2,
+            bw,
+            bh,
+          ];
+        }
+        const maxW = Math.min(width * .75, 1000);
+        const maxH = height * .76;
+        const scaleFit = Math.min(maxW / nw, maxH / nh);
         const bw = nw * scaleFit;
         const bh = nh * scaleFit;
         return [(width - bw) / 2, (height - bh) / 2, bw, bh];

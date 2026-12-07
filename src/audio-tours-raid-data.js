@@ -589,7 +589,7 @@ export const raidAudioTours = [
           {
             "sentence": 2,
             "boss": "Golem Lord Argelmach",
-            "floor": 1
+            "floor": 2
           }
         ]
       },
@@ -616,7 +616,7 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "The Seven",
-            "floor": 1
+            "floor": 2
           }
         ]
       },
@@ -644,12 +644,12 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "General Angerforge",
-            "floor": 1
+            "floor": 2
           },
           {
             "sentence": 2,
             "boss": "Ambassador Flamelash",
-            "floor": 1
+            "floor": 2
           }
         ]
       },
@@ -676,7 +676,7 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "Emperor Dagran Thaurissan",
-            "floor": 1
+            "floor": 2
           }
         ]
       }
@@ -1346,7 +1346,7 @@ export const raidAudioTours = [
         "placeName": "Black Temple",
         "placeId": "black-temple",
         "route": "#retail/black-temple",
-        "floor": 7,
+        "floor": 8,
         "bossFocus": [
           "Illidan Stormrage"
         ],
@@ -1356,7 +1356,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Illidan Stormrage",
-            "floor": 7
+            "floor": 8
           }
         ]
       }
@@ -1460,7 +1460,7 @@ export const raidAudioTours = [
         "placeName": "Sunwell Plateau",
         "placeId": "sunwell-plateau",
         "route": "#retail/sunwell-plateau",
-        "floor": 1,
+        "floor": 2,
         "bossFocus": [
           "M’uru"
         ],
@@ -1470,7 +1470,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "M'uru",
-            "floor": 1
+            "floor": 2
           }
         ]
       },
@@ -1481,7 +1481,7 @@ export const raidAudioTours = [
         "placeName": "Sunwell Plateau",
         "placeId": "sunwell-plateau",
         "route": "#retail/sunwell-plateau",
-        "floor": 1,
+        "floor": 2,
         "bossFocus": [
           "Kil’jaeden"
         ],
@@ -1491,7 +1491,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Kil'jaeden",
-            "floor": 1
+            "floor": 2
           }
         ]
       }
@@ -3735,7 +3735,7 @@ export const raidAudioTours = [
         "placeName": "Dragon Soul",
         "placeId": "dragon-soul",
         "route": "#retail/dragon-soul",
-        "floor": 6,
+        "floor": 7,
         "bossFocus": [
           "Madness of Deathwing"
         ],
@@ -3745,7 +3745,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Madness of Deathwing",
-            "floor": 6
+            "floor": 7
           }
         ]
       }
@@ -5402,7 +5402,7 @@ export const raidAudioTours = [
         "placeName": "Hellfire Citadel",
         "placeId": "hellfire-citadel",
         "route": "#retail/hellfire-citadel",
-        "floor": 9,
+        "floor": 10,
         "bossFocus": [
           "Archimonde"
         ],
@@ -5412,7 +5412,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Archimonde",
-            "floor": 9
+            "floor": 10
           }
         ]
       }
@@ -5578,7 +5578,7 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "Imperator Mar'gok",
-            "floor": 5
+            "floor": 6
           }
         ]
       }
@@ -6292,7 +6292,7 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "Guarm",
-            "floor": 2
+            "floor": 3
           }
         ]
       },
@@ -6303,7 +6303,7 @@ export const raidAudioTours = [
         "placeName": "Trial of Valor",
         "placeId": "trial-of-valor",
         "route": "#retail/trial-of-valor",
-        "floor": 2,
+        "floor": 3,
         "bossFocus": [
           "Helya"
         ],
@@ -6313,7 +6313,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Helya",
-            "floor": 2
+            "floor": 3
           }
         ]
       }
@@ -6460,7 +6460,7 @@ export const raidAudioTours = [
         "placeName": "The Eternal Palace",
         "placeId": "the-eternal-palace",
         "route": "#retail/the-eternal-palace",
-        "floor": 7,
+        "floor": 8,
         "bossFocus": [
           "Queen Azshara"
         ],
@@ -6470,7 +6470,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Queen Azshara",
-            "floor": 7
+            "floor": 8
           }
         ]
       }
@@ -6630,7 +6630,7 @@ export const raidAudioTours = [
           {
             "sentence": 2,
             "boss": "Carapace of N'Zoth",
-            "floor": 10
+            "floor": 11
           }
         ]
       },
@@ -6641,7 +6641,7 @@ export const raidAudioTours = [
         "placeName": "Ny’alotha, the Waking City",
         "placeId": "nyalotha-the-waking-city",
         "route": "#retail/nyalotha-the-waking-city",
-        "floor": 10,
+        "floor": 11,
         "bossFocus": [
           "N’Zoth the Corruptor"
         ],
@@ -6651,7 +6651,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "N'Zoth the Corruptor",
-            "floor": 10
+            "floor": 11
           }
         ]
       }
@@ -6982,7 +6982,7 @@ export const raidAudioTours = [
           {
             "sentence": 2,
             "boss": "Mythrax the Unraveler",
-            "floor": 7
+            "floor": 8
           }
         ]
       },
@@ -7008,7 +7008,7 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "G'huun",
-            "floor": 7
+            "floor": 8
           }
         ]
       }
@@ -7069,7 +7069,7 @@ export const raidAudioTours = [
         "placeName": "Crucible of Storms",
         "placeId": "crucible-of-storms",
         "route": "#retail/crucible-of-storms",
-        "floor": 1,
+        "floor": 2,
         "bossFocus": [
           "Uu'nat, Harbinger of the Void"
         ],
@@ -7079,7 +7079,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Uu'nat, Harbinger of the Void",
-            "floor": 1
+            "floor": 2
           }
         ]
       }
@@ -7400,7 +7400,7 @@ export const raidAudioTours = [
         "placeName": "Sepulcher of the First Ones",
         "placeId": "sepulcher-of-the-first-ones",
         "route": "#retail/sepulcher-of-the-first-ones",
-        "floor": 6,
+        "floor": 7,
         "bossFocus": [
           "The Jailer"
         ],
@@ -7410,7 +7410,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "The Jailer",
-            "floor": 6
+            "floor": 7
           }
         ]
       }
@@ -7742,7 +7742,7 @@ export const raidAudioTours = [
         "placeName": "Amirdrassil, the Dream’s Hope",
         "placeId": "amirdrassil-the-dreams-hope",
         "route": "#retail/amirdrassil-the-dreams-hope",
-        "floor": 8,
+        "floor": 9,
         "bossFocus": [
           "Fyrakk the Blazing"
         ],
@@ -7752,7 +7752,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Fyrakk the Blazing",
-            "floor": 8
+            "floor": 9
           }
         ]
       }
@@ -7924,7 +7924,7 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "Raszageth the Storm-Eater",
-            "floor": 7
+            "floor": 8
           }
         ]
       }
@@ -8082,7 +8082,7 @@ export const raidAudioTours = [
         "placeName": "Aberrus, the Shadowed Crucible",
         "placeId": "aberrus-the-shadowed-crucible",
         "route": "#retail/aberrus-the-shadowed-crucible",
-        "floor": 4,
+        "floor": 5,
         "bossFocus": [
           "Scalecommander Sarkareth"
         ],
@@ -8092,7 +8092,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Scalecommander Sarkareth",
-            "floor": 4
+            "floor": 5
           }
         ]
       }
@@ -8568,7 +8568,7 @@ export const raidAudioTours = [
         "placeName": "Liberation of Undermine",
         "placeId": "liberation-of-undermine",
         "route": "#retail/liberation-of-undermine",
-        "floor": 5,
+        "floor": 6,
         "bossFocus": [
           "Chrome King Gallywix"
         ],
@@ -8578,7 +8578,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Chrome King Gallywix",
-            "floor": 5
+            "floor": 6
           }
         ]
       }
@@ -8708,7 +8708,7 @@ export const raidAudioTours = [
         "placeName": "The Voidspire",
         "placeId": "the-voidspire",
         "route": "#retail/the-voidspire",
-        "floor": 1,
+        "floor": 2,
         "bossFocus": [
           "Crown of the Cosmos"
         ],
@@ -8718,7 +8718,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Crown of the Cosmos",
-            "floor": 1
+            "floor": 2
           }
         ]
       }
@@ -8810,7 +8810,7 @@ export const raidAudioTours = [
           {
             "sentence": 3,
             "boss": "Midnight Falls",
-            "floor": 1
+            "floor": 2
           }
         ]
       },
@@ -8821,7 +8821,7 @@ export const raidAudioTours = [
         "placeName": "March on Quel’Danas",
         "placeId": "march-on-queldanas",
         "route": "#retail/march-on-queldanas",
-        "floor": 1,
+        "floor": 2,
         "bossFocus": [
           "Midnight Falls"
         ],
@@ -8831,7 +8831,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Midnight Falls",
-            "floor": 1
+            "floor": 2
           }
         ]
       },
@@ -8842,7 +8842,7 @@ export const raidAudioTours = [
         "placeName": "March on Quel’Danas",
         "placeId": "march-on-queldanas",
         "route": "#retail/march-on-queldanas",
-        "floor": 1,
+        "floor": 2,
         "bossFocus": [
           "Midnight Falls"
         ],
@@ -8852,7 +8852,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Midnight Falls",
-            "floor": 1
+            "floor": 2
           },
           {
             "sentence": 1,
@@ -8907,7 +8907,7 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "Chimaerus the Undreamt God",
-            "floor": 1
+            "floor": 2
           }
         ]
       },
@@ -8918,7 +8918,7 @@ export const raidAudioTours = [
         "placeName": "The Dreamrift",
         "placeId": "the-dreamrift",
         "route": "#retail/the-dreamrift",
-        "floor": 1,
+        "floor": 2,
         "bossFocus": [
           "Chimaerus the Undreamt God"
         ],
@@ -8928,7 +8928,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Chimaerus the Undreamt God",
-            "floor": 1
+            "floor": 2
           }
         ]
       }
@@ -9196,7 +9196,7 @@ export const raidAudioTours = [
         "placeName": "The Venomous Abyss",
         "placeId": "the-venomous-abyss",
         "route": "#retail/the-venomous-abyss",
-        "floor": 4,
+        "floor": 5,
         "bossFocus": [
           "The Coiled Altar"
         ],
@@ -9206,7 +9206,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "The Coiled Altar",
-            "floor": 4
+            "floor": 5
           }
         ]
       },
@@ -9217,7 +9217,7 @@ export const raidAudioTours = [
         "placeName": "The Venomous Abyss",
         "placeId": "the-venomous-abyss",
         "route": "#retail/the-venomous-abyss",
-        "floor": 4,
+        "floor": 5,
         "bossFocus": [
           "Ula'tek"
         ],
@@ -9227,7 +9227,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Ula'tek",
-            "floor": 4
+            "floor": 5
           }
         ]
       }
@@ -9277,7 +9277,7 @@ export const raidAudioTours = [
           {
             "sentence": 1,
             "boss": "Kith'ix",
-            "floor": 1
+            "floor": 2
           }
         ]
       },
@@ -9288,7 +9288,7 @@ export const raidAudioTours = [
         "placeName": "The Unbinding of Kith’ix",
         "placeId": "the-unbinding-of-kithix",
         "route": "#retail/the-unbinding-of-kithix",
-        "floor": 1,
+        "floor": 2,
         "bossFocus": [
           "Kith'ix"
         ],
@@ -9298,7 +9298,7 @@ export const raidAudioTours = [
           {
             "sentence": 0,
             "boss": "Kith'ix",
-            "floor": 1
+            "floor": 2
           }
         ]
       }

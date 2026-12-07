@@ -245,7 +245,7 @@ test('multi-floor instances resolve distinct floor artwork and per-floor boss pi
 
   // Zone-backed multi-floor instances (Antorus, Tazavesh)
   const antorus = midnight.catalog.zoneById.get('antorus');
-  assert.equal(antorus.instanceFloors.length, 11);
+  assert.equal(antorus.instanceFloors.length, 12);
   assert.equal(activeInstanceChart({ ...midnight, region: 'argus', zone: 'antorus' })?.id, 'antorus');
 
   const tazavesh = midnight.catalog.zoneById.get('tazavesh-the-veiled-market');
@@ -386,4 +386,86 @@ test('raid and dungeon lore modal renders AAA Boss Encounter Spotlight, floor fi
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(indexHtml, /id="location-lore" class="location-lore-dialog" closedby="any"/);
   assert.match(indexHtml, /id="boss-render-lightbox" class="boss-render-lightbox" closedby="any"/);
+});
+
+test('all 66 raids place every boss icon on its verified map floor with accurate Classic/TBC coordinates', () => {
+  const midnight = retailState('midnight');
+  const classic = classicState();
+
+  for (const raid of raidInstances) {
+    const floorNums = new Set(raid.floors.map(f => f.floor));
+    assert.equal(floorNums.size, raid.floors.length, `Duplicate floor numbers in ${raid.id}`);
+    const imageUrls = new Set(raid.floors.map(f => f.image));
+    assert.equal(imageUrls.size, raid.floors.length, `Duplicate floor images in ${raid.id}`);
+
+    for (const boss of raid.bosses) {
+      assert.ok(floorNums.has(boss.floor), `Invalid floor ${boss.floor} for ${raid.id}/${boss.name}`);
+      assert.ok(Array.isArray(boss.pos) && boss.pos.length === 2, `Missing pos for ${raid.id}/${boss.name}`);
+      assert.ok(boss.pos[0] >= 0.05 && boss.pos[0] <= 0.95, `X out of bounds for ${raid.id}/${boss.name}: ${boss.pos[0]}`);
+      assert.ok(boss.pos[1] >= 0.05 && boss.pos[1] <= 0.95, `Y out of bounds for ${raid.id}/${boss.name}: ${boss.pos[1]}`);
+    }
+  }
+
+  // Zero-indexed multi-floor raids map floor 1 -> -0.jpg (except Black Temple where 3959-1 is Karabor Sewers & 3959-0 is Courtyard)
+  const bt = instanceById.get('black-temple');
+  assert.equal(bt.floors.length, 8);
+  assert.match(bt.floors[0].image, /\/3959-1\.jpg$/);
+  assert.match(bt.floors[1].image, /\/3959-0\.jpg$/);
+  assert.match(bt.floors[7].image, /\/3959-7\.jpg$/);
+  assert.equal(bt.bosses.find(b => b.id === 1590)?.floor, 8, 'Illidan belongs on Temple Summit (floor 8)');
+
+  const expectedFinalBossFloors = [
+    ['blackrock-depths-raid', 2, 2670, 2, '15913-1.jpg'],
+    ['sunwell-plateau', 2, 1596, 2, '4075-1.jpg'],
+    ['dragon-soul', 7, 333, 7, '5892-6.jpg'],
+    ['highmaul', 6, 1197, 6, '6996-5.jpg'],
+    ['hellfire-citadel', 10, 1438, 10, '7545-9.jpg'],
+    ['trial-of-valor', 3, 1829, 3, '8440-2.jpg'],
+    ['uldir', 8, 2147, 8, '9389-7.jpg'],
+    ['crucible-of-storms', 2, 2332, 2, '10057-1.jpg'],
+    ['the-eternal-palace', 8, 2361, 8, '10425-7.jpg'],
+    ['nyalotha-the-waking-city', 11, 2375, 11, '10522-10.jpg'],
+    ['sepulcher-of-the-first-ones', 7, 2464, 7, '13742-6.jpg'],
+    ['vault-of-the-incarnates', 8, 2499, 8, '14030-7.jpg'],
+    ['aberrus-the-shadowed-crucible', 5, 2520, 5, '14663-4.jpg'],
+    ['amirdrassil-the-dreams-hope', 9, 2519, 9, '14643-8.jpg'],
+    ['liberation-of-undermine', 6, 2646, 6, '15522-5.jpg'],
+    ['the-dreamrift', 2, 2795, 2, '16531-1.jpg'],
+    ['the-voidspire', 2, 2738, 2, '16340-1.jpg'],
+    ['march-on-queldanas', 2, 2740, 2, '16342-1.jpg'],
+    ['the-venomous-abyss', 5, 2895, 5, '16915-4.jpg'],
+    ['the-unbinding-of-kithix', 2, 2896, 2, '17059-1.jpg'],
+  ];
+  for (const [raidId, floorCount, bossId, bossFloor, fileSuffix] of expectedFinalBossFloors) {
+    const raid = instanceById.get(raidId);
+    assert.equal(raid.floors.length, floorCount, `${raidId} floor count`);
+    assert.equal(raid.bosses.find(b => b.id === bossId)?.floor, bossFloor, `${raidId} boss ${bossId} floor`);
+    assert.ok(raid.floors[bossFloor - 1].image.endsWith(`/${fileSuffix}`), `${raidId} floor ${bossFloor} image`);
+  }
+
+  // Naxxramas Classic preserves overview on floor 1 and aligns all 15 bosses onto their exact quarter maps (floors 2..7)
+  const naxxClassic = instanceById.get('naxxramas-classic');
+  assert.equal(naxxClassic.floors.length, 7);
+  assert.equal(bossesForFloor(editions.classic.regionById.get('naxxramas-classic'), 1).length, 0);
+  assert.equal(naxxClassic.bosses.find(b => b.id === 1610)?.floor, 2, 'Patchwerk -> Construct Quarter (floor 2)');
+  assert.equal(naxxClassic.bosses.find(b => b.id === 1601)?.floor, 3, "Anub'Rekhan -> Arachnid Quarter (floor 3)");
+  assert.equal(naxxClassic.bosses.find(b => b.id === 1607)?.floor, 4, 'Razuvious -> Military Quarter (floor 4)');
+  assert.equal(naxxClassic.bosses.find(b => b.id === 1604)?.floor, 5, 'Noth -> Plague Quarter (floor 5)');
+  assert.equal(naxxClassic.bosses.find(b => b.id === 1615)?.floor, 7, "Kel'Thuzad -> Upper Necropolis (floor 7)");
+
+  // Zul'Gurub Classic & Zul'Aman TBC bosses stay within their pillarboxed playable minimap regions
+  for (const b of instanceById.get('zulgurub-classic').bosses) {
+    assert.ok(b.pos[0] >= 0.30 && b.pos[0] <= 0.70, `zulgurub-classic ${b.name} X=${b.pos[0]}`);
+  }
+  for (const b of instanceById.get('zulaman-tbc').bosses) {
+    assert.ok(b.pos[0] >= 0.35 && b.pos[0] <= 0.65 && b.pos[1] >= 0.25 && b.pos[1] <= 0.60, `zulaman-tbc ${b.name}`);
+  }
+
+  // Classic/Forever/pre-Cataclysm eras resolve classicPos when displaying classicImage on floor 1
+  const mcClassic = classic.catalog.regionById.get('molten-core');
+  const mcRetail = midnight.catalog.regionById.get('molten-core');
+  const ragClassic = bossesForFloor(mcClassic, 1).find(b => b.id === 1528);
+  const ragRetail = bossesForFloor(mcRetail, 1).find(b => b.id === 1528);
+  assert.deepEqual(ragClassic.pos, [0.538, 0.525]);
+  assert.deepEqual(ragRetail.pos, [0.5623, 0.534]);
 });
