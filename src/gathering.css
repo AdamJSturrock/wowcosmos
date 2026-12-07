@@ -386,10 +386,57 @@
 }
 
 .gath-route-pills,
-.gath-route-density {
+.gath-route-density,
+.gath-route-travel {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+.gath-terrain-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 188, 244, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: #d6c8eb;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gath-terrain-tag.is-dem {
+  border-color: rgba(88, 223, 124, 0.55);
+  background: rgba(88, 223, 124, 0.14);
+  color: #9ff5b6;
+}
+
+.gath-terrain-tag.is-fly {
+  border-color: rgba(95, 212, 255, 0.55);
+  background: rgba(95, 212, 255, 0.14);
+  color: #a8e8ff;
+}
+
+.gath-banner-link {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gath-item-tag.is-3d {
+  background: rgba(255, 216, 77, 0.18);
+  color: #ffe27a;
+  border: 1px solid rgba(255, 216, 77, 0.42);
 }
 
 .gath-rt-pill {
@@ -921,6 +968,148 @@
 .gath-card-quests small {
   color: #d6bc84;
   white-space: nowrap;
+}
+
+.gath-quest-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #f3eafd;
+  font: 500 11px/1.2 "DM Sans", sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.gath-quest-link:hover {
+  background: rgba(255, 216, 77, 0.16);
+  color: #fff6d2;
+}
+
+/* ── Immersive Quest Dossier Card & 3D Model Buttons ──────────────────────── */
+.gathering-node-card.is-quest-dossier {
+  width: min(352px, calc(100vw - 24px));
+  max-height: min(72vh, 520px);
+  overflow-y: auto;
+}
+
+.gath-qd-desc {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: #d6cce8;
+}
+
+.gath-qd-flow,
+.gath-qd-objs {
+  margin-top: 9px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: rgba(11, 7, 21, 0.72);
+  border: 1px solid rgba(255, 216, 77, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gath-qd-objs {
+  border-color: rgba(255, 93, 108, 0.26);
+}
+
+.gath-qd-step,
+.gath-qd-obj {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gath-qd-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font: 900 12px/1 "Cinzel", Georgia, serif;
+  border: 1.5px solid #ffd84d;
+  background: #2b1e06;
+  color: #ffe77a;
+}
+
+.gath-qd-step-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gath-qd-step-info strong {
+  font-size: 11.5px;
+  color: #f8effe;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gath-qd-step-info small {
+  font-size: 10px;
+  color: #a89cbb;
+}
+
+.gath-qd-tag {
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.gath-qd-tag.is-kill { background: rgba(255, 93, 108, 0.2); color: #ff8e99; border: 1px solid rgba(255, 93, 108, 0.45); }
+.gath-qd-tag.is-item { background: rgba(200, 125, 255, 0.2); color: #dfb1ff; border: 1px solid rgba(200, 125, 255, 0.45); }
+.gath-qd-tag.is-obj { background: rgba(91, 230, 160, 0.2); color: #96f2c1; border: 1px solid rgba(91, 230, 160, 0.45); }
+.gath-qd-tag.is-area { background: rgba(95, 212, 255, 0.2); color: #9fe6ff; border: 1px solid rgba(95, 212, 255, 0.45); }
+
+.gath-qd-note {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #b7aacb;
+  font-style: italic;
+}
+
+.gath-3d-mini {
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 216, 77, 0.55);
+  background: rgba(255, 216, 77, 0.16);
+  color: #ffea9c;
+  font: 700 10px/1.1 "DM Sans", sans-serif;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gath-3d-mini:hover {
+  background: rgba(255, 216, 77, 0.3);
+  color: #fff;
+}
+
+.gath-card-btn.is-3d {
+  border-color: rgba(255, 216, 77, 0.58);
+  background: rgba(255, 216, 77, 0.16);
+  color: #ffea9c;
+}
+
+.gath-card-btn.is-3d:hover {
+  background: rgba(255, 216, 77, 0.28);
+  color: #fff;
 }
 
 .gath-card-way {

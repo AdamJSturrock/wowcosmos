@@ -12,10 +12,138 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { editions } from '../src/editions.js';
+import { boss3DManifest } from '../src/boss-3d-manifest.js';
+import { showcase3DAliases, showcase3DManifest } from '../src/showcase-3d-manifest.js';
+import { bossIdToSlug, SHOWCASE_CANONICAL_OVERRIDES } from '../src/model-slugs.js';
 
 const OUT_DIR = new URL('../src/gathering/', import.meta.url);
+const DOSSIER_URL = new URL('../src/models-dossier.json', import.meta.url);
 const RAW_BASE = 'https://raw.githubusercontent.com/Questie/QuestieDB/master';
 const CACHE_DIR = process.env.QUESTIE_CACHE_DIR || null;
+
+// ============================================================================
+// 3D Model Dossier Cross-Reference (1,266 canonical models -> m3d slug)
+// ============================================================================
+
+const VALID_3D_SHOWCASE_CATS = new Set(['hero', 'world-boss', 'creature']);
+const BLOCKED_3D_NAMES = new Set(['beauty', 'cookie', 'mother']);
+const PREFERRED_3D_SLUGS = new Set([
+  'thrall', 'sylvanas-banshee-queen', 'jaina-proudmoore', 'arthas-lich-king',
+  'illidan-tbc', 'anduin-boy-king', 'magni-king', 'medivh', 'kaelthas-sunstrider',
+  'deathwing-cataclysm', 'queen-azshara', 'alexstrasza', 'kalecgos',
+  'nozdormu-visage', 'ysera-visage', 'uther-paladin', 'khadgar',
+  'bolvar-lich-king', 'lord-kazzak', 'azuregos', 'doomwalker', 'fel-reaver',
+  'oondasta', 'nalak', 'sha-of-anger', 'ysondre', 'ragnaros-firelands',
+]);
+const HONORIFIC_PREFIX_RE = /^(?:highlord|high overlord|high exarch|high chieftain|high king|high priestess|high priest|arch druid|archdruid|archmage|king|queen regent|queen|prince|princess|lady|lord|warchief|prophet|supreme lord|doom lord|overlord|chieftain|trade prince|emperor|baroness|baron|commander|general|marshal|grand master|master|warlord)\s+/;
+
+function normalizeModelLookupName(raw) {
+  return String(raw || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['\u2018\u2019"`]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function buildModel3DMatcher(dossier) {
+  const exactMap = new Map(); // normalized name -> { slug, priority, isHero }
+
+  const add = (rawName, slug, priority = 1, isHero = false) => {
+    if (!rawName || !slug || !dossier[slug]) return;
+    const k = normalizeModelLookupName(rawName);
+    if (!k || k.length < 3 || BLOCKED_3D_NAMES.has(k)) return;
+    const prev = exactMap.get(k);
+    if (!prev || priority > prev.priority) {
+      exactMap.set(k, { slug, priority, isHero });
+    }
+  };
+
+  // 1. Raid/dungeon bosses from boss3DManifest (priority 1)
+  for (const [bossId, entry] of Object.entries(boss3DManifest)) {
+    const slug = bossIdToSlug.get(bossId);
+    if (!slug || !dossier[slug]) continue;
+    const prio = PREFERRED_3D_SLUGS.has(slug) ? 2 : 1;
+    add(entry.name, slug, prio, false);
+    if (entry.name && entry.name.includes('"')) {
+      add(entry.name.replace(/"/g, ''), slug, prio, false);
+    }
+  }
+
+  // 2. Showcase heroes & world-bosses (priority 2-3, overriding dungeon variants)
+  for (const [rawSlug, entry] of Object.entries(showcase3DManifest)) {
+    if (!VALID_3D_SHOWCASE_CATS.has(entry.category)) continue;
+    const canon = SHOWCASE_CANONICAL_OVERRIDES[rawSlug] || rawSlug;
+    if (!dossier[canon]) continue;
+    const prio = PREFERRED_3D_SLUGS.has(canon) ? 3 : 2;
+    add(entry.name, canon, prio, true);
+    if (dossier[canon].wiki) {
+      add(dossier[canon].wiki.replace(/_/g, ' '), canon, prio, true);
+    }
+    const stripped = String(entry.name || '')
+      .replace(/\s*\([^)]*\)\s*/g, ' ')
+      .replace(/,.*$/, '')
+      .trim();
+    if (stripped && stripped.length >= 4) {
+      add(stripped, canon, prio, true);
+    }
+  }
+
+  // 3. Showcase aliases for heroes & world-bosses
+  for (const [alias, target] of Object.entries(showcase3DAliases || {})) {
+    const entry = showcase3DManifest[target];
+    if (!entry || !VALID_3D_SHOWCASE_CATS.has(entry.category)) continue;
+    const canon = SHOWCASE_CANONICAL_OVERRIDES[target] || target;
+    if (!dossier[canon]) continue;
+    add(alias.replace(/-/g, ' '), canon, 2, true);
+  }
+
+  // 4. Explicit in-game NPC name aliases that differ from dossier display names
+  const EXPLICIT_ALIASES = [
+    ['high overlord saurfang', 'varok-saurfang'],
+    ['overlord saurfang', 'varok-saurfang'],
+    ['lord kazzak', 'lord-kazzak'],
+    ['doom lord kazzak', 'lord-kazzak'],
+    ['highlord bolvar fordragon', 'bolvar-lich-king'],
+    ['bolvar fordragon', 'bolvar-lich-king'],
+    ['high priestess tyrande whisperwind', 'tyrande'],
+    ['moira bronzebeard', 'moira-thaurissan'],
+    ['princess moira bronzebeard', 'moira-thaurissan'],
+    ['garrosh', 'garrosh-hellscream'],
+    ['warchief thrall', 'thrall'],
+    ['archmage khadgar', 'khadgar'],
+    ['khadgar', 'khadgar'],
+    ['king varian wrynn', 'varian'],
+    ['prince anduin wrynn', 'anduin-boy-king'],
+    ['lady jaina proudmoore', 'jaina-proudmoore'],
+    ['lady sylvanas windrunner', 'sylvanas-banshee-queen'],
+    ['king magni bronzebeard', 'magni-king'],
+    ['highlord tirion fordring', 'tirion-fordring'],
+    ['tirion fordring', 'tirion-fordring'],
+    ['highlord darion mograine', 'darion-mograine'],
+    ['the lich king', 'arthas-lich-king'],
+    ['lich king', 'arthas-lich-king'],
+  ];
+  for (const [alias, slug] of EXPLICIT_ALIASES) {
+    add(alias, slug, 4, true);
+  }
+
+  return function matchModel3D(npcName) {
+    const k = normalizeModelLookupName(npcName);
+    if (!k || k.length < 3 || BLOCKED_3D_NAMES.has(k)) return null;
+    const exact = exactMap.get(k);
+    if (exact) return exact.slug;
+
+    // Try stripping a single WoW honorific prefix (only for multi-word names or showcase heroes)
+    const stripped = k.replace(HONORIFIC_PREFIX_RE, '');
+    if (stripped !== k && stripped.length >= 4 && !BLOCKED_3D_NAMES.has(stripped)) {
+      const m = exactMap.get(stripped);
+      if (m && (stripped.includes(' ') || m.isHero)) return m.slug;
+    }
+    return null;
+  };
+}
 
 // MaNGOS / QuestieDB npcFlags bitmasks differ between Classic/Forever and TBC+!
 const NPC_FLAGS = {
@@ -523,12 +651,27 @@ function applyPatchLua(luaText, targetMap, baseKeys, env, mode = 'replace') {
         const idx = Number(k.slice(0, -4)) - 1;
         if (!Number.isFinite(idx) || idx < 0) continue;
         if (Array.isArray(v)) {
-          if (!Array.isArray(row[idx])) row[idx] = [];
-          const existing = new Set(row[idx]);
-          for (const item of v) {
-            if (item != null && !existing.has(item)) {
-              row[idx].push(item);
-              existing.add(item);
+          if (baseKeys === QUEST_KEYS && (idx === 1 || idx === 2)) {
+            if (!Array.isArray(row[idx])) row[idx] = [];
+            for (let slot = 0; slot < v.length; slot++) {
+              if (!Array.isArray(v[slot])) continue;
+              if (!Array.isArray(row[idx][slot])) row[idx][slot] = [];
+              const existing = new Set(row[idx][slot]);
+              for (const item of v[slot]) {
+                if (item != null && !existing.has(item)) {
+                  row[idx][slot].push(item);
+                  existing.add(item);
+                }
+              }
+            }
+          } else {
+            if (!Array.isArray(row[idx])) row[idx] = [];
+            const existing = new Set(row[idx]);
+            for (const item of v) {
+              if (item != null && !existing.has(item)) {
+                row[idx].push(item);
+                existing.add(item);
+              }
             }
           }
         }
@@ -536,8 +679,16 @@ function applyPatchLua(luaText, targetMap, baseKeys, env, mode = 'replace') {
         const idx = Number(k.slice(0, -7)) - 1;
         if (!Number.isFinite(idx) || idx < 0) continue;
         if (Array.isArray(v) && Array.isArray(row[idx])) {
-          const toRemove = new Set(v);
-          row[idx] = row[idx].filter(x => !toRemove.has(x));
+          if (baseKeys === QUEST_KEYS && (idx === 1 || idx === 2)) {
+            for (let slot = 0; slot < v.length; slot++) {
+              if (!Array.isArray(v[slot]) || !Array.isArray(row[idx][slot])) continue;
+              const toRemove = new Set(v[slot]);
+              row[idx][slot] = row[idx][slot].filter(x => !toRemove.has(x));
+            }
+          } else {
+            const toRemove = new Set(v);
+            row[idx] = row[idx].filter(x => !toRemove.has(x));
+          }
         }
       } else {
         const idx = Number(k) - 1;
@@ -719,7 +870,9 @@ function resolveStartedQuests(questIds, questMap) {
   const seenNames = new Set();
   const list = [];
   for (const qid of questIds) {
-    const q = questMap.get(qid);
+    const numId = Number(qid);
+    if (!Number.isFinite(numId)) continue;
+    const q = questMap.get(numId);
     if (!q) continue;
     const qName = typeof q[0] === 'string' ? q[0].trim() : '';
     if (!qName || JUNK_QUEST_RE.test(qName) || seenNames.has(qName)) continue;
@@ -727,10 +880,10 @@ function resolveStartedQuests(questIds, questMap) {
     const reqLvl = Number(q[3]) || 0;
     const qLvl = Number(q[4]) || 0;
     const displayLvl = qLvl > 0 ? qLvl : reqLvl;
-    list.push([qName, displayLvl]);
+    list.push([qName, displayLvl, numId]);
   }
   if (list.length === 0) return null;
-  list.sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
+  list.sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]) || (a[2] - b[2]));
   return list.slice(0, 8);
 }
 
@@ -785,12 +938,12 @@ function classifyNpc(npc, flagsSpec, questMap) {
     return { t: 'prof-trainer', s: profSub, n: name, f: faction, q: quests };
   }
 
-  // 3. Rare & Rare Elite mobs (rank 2 = Rare Elite, rank 4 = Rare)
-  if ((rank === NPC_RANKS.RARE || rank === NPC_RANKS.RARE_ELITE) && faction !== 'A' && faction !== 'H' && faction !== 'N') {
+  // 3. Rare, Rare Elite & outdoor World Boss mobs (rank 2 = Rare Elite, rank 3 = Boss, rank 4 = Rare)
+  if ((rank === NPC_RANKS.RARE || rank === NPC_RANKS.RARE_ELITE || (rank === NPC_RANKS.BOSS && !/(?:Punching Bag|Training Dummy|Target Dummy|Machine Gun)/i.test(name))) && faction !== 'A' && faction !== 'H' && faction !== 'N') {
     const lvlStr = minLvl > 0
       ? (maxLvl > minLvl ? `${minLvl}-${maxLvl}` : String(minLvl))
       : '?';
-    const l = rank === NPC_RANKS.RARE_ELITE ? `${lvlStr}+` : lvlStr;
+    const l = rank === NPC_RANKS.BOSS ? '??' : (rank === NPC_RANKS.RARE_ELITE ? `${lvlStr}+` : lvlStr);
     return { t: 'rare', n: name, l, rare: true };
   }
 
@@ -1423,6 +1576,7 @@ function buildShard({
   areaToUiMap,
   uiMapToPlace,
   flagsSpec,
+  matchModel3D,
   maxVendorsPerZone = 60,
   vendorGrid = 22,
   targetItems = 250,
@@ -1525,6 +1679,10 @@ function buildShard({
         if (info.f) poi.f = info.f;
         if (info.l) poi.l = info.l;
         if (info.q) poi.q = info.q;
+        if (info.t !== 'spirit-healer' && matchModel3D) {
+          const m3d = matchModel3D(info.n);
+          if (m3d) poi.m3d = m3d;
+        }
         z.pois.push(poi);
       }
     }
@@ -1714,6 +1872,10 @@ async function main() {
 
   console.log(`Loaded all source files in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
+  const modelsDossier = JSON.parse(await readFile(DOSSIER_URL, 'utf8'));
+  const matchModel3D = buildModel3DMatcher(modelsDossier);
+  console.log(`Loaded 3D model dossier (${Object.keys(modelsDossier).length} canonical models)`);
+
   const zoneIDs = parseZonesEnumLua(zonesEnumLua);
   const foreverAreaMap = parseAreaMapLua(foreverAreaLua);
   const classicAreaMap = parseAreaMapLua(classicAreaLua);
@@ -1764,6 +1926,7 @@ async function main() {
     areaToUiMap: foreverAreaMap,
     uiMapToPlace: foreverByUiMap,
     flagsSpec: NPC_FLAGS.classic,
+    matchModel3D,
     maxVendorsPerZone: 40,
     vendorGrid: 25,
     targetItems: 250,
@@ -1780,6 +1943,7 @@ async function main() {
     areaToUiMap: classicAreaMap,
     uiMapToPlace: classicByUiMap,
     flagsSpec: NPC_FLAGS.classic,
+    matchModel3D,
     maxVendorsPerZone: 40,
     vendorGrid: 25,
     targetItems: 250,
@@ -1796,6 +1960,7 @@ async function main() {
     areaToUiMap: classicAreaMap,
     uiMapToPlace: tbcWrathByUiMap,
     flagsSpec: NPC_FLAGS.tbcPlus,
+    matchModel3D,
     maxVendorsPerZone: 25,
     vendorGrid: 35,
     targetItems: 250,
@@ -1812,6 +1977,7 @@ async function main() {
     areaToUiMap: mopAreaMap,
     uiMapToPlace: retailByUiMap,
     flagsSpec: NPC_FLAGS.tbcPlus,
+    matchModel3D,
     maxVendorsPerZone: 15,
     vendorGrid: 45,
     targetItems: 250,
@@ -1832,10 +1998,20 @@ async function main() {
     await writeFile(new URL(file, OUT_DIR), json);
     const zoneCount = Object.keys(payload.zones).length;
     const totalPois = Object.values(payload.counts).reduce((a, b) => a + b, 0);
+    let m3dCount = 0;
+    const m3dSlugs = new Set();
+    for (const zd of Object.values(payload.zones)) {
+      for (const p of zd.pois) {
+        if (p.m3d) {
+          m3dCount++;
+          m3dSlugs.add(p.m3d);
+        }
+      }
+    }
     console.log(
       `Wrote src/gathering/${file.padEnd(20)} ${(json.length / 1024).toFixed(1).padStart(7)} KB raw | ` +
       `${(gz.length / 1024).toFixed(1).padStart(6)} KB gz | ${String(zoneCount).padStart(3)} zones | ` +
-      `${String(totalPois).padStart(5)} POIs | ${payload.items.length} items`
+      `${String(totalPois).padStart(5)} POIs | ${payload.items.length} items | ${m3dCount} m3d (${m3dSlugs.size} unique)`
     );
     console.log(`  counts: ${JSON.stringify(payload.counts)}`);
   }

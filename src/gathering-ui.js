@@ -9,12 +9,15 @@ import {
   POI_CATEGORIES,
   POI_CAT_BY_ID,
   ROUTE_DENSITY_STOPS,
+  formatQuestWaypoints,
   formatSingleWaypoint,
   formatTomTomRoute,
   getCachedCatalog,
   getCachedIconAtlas,
   getCachedPoiShard,
+  getCachedQuestShard,
   getCachedShard,
+  getQuestById,
   getZoneMatchingNodes,
   hasActiveGatheringNodes,
   hasActivePoiCategories,
@@ -22,7 +25,9 @@ import {
   loadGatheringShard,
   loadIconAtlas,
   loadPoiShard,
+  loadQuestShard,
   matchesPoiFilter,
+  resolveRouteGeometry,
   resolveRoutePlan,
   shardForState,
   summarizeResources,
@@ -176,6 +181,7 @@ export function loadSavedGatheringPrefs(defaultState) {
       showRoute: Boolean(parsed.showRoute),
       routeTarget: typeof parsed.routeTarget === 'string' ? parsed.routeTarget : 'auto',
       routeDensity: ['fast', 'balanced', 'full'].includes(parsed.routeDensity) ? parsed.routeDensity : 'balanced',
+      travelMode: ['auto', 'ground', 'flying'].includes(parsed.travelMode) ? parsed.travelMode : 'auto',
       maxSkill: Number.isFinite(parsed.maxSkill) ? parsed.maxSkill : null,
     };
   } catch {
@@ -196,6 +202,7 @@ function saveGatheringPrefs(gs) {
       showRoute: Boolean(gs.showRoute),
       routeTarget: gs.routeTarget,
       routeDensity: gs.routeDensity,
+      travelMode: gs.travelMode || 'auto',
       maxSkill: gs.maxSkill,
     }));
   } catch { /* ignore */ }
@@ -319,8 +326,10 @@ export function searchWorldDiscovery(state, rawQuery, limit = 30) {
   const catalog = getCachedCatalog();
   const shard = getCachedShard(info.id);
   const poiShard = getCachedPoiShard(info.id);
+  const questShard = getCachedQuestShard(info.id);
   const mapCatalog = state.catalog;
   const results = [];
+  const seenQuestIds = new Set();
 
   // 1. Gathering resources (Herbs, Mining, Fishing, Treasures, Gas)
   if (catalog?.nodes && shard?.zones) {
@@ -377,6 +386,33 @@ export function searchWorldDiscovery(state, rawQuery, limit = 30) {
     }
   }
 
+  // 2.5. Full Quest Dossiers (with objectives, starter/turn-in NPCs, & 3D targets)
+  if (questShard?.quests) {
+    let qMatches = 0;
+    for (const [qid, quest] of Object.entries(questShard.quests)) {
+      if (!quest?.n) continue;
+      const titleHit = quest.n.toLowerCase().includes(q);
+      const objHit = !titleHit && Array.isArray(quest.o) && quest.o.some(o =>
+        (o.n && o.n.toLowerCase().includes(q)) || (o.src && o.src.toLowerCase().includes(q))
+      );
+      if (!titleHit && !objHit) continue;
+      seenQuestIds.add(String(qid));
+      const zid = quest.z || quest.s?.[1] || null;
+      const zoneName = (zid && (mapCatalog.zoneById.get(zid)?.name || mapCatalog.regionById.get(zid)?.name)) || zid || info.label;
+      const objCount = Array.isArray(quest.o) ? quest.o.length : 0;
+      const facTag = quest.f === 'A' ? 'Alliance' : quest.f === 'H' ? 'Horde' : '';
+      results.push({
+        id: `discover-quest-id:${qid}`,
+        name: quest.n,
+        subtitle: `Quest${quest.l ? ` (Lvl ${quest.l})` : ''}${facTag ? ` · ${facTag}` : ''}${objCount ? ` · ${objCount} obj` : ''} · ${zoneName}`,
+        category: 'discover',
+        discovery: { kind: 'quest', questId: Number(qid) || qid, zoneId: zid, quest },
+        score: quest.n.toLowerCase().startsWith(q) ? 96 : titleHit ? 78 : 66,
+      });
+      if (++qMatches >= 80) break;
+    }
+  }
+
   // 3. NPCs, Quests, Trainers, Flightmasters, Rares
   if (poiShard?.zones) {
     let poiMatches = 0;
@@ -393,19 +429,23 @@ export function searchWorldDiscovery(state, rawQuery, limit = 30) {
           : POI_CAT_BY_ID.get(poi.t)?.label || poi.t;
 
         if (questHit) {
+          const hitQid = questHit[2];
+          if (hitQid != null && seenQuestIds.has(String(hitQid))) continue;
           results.push({
             id: `discover-quest:${zid}:${poi.n}:${questHit[0]}`,
             name: questHit[0],
             subtitle: `Quest (Lvl ${questHit[1] || '?'}) · ${poi.n} · ${zoneName}`,
             category: 'discover',
-            discovery: { kind: 'poi', poi, zoneId: zid, mapId: z.mapId, zoneName, questName: questHit[0] },
+            discovery: hitQid != null
+              ? { kind: 'quest', questId: hitQid, zoneId: zid }
+              : { kind: 'poi', poi, zoneId: zid, mapId: z.mapId, zoneName, questName: questHit[0] },
             score: questHit[0].toLowerCase().startsWith(q) ? 92 : 68,
           });
         } else {
           results.push({
             id: `discover-poi:${zid}:${poi.t}:${poi.n}:${poi.x}:${poi.y}`,
             name: poi.n,
-            subtitle: `${roleLabel}${poi.l ? ` (Lvl ${poi.l})` : ''} · ${zoneName}`,
+            subtitle: `${roleLabel}${poi.l ? ` (Lvl ${poi.l})` : ''}${poi.m3d ? ' · 3D' : ''} · ${zoneName}`,
             category: 'discover',
             discovery: { kind: 'poi', poi, zoneId: zid, mapId: z.mapId, zoneName },
             score: poi.n.toLowerCase().startsWith(q) ? 90 : 62,
@@ -429,6 +469,7 @@ export function createGatheringController({
   onStateChange,
   onNavigateZone,
   onOpenSidebarTab,
+  onInspect3D,
 }) {
   let loadingShardId = null;
   let loadError = null;
@@ -447,10 +488,16 @@ export function createGatheringController({
 
     const haveGather = Boolean(getCachedCatalog() && getCachedShard(info.id));
     const havePois = Boolean(getCachedPoiShard(info.id));
-    if (haveGather && havePois) {
+    const haveQuests = Boolean(getCachedQuestShard(info.id));
+    if (haveGather && havePois && haveQuests) {
       loadingShardId = null;
       loadError = null;
-      return Promise.resolve({ catalog: getCachedCatalog(), shard: getCachedShard(info.id), poiShard: getCachedPoiShard(info.id) });
+      return Promise.resolve({
+        catalog: getCachedCatalog(),
+        shard: getCachedShard(info.id),
+        poiShard: getCachedPoiShard(info.id),
+        questShard: getCachedQuestShard(info.id),
+      });
     }
 
     loadingShardId = info.id;
@@ -459,12 +506,13 @@ export function createGatheringController({
     return Promise.all([
       loadGatheringShard(info.id),
       loadPoiShard(info.id).catch(() => null),
-    ]).then(([gatherRes, poiShard]) => {
+      loadQuestShard(info.id).catch(() => null),
+    ]).then(([gatherRes, poiShard, questShard]) => {
       if (loadingShardId === info.id) loadingShardId = null;
       renderPanel();
       renderToggle();
       onStateChange();
-      return { ...gatherRes, poiShard };
+      return { ...gatherRes, poiShard, questShard };
     }).catch(err => {
       if (loadingShardId === info.id) loadingShardId = null;
       loadError = err?.message || 'Unable to load discovery data.';
@@ -505,7 +553,7 @@ export function createGatheringController({
             if (gs.categories[c.id]) colors.push(c.color);
           }
         }
-        if (hasActivePoiCategories(gs)) colors.push('#ffd84d');
+        if (hasActivePoiCategories(gs) || gs.activeQuestId != null) colors.push('#ffd84d');
         if (gs.activeItemId != null) colors.push('#c084fc');
         dotsEl.innerHTML = colors.slice(0, 4).map(col =>
           `<span class="gathering-dot" style="--dot-color:${col}"></span>`
@@ -522,6 +570,7 @@ export function createGatheringController({
     const catalog = getCachedCatalog();
     const shard = getCachedShard(info.id);
     const poiShard = getCachedPoiShard(info.id);
+    const questShard = getCachedQuestShard(info.id);
     const atlas = getCachedIconAtlas();
     const isLoading = loadingShardId === info.id && !shard && !poiShard;
 
@@ -534,12 +583,23 @@ export function createGatheringController({
     const totalShown = (hasActiveGatheringNodes(gs) ? summary.visibleTotal : 0) + poiSummary.visiblePois;
     const activeNodeMeta = gs.nodeId != null && catalog?.nodes ? catalog.nodes[gs.nodeId] : null;
     const activeItemObj = gs.activeItemId != null ? poiShard?.items?.find(it => it.id === gs.activeItemId) : null;
+    const activeQuestObj = gs.activeQuestId != null && questShard ? getQuestById(questShard, gs.activeQuestId) : null;
     const q = (gs.query || '').trim().toLowerCase();
 
-    // Tailored Farming Route Plan
+    // Tailored Farming Route Plan + Era-Aware Ground vs. Flying Terrain Geometry
     const routePlan = focusedZoneId && shard && catalog
       ? resolveRoutePlan(shard, catalog, focusedZoneId, gs)
       : null;
+    const routeGeom = resolveRouteGeometry(routePlan, state, focusedZoneId || state.zone || state.region || '');
+    const activeTravelPref = gs.travelMode || 'auto';
+    const autoModeLabel = routeGeom.autoMode === 'ground' ? 'Ground' : 'Flying';
+    const terrainStatusBadge = routeGeom.mode === 'ground'
+      ? routeGeom.terrainAware
+        ? '<span class="gath-terrain-tag is-dem" title="Routing around real Blizzard CASC cliffs, mountains, & deep water">⛰ Terrain-Aware</span>'
+        : routeGeom.demLoading
+          ? '<span class="gath-terrain-tag">⏳ Terrain DEM…</span>'
+          : '<span class="gath-terrain-tag">🐎 Ground Mount</span>'
+      : '<span class="gath-terrain-tag is-fly">✈ Flying / Skyriding</span>';
 
     // Available zone resources for the Route Target dropdown
     const zoneResourceOptions = focusedZoneId && allNodesSummary.items.length
@@ -572,6 +632,13 @@ export function createGatheringController({
         </div>
         ${gs.showRoute ? `
           <div class="gath-route-body">
+            <div class="gath-route-travel" role="group" aria-label="Travel mode (era-aware ground vs flying)">
+              ${[
+                ['auto', `Auto (${autoModeLabel})`],
+                ['ground', '🐎 Ground'],
+                ['flying', '✈ Flying'],
+              ].map(([id, lbl]) => `<button type="button" class="gath-rt-pill${activeTravelPref === id ? ' is-on' : ''}" data-gath-travel-mode="${id}" aria-pressed="${activeTravelPref === id}">${lbl}</button>`).join('')}
+            </div>
             <div class="gath-route-pills" role="group" aria-label="Route profession">
               ${routeProfButtons.map(b => `<button type="button" class="gath-rt-pill${gs.routeTarget === b.id ? ' is-on' : ''}" data-gath-route-target="${b.id}">${b.label}</button>`).join('')}
             </div>
@@ -589,10 +656,10 @@ export function createGatheringController({
             </div>
             <div class="gath-route-meta">
               ${focusedZoneId && routePlan?.loop?.length >= 2
-                ? `<span class="gath-route-swatch" style="background:${routePlan.color}"></span><strong>${escape(routePlan.label)}</strong> · ${routePlan.loop.length} stops in ${escape(scopeLabel)}`
+                ? `<span class="gath-route-swatch" style="background:${routePlan.color}"></span><strong>${escape(routePlan.label)}</strong> · ${routePlan.loop.length} stops ${terrainStatusBadge}`
                 : focusedZoneId
                   ? 'No matching nodes for this route in this zone.'
-                  : 'Zoom into any zone to draw & export its tailored farming loop.'}
+                  : `Zoom into any zone to plot its loop · ${terrainStatusBadge}`}
             </div>
           </div>` : ''}
       </div>
@@ -716,8 +783,47 @@ export function createGatheringController({
       </div>
     ` : '<div class="gath-empty-sm">No matching item drops in this view</div>';
 
+    // 5. Zone Quests & Objectives Dossier Browser
+    const zoneSet = zoneIds?.length ? new Set(zoneIds) : null;
+    const facFilter = gs.poiFaction || 'all';
+    const zoneQuestsList = [];
+    if (questShard?.quests) {
+      for (const [qid, quest] of Object.entries(questShard.quests)) {
+        if (!quest?.n) continue;
+        const qz = quest.z || quest.s?.[1];
+        if (zoneSet && (!qz || !zoneSet.has(qz))) continue;
+        if (facFilter !== 'all' && quest.f && quest.f !== 'N' && quest.f !== 'AH' && quest.f !== facFilter) continue;
+        if (q && !quest.n.toLowerCase().includes(q) && !(quest.s?.[0] || '').toLowerCase().includes(q)) continue;
+        zoneQuestsList.push({ id: qid, quest });
+      }
+      zoneQuestsList.sort((a, b) => (a.quest.l || 99) - (b.quest.l || 99) || a.quest.n.localeCompare(b.quest.n));
+    }
+    const questsSectionHtml = zoneQuestsList.length ? `
+      <div class="gath-res-list">
+        ${zoneQuestsList.slice(0, 50).map(({ id: qid, quest }) => {
+          const on = String(gs.activeQuestId) === String(qid);
+          const objCnt = Array.isArray(quest.o) ? quest.o.length : 0;
+          const has3d = Boolean(quest.s?.[4] || quest.e?.[4] || quest.o?.some(o => o.m3d));
+          return `<button type="button" class="gath-item-drop-btn gath-quest-row${on ? ' is-selected' : ''}" data-gath-open-quest="${escape(qid)}">
+            ${wowIconHtml(atlas, 'poi_quest', 18)}
+            <span class="gath-item-name">${escape(quest.n)}</span>
+            ${has3d ? '<span class="gath-item-tag is-3d" title="Includes 3D character model">3D</span>' : ''}
+            ${objCnt ? `<span class="gath-item-tag">${objCnt} obj</span>` : ''}
+            ${quest.l ? `<span class="gath-item-count">L${quest.l}</span>` : ''}
+          </button>`;
+        }).join('')}
+      </div>
+    ` : '<div class="gath-empty-sm">No matching quests in this view</div>';
+
     // Active isolation banners
     const banners = [];
+    if (activeQuestObj) {
+      banners.push(`<div class="gath-isolated-chip" style="--cat-color:#ffd84d">
+        ${wowIconHtml(atlas, 'poi_quest', 16)}
+        <button type="button" class="gath-banner-link" data-gath-open-quest="${escape(String(gs.activeQuestId))}">Quest: <strong>${escape(activeQuestObj.n)}</strong></button>
+        <button type="button" data-gath-clear-quest aria-label="Clear tracked quest">×</button>
+      </div>`);
+    }
     if (activeNodeMeta) {
       banners.push(`<div class="gath-isolated-chip" style="--cat-color:${GATHERING_CAT_BY_ID.get(activeNodeMeta.cat)?.color || '#f2b84b'}">
         ${wowIconHtml(atlas, nodeIconKey(atlas, gs.nodeId, activeNodeMeta.cat), 16)}
@@ -792,6 +898,7 @@ export function createGatheringController({
           ${renderSection('fish', 'Fishing', allNodesSummary.catCounts.fish, Boolean(gs.enabled && gs.categories.fish), renderNodeList('fish'))}
           ${allNodesSummary.catCounts.treasure > 0 ? renderSection('treasure', 'Treasures', allNodesSummary.catCounts.treasure, Boolean(gs.enabled && gs.categories.treasure), renderNodeList('treasure')) : ''}
           ${allNodesSummary.hasGas ? renderSection('gas', 'Gas Clouds', allNodesSummary.catCounts.gas, Boolean(gs.enabled && gs.categories.gas), renderNodeList('gas')) : ''}
+          ${questShard?.quests ? renderSection('quests', 'Quests & Objectives', zoneQuestsList.length, gs.activeQuestId != null, questsSectionHtml) : ''}
           ${poiShard?.items?.length ? renderSection('items', 'Items & Drop Sources', itemsList.length, gs.activeItemId != null, itemsHtml) : ''}
         `}
       </div>
@@ -809,13 +916,169 @@ export function createGatheringController({
     }
   }
 
+  function positionCard(clientX, clientY) {
+    nodeCardEl.hidden = false;
+    const cardRect = nodeCardEl.getBoundingClientRect();
+    const pad = 14;
+    let left = (clientX ?? window.innerWidth - cardRect.width - 24) + (clientX != null ? 14 : 0);
+    let top = (clientY ?? Math.min(180, window.innerHeight * 0.22)) - (clientY != null ? cardRect.height / 2 : 0);
+    if (clientX != null && left + cardRect.width > window.innerWidth - pad) {
+      left = clientX - cardRect.width - 14;
+    }
+    left = Math.max(pad, Math.min(window.innerWidth - cardRect.width - pad, left));
+    top = Math.max(pad + 48, Math.min(window.innerHeight - cardRect.height - pad - 56, top));
+    nodeCardEl.style.left = `${Math.round(left)}px`;
+    nodeCardEl.style.top = `${Math.round(top)}px`;
+  }
+
+  async function showQuestDossier(questId, clientX = null, clientY = null, { navigate = false } = {}) {
+    if (!nodeCardEl || questId == null) return;
+    const info = shardForState(state.edition, state.expansion);
+    let questShard = getCachedQuestShard(info.id);
+    if (!questShard) {
+      questShard = await loadQuestShard(info.id).catch(() => null);
+    }
+    const quest = getQuestById(questShard, questId);
+    if (!quest) return;
+
+    state.gathering.activeQuestId = Number(questId) || questId;
+    const atlas = getCachedIconAtlas();
+    const mapCatalog = state.catalog;
+    const qZoneId = quest.z || quest.s?.[1] || '';
+    const zoneName = mapCatalog.zoneById.get(qZoneId)?.name || mapCatalog.regionById.get(qZoneId)?.name || qZoneId;
+    const facLabel = quest.f === 'A' ? 'Alliance' : quest.f === 'H' ? 'Horde' : 'Both Factions';
+    const wayScript = formatQuestWaypoints(quest);
+
+    const fmtNpcRow = (roleSymbol, roleLabel, arr) => {
+      if (!Array.isArray(arr) || arr.length < 4) return '';
+      const npcName = arr[0];
+      const npcZone = mapCatalog.zoneById.get(arr[1])?.name || mapCatalog.regionById.get(arr[1])?.name || arr[1];
+      const coords = `${(arr[2] / 10).toFixed(1)}, ${(arr[3] / 10).toFixed(1)}`;
+      const slug = arr[4] || '';
+      return `<div class="gath-qd-step">
+        <span class="gath-qd-badge is-${roleSymbol === '!' ? 'start' : 'end'}">${roleSymbol}</span>
+        <div class="gath-qd-step-info">
+          <strong>${escape(npcName)}</strong>
+          <small>${escape(roleLabel)} · ${escape(npcZone)} (${coords})</small>
+        </div>
+        ${slug ? `<button type="button" class="gath-3d-mini" data-gath-inspect-3d="${escape(slug)}" data-gath-3d-title="${escape(npcName)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D</button>` : ''}
+      </div>`;
+    };
+
+    const sameEnd = !Array.isArray(quest.e) || quest.e.length < 4 ||
+      (quest.s && quest.e[0] === quest.s[0] && quest.e[1] === quest.s[1]);
+
+    const objKindMeta = {
+      kill: { label: 'Slay', cls: 'is-kill' },
+      item: { label: 'Loot', cls: 'is-item' },
+      obj: { label: 'Interact', cls: 'is-obj' },
+      area: { label: 'Explore', cls: 'is-area' },
+    };
+
+    const objectivesHtml = Array.isArray(quest.o) && quest.o.length ? `
+      <div class="gath-qd-objs">
+        <div class="gath-card-quests-head">Objectives &amp; Map Spawns (${quest.o.length})</div>
+        ${quest.o.map(obj => {
+          const km = objKindMeta[obj.k] || objKindMeta.kill;
+          const ptsCount = Array.isArray(obj.p) ? Math.floor(obj.p.length / 2) : 0;
+          const subLine = obj.src && obj.src !== obj.n
+            ? `Dropped by ${obj.src}${ptsCount ? ` · ${ptsCount} spawn${ptsCount === 1 ? '' : 's'} plotted` : ''}`
+            : ptsCount
+              ? `${ptsCount} spawn${ptsCount === 1 ? '' : 's'} plotted on map`
+              : 'Marked on map';
+          return `<div class="gath-qd-obj">
+            <span class="gath-qd-tag ${km.cls}">${km.label}</span>
+            <div class="gath-qd-step-info">
+              <strong>${escape(obj.n)}</strong>
+              <small>${escape(subLine)}</small>
+            </div>
+            ${obj.m3d ? `<button type="button" class="gath-3d-mini" data-gath-inspect-3d="${escape(obj.m3d)}" data-gath-3d-title="${escape(obj.src || obj.n)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D</button>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    ` : '<div class="gath-qd-note">Delivery / story quest — follow the golden ! → ? path on the map.</div>';
+
+    activeHit = { kind: 'quest-dossier', key: `quest:${questId}`, questId, zoneId: qZoneId };
+    nodeCardEl.classList.add('is-quest-dossier');
+    nodeCardEl.style.setProperty('--cat-color', '#ffd84d');
+    nodeCardEl.style.setProperty('--cat-bg', '#2e2208');
+    nodeCardEl.innerHTML = `
+      <div class="gath-card-head">
+        <span class="gath-card-ico">${wowIconHtml(atlas, 'poi_quest', 24)}</span>
+        <div class="gath-card-titles">
+          <h4>${escape(quest.n)}</h4>
+          <p>${escape(zoneName)}${quest.l ? ` · Level ${quest.l}` : ''}${quest.r ? ` (Req ${quest.r})` : ''} · ${facLabel}</p>
+        </div>
+        <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
+      </div>
+      ${quest.d ? `<p class="gath-qd-desc">${escape(quest.d)}</p>` : ''}
+      <div class="gath-qd-flow">
+        ${fmtNpcRow('!', sameEnd ? 'Quest Giver & Turn-In' : 'Quest Giver', quest.s)}
+        ${!sameEnd ? fmtNpcRow('?', 'Turn-In NPC', quest.e) : ''}
+      </div>
+      ${objectivesHtml}
+      <div class="gath-card-actions gath-card-actions--2">
+        <button type="button" class="gath-card-btn is-primary" data-gath-copy-quest-ways>Copy Quest /way</button>
+        <button type="button" class="gath-card-btn" data-gath-clear-quest>Clear Quest</button>
+      </div>
+    `;
+    nodeCardEl.dataset.way = wayScript;
+    nodeCardEl.dataset.zoneId = qZoneId;
+    nodeCardEl.dataset.nodeId = '';
+    nodeCardEl.dataset.zoneName = zoneName;
+    positionCard(clientX, clientY);
+    commit({ keepNodeCard: true });
+    if (navigate && qZoneId && state.zone !== qZoneId) {
+      onNavigateZone?.(qZoneId);
+    }
+  }
+
   function showNodeCard(hit, clientX, clientY) {
     if (!nodeCardEl || !hit) return;
     activeHit = hit;
+    nodeCardEl.classList.remove('is-quest-dossier');
     const atlas = getCachedIconAtlas();
     const coordStr = `${(hit.ux * 100).toFixed(1)}, ${(hit.uy * 100).toFixed(1)}`;
     const info = shardForState(state.edition, state.expansion);
     const shard = getCachedShard(info.id);
+
+    if (hit.kind === 'quest-npc') {
+      showQuestDossier(hit.questId, clientX, clientY);
+      return;
+    }
+
+    if (hit.kind === 'quest-objective') {
+      const obj = hit.objective;
+      const quest = hit.quest;
+      const targetName = obj.src && obj.src !== obj.n ? `${obj.src} (${obj.n})` : obj.n;
+      const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${targetName}`;
+      nodeCardEl.style.setProperty('--cat-color', '#ff5d6c');
+      nodeCardEl.style.setProperty('--cat-bg', '#320b12');
+      nodeCardEl.innerHTML = `
+        <div class="gath-card-head">
+          <span class="gath-card-ico">${wowIconHtml(atlas, 'poi_quest', 24)}</span>
+          <div class="gath-card-titles">
+            <h4>${escape(obj.src || obj.n)}</h4>
+            <p>Quest Objective · ${escape(quest.n)}</p>
+          </div>
+          <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
+        </div>
+        <div class="gath-card-meta">
+          <span>Coords <strong>${coordStr}</strong></span>
+          <span>Target <strong>${escape(obj.n)}</strong></span>
+        </div>
+        <code class="gath-card-way">${escape(wayCmd)}</code>
+        <div class="gath-card-actions${obj.m3d ? '' : ' gath-card-actions--2'}">
+          <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
+          ${obj.m3d ? `<button type="button" class="gath-card-btn is-3d" data-gath-inspect-3d="${escape(obj.m3d)}" data-gath-3d-title="${escape(obj.src || obj.n)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D Model</button>` : ''}
+          <button type="button" class="gath-card-btn" data-gath-open-quest="${escape(String(hit.questId))}">Quest Dossier</button>
+        </div>
+      `;
+      nodeCardEl.dataset.way = wayCmd;
+      positionCard(clientX, clientY);
+      onStateChange();
+      return;
+    }
 
     if (hit.kind === 'node') {
       const meta = hit.meta;
@@ -863,6 +1126,7 @@ export function createGatheringController({
       const pFac = poi.f || poi.fac || 'N';
       const pLvl = poi.l || poi.level || '';
       const pQuests = poi.q || poi.quests || null;
+      const pM3d = poi.m3d || null;
       const cat = POI_CAT_BY_ID.get(pType);
       const roleLabel =
         pType === 'class-trainer' && pSub ? `${pSub[0].toUpperCase()}${pSub.slice(1)} Trainer`
@@ -872,8 +1136,11 @@ export function createGatheringController({
       const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${pName}`;
       const questsHtml = pQuests?.length ? `
         <div class="gath-card-quests">
-          <div class="gath-card-quests-head">Quests started (${pQuests.length})</div>
-          <ul>${pQuests.map(([qn, ql]) => `<li><span>${escape(qn)}</span>${ql ? `<small>Lvl ${ql}</small>` : ''}</li>`).join('')}</ul>
+          <div class="gath-card-quests-head">Quests started (${pQuests.length}) · Click to track</div>
+          <ul>${pQuests.map(([qn, ql, qid]) => qid != null
+            ? `<li><button type="button" class="gath-quest-link" data-gath-open-quest="${escape(String(qid))}"><span>${escape(qn)}</span><small>${ql ? `L${ql} ` : ''}▸</small></button></li>`
+            : `<li><span>${escape(qn)}</span>${ql ? `<small>Lvl ${ql}</small>` : ''}</li>`
+          ).join('')}</ul>
         </div>
       ` : '';
 
@@ -895,8 +1162,9 @@ export function createGatheringController({
         </div>
         ${questsHtml}
         <code class="gath-card-way">${escape(wayCmd)}</code>
-        <div class="gath-card-actions gath-card-actions--2">
+        <div class="gath-card-actions${pM3d ? '' : ' gath-card-actions--2'}">
           <button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>
+          ${pM3d ? `<button type="button" class="gath-card-btn is-3d" data-gath-inspect-3d="${escape(pM3d)}" data-gath-3d-title="${escape(pName)}" data-gath-3d-sub="${escape(roleLabel)} · ${escape(hit.zoneName)}">◈ 3D Model</button>` : ''}
           <button type="button" class="gath-card-btn" data-gath-card-close>Done</button>
         </div>
       `;
@@ -955,18 +1223,7 @@ export function createGatheringController({
       nodeCardEl.dataset.way = wayCmd;
     }
 
-    nodeCardEl.hidden = false;
-    const cardRect = nodeCardEl.getBoundingClientRect();
-    const pad = 14;
-    let left = (clientX ?? window.innerWidth / 2) + 14;
-    let top = (clientY ?? window.innerHeight / 2) - cardRect.height / 2;
-    if (left + cardRect.width > window.innerWidth - pad) {
-      left = (clientX ?? window.innerWidth / 2) - cardRect.width - 14;
-    }
-    left = Math.max(pad, Math.min(window.innerWidth - cardRect.width - pad, left));
-    top = Math.max(pad + 48, Math.min(window.innerHeight - cardRect.height - pad - 56, top));
-    nodeCardEl.style.left = `${Math.round(left)}px`;
-    nodeCardEl.style.top = `${Math.round(top)}px`;
+    positionCard(clientX, clientY);
     onStateChange();
   }
 
@@ -974,6 +1231,7 @@ export function createGatheringController({
     if (!nodeCardEl) return;
     const wasOpen = !nodeCardEl.hidden || activeHit != null;
     activeHit = null;
+    nodeCardEl.classList.remove('is-quest-dossier');
     nodeCardEl.hidden = true;
     if (wasOpen) onStateChange();
   }
@@ -1022,6 +1280,8 @@ export function createGatheringController({
         state.gathering.profTrainers = {};
       } else if (id === 'items') {
         state.gathering.activeItemId = null;
+      } else if (id === 'quests') {
+        state.gathering.activeQuestId = null;
       }
       await ensureLoaded(false);
       commit();
@@ -1032,11 +1292,33 @@ export function createGatheringController({
       state.gathering.enabled = false;
       state.gathering.nodeId = null;
       state.gathering.activeItemId = null;
+      state.gathering.activeQuestId = null;
       state.gathering.pinnedSearch = null;
       state.gathering.showRoute = false;
       for (const k of Object.keys(state.gathering.poiCategories)) state.gathering.poiCategories[k] = false;
       state.gathering.classTrainers = {};
       state.gathering.profTrainers = {};
+      commit();
+      return;
+    }
+
+    const openQuestBtn = event.target.closest('[data-gath-open-quest]');
+    if (openQuestBtn) {
+      const qid = openQuestBtn.dataset.gathOpenQuest;
+      await showQuestDossier(qid, null, null, { navigate: true });
+      return;
+    }
+
+    if (event.target.closest('[data-gath-clear-quest]')) {
+      state.gathering.activeQuestId = null;
+      if (activeHit?.kind === 'quest-dossier') closeNodeCard();
+      commit();
+      return;
+    }
+
+    const travelModeBtn = event.target.closest('[data-gath-travel-mode]');
+    if (travelModeBtn) {
+      state.gathering.travelMode = travelModeBtn.dataset.gathTravelMode || 'auto';
       commit();
       return;
     }
@@ -1264,6 +1546,42 @@ export function createGatheringController({
       closeNodeCard();
       return;
     }
+    const inspect3dBtn = event.target.closest('[data-gath-inspect-3d]');
+    if (inspect3dBtn) {
+      const slug = inspect3dBtn.dataset.gathInspect3d;
+      if (slug && typeof onInspect3D === 'function') {
+        onInspect3D({
+          showcaseSlug: slug,
+          title: inspect3dBtn.dataset.gath3dTitle || slug,
+          subtitle: inspect3dBtn.dataset.gath3dSub || '',
+          kicker: 'World Character · 3D',
+          lighting: 'gold',
+        });
+      }
+      return;
+    }
+    const openQuestBtn = event.target.closest('[data-gath-open-quest]');
+    if (openQuestBtn) {
+      const qid = openQuestBtn.dataset.gathOpenQuest;
+      const rect = nodeCardEl.getBoundingClientRect();
+      await showQuestDossier(qid, rect.left > 0 ? rect.left - 14 : null, rect.top > 0 ? rect.top + 80 : null);
+      return;
+    }
+    if (event.target.closest('[data-gath-clear-quest]')) {
+      state.gathering.activeQuestId = null;
+      closeNodeCard();
+      commit();
+      return;
+    }
+    const copyQuestBtn = event.target.closest('[data-gath-copy-quest-ways]');
+    if (copyQuestBtn) {
+      const ok = await copyToClipboard(nodeCardEl.dataset.way || '');
+      if (ok) {
+        copyQuestBtn.textContent = '✓ Copied Quest /way!';
+        setTimeout(() => { copyQuestBtn.textContent = 'Copy Quest /way'; }, 1800);
+      }
+      return;
+    }
     if (event.target.closest('[data-gath-clear-item]')) {
       state.gathering.activeItemId = null;
       closeNodeCard();
@@ -1336,6 +1654,15 @@ export function createGatheringController({
   function applyFinderSelection(discovery) {
     if (!discovery) return;
     ensureLoaded(false);
+    if (discovery.kind === 'quest') {
+      state.gathering.activeQuestId = discovery.questId;
+      state.gathering.pinnedSearch = null;
+      openSections.add('quests');
+      commit({ keepNodeCard: true });
+      if (discovery.zoneId) onNavigateZone?.(discovery.zoneId);
+      showQuestDossier(discovery.questId);
+      return;
+    }
     if (discovery.kind === 'node') {
       state.gathering.enabled = true;
       state.gathering.nodeId = discovery.nodeId;
@@ -1355,6 +1682,8 @@ export function createGatheringController({
         sub: `${discovery.zoneName}`,
         zoneId: discovery.zoneId,
         mapId: discovery.mapId,
+        x: poi.x / 1000,
+        y: poi.y / 1000,
         ux: poi.x / 1000,
         uy: poi.y / 1000,
         iconKey: poiIconKey(poi),
@@ -1418,6 +1747,7 @@ export function createGatheringController({
     renderPanel,
     renderToggle,
     onMapSelectNode,
+    showQuestDossier,
     closeNodeCard,
     getSelectedNodeKey,
     buildLoreResourcesHtml,

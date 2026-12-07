@@ -31,6 +31,10 @@ export function expectedDistPaths() {
     '/src/gathering/pois-classic.json',
     '/src/gathering/pois-tbc-wrath.json',
     '/src/gathering/pois-retail.json',
+    '/src/gathering/quests-forever.json',
+    '/src/gathering/quests-classic.json',
+    '/src/gathering/quests-tbc-wrath.json',
+    '/src/gathering/quests-retail.json',
     ...siteDiscovery.keys(),
   ];
 

@@ -10,17 +10,30 @@ import {
   ROUTE_DENSITY_STOPS,
   buildFarmingLoop,
   defaultGatheringState,
+  formatQuestWaypoints,
   formatSingleWaypoint,
   formatTomTomRoute,
+  getQuestById,
   getZoneMatchingNodes,
   getZoneMatchingPois,
   isGatheringActive,
   matchesNodeFilter,
   resolvePlaceRect,
   resolveRoutePlan,
+  resolveZoneCascBounds,
   shardForState,
   summarizeResources,
 } from '../src/gathering.js';
+import {
+  GROUND_ONLY_ZONES,
+  astarZoneGrid,
+  computeTerrainAwareLoop,
+  defaultTravelMode,
+} from '../src/terrain-router.js';
+import { retailTransitRoutes } from '../src/travel.js';
+import { portalLinksFor } from '../src/world-portals.js';
+import { retailMaelstromWaters, routeOnSeaMask } from '../src/painted-travel.js';
+import { retailVortex } from '../src/map-projection.js';
 
 const loadJson = rel => JSON.parse(readFileSync(new URL(`../src/gathering/${rel}`, import.meta.url), 'utf8'));
 
@@ -172,4 +185,115 @@ test('index.html wires left-sidebar Resources tab, gathering panel, canvas, and 
   assert.ok(html.includes('id="gathering-toggle"'));
   assert.ok(html.includes('class="globe-gathering"'));
   assert.ok(html.includes('id="gathering-node-card"'));
+});
+
+test('all 4 quest dossier shards have valid coordinates, real objectives, 3D model refs, and 100% POI questId linkage', () => {
+  const pairs = [
+    ['forever', poisForever, loadJson('quests-forever.json')],
+    ['classic', poisClassic, loadJson('quests-classic.json')],
+    ['tbc-wrath', loadJson('pois-tbc-wrath.json'), loadJson('quests-tbc-wrath.json')],
+    ['retail', loadJson('pois-retail.json'), loadJson('quests-retail.json')],
+  ];
+  for (const [label, poiShard, questShard] of pairs) {
+    assert.ok(questShard.count >= 3000, `${label} should have >= 3000 quests (got ${questShard.count})`);
+    const qMap = questShard.quests;
+    let withObj = 0;
+    let with3d = 0;
+    for (const q of Object.values(qMap)) {
+      if (Array.isArray(q.s)) {
+        assert.ok(q.s[2] >= 0 && q.s[2] <= 1000 && q.s[3] >= 0 && q.s[3] <= 1000, `${label} invalid start coords`);
+        if (q.s[4]) with3d++;
+      }
+      if (Array.isArray(q.o) && q.o.length) {
+        withObj++;
+        for (const obj of q.o) {
+          if (obj.m3d) with3d++;
+          assert.equal(obj.p.length % 2, 0, `${label} objective p must be coordinate pairs`);
+          for (const v of obj.p) {
+            assert.ok(v >= 0 && v <= 1000, `${label} objective coord out of range: ${v}`);
+          }
+        }
+      }
+    }
+    assert.ok(withObj >= 1000, `${label} should have >= 1000 quests with plotted objectives`);
+    assert.ok(with3d >= 20, `${label} should have >= 20 3D character model cross-references`);
+
+    for (const z of Object.values(poiShard.zones)) {
+      for (const poi of z.pois || []) {
+        if (!Array.isArray(poi.q)) continue;
+        for (const qTuple of poi.q) {
+          assert.ok(qTuple.length >= 3 && qMap[String(qTuple[2])], `${label} POI ${poi.n} links missing questId ${qTuple[2]}`);
+        }
+      }
+    }
+  }
+
+  // Verify iconic Wanted: Hogger quest dossier & /way export
+  const foreverQuests = loadJson('quests-forever.json');
+  const hogger = getQuestById(foreverQuests, 176);
+  assert.ok(hogger && hogger.n.toLowerCase().includes('hogger'));
+  assert.ok(hogger.o?.some(o => o.m3d === 'hogger'));
+  const ways = formatQuestWaypoints(hogger);
+  assert.ok(ways.includes('[!] Start:') && ways.includes('[Obj]') && ways.includes('[?] Turn-in:'));
+});
+
+test('era-aware Ground vs Flying travel mode and CASC A* terrain router detour around cliffs and water', () => {
+  assert.equal(defaultTravelMode('forever', 'forever', 'eastern-kingdoms', 'dun-morogh'), 'ground');
+  assert.equal(defaultTravelMode('classic', 'classic', 'kalimdor', 'durotar'), 'ground');
+  assert.equal(defaultTravelMode('retail', 'burning-crusade', 'eastern-kingdoms', 'elwynn-forest'), 'ground');
+  assert.equal(defaultTravelMode('retail', 'burning-crusade', 'outland', 'nagrand'), 'flying');
+  assert.equal(defaultTravelMode('retail', 'wrath', 'northrend', 'icecrown'), 'flying');
+  assert.equal(defaultTravelMode('retail', 'wrath', 'kalimdor', 'the-barrens'), 'ground');
+  assert.equal(defaultTravelMode('retail', 'cataclysm', 'eastern-kingdoms', 'elwynn-forest'), 'flying');
+  assert.equal(defaultTravelMode('retail', 'midnight', 'argus', 'krokuun'), 'ground');
+  assert.equal(defaultTravelMode('retail', 'midnight', 'shadowlands', 'the-maw'), 'ground');
+  assert.ok(GROUND_ONLY_ZONES.has('timeless-isle') && GROUND_ONLY_ZONES.has('zephras-isle'));
+
+  // Synthetic 40x40 terrain with a vertical cliff wall across rows 0..27 at x=20 and dry valley pass at rows 30..39
+  const size = 40;
+  const elev = new Float32Array(size * size).fill(0.2);
+  const water = new Uint8Array(size * size);
+  for (let y = 0; y <= 27; y++) {
+    for (let x = 18; x <= 22; x++) elev[y * size + x] = 0.92;
+  }
+  const grid = { width: size, height: size, elev, water, waterLevel: 0 };
+  const path = astarZoneGrid(grid, [0.15, 0.3], [0.85, 0.3]);
+  assert.ok(path.length >= 3, 'A* should detour south around the impassable cliff wall');
+  const maxV = Math.max(...path.map(p => p[1]));
+  assert.ok(maxV > 0.68, `Expected valley detour south (maxV=${maxV})`);
+
+  const loopRes = computeTerrainAwareLoop([{ x: 0.15, y: 0.3 }, { x: 0.85, y: 0.3 }], {
+    mode: 'ground',
+    regionGrid: grid,
+    zoneBoundsOnCasc: [0, 0, 1, 1],
+  });
+  assert.equal(loopRes.terrainAware, true);
+  assert.ok(loopRes.polyline.length > 3);
+
+  const dmBounds = resolveZoneCascBounds(editions.forever, 'dun-morogh', { edition: 'forever' });
+  assert.ok(Array.isArray(dmBounds) && dmBounds.length === 4 && dmBounds[2] > dmBounds[0] && dmBounds[3] > dmBounds[1]);
+});
+
+test('retail inter-continental boats, zeppelins, and capital portal rooms are complete and era-gated', () => {
+  assert.ok(retailTransitRoutes.length >= 20);
+  assert.ok(retailTransitRoutes.some(r => r.mode === 'boat' && r.from.region === 'eastern-kingdoms' && r.to.region === 'kul-tiras'));
+  assert.ok(retailTransitRoutes.some(r => r.mode === 'zeppelin' && r.from.region === 'kalimdor' && r.to.region === 'dragon-isles'));
+  assert.ok(retailTransitRoutes.some(r => r.mode === 'portal' && r.to.region === 'khaz-algar'));
+
+  const swPortals = portalLinksFor({ edition: 'retail', expansion: { id: 'midnight', year: 2026 } }, 'stormwind-city');
+  const orgPortals = portalLinksFor({ edition: 'retail', expansion: { id: 'midnight', year: 2026 } }, 'orgrimmar');
+  assert.ok(swPortals.length >= 6, `Stormwind should have rich portal room links (got ${swPortals.length})`);
+  assert.ok(orgPortals.length >= 6, `Orgrimmar should have rich portal room links (got ${orgPortals.length})`);
+
+  // Verify Retail boat sea-lane A* routes cleanly around BOTH the Maelstrom AND expansion islands
+  const [mx, my] = retailVortex;
+  const islandX = mx + 120;
+  const islandY = my;
+  const isIsland = (x, y) => Math.hypot(x - islandX, y - islandY) <= 36;
+  const seaPath = routeOnSeaMask(isIsland, [mx - 120, my], [islandX + 90, my]);
+  assert.ok(Array.isArray(seaPath) && seaPath.length >= 4, 'Boat should curve around both Maelstrom and expansion island');
+  for (const [x, y] of seaPath.slice(1, -1)) {
+    assert.equal(retailMaelstromWaters(x, y), false, `Boat point (${x}, ${y}) entered Maelstrom`);
+    assert.equal(isIsland(x, y), false, `Boat point (${x}, ${y}) crossed expansion island landmass`);
+  }
 });

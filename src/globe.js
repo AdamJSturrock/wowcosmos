@@ -16,7 +16,8 @@ import { constrainRetailMove, editableRetailPlaces, retailPlacementPlace } from 
 import { escape } from './cartography.js';
 import { cinematicScaleBand } from './cinematic-tour.js';
 import { drawPaintedOverlays } from './globe-overlays.js';
-import { createGatheringCanvasRenderer, getCachedPoiShard, getIconAtlasVersion, isGatheringActive, onGatheringAssetChange, shardForState } from './gathering.js';
+import { createGatheringCanvasRenderer, getCachedPoiShard, getCachedQuestShard, getIconAtlasVersion, isGatheringActive, onGatheringAssetChange, shardForState } from './gathering.js';
+import { getCachedTerrainGrid } from './terrain-router.js';
 import { characterJourneyStandaloneOverlay, sliceJourneyCurve } from './character-journey.js';
 import { illustratedRegionAt, loadGameMap, loadPaintedGlobe, whirlpoolWorld } from './game-maps.js';
 import { centeredView, initialView, normalizeYaw, projectSphere, textureBounds, worldXNear, unprojectSphere, chartAxisRatio, visiblePath } from './sphere.js';
@@ -1604,7 +1605,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         const painted = drawPaintedOverlays(state, project, width, height, view.scale, base,
           artOverlay(state, project, width, height, view.scale, coastClips, view.scale >= 2.6 ? exactTileIds : undefined,
             nativeActive ? nativeTileIds : undefined, basemap === 'minimap') + zoneBossPins,
-          coastClips, { swordHit, landmarkHits, hoveredLandmarkId, animTimeMs: monumentAnimTime });
+          coastClips, { swordHit, landmarkHits, hoveredLandmarkId, animTimeMs: monumentAnimTime, basemap });
         overlay.innerHTML = coastClips.definitions() + (seaLabels || '') + painted;
       }
       if (getLocale() !== 'en' || isMurlocMode()) {
@@ -1921,11 +1922,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const pinnedKey = gActive && gs.pinnedSearch
         ? (gs.pinnedSearch.key || `${gs.pinnedSearch.zoneId || ''}:${gs.pinnedSearch.label || ''}:${gs.pinnedSearch.x ?? ''}:${gs.pinnedSearch.y ?? ''}`)
         : '';
-      const poiShardLoaded = gActive
-        ? (getCachedPoiShard(shardForState(state.edition, state.expansion).id) ? 1 : 0)
-        : 0;
+      const shardId = gActive ? shardForState(state.edition, state.expansion).id : '';
+      const poiShardLoaded = gActive ? (getCachedPoiShard(shardId) ? 1 : 0) : 0;
+      const questShardLoaded = gActive ? (getCachedQuestShard(shardId) ? 1 : 0) : 0;
+      const terrainLoaded = gActive && gs.showRoute && region?.id ? (getCachedTerrainGrid(region.id) ? 1 : 0) : 0;
       const nextGathKey = gActive
-        ? `${key}|${basemap}|${hoveredGatheringKey || ''}|${selectedGatheringKey || ''}|${gs.nodeId ?? ''}|${gs.hoveredNodeId ?? ''}|${gs.rareOnly ? 1 : 0}|${gs.showRoute ? 1 : 0}|${gs.routeTarget || 'auto'}|${gs.routeDensity || 'balanced'}|${gs.maxSkill ?? ''}|${gs.query || ''}|${gs.enabled ? 1 : 0}|${Object.values(gs.categories || {}).map(v => (v ? 1 : 0)).join('')}|${gs.poiFaction || 'all'}|${gs.activeItemId ?? ''}|${pinnedKey}|${activePoiCats}|${activeClassTrainers}|${activeProfTrainers}|${poiShardLoaded}|${getIconAtlasVersion()}|${gatheringHooks?.getDataStamp?.() || ''}`
+        ? `${key}|${basemap}|${hoveredGatheringKey || ''}|${selectedGatheringKey || ''}|${gs.nodeId ?? ''}|${gs.hoveredNodeId ?? ''}|${gs.rareOnly ? 1 : 0}|${gs.showRoute ? 1 : 0}|${gs.routeTarget || 'auto'}|${gs.routeDensity || 'balanced'}|${gs.travelMode || 'auto'}|${gs.maxSkill ?? ''}|${gs.query || ''}|${gs.enabled ? 1 : 0}|${Object.values(gs.categories || {}).map(v => (v ? 1 : 0)).join('')}|${gs.poiFaction || 'all'}|${gs.activeItemId ?? ''}|${gs.activeQuestId ?? ''}|${pinnedKey}|${activePoiCats}|${activeClassTrainers}|${activeProfTrainers}|${poiShardLoaded}|${questShardLoaded}|${terrainLoaded}|${getIconAtlasVersion()}|${gatheringHooks?.getDataStamp?.() || ''}`
         : 'off';
       if (nextGathKey !== gatheringDrawKey) {
         gatheringDrawKey = nextGathKey;

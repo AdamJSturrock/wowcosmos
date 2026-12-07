@@ -9,6 +9,13 @@ import { chartPoint, chartRect, localZoneChart, regionChart } from './map-projec
 import { flatMapExtent } from './flat-map.js';
 import { availableAtExpansion } from './expansion-timeline.js';
 import { isZaralekSurface } from './dragon-isles-layout.js';
+import { CASC_REGION_ART_SUBRECTS } from './terrain-3d.js';
+import {
+  computeTerrainAwareLoop,
+  defaultTravelMode,
+  getCachedTerrainGrid,
+  loadRegionTerrainGrid,
+} from './terrain-router.js';
 
 export const GATHERING_CATEGORIES = [
   { id: 'herb', label: 'Herbalism', short: 'Herbs', color: '#58df7c', bg: '#10351f' },
@@ -124,6 +131,7 @@ export function defaultGatheringState() {
     showRoute: false,
     routeTarget: 'auto',
     routeDensity: 'balanced',
+    travelMode: 'auto',
     poiCategories: {
       quest: false,
       flightmaster: false,
@@ -145,6 +153,7 @@ export function defaultGatheringState() {
     profTrainers: {},
     poiFaction: 'all',
     activeItemId: null,
+    activeQuestId: null,
     pinnedSearch: null,
   };
 }
@@ -162,6 +171,7 @@ export function hasActivePoiCategories(gs) {
 
 export function isGatheringActive(gs) {
   if (!gs) return false;
+  if (gs.activeQuestId != null) return true;
   if (gs.pinnedSearch != null) return true;
   if (gs.activeItemId != null) return true;
   if (hasActivePoiCategories(gs)) return true;
@@ -172,7 +182,7 @@ export function activeCategoryCount(gs) {
   if (!gs) return 0;
   const gatherCount = gs.enabled ? Object.values(gs.categories || {}).filter(Boolean).length : 0;
   const poiCount = Object.values(gs.poiCategories || {}).filter(Boolean).length;
-  return gatherCount + poiCount + (gs.activeItemId != null ? 1 : 0);
+  return gatherCount + poiCount + (gs.activeItemId != null ? 1 : 0) + (gs.activeQuestId != null ? 1 : 0);
 }
 
 // ── Asset Caches & Lazy Loaders (Catalog, Gathering Shards, POI Shards, Icon Atlas) ──
@@ -184,6 +194,9 @@ let catalogPromise = null;
 
 const poiShardCache = new Map();
 const pendingPoiFetches = new Map();
+
+const questShardCache = new Map();
+const pendingQuestFetches = new Map();
 
 let iconAtlasCache = null;
 let iconAtlasImage = null;
@@ -216,6 +229,16 @@ export function getCachedShard(shardId) {
 
 export function getCachedPoiShard(shardId) {
   return poiShardCache.get(shardId) || null;
+}
+
+export function getCachedQuestShard(shardId) {
+  return questShardCache.get(shardId) || null;
+}
+
+export function getQuestById(questShard, questId) {
+  if (!questShard || questId == null) return null;
+  const map = questShard.quests || questShard;
+  return map[String(questId)] || map[Number(questId)] || null;
 }
 
 export function getCachedIconAtlas() {
@@ -300,6 +323,29 @@ export async function loadPoiShard(shardId, baseUrl = '/src/gathering/') {
     pendingPoiFetches.set(shardId, p);
   }
   return pendingPoiFetches.get(shardId);
+}
+
+export async function loadQuestShard(shardId, baseUrl = '/src/gathering/') {
+  if (questShardCache.has(shardId)) return questShardCache.get(shardId);
+  if (!pendingQuestFetches.has(shardId)) {
+    const p = fetch(`${baseUrl}quests-${shardId}.json`)
+      .then(res => {
+        if (!res.ok) throw new Error(`Quest shard ${shardId} HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        questShardCache.set(shardId, data);
+        pendingQuestFetches.delete(shardId);
+        notifyAssetChange();
+        return data;
+      })
+      .catch(err => {
+        pendingQuestFetches.delete(shardId);
+        throw err;
+      });
+    pendingQuestFetches.set(shardId, p);
+  }
+  return pendingQuestFetches.get(shardId);
 }
 
 export async function loadIconAtlas(baseUrl = '/src/gathering/') {
@@ -658,6 +704,124 @@ export function formatTomTomRoute(nodes, title = '', maxStops = 24) {
     const prefix = node.mapId ? `/way #${node.mapId}` : '/way';
     return `${prefix} ${x} ${y} ${idx + 1}. ${node.meta?.name || 'Node'}`;
   }).join('\n');
+}
+
+export function formatQuestWaypoints(quest, fallbackMapId = null) {
+  if (!quest) return '';
+  const lines = [`-- WoWCosmos Quest: ${quest.n || 'Quest'}${quest.l ? ` (Lvl ${quest.l})` : ''}`];
+  const prefix = (quest.m || fallbackMapId) ? `/way #${quest.m || fallbackMapId}` : '/way';
+  const fmtPt = (x1000, y1000) => `${(x1000 / 10).toFixed(1)} ${(y1000 / 10).toFixed(1)}`;
+  if (Array.isArray(quest.s) && quest.s.length >= 4) {
+    lines.push(`${prefix} ${fmtPt(quest.s[2], quest.s[3])} [!] Start: ${quest.s[0]}`);
+  }
+  if (Array.isArray(quest.o)) {
+    for (const obj of quest.o) {
+      if (!Array.isArray(obj?.p) || obj.p.length < 2) continue;
+      const label = obj.src && obj.src !== obj.n ? `${obj.n} (${obj.src})` : obj.n;
+      lines.push(`${prefix} ${fmtPt(obj.p[0], obj.p[1])} [Obj] ${label}`);
+    }
+  }
+  const end = Array.isArray(quest.e) && quest.e.length >= 4 ? quest.e : quest.s;
+  if (Array.isArray(end) && end.length >= 4) {
+    lines.push(`${prefix} ${fmtPt(end[2], end[3])} [?] Turn-in: ${end[0]}`);
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Computes `[u0, v0, u1, v1]` of a zone inside its continent's CASC DEM `[0..1]` UV space
+ * so `terrain-router.js` can route ground mounts around real Blizzard elevation & water.
+ */
+export function resolveZoneCascBounds(mapCatalog, zoneId, { edition = null, expansion = null } = {}) {
+  const zone = mapCatalog?.zoneById?.get(zoneId);
+  const region = zone ? mapCatalog?.regionById?.get(zone.region) : mapCatalog?.regionById?.get(zoneId);
+  if (!region) return null;
+  const sub = CASC_REGION_ART_SUBRECTS[region.id];
+  if (!sub || sub[2] <= 0 || sub[3] <= 0) return null;
+  if (!zone) return [0, 0, 1, 1];
+  const minimapRect = resolvePlaceRect(mapCatalog, zoneId, { basemap: 'minimap', edition, expansion });
+  const regRect = regionChart(region);
+  if (!minimapRect || !regRect || !regRect[2] || !regRect[3]) return null;
+  const ru0 = (minimapRect[0] - regRect[0]) / regRect[2];
+  const rv0 = (minimapRect[1] - regRect[1]) / regRect[3];
+  const ru1 = (minimapRect[0] + minimapRect[2] - regRect[0]) / regRect[2];
+  const rv1 = (minimapRect[1] + minimapRect[3] - regRect[1]) / regRect[3];
+  return [
+    (ru0 - sub[0]) / sub[2],
+    (rv0 - sub[1]) / sub[3],
+    (ru1 - sub[0]) / sub[2],
+    (rv1 - sub[1]) / sub[3],
+  ];
+}
+
+/**
+ * Resolves era-aware travel mode (`ground` vs `flying`) and CASC terrain-routed polyline
+ * for a focused zone's farming loop. Triggers lazy DEM fetch on first Ground-mode render.
+ */
+export function resolveRouteGeometry(routePlan, state, zoneId) {
+  const gs = state?.gathering || defaultGatheringState();
+  const mapCatalog = state?.catalog;
+  const zone = mapCatalog?.zoneById?.get(zoneId);
+  const regionId = zone?.region || (mapCatalog?.regionById?.has(zoneId) ? zoneId : state?.region || '');
+  const expId = typeof state?.expansion === 'string' ? state.expansion : state?.expansion?.id;
+
+  const autoMode = defaultTravelMode(state?.edition, expId, regionId, zoneId);
+  const effectiveMode = gs.travelMode === 'ground' || gs.travelMode === 'flying' ? gs.travelMode : autoMode;
+  const isFishing = routePlan?.targetKey === 'fish' ||
+    (routePlan?.loop?.length > 0 && routePlan.loop.every(n => n.meta?.cat === 'fish'));
+
+  if (!routePlan?.loop || routePlan.loop.length < 2) {
+    return {
+      polyline: [],
+      mode: effectiveMode,
+      autoMode,
+      terrainAware: false,
+      demAvailable: Boolean(regionId && CASC_REGION_ART_SUBRECTS[regionId]),
+      demLoading: false,
+      isFishing,
+      regionId,
+    };
+  }
+
+  const demAvailable = Boolean(regionId && CASC_REGION_ART_SUBRECTS[regionId]);
+  let demLoading = false;
+
+  if (effectiveMode === 'ground' && demAvailable) {
+    const cached = getCachedTerrainGrid(regionId);
+    if (!cached) {
+      demLoading = true;
+      loadRegionTerrainGrid(regionId, () => notifyAssetChange());
+    }
+    const zoneBoundsOnCasc = resolveZoneCascBounds(mapCatalog, zoneId, {
+      edition: state?.edition,
+      expansion: state?.expansion,
+    });
+    const res = computeTerrainAwareLoop(routePlan.loop, {
+      mode: 'ground',
+      regionId,
+      zoneBoundsOnCasc,
+      isFishing,
+    });
+    return {
+      ...res,
+      autoMode,
+      demAvailable,
+      demLoading: !res.terrainAware && demLoading,
+      isFishing,
+      regionId,
+    };
+  }
+
+  const res = computeTerrainAwareLoop(routePlan.loop, { mode: 'flying' });
+  return {
+    ...res,
+    mode: effectiveMode,
+    autoMode,
+    demAvailable,
+    demLoading: false,
+    isFishing,
+    regionId,
+  };
 }
 
 // ── World POI & Item Drop Normalization / Filtering ───────────────────────────
@@ -1438,10 +1602,12 @@ export function createGatheringCanvasRenderer(canvas) {
   }
 
   function drawPinnedSearchBeacon(pinned, mapCatalog, rectOpts, project, width, height, hoveredHitKey, selectedNodeKey) {
-    if (!pinned?.zoneId || pinned.x == null || pinned.y == null) return 0;
+    const rawX = pinned?.x ?? pinned?.ux;
+    const rawY = pinned?.y ?? pinned?.uy;
+    if (!pinned?.zoneId || rawX == null || rawY == null) return 0;
     const rect = resolvePlaceRect(mapCatalog, pinned.zoneId, rectOpts);
     if (!rect) return 0;
-    const uv = normalizeUnitCoord(pinned.x, pinned.y);
+    const uv = normalizeUnitCoord(rawX, rawY);
     if (!uv) return 0;
     const [ux, uy] = uv;
     const [sx, sy, depth] = project(...chartPoint(rect, ux, uy));
@@ -1526,6 +1692,279 @@ export function createGatheringCanvasRenderer(canvas) {
     return 1;
   }
 
+  function drawActiveQuestOverlay(quest, questId, mapCatalog, rectOpts, project, width, height, hoveredHitKey, selectedNodeKey) {
+    if (!quest) return 0;
+    let drawn = 0;
+
+    const projectQuestPt = (zoneId, x1000, y1000) => {
+      if (!zoneId || x1000 == null || y1000 == null) return null;
+      const rect = resolvePlaceRect(mapCatalog, zoneId, rectOpts);
+      if (!rect) return null;
+      const ux = x1000 / 1000;
+      const uy = y1000 / 1000;
+      const [sx, sy, depth] = project(...chartPoint(rect, ux, uy));
+      if (depth <= 0.1 || sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) return null;
+      const zoneObj = mapCatalog?.zoneById?.get(zoneId) || mapCatalog?.regionById?.get(zoneId);
+      return { sx, sy, ux, uy, zoneId, zoneName: zoneObj?.name || zoneId };
+    };
+
+    const startPt = Array.isArray(quest.s) && quest.s.length >= 4
+      ? projectQuestPt(quest.s[1], quest.s[2], quest.s[3])
+      : null;
+    const sameEnd = !Array.isArray(quest.e) || quest.e.length < 4 ||
+      (quest.s && quest.e[1] === quest.s[1] && Math.abs(quest.e[2] - quest.s[2]) < 6 && Math.abs(quest.e[3] - quest.s[3]) < 6);
+    const endRaw = sameEnd ? quest.s : quest.e;
+    const endPt = sameEnd
+      ? startPt
+      : (Array.isArray(endRaw) && endRaw.length >= 4 ? projectQuestPt(endRaw[1], endRaw[2], endRaw[3]) : null);
+
+    const objPalette = {
+      kill: { color: '#ff5d6c', fill: 'rgba(255, 76, 96, 0.22)', stroke: 'rgba(255, 93, 108, 0.85)', bg: '#320b12', badge: '⚔' },
+      item: { color: '#c87dff', fill: 'rgba(196, 118, 255, 0.22)', stroke: 'rgba(200, 125, 255, 0.85)', bg: '#260d36', badge: '◆' },
+      obj: { color: '#5be6a0', fill: 'rgba(91, 230, 160, 0.22)', stroke: 'rgba(91, 230, 160, 0.85)', bg: '#0c2d1f', badge: '✦' },
+      area: { color: '#5fd4ff', fill: 'rgba(95, 212, 255, 0.22)', stroke: 'rgba(95, 212, 255, 0.85)', bg: '#0b2533', badge: '◎' },
+    };
+
+    // Project all objective spawn points & compute per-objective centroids for flow arrows
+    const objClusters = [];
+    const objPins = [];
+    if (Array.isArray(quest.o)) {
+      quest.o.forEach((obj, objIdx) => {
+        if (!Array.isArray(obj?.p) || obj.p.length < 2) return;
+        const zoneId = obj.z || quest.z;
+        const pts = [];
+        for (let i = 0; i + 1 < obj.p.length; i += 2) {
+          const pt = projectQuestPt(zoneId, obj.p[i], obj.p[i + 1]);
+          if (pt) {
+            pts.push({ ...pt, rawX: obj.p[i], rawY: obj.p[i + 1] });
+          }
+        }
+        if (!pts.length) return;
+        let cx = 0;
+        let cy = 0;
+        for (const p of pts) { cx += p.sx; cy += p.sy; }
+        cx /= pts.length;
+        cy /= pts.length;
+        let spread = 16;
+        for (const p of pts) {
+          const d = Math.hypot(p.sx - cx, p.sy - cy);
+          if (d + 16 > spread) spread = Math.min(84, d + 16);
+        }
+        const style = objPalette[obj.k] || objPalette.kill;
+        objClusters.push({ obj, objIdx, pts, cx, cy, spread, style });
+        for (let pi = 0; pi < pts.length; pi++) {
+          objPins.push({ obj, objIdx, ptIdx: pi, pt: pts[pi], style });
+        }
+      });
+    }
+
+    // 1. Draw subtle objective spawn region halos
+    ctx.save();
+    for (const cl of objClusters) {
+      for (const p of cl.pts) {
+        const rad = cl.obj.k === 'area' ? 24 : 17;
+        const grad = ctx.createRadialGradient(p.sx, p.sy, 2, p.sx, p.sy, rad);
+        grad.addColorStop(0, cl.style.fill);
+        grad.addColorStop(0.65, cl.style.fill.replace('0.22', '0.11'));
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (cl.pts.length >= 2) {
+        ctx.strokeStyle = cl.style.stroke.replace('0.85', '0.45');
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(cl.cx, cl.cy, cl.spread, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+
+    // 2. Draw golden dashed Quest Flow path (! -> Objective Centroids -> ?)
+    const flowPts = [];
+    if (startPt) flowPts.push({ sx: startPt.sx, sy: startPt.sy });
+    for (const cl of objClusters) flowPts.push({ sx: cl.cx, sy: cl.cy });
+    if (endPt && !sameEnd) flowPts.push({ sx: endPt.sx, sy: endPt.sy });
+    else if (endPt && sameEnd && objClusters.length) flowPts.push({ sx: endPt.sx, sy: endPt.sy });
+
+    if (flowPts.length >= 2) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(flowPts[0].sx, flowPts[0].sy);
+      for (let i = 1; i < flowPts.length; i++) {
+        ctx.lineTo(flowPts[i].sx, flowPts[i].sy);
+      }
+      ctx.strokeStyle = 'rgba(8, 12, 18, 0.8)';
+      ctx.lineWidth = 4.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffd84d';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < flowPts.length - 1; i++) {
+        const a = flowPts[i];
+        const b = flowPts[i + 1];
+        const segLen = Math.hypot(b.sx - a.sx, b.sy - a.sy);
+        if (segLen > 34) {
+          const mx = (a.sx + b.sx) / 2;
+          const my = (a.sy + b.sy) / 2;
+          const ang = Math.atan2(b.sy - a.sy, b.sx - a.sx);
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(5.5, 0);
+          ctx.lineTo(-4, -3.5);
+          ctx.lineTo(-4, 3.5);
+          ctx.closePath();
+          ctx.strokeStyle = 'rgba(8, 12, 18, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#ffd84d';
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 3. Draw Objective Pins (crimson kill targets, violet loot drops, emerald objects, cyan areas)
+    for (const item of objPins) {
+      const { obj, objIdx, ptIdx, pt, style } = item;
+      const key = `qobj:${questId}:${objIdx}:${ptIdx}`;
+      const isHot = key === hoveredHitKey || key === selectedNodeKey;
+      const rad = isHot ? 9.8 : 7.8;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 8, 14, 0.72)';
+      ctx.beginPath();
+      ctx.arc(pt.sx, pt.sy + 1.2, rad + 0.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = style.bg;
+      ctx.strokeStyle = isHot ? '#fff3cf' : style.color;
+      ctx.lineWidth = isHot ? 2.2 : 1.7;
+      ctx.beginPath();
+      ctx.arc(pt.sx, pt.sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isHot ? '#fff6d8' : style.color;
+      ctx.font = `700 ${isHot ? 10 : 9}px "DM Sans", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(style.badge, pt.sx, pt.sy + 0.5);
+      ctx.restore();
+
+      lastHits.push({
+        kind: 'quest-objective',
+        key,
+        questId,
+        quest,
+        objective: obj,
+        zoneId: pt.zoneId,
+        zoneName: pt.zoneName,
+        mapId: quest.m || null,
+        ux: pt.ux,
+        uy: pt.uy,
+        x: pt.sx,
+        y: pt.sy,
+        rx: rad + 5,
+        ry: rad + 5,
+      });
+      drawn++;
+    }
+
+    // 4. Draw Quest Starter (!) & Turn-In (?) Medallions
+    const drawQuestMarker = (pt, rawNpc, role, symbol, labelText) => {
+      if (!pt) return;
+      const key = `qnpc:${questId}:${role}`;
+      const isHot = key === hoveredHitKey || key === selectedNodeKey;
+      const rad = isHot ? 13 : 11.2;
+
+      ctx.save();
+      const grad = ctx.createRadialGradient(pt.sx, pt.sy, 4, pt.sx, pt.sy, rad + 10);
+      grad.addColorStop(0, 'rgba(255, 216, 77, 0.78)');
+      grad.addColorStop(1, 'rgba(255, 216, 77, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pt.sx, pt.sy, rad + 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#241905';
+      ctx.strokeStyle = isHot ? '#fff8da' : '#ffd84d';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(pt.sx, pt.sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffe56b';
+      ctx.font = `900 ${symbol.length > 1 ? 11.5 : 14}px "Cinzel", Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(symbol, pt.sx, pt.sy + 0.8);
+
+      // Compact floating label above starter/turn-in
+      if (labelText) {
+        ctx.font = '600 11px "DM Sans", system-ui, sans-serif';
+        const tw = ctx.measureText(labelText).width;
+        const pw = Math.round(tw + 14);
+        const ph = 20;
+        const px = Math.min(Math.max(pt.sx - pw / 2, 8), width - pw - 8);
+        const py = Math.max(8, pt.sy - rad - 24);
+        ctx.fillStyle = 'rgba(14, 11, 22, 0.94)';
+        ctx.strokeStyle = 'rgba(255, 216, 77, 0.82)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff3cf';
+        ctx.textAlign = 'left';
+        ctx.fillText(labelText, px + 7, py + ph / 2 + 0.5);
+      }
+      ctx.restore();
+
+      lastHits.push({
+        kind: 'quest-npc',
+        key,
+        role,
+        questId,
+        quest,
+        npcName: rawNpc[0],
+        m3d: rawNpc[4] || null,
+        zoneId: pt.zoneId,
+        zoneName: pt.zoneName,
+        mapId: quest.m || null,
+        ux: pt.ux,
+        uy: pt.uy,
+        x: pt.sx,
+        y: pt.sy,
+        rx: rad + 5,
+        ry: rad + 5,
+      });
+      drawn++;
+    };
+
+    if (startPt && sameEnd) {
+      drawQuestMarker(startPt, quest.s, 'both', '!?', `${quest.n} · ${quest.s[0]}`);
+    } else {
+      if (startPt) drawQuestMarker(startPt, quest.s, 'start', '!', `! ${quest.s[0]}`);
+      if (endPt) drawQuestMarker(endPt, endRaw, 'end', '?', `? ${endRaw[0]}`);
+    }
+
+    return drawn;
+  }
+
   function render({
     state,
     project,
@@ -1558,13 +1997,15 @@ export function createGatheringCanvasRenderer(canvas) {
     const shard = getCachedShard(shardInfo.id);
     const poiShard = getCachedPoiShard(shardInfo.id);
     const normPoiShard = getNormalizedPoiShard(poiShard);
+    const questShard = getCachedQuestShard(shardInfo.id);
+    const activeQuest = gs.activeQuestId != null && questShard ? getQuestById(questShard, gs.activeQuestId) : null;
 
     const showGatheringNodes = hasActiveGatheringNodes(gs) && Boolean(catalog && shard);
     const showPois = hasActivePoiCategories(gs) && Boolean(normPoiShard);
     const activeItemDrops = gs.activeItemId != null && poiShard ? resolveActiveItemDrops(poiShard, gs.activeItemId) : null;
-    const hasPinned = Boolean(gs.pinnedSearch?.zoneId && gs.pinnedSearch.x != null && gs.pinnedSearch.y != null);
+    const hasPinned = Boolean(gs.pinnedSearch?.zoneId && (gs.pinnedSearch.x ?? gs.pinnedSearch.ux) != null && (gs.pinnedSearch.y ?? gs.pinnedSearch.uy) != null);
 
-    if (!showGatheringNodes && !showPois && !activeItemDrops && !hasPinned) {
+    if (!showGatheringNodes && !showPois && !activeItemDrops && !hasPinned && !activeQuest) {
       clear();
       return { visibleCount: 0, mode: 'loading' };
     }
@@ -1799,6 +2240,20 @@ export function createGatheringCanvasRenderer(canvas) {
         });
       }
 
+      if (activeQuest) {
+        visibleCount += drawActiveQuestOverlay(
+          activeQuest,
+          gs.activeQuestId,
+          mapCatalog,
+          rectOpts,
+          project,
+          width,
+          height,
+          hoveredHitKey,
+          selectedNodeKey,
+        );
+      }
+
       if (hasPinned) {
         visibleCount += drawPinnedSearchBeacon(
           gs.pinnedSearch,
@@ -1821,9 +2276,11 @@ export function createGatheringCanvasRenderer(canvas) {
     const poiDrawList = [];
     const itemDropDrawList = [];
 
-    // Resolve tailored farming route plan first so we know exact route stops & subset dimming
+    // Resolve tailored farming route plan + era-aware Ground/Flying terrain geometry
     let routePlan = null;
+    let routeGeom = null;
     let projectedLoop = [];
+    let projectedPolyline = [];
     const routeNodeKeySet = new Set();
     const routeLoopKeySet = new Set();
 
@@ -1832,6 +2289,7 @@ export function createGatheringCanvasRenderer(canvas) {
       if (routePlan.loop.length >= 2) {
         const focusRect = resolvePlaceRect(mapCatalog, focusedZoneId, rectOpts);
         if (focusRect) {
+          routeGeom = resolveRouteGeometry(routePlan, state, focusedZoneId);
           for (const n of routePlan.nodes) {
             routeNodeKeySet.add(`${focusedZoneId}:${n.nodeId}:${Math.round(n.x * 1000)}:${Math.round(n.y * 1000)}`);
           }
@@ -1842,6 +2300,14 @@ export function createGatheringCanvasRenderer(canvas) {
             const [sx, sy, depth] = project(...chartPoint(focusRect, stop.x, stop.y));
             if (depth > 0.08) {
               projectedLoop.push({ ...stop, sx, sy, stopNumber: idx + 1, key: stopKey });
+            }
+          }
+          const rawPoly = routeGeom?.polyline?.length >= 2 ? routeGeom.polyline : routePlan.loop.map(s => [s.x, s.y]);
+          for (let idx = 0; idx < rawPoly.length; idx++) {
+            const [u, v] = rawPoly[idx];
+            const [sx, sy, depth] = project(...chartPoint(focusRect, u, v));
+            if (depth > 0.08) {
+              projectedPolyline.push({ sx, sy });
             }
           }
         }
@@ -2003,54 +2469,68 @@ export function createGatheringCanvasRenderer(canvas) {
       }
     }
 
-    // ── Draw Tailored Farming Loop beneath icons ─────────────────────────────
+    // ── Draw Tailored Farming Loop beneath icons (Terrain-Aware Ground vs. Skyriding Flying) ──
     if (projectedLoop.length >= 2 && routePlan) {
+      const pathPts = projectedPolyline.length >= 2 ? projectedPolyline : projectedLoop;
+      const isTerrainGround = Boolean(routeGeom?.terrainAware && routeGeom?.mode === 'ground');
+      const isFlying = routeGeom?.mode === 'flying';
+
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(projectedLoop[0].sx, projectedLoop[0].sy);
-      for (let i = 1; i < projectedLoop.length; i++) {
-        ctx.lineTo(projectedLoop[i].sx, projectedLoop[i].sy);
+      ctx.moveTo(pathPts[0].sx, pathPts[0].sy);
+      for (let i = 1; i < pathPts.length; i++) {
+        ctx.lineTo(pathPts[i].sx, pathPts[i].sy);
       }
-      ctx.closePath();
+      if (!isTerrainGround) ctx.closePath();
 
       // Dark halo under line for crisp legibility on parchment & minimap
-      ctx.strokeStyle = 'rgba(7, 13, 18, 0.78)';
-      ctx.lineWidth = 4.8;
+      ctx.strokeStyle = 'rgba(7, 13, 18, 0.80)';
+      ctx.lineWidth = isTerrainGround ? 5.2 : 4.6;
       ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
       ctx.setLineDash([]);
       ctx.stroke();
 
-      // Profession-matched dashed route stroke
+      // Profession-matched stroke: solid smooth trail for CASC terrain-aware Ground, crisp dashed arc for Flying
       ctx.strokeStyle = routePlan.color;
-      ctx.lineWidth = 2.2;
-      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = isTerrainGround ? 2.6 : 2.1;
+      ctx.setLineDash(isTerrainGround ? [] : isFlying ? [9, 5] : [7, 5]);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Directional arrowheads on sufficiently long segments
-      for (let i = 0; i < projectedLoop.length; i++) {
-        const p = projectedLoop[i];
-        const next = projectedLoop[(i + 1) % projectedLoop.length];
+      // Directional arrowheads placed cleanly along the actual traveled polyline
+      let accumDist = 0;
+      const arrowInterval = isTerrainGround ? 64 : 0;
+      const arrowPts = isTerrainGround ? pathPts : projectedLoop;
+      const segCount = isTerrainGround ? arrowPts.length - 1 : arrowPts.length;
+      for (let i = 0; i < segCount; i++) {
+        const p = arrowPts[i];
+        const next = arrowPts[(i + 1) % arrowPts.length];
+        const distSeg = Math.hypot(next.sx - p.sx, next.sy - p.sy);
+        if (isTerrainGround) {
+          accumDist += distSeg;
+          if (accumDist < arrowInterval || distSeg < 8) continue;
+          accumDist = 0;
+        } else if (distSeg <= 34) {
+          continue;
+        }
         const mx = (p.sx + next.sx) / 2;
         const my = (p.sy + next.sy) / 2;
-        const distSeg = Math.hypot(next.sx - p.sx, next.sy - p.sy);
-        if (distSeg > 34) {
-          const ang = Math.atan2(next.sy - p.sy, next.sx - p.sx);
-          ctx.save();
-          ctx.translate(mx, my);
-          ctx.rotate(ang);
-          ctx.beginPath();
-          ctx.moveTo(5.6, 0);
-          ctx.lineTo(-4.2, -3.8);
-          ctx.lineTo(-4.2, 3.8);
-          ctx.closePath();
-          ctx.strokeStyle = 'rgba(7, 13, 18, 0.82)';
-          ctx.lineWidth = 2.2;
-          ctx.stroke();
-          ctx.fillStyle = routePlan.color;
-          ctx.fill();
-          ctx.restore();
-        }
+        const ang = Math.atan2(next.sy - p.sy, next.sx - p.sx);
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(5.6, 0);
+        ctx.lineTo(-4.2, -3.8);
+        ctx.lineTo(-4.2, 3.8);
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(7, 13, 18, 0.85)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.fillStyle = routePlan.color;
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -2179,6 +2659,21 @@ export function createGatheringCanvasRenderer(canvas) {
           ry: sprite.radius + 4,
         });
       }
+    }
+
+    // ── Draw Active Quest Overlay (! -> Objective Spawns -> ?) on top ────────
+    if (activeQuest) {
+      visibleCount += drawActiveQuestOverlay(
+        activeQuest,
+        gs.activeQuestId,
+        mapCatalog,
+        rectOpts,
+        project,
+        width,
+        height,
+        hoveredHitKey,
+        selectedNodeKey,
+      );
     }
 
     // ── Draw Pinned Search Beacon on top of everything ───────────────────────

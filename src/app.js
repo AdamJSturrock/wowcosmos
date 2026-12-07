@@ -8,7 +8,7 @@ import { getLocale, isSupportedLocale, loadLocale, localeFromPath, localeMeta, l
 import { playPath } from './library-paths.js';
 import { worldSkyRecord } from './worlds-sky-catalog.js';
 import { atlasPath, eventAtlasPath, socialDestination, socialPath } from './social-catalog.js';
-import { routes, stops } from './travel.js';
+import { retailTransitRoutes, routes, stops } from './travel.js';
 import { createAtlasShare } from './share.js';
 import { factions, routeKinds } from './geometry.js';
 import { zoneById as foreverZoneById, routeById, escape } from './cartography.js';
@@ -1653,6 +1653,7 @@ gatheringUI = createGatheringController({
     const kind = state.catalog.zoneById.has(zoneId) ? 'zone' : 'region';
     go(kind, zoneId);
   },
+  onInspect3D: descriptor => openInspect3DOverlay(descriptor),
   onOpenSidebarTab: () => {
     const switchingAway = state.tab === 'resources' && !index.hidden;
     if (switchingAway && indexOverlay.matches) {
@@ -2026,6 +2027,23 @@ function item(kind, entry, subtitle, glyph) {
     <small>${escape(label(subtitle))}</small></span>${marks}<span class="chevron" aria-hidden="true">›</span></${control}>`;
 }
 
+const retailRouteById = new Map(retailTransitRoutes.map(r => [r.id, r]));
+const RETAIL_ROUTE_GROUPS = [
+  { mode: 'boat', label: 'Ship', glyph: '⚓', color: routeKinds.boat.color },
+  { mode: 'zeppelin', label: 'Zeppelin / airship', glyph: '❖', color: routeKinds.zeppelin.color },
+  { mode: 'portal', label: 'Capital Portal', glyph: '◈', color: '#c48bff' },
+];
+const RETAIL_ROUTE_GROUP_BY_MODE = new Map(RETAIL_ROUTE_GROUPS.map(g => [g.mode, g]));
+
+function activeRetailTransitRoutes() {
+  const year = state.expansion?.year ?? 2026;
+  return retailTransitRoutes.filter(r =>
+    year >= (r.minYear || 0) &&
+    availableAtExpansion(state.expansion, r.from.region) &&
+    availableAtExpansion(state.expansion, r.to.region)
+  );
+}
+
 function renderDirectory() {
   if (gatheringPanelEl) {
     const showResources = state.tab === 'resources';
@@ -2038,6 +2056,17 @@ function renderDirectory() {
     }
   }
   if (state.tab === 'travel') {
+    if (state.edition === 'retail') {
+      const activeRoutes = activeRetailTransitRoutes();
+      directory.innerHTML = RETAIL_ROUTE_GROUPS.map(group => {
+        const matching = activeRoutes.filter(r => r.mode === group.mode);
+        return matching.length
+          ? `<h2>${escape(uiFmt('routeHeading', l => `${l} routes`, label(group.label)))}</h2>${matching.map(route =>
+              item('route', route, `${label(route.from.name)} ↔ ${label(route.to.name)}`, group.glyph)).join('')}`
+          : '';
+      }).join('') || `<p class="empty">${escape(label('No matching routes in this era.'))}</p>`;
+      return;
+    }
     directory.innerHTML = Object.entries(routeKinds).map(([kind, info]) => {
       const matching = routes.filter(route => route.mode === kind);
       return matching.length ? `<h2>${escape(uiFmt('routeHeading', l => `${l} routes`, label(info.label)))}</h2>${matching.map(route =>
@@ -2214,13 +2243,24 @@ function renderContext() {
 }
 
 function renderLegend() {
-  const available = !state.worlds && state.edition !== 'retail';
+  const retailRoutesOn = state.edition === 'retail' && state.routes && !state.worlds && !state.city;
+  const available = !state.worlds && (state.edition !== 'retail' || retailRoutesOn);
   document.querySelector('#legend').hidden = !available || !(state.routes || state.factions || state.flights);
   const items = [];
-  if (state.factions) Object.values(factions).forEach(faction => items.push(['■', label(faction.label), faction.color]));
-  if (state.routes && !state.city) items.push(['⋯', label('Ship'), routeKinds.boat.color],
-    ['⋯', label('Zeppelin / airship'), routeKinds.zeppelin.color], ['┈', label('Tram'), routeKinds.tram.color]);
-  if (state.flights) items.push(['⋯', label('Flight paths'), routeKinds.zeppelin.color]);
+  if (state.edition === 'retail') {
+    if (retailRoutesOn) {
+      items.push(
+        ['⋯', label('Ship'), routeKinds.boat.color],
+        ['⋯', label('Zeppelin / airship'), routeKinds.zeppelin.color],
+        ['◈', label('Portal'), '#c48bff'],
+      );
+    }
+  } else {
+    if (state.factions) Object.values(factions).forEach(faction => items.push(['■', label(faction.label), faction.color]));
+    if (state.routes && !state.city) items.push(['⋯', label('Ship'), routeKinds.boat.color],
+      ['⋯', label('Zeppelin / airship'), routeKinds.zeppelin.color], ['┈', label('Tram'), routeKinds.tram.color]);
+    if (state.flights) items.push(['⋯', label('Flight paths'), routeKinds.zeppelin.color]);
+  }
   document.querySelector('#legend').innerHTML = items.map(([symbol, itemLabel, color]) =>
     `<span><i ${color ? `style="--legend-color:${color}"` : ''}>${symbol}</i>${escape(itemLabel)}</span>`).join('');
 }
@@ -2384,14 +2424,25 @@ document.addEventListener('pointerdown', event => {
 });
 
 function renderDetail() {
-  const info = state.route ? routeById.get(state.route) : currentDetail;
+  const retailRoute = state.route ? retailRouteById.get(state.route) : null;
+  const info = state.route ? (routeById.get(state.route) || retailRoute) : currentDetail;
   detail.hidden = !info;
   if (detail.hidden) {
     detail.innerHTML = '';
     return;
   }
   const close = `<button type="button" aria-label="${escape(label('Close details'))}" data-action="close">×</button>`;
-  if (state.route) {
+  if (state.route && retailRoute) {
+    const resolveDest = ep => {
+      const z = state.catalog.zoneById.get(ep.zone) || (ep.classicZone && state.catalog.zoneById.get(ep.classicZone));
+      if (z) return `<a ${routeLink(pathFor(z.kind === 'capital' ? 'city' : 'zone', z.id))}>${escape(label(ep.name))}</a>`;
+      return `<a ${routeLink(pathFor('region', ep.region))}>${escape(label(ep.name))}</a>`;
+    };
+    const grp = RETAIL_ROUTE_GROUP_BY_MODE.get(retailRoute.mode);
+    const facLabel = factions[retailRoute.faction]?.label || 'Neutral';
+    detail.innerHTML = `${close}<h3>${escape(label(retailRoute.name))}</h3><p>${escape(uiFmt('routeMeta', (m, f) => `${m} · ${f} route`, label(grp?.label || retailRoute.mode), label(facLabel)))}</p>
+      <div class="endpoints">${resolveDest(retailRoute.from)} <span>↔</span> ${resolveDest(retailRoute.to)}</div>`;
+  } else if (state.route) {
     const from = stops[info.from];
     const to = stops[info.to];
     const endpoint = stop => `<a ${routeLink(pathFor('zone', stop.zone))}>${escape(label(stop.name))}</a>`;
@@ -2584,10 +2635,10 @@ function renderPage(reset = false, cinematicCut = false) {
   capitalToggle.hidden = !state.zone;
   capitalToggle.setAttribute('aria-pressed', state.capitals);
   for (const key of ['faction', 'routes', 'flights']) {
-    document.querySelector(`#${key}-toggle`).hidden = state.edition === 'retail' || skywall && key !== 'routes';
+    document.querySelector(`#${key}-toggle`).hidden = (state.edition === 'retail' && key !== 'routes') || skywall && key !== 'routes';
   }
   mapControls.hidden = state.worlds;
-  document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever';
+  document.querySelector('[data-tab="travel"]').hidden = state.edition !== 'forever' && state.edition !== 'retail';
   document.querySelector('[data-tab="places"]').setAttribute('aria-pressed', state.tab === 'places');
   document.querySelector('[data-tab="resources"]')?.setAttribute('aria-pressed', state.tab === 'resources');
   document.querySelector('[data-tab="travel"]').setAttribute('aria-pressed', state.tab === 'travel');
@@ -3205,6 +3256,19 @@ function activate(kind, id, trigger) {
     return;
   }
   if (kind === 'route') {
+    const retailRoute = retailRouteById.get(id);
+    if (retailRoute) {
+      if (state.city || state.zone || (state.region && ![retailRoute.from.region, retailRoute.to.region].includes(state.region))) {
+        go('world');
+      }
+      state.routes = true;
+      document.querySelector('#routes-toggle').setAttribute('aria-pressed', 'true');
+      state.route = id;
+      currentDetail = null;
+      if (indexOverlay.matches) setIndex(false, index.contains(document.activeElement));
+      renderPage();
+      return;
+    }
     const route = routeById.get(id);
     if (!route) return;
     const from = foreverZoneById.get(stops[route.from].zone);

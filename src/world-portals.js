@@ -70,6 +70,7 @@ export function portalLinksFor(state, area) {
 
 export function portalDestination(state, link) {
   if (!link.destination) return null;
+  if (link.minYear && state.expansion?.year < link.minYear) return null;
   const region = state.catalog.regionById.get(link.destination);
   const zone = state.catalog.zoneById.get(link.destination);
   const destination = region || zone;
@@ -84,7 +85,71 @@ const coreWorldPortalLinks = {
     { name: 'Elwynn Forest portal', destination: 'elwynn-forest' },
     { name: 'Mulgore portal', destination: 'mulgore' },
   ],
-  dornogal: [{ name: 'Portal to Tazavesh', destination: 'tazavesh-the-veiled-market' }],
+  'stormwind-city': [
+    { name: 'Portal to Shattrath City', destination: 'shattrath-city' },
+    { name: 'Portal to Dalaran · Crystalsong Forest', destination: 'dalaran-northrend' },
+    { name: 'Portal to Caverns of Time', destination: 'caverns-of-time', minYear: 2007 },
+    { name: 'Portal to The Jade Forest', destination: 'the-jade-forest' },
+    { name: 'Portal to Stormshield · Ashran', destination: 'stormshield' },
+    { name: 'Portal to Dalaran · Broken Isles', destination: 'dalaran-broken-isles' },
+    { name: 'Portal to Boralus', destination: 'boralus' },
+    { name: 'Portal to Oribos', destination: 'oribos' },
+    { name: 'Portal to Valdrakken', destination: 'valdrakken' },
+    { name: 'Portal to Dornogal', destination: 'dornogal' },
+    { name: 'Portal to Silvermoon City', destination: 'silvermoon-city', minYear: 2026 },
+  ],
+  orgrimmar: [
+    { name: 'Portal to Shattrath City', destination: 'shattrath-city' },
+    { name: 'Portal to Dalaran · Crystalsong Forest', destination: 'dalaran-northrend' },
+    { name: 'Portal to Caverns of Time', destination: 'caverns-of-time', minYear: 2007 },
+    { name: 'Portal to The Jade Forest', destination: 'the-jade-forest' },
+    { name: 'Portal to Warspear · Ashran', destination: 'warspear' },
+    { name: 'Portal to Dalaran · Broken Isles', destination: 'dalaran-broken-isles' },
+    { name: 'Portal to Dazar’alor', destination: 'dazaralor' },
+    { name: 'Portal to Oribos', destination: 'oribos' },
+    { name: 'Portal to Valdrakken', destination: 'valdrakken' },
+    { name: 'Portal to Dornogal', destination: 'dornogal' },
+    { name: 'Portal to Silvermoon City', destination: 'silvermoon-city', minYear: 2026 },
+  ],
+  'shattrath-city': [
+    { name: 'Portal to Stormwind', destination: 'stormwind-city', minYear: 2007 },
+    { name: 'Portal to Orgrimmar', destination: 'orgrimmar', minYear: 2007 },
+    { name: 'Portal to Isle of Quel’Danas', destination: 'isle-of-queldanas', minYear: 2007 },
+  ],
+  'dalaran-northrend': [
+    { name: 'Portal to Stormwind', destination: 'stormwind-city', minYear: 2008 },
+    { name: 'Portal to Orgrimmar', destination: 'orgrimmar', minYear: 2008 },
+    { name: 'Portal to Caverns of Time', destination: 'caverns-of-time', minYear: 2008 },
+  ],
+  boralus: [
+    { name: 'Portal to Stormwind', destination: 'stormwind-city', minYear: 2018 },
+    { name: 'Portal to Ironforge', destination: 'ironforge', minYear: 2018 },
+    { name: 'Portal to The Exodar', destination: 'the-exodar', minYear: 2018 },
+    { name: 'Portal to Silithus', destination: 'silithus', minYear: 2018 },
+  ],
+  dazaralor: [
+    { name: 'Portal to Orgrimmar', destination: 'orgrimmar', minYear: 2018 },
+    { name: 'Portal to Thunder Bluff', destination: 'thunder-bluff', minYear: 2018 },
+    { name: 'Portal to Silvermoon City', destination: 'silvermoon-city', minYear: 2018 },
+    { name: 'Portal to Silithus', destination: 'silithus', minYear: 2018 },
+  ],
+  oribos: [
+    { name: 'Portal to Stormwind', destination: 'stormwind-city', minYear: 2020 },
+    { name: 'Portal to Orgrimmar', destination: 'orgrimmar', minYear: 2020 },
+  ],
+  valdrakken: [
+    { name: 'Portal to Stormwind', destination: 'stormwind-city', minYear: 2022 },
+    { name: 'Portal to Orgrimmar', destination: 'orgrimmar', minYear: 2022 },
+  ],
+  dornogal: [
+    { name: 'Portal to Tazavesh', destination: 'tazavesh-the-veiled-market' },
+    { name: 'Portal to Stormwind', destination: 'stormwind-city', minYear: 2024 },
+    { name: 'Portal to Orgrimmar', destination: 'orgrimmar', minYear: 2024 },
+  ],
+  'silvermoon-city': [
+    { name: 'Portal to Orgrimmar', destination: 'orgrimmar', minYear: 2007 },
+    { name: 'Portal to Stormwind', destination: 'stormwind-city', minYear: 2026 },
+  ],
   'khaz-algar': [{ name: 'Portal to Tazavesh · Dornogal', destination: 'tazavesh-the-veiled-market', anchor: [.177, .196] }],
   'tazavesh-the-veiled-market': [{ name: 'Return to Dornogal', destination: 'dornogal' }],
   'invasion-val': [{ name: 'Val · Midnight', destination: 'val' }],
