@@ -388,7 +388,7 @@ ${alternateLinksHtml(modelsPath, origin).join('\n')}
   <link rel="manifest" href="/brand/site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@1,700&family=Cinzel:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=Metal+Mania&family=Permanent+Marker&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@1,700&family=Cinzel:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=Metal+Mania&family=Permanent+Marker&display=swap">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WoWCosmos">
 ${ogLocaleMetaHtml(locale).join('\n')}

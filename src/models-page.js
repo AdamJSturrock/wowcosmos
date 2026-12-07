@@ -30,6 +30,7 @@ import {
 import {
   applySplashPresentationToElement,
   createSplashIdleController,
+  ensureSplashFonts,
   fitSplashBannerToLane,
   formatHeightLabel,
   inferSplashThemeFromPixels,
@@ -37,6 +38,7 @@ import {
   renderSplashBackdropToCanvas,
   renderSplashPosterDataURLAsync,
   resolveSplashPresentation,
+  waitForSplashFont,
   withSplashThemeOverride,
 } from './splash-themes.js';
 
@@ -2277,8 +2279,34 @@ async function initModelsStudio(root) {
     });
   }
 
+  let splashRefitRaf = 0;
+
+  function refitModelsSplashBanner(boundsOverride = null) {
+    if (!state.splashing || !state.activeSplashPresentation || !splashBannerEl) return;
+    const bounds = boundsOverride || state.stage?.getSplashBoundsReport?.({ settled: true }) || null;
+    fitSplashBannerToLane(stageEl, splashBannerEl, {
+      nameEl: splashNameEl,
+      taglineEl: splashTaglineEl,
+      pres: state.activeSplashPresentation,
+      bounds,
+    });
+  }
+
+  if (stageEl && typeof ResizeObserver !== 'undefined') {
+    const splashStageResizeObserver = new ResizeObserver(() => {
+      if (!state.splashing) return;
+      if (splashRefitRaf) cancelAnimationFrame(splashRefitRaf);
+      splashRefitRaf = requestAnimationFrame(() => {
+        splashRefitRaf = 0;
+        refitModelsSplashBanner();
+      });
+    });
+    splashStageResizeObserver.observe(stageEl);
+  }
+
   function updateSplashBanner(item, resolved) {
     if (!item) return;
+    ensureSplashFonts();
     const subModels = Array.isArray(resolved?.models) ? resolved.models : [];
     const activeSub = subModels[state.activeVariantIndex];
     const displayName = (subModels.length > 1 && activeSub?.name)
@@ -2303,7 +2331,7 @@ async function initModelsStudio(root) {
     }
     if (splashNameEl) {
       splashNameEl.textContent = pres.title;
-      splashNameEl.dataset.text = pres.title.toUpperCase();
+      splashNameEl.dataset.text = pres.title;
     }
     if (splashTaglineEl) {
       splashTaglineEl.textContent = pres.tagline;
@@ -2320,14 +2348,9 @@ async function initModelsStudio(root) {
         pres,
         bounds,
       });
-      document.fonts?.ready?.then(() => {
+      waitForSplashFont(pres).then(() => {
         if (state.splashing && state.activeSplashPresentation === pres) {
-          fitSplashBannerToLane(stageEl, splashBannerEl, {
-            nameEl: splashNameEl,
-            taglineEl: splashTaglineEl,
-            pres,
-            bounds: state.stage?.getSplashBoundsReport?.({ settled: true }) || bounds,
-          });
+          refitModelsSplashBanner(state.stage?.getSplashBoundsReport?.({ settled: true }) || bounds);
         }
       });
     }

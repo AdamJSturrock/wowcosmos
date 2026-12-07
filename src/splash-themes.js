@@ -4,10 +4,14 @@
 
 import { getCuratedSplash } from './splash-curated.js';
 
+export const SPLASH_FONTS_STYLESHEET_URL =
+  'https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@1,700&family=Cinzel:wght@700;800;900&family=Metal+Mania&family=Permanent+Marker&display=swap';
+
 export const SPLASH_FONTS = {
   anton: {
     id: 'anton',
-    cssFamily: "'Anton', 'Impact', 'Arial Narrow', sans-serif",
+    primaryFamily: 'Anton',
+    cssFamily: "'Anton', 'Impact', 'Arial Black', sans-serif",
     letterSpacing: '0.03em',
     weight: 400,
     italic: false,
@@ -16,7 +20,8 @@ export const SPLASH_FONTS = {
   },
   bangers: {
     id: 'bangers',
-    cssFamily: "'Bangers', 'Impact', 'Comic Sans MS', cursive",
+    primaryFamily: 'Bangers',
+    cssFamily: "'Bangers', 'Impact', 'Arial Black', cursive",
     letterSpacing: '0.055em',
     weight: 400,
     italic: false,
@@ -25,16 +30,18 @@ export const SPLASH_FONTS = {
   },
   cinzel: {
     id: 'cinzel',
+    primaryFamily: 'Cinzel',
     cssFamily: "'Cinzel', Georgia, serif",
     letterSpacing: '0.045em',
-    weight: 800,
+    weight: 900,
     italic: false,
     tiltDeg: -3,
     caseMode: 'uppercase',
   },
   metal: {
     id: 'metal',
-    cssFamily: "'Metal Mania', 'Impact', serif",
+    primaryFamily: 'Metal Mania',
+    cssFamily: "'Metal Mania', 'Impact', 'Arial Black', serif",
     letterSpacing: '0.04em',
     weight: 400,
     italic: false,
@@ -43,7 +50,8 @@ export const SPLASH_FONTS = {
   },
   tech: {
     id: 'tech',
-    cssFamily: "'Chakra Petch', 'DM Sans', sans-serif",
+    primaryFamily: 'Chakra Petch',
+    cssFamily: "'Chakra Petch', 'Barlow Condensed', 'DM Sans', sans-serif",
     letterSpacing: '0.06em',
     weight: 700,
     italic: true,
@@ -52,7 +60,8 @@ export const SPLASH_FONTS = {
   },
   marker: {
     id: 'marker',
-    cssFamily: "'Permanent Marker', 'Bangers', cursive",
+    primaryFamily: 'Permanent Marker',
+    cssFamily: "'Permanent Marker', 'Bangers', 'Impact', 'Arial Black', cursive",
     letterSpacing: '0.025em',
     weight: 400,
     italic: false,
@@ -60,6 +69,80 @@ export const SPLASH_FONTS = {
     caseMode: 'uppercase',
   },
 };
+
+let splashFontsStylesheetPromise = null;
+
+/**
+ * Ensures all Borderlands splash display fonts (including Cinzel 800/900 and Barlow Condensed
+ * 700/800/900 upright + italic) are linked in document.head and resolves once the stylesheet
+ * has loaded (never rejects so offline rendering falls back gracefully).
+ */
+export function ensureSplashFonts() {
+  if (typeof document === 'undefined') return Promise.resolve();
+  if (splashFontsStylesheetPromise) return splashFontsStylesheetPromise;
+
+  const existing = document.querySelector('link[data-splash-fonts]')
+    || [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => {
+      const href = el.getAttribute('href') || '';
+      return href.includes('family=Anton')
+        && href.includes('Metal+Mania')
+        && href.includes('Cinzel:')
+        && href.includes('900')
+        && href.includes('0,800;0,900');
+    });
+
+  if (existing) {
+    if (existing.sheet) {
+      splashFontsStylesheetPromise = Promise.resolve();
+      return splashFontsStylesheetPromise;
+    }
+    splashFontsStylesheetPromise = new Promise(resolve => {
+      const done = () => resolve();
+      existing.addEventListener('load', done, { once: true });
+      existing.addEventListener('error', done, { once: true });
+      setTimeout(done, 2500);
+    });
+    return splashFontsStylesheetPromise;
+  }
+
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.dataset.splashFonts = 'true';
+  link.href = SPLASH_FONTS_STYLESHEET_URL;
+  splashFontsStylesheetPromise = new Promise(resolve => {
+    const done = () => resolve();
+    link.addEventListener('load', done, { once: true });
+    link.addEventListener('error', done, { once: true });
+    setTimeout(done, 2500);
+  });
+  document.head?.appendChild(link);
+  return splashFontsStylesheetPromise;
+}
+
+/**
+ * Actively requests the active splash title font and Barlow Condensed weights via the CSS Font
+ * Loading API so DOM refitting and 1920x1080 poster exports measure & render with the true font.
+ */
+export async function waitForSplashFont(presOrFont = null, timeoutMs = 2500) {
+  if (typeof document === 'undefined') return;
+  await ensureSplashFonts();
+  if (!document.fonts?.load) return;
+
+  const font = presOrFont?.font || presOrFont || null;
+  const loads = [
+    document.fonts.load("900 24px 'Barlow Condensed'"),
+    document.fonts.load("italic 900 40px 'Barlow Condensed'"),
+    document.fonts.load("800 20px 'Barlow Condensed'"),
+  ];
+  if (font?.primaryFamily) {
+    const spec = `${font.italic ? 'italic ' : ''}${font.weight || 400} 72px '${font.primaryFamily}'`;
+    loads.push(document.fonts.load(spec));
+  }
+  await Promise.race([
+    Promise.allSettled(loads),
+    new Promise(resolve => setTimeout(resolve, timeoutMs)),
+  ]);
+}
 
 export const SPLASH_THEMES = {
   'iron-horde': {
@@ -2173,27 +2256,29 @@ export function fitSplashBannerToLane(stageEl, bannerEl, {
   const stageH = stageEl.clientHeight || 0;
   if (stageW < 120 || stageH < 120) return;
 
-  const aspect = stageW / stageH;
-  if (aspect < 1.12) {
-    // Portrait/mobile layout stacks title below character — let CSS media rules handle full width
+  // Align stacked mobile/narrow breakpoint with CSS @media (max-width: 820px) so JS lane
+  // fitting never conflicts with CSS full-width bottom stacking or bails out on square desktop windows.
+  const isStacked = (typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 820px)').matches))
+    || stageW <= 820;
+
+  let lanePx;
+  if (isStacked) {
     bannerEl.style.removeProperty('--splash-lane-px');
-    if (nameEl) nameEl.style.fontSize = '';
-    if (taglineEl) taglineEl.style.fontSize = '';
-    return;
+    lanePx = Math.max(160, stageW - 32);
+  } else {
+    const marginPx = Math.max(24, Math.min(56, stageW * 0.036));
+    const marginFrac = marginPx / stageW;
+    let clearFrac = 0.41;
+
+    if (bounds && typeof bounds.minX === 'number' && typeof bounds.maxX === 'number') {
+      const edgeFrac = pres.textSide === 'left' ? bounds.minX : (1 - bounds.maxX);
+      // Leave a clean 2.2% breathing gap between text and closest wing/weapon vertex
+      clearFrac = Math.max(0.24, Math.min(0.46, edgeFrac - marginFrac - 0.022));
+    }
+
+    lanePx = Math.max(180, Math.floor(stageW * clearFrac));
+    bannerEl.style.setProperty('--splash-lane-px', `${lanePx}px`);
   }
-
-  const marginPx = Math.max(24, Math.min(56, stageW * 0.036));
-  const marginFrac = marginPx / stageW;
-  let clearFrac = 0.41;
-
-  if (bounds && typeof bounds.minX === 'number' && typeof bounds.maxX === 'number') {
-    const edgeFrac = pres.textSide === 'left' ? bounds.minX : (1 - bounds.maxX);
-    // Leave a clean 2.2% breathing gap between text and closest wing/weapon vertex
-    clearFrac = Math.max(0.24, Math.min(0.46, edgeFrac - marginFrac - 0.022));
-  }
-
-  const lanePx = Math.max(180, Math.floor(stageW * clearFrac));
-  bannerEl.style.setProperty('--splash-lane-px', `${lanePx}px`);
 
   // Shrink unbreakable single words (e.g. RAZORSCALE, FROSTMOURNE) cleanly to fit inside lanePx without mid-word breaks
   if (nameEl && typeof window !== 'undefined' && window.getComputedStyle) {
@@ -2201,7 +2286,7 @@ export function fitSplashBannerToLane(stageEl, bannerEl, {
     nameEl.style.overflowWrap = 'normal';
     nameEl.style.wordBreak = 'normal';
     const safeW = Math.max(120, lanePx - 14);
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 4; pass++) {
       const naturalW = nameEl.scrollWidth;
       if (naturalW <= safeW) break;
       const curPx = parseFloat(window.getComputedStyle(nameEl).fontSize) || 48;
@@ -2215,10 +2300,12 @@ export function fitSplashBannerToLane(stageEl, bannerEl, {
   if (taglineEl && typeof window !== 'undefined' && window.getComputedStyle) {
     taglineEl.style.fontSize = '';
     const safeTagW = Math.max(120, lanePx - 10);
-    const naturalTagW = taglineEl.scrollWidth;
-    if (naturalTagW > safeTagW) {
+    for (let pass = 0; pass < 3; pass++) {
+      const naturalTagW = taglineEl.scrollWidth;
+      if (naturalTagW <= safeTagW) break;
       const curTagPx = parseFloat(window.getComputedStyle(taglineEl).fontSize) || 24;
       const nextTagPx = Math.max(14, Math.floor(curTagPx * (safeTagW / naturalTagW) * 0.95));
+      if (nextTagPx >= curTagPx) break;
       taglineEl.style.fontSize = `${nextTagPx}px`;
     }
   }
@@ -2528,9 +2615,13 @@ export function renderSplashPosterDataURL(webglCanvas, pres, {
 }
 
 /**
- * Async wrapper that guarantees the official WoWCosmos logo lockup is decoded before compositing.
+ * Async wrapper that guarantees the active splash display font and the official WoWCosmos
+ * logo lockup are loaded & decoded before compositing.
  */
 export async function renderSplashPosterDataURLAsync(webglCanvas, pres, opts = {}) {
-  const logoImage = opts.logoImage || await preloadSplashBrandLogo();
+  const [logoImage] = await Promise.all([
+    opts.logoImage ? Promise.resolve(opts.logoImage) : preloadSplashBrandLogo(),
+    waitForSplashFont(pres),
+  ]);
   return renderSplashPosterDataURL(webglCanvas, pres, { ...opts, logoImage });
 }

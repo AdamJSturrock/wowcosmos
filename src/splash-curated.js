@@ -809,7 +809,7 @@ export const BOSS_SPLASH_CURATED = {
   "1633": {"clip":"Roar","time":0.36,"yaw":24,"pitch":-5,"focus":"hero-upper","side":"right","zoom":1.18,"yBias":0.05,"roll":2,"theme":"blood-revendreth","font":"cinzel","titleOverride":"BLOOD-QUEEN LANA'THEL","tagline":"BITE YOUR FRIENDS. TOP THE METERS."},
   "1634": {"clip":"Attack","time":0.713,"yaw":-40,"pitch":6,"focus":"wide-profile","side":"left","zoom":1.02,"yBias":0.03,"roll":2,"tagline":"HEALERS' BOSS FIGHT! DIVE THE EMERALD PORTALS."},
   "1635": {"clip":"Roar","time":0.22,"yaw":36,"pitch":6,"focus":"wide-profile","side":"right","zoom":1.15,"roll":2,"theme":"scourge-frost","font":"metal","titleOverride":"SINDRAGOSA","tagline":"YOUR PATHETIC MAGIC BETRAYS YOU!"},
-  "1636": {"clip":"Ready","time":0.3,"yaw":-22,"pitch":-9,"focus":"hero-upper","side":"left","zoom":1.24,"yBias":0.05,"roll":-1.5,"theme":"scourge-frost","font":"cinzel","titleOverride":"THE LICH KING","tagline":"FROSTMOURNE HUNGERS."},
+  "1636": {"clip":"Ready","time":0.3,"yaw":-22,"pitch":-9,"focus":"hero-upper","side":"left","zoom":1.24,"yBias":0.05,"roll":-1.5,"theme":"scourge-frost","font":"metal","titleOverride":"THE LICH KING","tagline":"FROSTMOURNE HUNGERS."},
   "1637": {"clip":"Attack","time":0.299,"yaw":40,"pitch":6,"focus":"wide-profile","side":"right","zoom":1.02,"yBias":0.03,"roll":-2,"tagline":"FOUR TOWERS UP! SIEGE ENGINE ROAD RAGE."},
   "1638": {"clip":"Attack","time":0.713,"yaw":-34,"pitch":-9,"focus":"colossal","side":"left","zoom":1.04,"yBias":0.06,"roll":2,"tagline":"INTO THE SLAG POT! DUNK THE IRON CONSTRUCTS."},
   "1639": {"clip":"Roar","time":0.713,"yaw":48,"pitch":6,"focus":"wide-profile","side":"right","zoom":1.02,"yBias":0.03,"roll":-2,"tagline":"HARPOON THE IRON PROTO-DRAKE OUT OF THE SKY."},

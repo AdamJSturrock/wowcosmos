@@ -8,7 +8,6 @@ import { getLocale, tr } from './i18n.js';
 
 let viewerModulePromise = null;
 let splashThemesPromise = null;
-let splashFontsLoaded = false;
 
 function loadViewerModule() {
   if (!viewerModulePromise) {
@@ -22,17 +21,6 @@ function loadSplashThemesModule() {
     splashThemesPromise = import('./splash-themes.js');
   }
   return splashThemesPromise;
-}
-
-function ensureSplashFonts() {
-  if (splashFontsLoaded || typeof document === 'undefined') return;
-  splashFontsLoaded = true;
-  if (document.querySelector('link[data-splash-fonts]')) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.dataset.splashFonts = 'true';
-  link.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@1,700&family=Metal+Mania&family=Permanent+Marker&display=swap';
-  document.head?.appendChild(link);
 }
 
 function escapeHtml(value) {
@@ -333,13 +321,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       });
     }
     if (isSplashing && activeSplashPresentation && splashBanner && splashMod?.fitSplashBannerToLane) {
-      const bounds = state.splashBounds || stage?.getSplashBoundsReport?.({ settled: true }) || null;
-      splashMod.fitSplashBannerToLane(overlayDialog, splashBanner, {
-        nameEl: splashName,
-        taglineEl: splashTagline,
-        pres: activeSplashPresentation,
-        bounds,
-      });
+      refitSplashBanner(state.splashBounds || null);
     }
 
     if (pauseBtn) {
@@ -509,13 +491,38 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     }
   }
 
+  let splashRefitRaf = 0;
+
+  function refitSplashBanner(boundsOverride = null) {
+    if (!isSplashing || !activeSplashPresentation || !splashBanner || !splashMod?.fitSplashBannerToLane) return;
+    const bounds = boundsOverride || stage?.getSplashBoundsReport?.({ settled: true }) || null;
+    splashMod.fitSplashBannerToLane(overlayDialog, splashBanner, {
+      nameEl: splashName,
+      taglineEl: splashTagline,
+      pres: activeSplashPresentation,
+      bounds,
+    });
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const splashResizeObserver = new ResizeObserver(() => {
+      if (!isSplashing) return;
+      if (splashRefitRaf) cancelAnimationFrame(splashRefitRaf);
+      splashRefitRaf = requestAnimationFrame(() => {
+        splashRefitRaf = 0;
+        refitSplashBanner();
+      });
+    });
+    splashResizeObserver.observe(overlayDialog);
+  }
+
   async function mountCurrentBoss({ triggerSplash = false, splashAutoExit = true, modelIndex } = {}) {
     const item = bossList[activeIndex];
     if (!item) return;
     const [mod, sMod] = await Promise.all([loadViewerModule(), loadSplashThemesModule()]);
     viewerMod = mod;
     splashMod = sMod;
-    ensureSplashFonts();
+    sMod.ensureSplashFonts?.();
     if (!splashIdle && sMod?.createSplashIdleController) {
       splashIdle = sMod.createSplashIdleController(overlayDialog, {
         idleMs: 1750,
@@ -594,18 +601,26 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
       }
       if (splashName) {
         splashName.textContent = pres.title;
-        splashName.dataset.text = pres.title.toUpperCase();
+        splashName.dataset.text = pres.title;
       }
       if (splashTagline) splashTagline.textContent = pres.tagline;
       if (splashSub) {
         splashSub.textContent = pres.stamp || '';
         splashSub.hidden = !pres.stamp;
       }
+      splashMod.waitForSplashFont?.(pres).then(() => {
+        if (isSplashing && activeSplashPresentation === pres) {
+          refitSplashBanner();
+        }
+      });
     } else {
       if (splashTag) {
         splashTag.textContent = formatJoined(currentMeta?.kindLabel || L('3D Stage'), item.boss?.floorBadge);
       }
-      if (splashName) splashName.textContent = displayName;
+      if (splashName) {
+        splashName.textContent = displayName;
+        splashName.dataset.text = displayName;
+      }
       if (splashSub) {
         splashSub.textContent = subModels.length > 1 && item.boss?.name && displayName !== item.boss.name
           ? formatJoined(item.boss.name, currentMeta?.title)
@@ -831,15 +846,13 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
                   }
                 });
               }
-              if (splashBanner && activeSplashPresentation && splashMod?.fitSplashBannerToLane) {
-                const bounds = stage?.getSplashBoundsReport?.({ settled: true }) || null;
-                splashMod.fitSplashBannerToLane(overlayDialog, splashBanner, {
-                  nameEl: splashName,
-                  taglineEl: splashTagline,
-                  pres: activeSplashPresentation,
-                  bounds,
-                });
-              }
+              refitSplashBanner();
+              const snapFontPres = activeSplashPresentation;
+              splashMod?.waitForSplashFont?.(snapFontPres).then(() => {
+                if (isSplashing && activeSplashPresentation === snapFontPres) {
+                  refitSplashBanner();
+                }
+              });
               splashMod?.preloadSplashBrandLogo?.();
               delete overlayDialog.dataset.splashSlam;
               void overlayDialog.offsetWidth;

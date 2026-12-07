@@ -349,7 +349,7 @@ function buildStudioHTML(jobs, workerId) {
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@1,700&family=Cinzel:wght@700;800;900&family=DM+Sans:wght@600;700&family=Metal+Mania&family=Permanent+Marker&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@1,700&family=Cinzel:wght@700;800;900&family=DM+Sans:wght@600;700&family=Metal+Mania&family=Permanent+Marker&display=swap">
 <style>
   html, body { margin: 0; padding: 0; background: #08060d; overflow: hidden; }
   #stage { width: ${CARD_W}px; height: ${CARD_H}px; position: relative; }
@@ -392,7 +392,7 @@ async function run() {
       Promise.allSettled([
         document.fonts.load("400 72px 'Anton'"),
         document.fonts.load("400 72px 'Bangers'"),
-        document.fonts.load("800 72px 'Cinzel'"),
+        document.fonts.load("900 72px 'Cinzel'"),
         document.fonts.load("400 72px 'Metal Mania'"),
         document.fonts.load("italic 700 72px 'Chakra Petch'"),
         document.fonts.load("400 72px 'Permanent Marker'"),

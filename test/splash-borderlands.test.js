@@ -10,8 +10,10 @@ import {
 } from '../src/splash-curated.js';
 import {
   SPLASH_FONTS,
+  SPLASH_FONTS_STYLESHEET_URL,
   SPLASH_THEMES,
   drawSplashBackdrop,
+  ensureSplashFonts,
   fitSplashBannerToLane,
   formatHeightLabel,
   inferSplashThemeFromPixels,
@@ -23,6 +25,7 @@ import {
   resolveSplashPresentation,
   resolveSplashThemeId,
   resolveSplashThemeMeta,
+  waitForSplashFont,
   withSplashThemeOverride,
 } from '../src/splash-themes.js';
 import { renderModelsPage } from '../scripts/models-page.js';
@@ -255,4 +258,36 @@ test('all 16 splash themes, 1,095 bosses, 36 Legion artifacts, and 76 world boss
   const refined = withSplashThemeOverride(basePres, 'abyssal-tide');
   assert.equal(refined.themeId, 'abyssal-tide');
   assert.equal(refined.themeConfidence, 'high');
+});
+
+test('splash typography prevents stroke-eaten thin letters, loads all display weights, and refits on font load & resize', () => {
+  assert.equal(SPLASH_FONTS.cinzel.weight, 900, 'Cinzel splash titles use heaviest 900 display weight');
+  assert.equal(BOSS_SPLASH_CURATED['1636'].font, 'metal', 'Icecrown Lich King boss matches showcase Metal Mania font');
+  assert.equal(typeof ensureSplashFonts, 'function');
+  assert.equal(typeof waitForSplashFont, 'function');
+  assert.match(SPLASH_FONTS_STYLESHEET_URL, /Cinzel:wght@700;800;900/);
+  assert.match(SPLASH_FONTS_STYLESHEET_URL, /Barlow\+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900/);
+  assert.match(SPLASH_FONTS_STYLESHEET_URL, /Metal\+Mania/);
+
+  const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /Cinzel:wght@[^"]*800;900/, 'index.html preloads Cinzel 800/900 weights');
+
+  const modelsHtml = renderModelsPage('https://wowcosmos.com', 'en');
+  assert.match(modelsHtml, /Barlow\+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900/);
+
+  const modelsCss = fs.readFileSync(new URL('../src/models.css', import.meta.url), 'utf8');
+  assert.match(modelsCss, /\.models-splash-name::after\s*\{[\s\S]*?-webkit-text-stroke:\s*0/);
+  assert.match(modelsCss, /\.models-splash-name\s*\{[\s\S]*?font-size-adjust:\s*cap-height from-font/);
+
+  const overlayCss = fs.readFileSync(new URL('../src/boss-viewer-3d.css', import.meta.url), 'utf8');
+  assert.match(overlayCss, /\.boss-splash-name::after\s*\{[\s\S]*?-webkit-text-stroke:\s*0/);
+  assert.match(overlayCss, /\.boss-splash-name\s*\{[\s\S]*?font-size-adjust:\s*cap-height from-font/);
+
+  const overlayUiJs = fs.readFileSync(new URL('../src/boss-viewer-3d-ui.js', import.meta.url), 'utf8');
+  assert.match(overlayUiJs, /waitForSplashFont/);
+  assert.match(overlayUiJs, /new ResizeObserver/);
+
+  const modelsJs = fs.readFileSync(new URL('../src/models-page.js', import.meta.url), 'utf8');
+  assert.match(modelsJs, /waitForSplashFont/);
+  assert.match(modelsJs, /new ResizeObserver/);
 });
