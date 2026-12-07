@@ -75,12 +75,11 @@ export const ROUTE_DENSITY_STOPS = {
   full: 34,
 };
 
-// Verified affine transform from Pre-Cataclysm UiMapAssignment `zone.bounds` ->
-// Retail CASC satellite minimap region UV (< 0.001 error on Ironforge, Kharanos,
-// Goldshire, Razor Hill, Gadgetzan).
+// Exact Blizzard UiMapAssignment (build 1.60.1.71091) -> Retail CASC satellite minimap
+// region UV linear calibration (max residual <= 0.000005 across all 43 EK & Kalimdor zones).
 export const PRE_CATA_TO_MINIMAP = {
-  'eastern-kingdoms': { ax: 0.864462, bx: 0.061798, ay: 0.855396, by: 0.171312 },
-  kalimdor: { ax: 1.024475, bx: -0.011777, ay: 1.001141, by: -0.019701 },
+  'eastern-kingdoms': { ax: 0.845899, bx: 0.070749, ay: 0.845915, by: 0.176884 },
+  kalimdor: { ax: 1.000045, bx: 0.000027, ay: 0.999956, by: -0.020034 },
 };
 
 const PRE_CATA_ERAS = new Set(['burning-crusade', 'wrath']);

@@ -413,3 +413,75 @@ test('capital cities are enabled for gathering/POI rendering, toggling, navigati
   assert.ok(uiSrc.includes('(state.city || state.zone) !== qZoneId'));
   assert.ok(uiSrc.includes('if (state.city) {'));
 });
+
+test('all 4 shards enforce era purity, complete Forever resources & fishing, Gas Clouds, and restored Retail zones', () => {
+  const EXP_ORDER = [
+    'classic', 'burning-crusade', 'wrath', 'cataclysm', 'mists', 'warlords',
+    'legion', 'battle-for-azeroth', 'shadowlands', 'dragonflight', 'the-war-within', 'midnight',
+  ];
+
+  // 1. Era purity: Forever & Classic must contain zero post-Classic nodes; TBC/Wrath must contain zero post-Wrath nodes
+  for (const [label, shard, maxExpIdx] of [
+    ['forever', forever, 0],
+    ['classic', classic, 0],
+    ['tbc-wrath', tbcWrath, 2],
+  ]) {
+    for (const [zid, z] of Object.entries(shard.zones)) {
+      for (let i = 0; i < z.nodes.length; i += 3) {
+        const meta = catalog.nodes[z.nodes[i]];
+        const idx = EXP_ORDER.indexOf(meta?.exp);
+        assert.ok(
+          idx === -1 || idx <= maxExpIdx,
+          `${label}/${zid} contains off-era node ${meta?.name} (${meta?.exp})`,
+        );
+      }
+    }
+  }
+
+  // Darkshore in Forever/Classic/TBC-Wrath must have zero Northrend fish (Dragonfin Angelfish=123, Imperial Manta Ray=128)
+  for (const [label, shard] of [['forever', forever], ['classic', classic], ['tbc-wrath', tbcWrath]]) {
+    const ds = shard.zones.darkshore?.nodes || [];
+    for (let i = 0; i < ds.length; i += 3) {
+      assert.notEqual(ds[i], 123, `${label}/darkshore must not contain Northrend Dragonfin Angelfish`);
+      assert.notEqual(ds[i], 128, `${label}/darkshore must not contain Northrend Imperial Manta Ray`);
+    }
+  }
+
+  // 2. Forever fishing coverage across >= 40 zones/capitals, including key lakes/coasts and capitals
+  const countCat = (shard, zid, cat) => {
+    const arr = shard.zones[zid]?.nodes || [];
+    let n = 0;
+    for (let i = 0; i < arr.length; i += 3) {
+      if (catalog.nodes[arr[i]]?.cat === cat) n++;
+    }
+    return n;
+  };
+  const foreverFishZones = Object.keys(forever.zones).filter(zid => countCat(forever, zid, 'fish') > 0);
+  assert.ok(foreverFishZones.length >= 40, `Expected >= 40 Forever places with fishing spots (got ${foreverFishZones.length})`);
+  for (const zid of ['darkshore', 'elwynn-forest', 'redridge-mountains', 'azshara', 'westfall', 'moonglade', 'the-hinterlands', 'stormwind']) {
+    assert.ok(countCat(forever, zid, 'fish') >= 25, `Forever ${zid} should have rich fishing spots`);
+  }
+
+  // Capitals in Forever/Classic must only contain fishing spots (no leaked outdoor herbs/mines)
+  for (const cap of ['stormwind', 'orgrimmar', 'darnassus', 'thunder-bluff', 'undercity', 'ironforge']) {
+    assert.equal(countCat(forever, cap, 'herb'), 0, `Forever capital ${cap} must not contain outdoor herbs`);
+    assert.equal(countCat(forever, cap, 'mine'), 0, `Forever capital ${cap} must not contain outdoor mines`);
+  }
+
+  // Forever exclusive zones have full herbs, mines, and treasures
+  assert.ok(countCat(forever, 'mount-hyjal', 'treasure') >= 20, 'Mount Hyjal should include Forever treasures');
+  assert.ok(countCat(forever, 'riverglades', 'treasure') >= 20, 'Riverglades should include Forever treasures');
+  assert.ok(countCat(forever, 'zephras-isle', 'treasure') >= 20, 'Zephras Isle should include Forever Dented Chests');
+
+  // 3. Gas Clouds restored in both TBC/Wrath and Retail
+  const countShardCat = (shard, cat) => Object.keys(shard.zones).reduce((s, zid) => s + countCat(shard, zid, cat), 0);
+  assert.ok(countShardCat(tbcWrath, 'gas') >= 200, 'TBC/Wrath shard must include Outland & Northrend Gas Clouds');
+  assert.ok(countShardCat(retail, 'gas') >= 200, 'Retail shard must include Outland & Northrend Gas Clouds');
+
+  // 4. Retail Midnight & restored zones use clean canonical mapIds
+  assert.equal(retail.zones['eversong-woods']?.mapId, 2395, 'Retail Eversong Woods must use Midnight mapId 2395');
+  assert.equal(tbcWrath.zones['eversong-woods']?.mapId, 94, 'TBC/Wrath Eversong Woods must use TBC mapId 94');
+  for (const zid of ['the-coiled-isle', 'hub', 'gilneas-city', 'thunder-totem', 'hrothgars-landing']) {
+    assert.ok(retail.zones[zid]?.nodes?.length > 0, `Retail shard missing restored zone ${zid}`);
+  }
+});

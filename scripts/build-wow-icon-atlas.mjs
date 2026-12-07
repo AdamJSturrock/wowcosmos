@@ -317,6 +317,12 @@ function resolveNodeIconKey(node) {
       ['frost lotus', 'inv_misc_herb_frostlotus'],
       ['dragon\'s teeth', 'inv_misc_herb_dragonsteeth'],
       ['azshara\'s veil', 'inv_misc_herb_azsharasveil'],
+      ['hyjal silphium', 'inv_misc_flower_02'],
+      ['tomb weed', 'inv_misc_dust_02'],
+      ['nightmare moss', 'inv_misc_dust_02'],
+      ['dreamroot', 'inv_misc_herb_07'],
+      ['star lotus', 'inv_misc_herb_blacklotus'],
+      ['moonroot', 'inv_misc_herb_dreamfoil'],
       ['cinderbloom', 'inv_misc_herb_cinderbloom'],
       ['stormvine', 'inv_misc_herb_stormvine'],
       ['heartblossom', 'inv_misc_herb_heartblossom'],
@@ -368,6 +374,10 @@ function resolveNodeIconKey(node) {
     // Ordered most-specific first (e.g. "dark iron", "fel iron", "ghost iron", "true iron" before "iron";
     // "truesilver" & "storm silver" before "silver").
     const MINE_RULES = [
+      ['starsilver', 'inv_ore_truesilver_01'],
+      ['moonstone', 'inv_stone_16'],
+      ['amber', 'inv_misc_gem_bloodstone_01'],
+      ['obsidian', 'inv_ore_mithril_01'],
       ['dark iron', 'inv_ore_mithril_01'],
       ['obsidium', 'inv_ore_mithril_01'],
       ['fel iron', 'inv_ore_feliron'],
@@ -462,6 +472,13 @@ function resolveNodeIconKey(node) {
       ['stormray', 'inv_misc_fish_33'],
       ['piranha', 'inv_misc_fish_33'],
       ['pirahna', 'inv_misc_fish_33'],
+      ['winter squid', 'inv_misc_fish_51'],
+      ['lobster', 'inv_misc_fish_51'],
+      ['mightfish', 'inv_misc_fish_33'],
+      ['albacore', 'inv_misc_fish_33'],
+      ['redgill', 'inv_misc_fish_03'],
+      ['loch frenzy', 'inv_misc_fish_03'],
+      ['smallfish', 'inv_misc_fish_02'],
       ['octopus', 'inv_misc_fish_51'],
       ['cuttlefish', 'inv_misc_fish_51'],
       ['shrimp', 'inv_misc_fish_51'],
@@ -506,6 +523,8 @@ function resolveNodeIconKey(node) {
   }
 
   if (cat === 'gas') {
+    if (n.includes('cinder')) return 'inv_elemental_mote_fire01';
+    if (n.includes('steam') || n.includes('swamp')) return 'inv_elemental_mote_water01';
     return 'inv_elemental_mote_air01';
   }
 
