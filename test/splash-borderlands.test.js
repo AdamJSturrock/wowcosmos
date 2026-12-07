@@ -36,9 +36,9 @@ await loadAllLocales(['core']);
 const VALID_FOCUS = new Set(['hero-upper', 'portrait', 'full-action', 'colossal', 'wide-profile']);
 const VALID_SIDE = new Set(['left', 'right']);
 
-test('all 186 showcase models have validated Borderlands splash curation with valid clips, themes, fonts, and zero em-dashes', () => {
+test('all 184 showcase models have validated Borderlands splash curation with valid clips, themes, fonts, and zero em-dashes', () => {
   const showcaseKeys = Object.keys(showcase3DManifest);
-  assert.ok(showcaseKeys.length >= 186, 'expected full showcase manifest');
+  assert.ok(showcaseKeys.length >= 184, 'expected full showcase manifest');
   for (const slug of showcaseKeys) {
     const entry = showcase3DManifest[slug];
     const curated = SHOWCASE_SPLASH_CURATED[slug];

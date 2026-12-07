@@ -30,6 +30,9 @@ test('Phase 5 showcase expansion includes missing era variants, Elemental Lords,
     const entry = getShowcase3DEntry(slug);
     assert.ok(entry?.url?.startsWith('https://models.wowcosmos.com/'), `Missing R2 URL for ${slug}`);
   }
+  for (const removed of ['torghast', 'torghast-tower', 'karazhan-tower', 'karazhan']) {
+    assert.equal(getShowcase3DEntry(removed), null, `Removed model ${removed} must not resolve`);
+  }
 });
 
 test('sharded catalog index resolves shard IDs by slug prefix and category cleanly', () => {

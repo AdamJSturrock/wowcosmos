@@ -283,6 +283,12 @@ test('All 8 world monuments expose tilt-down inspectCamera presets, canonical lo
   assert.ok(nordrassil.mesh3d.sink >= 0.1, 'Nordrassil should sink its splayed roots into the globe surface');
   assert.ok(!nordrassil.mesh3d.preserveTilt, 'Nordrassil should stand perpendicular to the globe limb');
 
+  // Icecrown Citadel clips its underground elevator shaft, locks 1:1 satellite scale (zoomDamp=0), and matches Blizzard MODF -25° yaw
+  const icc = WORLD_LANDMARKS.find(l => l.id === 'icecrown-citadel');
+  assert.ok(icc.mesh3d.clipMinY >= 0.33 && icc.mesh3d.clipMinY <= 0.38, 'Icecrown Citadel should clip underground shaft geometry');
+  assert.equal(icc.mesh3d.zoomDamp, 0, 'Icecrown Citadel should hold true 1:1 cartographic ground scale across zoom levels');
+  assert.ok(Math.abs(icc.mesh3d.yaw - (-0.436)) < 0.02, 'Icecrown Citadel yaw should match Northrend MODF -25° rotation');
+
   // Sword of Sargeras preserves its diagonal impact angle and aligns NNW-SSE with Silithus crater
   assert.equal(SWORD_PLACEMENT.preserveTilt, true);
   assert.ok(SWORD_PLACEMENT.yaw > 1.0 && SWORD_PLACEMENT.yaw < 1.35, 'Silithus sword yaw should align with NNW-SSE wound');

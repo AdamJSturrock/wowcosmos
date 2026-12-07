@@ -10,8 +10,10 @@ import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { CATALOG_SHARD_TOTAL_ENTRIES } from '../src/catalog-shards-manifest.js';
 import {
+  ARTIFACT_SHIELD_ROLL_RAD,
   defaultWieldModeForEntry,
   normalizeWieldMode,
+  resolveArtifactShieldRollRad,
   resolveShowcase3DModel,
   validWieldModesForEntry,
 } from '../src/boss-viewer-3d.js';
@@ -55,6 +57,16 @@ test('3D Model Viewer page renders full-screen studio shell, dynamic catalog cou
   assert.match(enHtml, /data-mobile-controls-toggle[^>]*aria-expanded="false"[^>]*aria-controls="models-dock"/);
   assert.match(enHtml, /data-mobile-controls-close/);
   assert.match(enHtml, /data-mobile-info-toggle[^>]*aria-expanded="false"[^>]*aria-controls="models-hud-details"/);
+  assert.match(enHtml, /data-hud-identity[^>]*data-hud-collapsed="false"/);
+  assert.match(enHtml, /data-hud-collapse[^>]*aria-expanded="true"[^>]*aria-controls="models-hud-details"/);
+  assert.match(enHtml, /data-model-share[^>]*popovertarget="models-share-popover"/);
+  assert.match(enHtml, /id="models-share-popover"[^>]*popover="auto"[^>]*data-share-popover/);
+  assert.match(enHtml, /data-share-url/);
+  assert.match(enHtml, /data-share-platform="x"/);
+  assert.match(enHtml, /data-share-platform="reddit"/);
+  assert.match(enHtml, /data-share-platform="bluesky"/);
+  assert.match(enHtml, /data-share-discord/);
+  assert.match(enHtml, /data-share-native/);
   assert.match(enHtml, /<option value="Ready">Ready<\/option>/);
   assert.ok(enHtml.includes(`<strong data-catalog-count>${uniqueModels}</strong>`), 'shows dynamic unique 3D model count');
   assert.match(enHtml, /"@type":"WebApplication"/);
@@ -174,4 +186,34 @@ test('Model Viewer renders mobile-friendly Artifact Forge UI and embed params su
   assert.equal(qs.get('variant'), '2');
   assert.equal(qs.get('tint'), '3');
   assert.equal(qs.get('wield'), 'offhand');
+});
+
+test('Artifact shield orientation fixes inverted kite shields and horizontal winged shields across paired and solo modes', () => {
+  const shard = JSON.parse(readFileSync(new URL('../data/catalog-shards/artifacts.json', import.meta.url), 'utf8'));
+
+  // Scale of the Earth-Warder (Classic, Deathguard's Gaze, Last Breath of the Worldbreaker)
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-11'].models[0].offhand.file), Math.PI);
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-11'].models[1].offhand.file), 0);
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-11'].models[3].offhand.file), Math.PI);
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-11'].models[5].offhand.file), Math.PI);
+
+  // Truthguard (Classic, Light of the Titans, Dark Keeper's Ward, Crest of Holy Fire, Vindicator's Bulwark)
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-49'].models[0].offhand.file), Math.PI);
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-49'].models[1].offhand.file), Math.PI);
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-49'].models[2].offhand.file), 0);
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-49'].models[3].offhand.file), Math.PI);
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-49'].models[4].offhand.file), -Math.PI * 0.5);
+  assert.equal(resolveArtifactShieldRollRad(shard.entries['artifact-49'].models[5].offhand.file), Math.PI);
+
+  // Every tint of a corrected shield resolves the same roll via M2 FileDataID
+  for (const t of shard.entries['artifact-11'].models[0].tints) {
+    assert.equal(resolveArtifactShieldRollRad(t.offhand.file), Math.PI);
+  }
+  assert.equal(Object.keys(ARTIFACT_SHIELD_ROLL_RAD).length, 8);
+  assert.equal(resolveArtifactShieldRollRad('catalog/artifacts/w-1261440-1261436.glb'), 0);
+  assert.equal(resolveArtifactShieldRollRad(''), 0);
+
+  const viewerSrc = readFileSync(new URL('../src/boss-viewer-3d.js', import.meta.url), 'utf8');
+  assert.match(viewerSrc, /function orientArtifactShieldScene\(/);
+  assert.match(viewerSrc, /if \(!companionModel && isSoloShieldEntry\(entry\)\)/);
 });

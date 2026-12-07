@@ -1,5 +1,6 @@
 import { audioResponse } from './audio-response.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey } from './atlas-redirect.js';
+import { CASC_API_RE, handleCascProxyRequest } from './casc-proxy.js';
 import { handleLeaderboardRequest, LEADERBOARD_API_PATH } from './leaderboard-api.js';
 import {
   handleModelOgImageRequest,
@@ -53,6 +54,9 @@ export default {
       return Response.redirect(target.toString(), 301);
     }
     if (url.pathname === '/published-map') return publishedMap(url);
+    if (CASC_API_RE.test(url.pathname)) {
+      return handleCascProxyRequest(request, { ctx });
+    }
     if (url.pathname === LEADERBOARD_API_PATH || url.pathname === `${LEADERBOARD_API_PATH}/`) {
       return handleLeaderboardRequest(request, env);
     }

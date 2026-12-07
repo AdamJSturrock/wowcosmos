@@ -22,18 +22,18 @@ import {
 } from './cosmos-data.js';
 import { createFlightController } from './flight-physics.js';
 import {
-  createAtmosphereHalo,
   createEnginePlumeMaterial,
   createHyperspaceTunnel,
   createOrbitalScanWave,
-  createPlanetMaterial,
   createShieldBubbleMaterial,
+  createSpaceDustField,
   createSpaceSkybox,
   createSunCoronaMaterial,
   createSunFlareMaterial,
   createWarpRingsSystem,
 } from './shaders.js';
-import { createSpaceAudio } from './audio.js';
+import { createSpaceAudio, INTRO_VOICEOVER } from './audio.js';
+import { createCelestialBody3D, createCosmicAnomaly } from './world-builders.js';
 import { createCockpitAndCamera } from './cockpit.js';
 import { createCombatSystem, createModelAnimController } from './combat.js';
 import { loadMoonSurface } from '../moon-surface.js';
@@ -530,6 +530,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   const scanWave = createOrbitalScanWave(THREE);
   scene.add(scanWave.mesh);
 
+  const spaceDust = createSpaceDustField(THREE, quality === 'mobile' ? 320 : 720);
+  scene.add(spaceDust.group);
+
   // Cockpit & Camera Rig
   const cockpit = createCockpitAndCamera({ THREE, scene, camera });
 
@@ -559,17 +562,21 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   const playerVisualHolder = new THREE.Group();
   playerRoot.add(playerVisualHolder);
 
-  // 3-point hero ship lighting (warm key + cool sapphire rim + underside fill) so armor reads vividly in Hangar & chase views!
-  const shipHeroLight = new THREE.PointLight(0xfff2d6, 2.6, 56, 1.3);
-  shipHeroLight.position.set(10, 9, 12);
+  // 3-point hero ship lighting (warm key + cool sapphire rim + rear chase fill) so armor reads vividly in ALL 12 sectors!
+  const shipHeroLight = new THREE.PointLight(0xfff4dc, 3.8, 72, 1.15);
+  shipHeroLight.position.set(10, 10, 14);
   playerRoot.add(shipHeroLight);
-  const shipRimLight = new THREE.PointLight(0x74d4ff, 2.2, 56, 1.3);
-  shipRimLight.position.set(-11, 5, -10);
+  const shipChaseFill = new THREE.PointLight(0xdceeff, 2.4, 68, 1.15);
+  shipChaseFill.position.set(-8, 7, 13);
+  playerRoot.add(shipChaseFill);
+  const shipRimLight = new THREE.PointLight(0x74d4ff, 2.5, 64, 1.2);
+  shipRimLight.position.set(-11, 5, -11);
   playerRoot.add(shipRimLight);
 
   const playerPlumesGroup = new THREE.Group();
   playerRoot.add(playerPlumesGroup);
   let playerPlumeMaterials = [];
+  let playerPlumeMeshes = [];
   let playerAnimController = null;
   let playerShieldMat = createShieldBubbleMaterial(THREE, selectedShip.secondaryColor || '#6be5ff');
   const playerShieldMesh = new THREE.Mesh(
@@ -592,8 +599,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   let activeBodies = [];
   let activeSun = null;
   let activeAsteroids = [];
+  let activeAnomalies = [];
   const chartedSystems = new Set(STAR_SYSTEMS.filter(s => s.chartedByDefault).map(s => s.id));
   const scannedBodies = new Set();
+  const collectedAnomalies = new Set();
 
   // Campaign Mission State
   let missionIndex = 0;
@@ -701,6 +710,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       c.material?.dispose?.();
     }
     playerPlumeMaterials = [];
+    playerPlumeMeshes = [];
 
     // Compute stern exhaust nozzles strictly from the actual normalized hull bounding box!
     let offsets;
@@ -733,8 +743,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       const mat = createEnginePlumeMaterial(THREE, ship.accentColor || '#72ecff');
       const mesh = new THREE.Mesh(plumeGeo, mat);
       mesh.position.set(x, y, z);
+      mesh.frustumCulled = false;
       playerPlumesGroup.add(mesh);
       playerPlumeMaterials.push(mat);
+      playerPlumeMeshes.push(mesh);
     }
   }
 
@@ -846,18 +858,36 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     }
   }
 
-  // ── STAR SYSTEM LOADER (PLANETS, MOONS, SUNS, ASTEROID BELTS, WAVES) ──
+  // ── STAR SYSTEM LOADER (TRUE ATLAS 3D WORLDS, RELIC ANOMALIES, WAVES) ─
   function disposeSystem() {
+    for (const an of activeAnomalies) {
+      an.dispose?.();
+    }
     while (systemGroup.children.length) {
       systemGroup.remove(systemGroup.children[0]);
     }
     activeBodies = [];
     activeSun = null;
     activeAsteroids = [];
+    activeAnomalies = [];
     combat.clearAll();
   }
 
-  function loadSystem(systemId, { spawnEnemies = true } = {}) {
+  function positionPlayerAtBody(targetBody) {
+    if (!targetBody) return;
+    const r = targetBody.radius || 320;
+    const isSlab = ['slab-outland', 'slab-fel', 'slab-void', 'titan-dais', 'sanctuary-isle'].includes(targetBody.renderStyle);
+    const offset = isSlab
+      ? new THREE.Vector3(0, r * 0.65, r * 1.95)
+      : new THREE.Vector3(r * 0.22, r * 0.24, r * 2.25);
+    const arrivalPos = targetBody.position.clone().add(offset);
+    flight.reset(arrivalPos, targetBody.position);
+    playerRoot.position.copy(flight.state.position);
+    playerRoot.quaternion.copy(flight.state.quaternion);
+    cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+  }
+
+  function loadSystem(systemId, { spawnEnemies = true, focusBodyId = null } = {}) {
     disposeSystem();
     const sys = getSystemById(systemId);
     currentSystem = sys;
@@ -891,14 +921,14 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       systemGroup.add(sunGroup);
 
       sunLight.color.set(sys.sun.color || '#fff0c2');
-      sunLight.position.copy(sunGroup.position).normalize().multiplyScalar(4000);
+      sunLight.position.copy(sunGroup.position).normalize().multiplyScalar(5200);
       activeSun = { group: sunGroup, sunMat, flare, flareMat };
     }
 
     const sunDir = sunLight.position.clone().normalize();
     const bodyMap = new Map();
 
-    // Build Celestial Bodies (Planets, Moons, Orbital Stations) at epic monumental scale
+    // Build True Atlas 3D Celestial Bodies at epic monumental scale!
     for (const rawCfg of sys.bodies || []) {
       const bodyRadiusScale = rawCfg.type === 'station' ? 1.15 : COSMOS_WORLD_SCALE;
       const cfg = {
@@ -911,193 +941,70 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         ],
         orbitRadius: rawCfg.orbitRadius ? rawCfg.orbitRadius * COSMOS_WORLD_SCALE : rawCfg.orbitRadius,
       };
-      const holder = new THREE.Group();
-      holder.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
-
-      const sphereSegs = quality === 'mobile' ? 32 : 52;
-      let planetMat = null;
-      let atmoMat = null;
-
-      if (cfg.type === 'station') {
-        // Glowing beacon core + rings while optional GLB loads
-        const beacon = new THREE.Mesh(
-          new THREE.OctahedronGeometry(cfg.radius * 0.55, 1),
-          new THREE.MeshStandardMaterial({
-            color: cfg.atmosphereColor || '#b97aff',
-            emissive: cfg.atmosphereColor || '#b97aff',
-            emissiveIntensity: 0.65,
-            metalness: 0.7,
-            roughness: 0.25,
-          }),
-        );
-        const haloRing = new THREE.Mesh(
-          new THREE.TorusGeometry(cfg.radius * 0.9, cfg.radius * 0.05, 8, 32),
-          new THREE.MeshBasicMaterial({
-            color: cfg.atmosphereColor || '#b97aff',
-            transparent: true,
-            opacity: 0.75,
-            blending: THREE.AdditiveBlending,
-          }),
-        );
-        haloRing.rotation.x = Math.PI * 0.35;
-        holder.add(beacon, haloRing);
-
-        if (cfg.modelUrl) {
-          meshoptReady.then(() => gltfLoader.load(
-            cfg.modelUrl,
-            (gltf) => {
-              if (!gltf?.scene || currentSystem.id !== sys.id) return;
-              const m = cloneSkinnedScene(THREE, gltf.scene);
-              const b = computeVisualBounds(THREE, m);
-              const sz = b.getSize(new THREE.Vector3());
-              const c = b.getCenter(new THREE.Vector3());
-              const sf = (cfg.radius * 2.1) / Math.max(sz.x, sz.y, sz.z, 0.01);
-              m.position.sub(c);
-              m.traverse((ch) => { if (ch.isMesh) ch.frustumCulled = false; });
-              const pivot = new THREE.Group();
-              pivot.scale.setScalar(sf);
-              pivot.add(m);
-              holder.remove(beacon);
-              holder.add(pivot);
-            },
-            undefined,
-            () => {},
-          ));
-        }
-      } else {
-        planetMat = createPlanetMaterial(THREE, cfg, null);
-        if (planetMat.uniforms?.uSunDir) {
-          planetMat.uniforms.uSunDir.value.copy(sunDir);
-        }
-        const planetMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(cfg.radius, sphereSegs, Math.round(sphereSegs * 0.75)),
-          planetMat,
-        );
-        planetMesh.rotation.z = cfg.axialTilt || 0;
-        if (cfg.id === 'azeroth') {
-          // Rotate globe so iconic Kalimdor + Great Sea Maelstrom + Eastern Kingdoms face the player spawn!
-          planetMesh.rotation.y = -Math.PI * 0.52;
-        }
-        holder.add(planetMesh);
-
-        const applyPlanetTexture = (tex) => {
-          if (!tex || !planetMat?.uniforms?.uMap) return;
-          planetMat.uniforms.uMap.value = tex;
-          planetMat.uniforms.uHasMap.value = 1.0;
-        };
-
-        if (cfg.atlasSurface === 'azeroth' || cfg.proceduralSurface === 'azeroth') {
-          applyPlanetTexture(createAzerothSurfaceTexture(THREE));
-        } else if (cfg.atlasSurface && cfg.texture) {
-          applyPlanetTexture(createAtlasClippedWorldTexture(THREE, cfg.atlasSurface, cfg.texture));
-        } else if (cfg.atlasMoon) {
-          loadMoonSurface(cfg.atlasMoon)
-            .then((surface) => {
-              if (currentSystem.id !== sys.id) return;
-              const moonTex = rgbSurfaceToTexture(THREE, surface);
-              if (moonTex) applyPlanetTexture(moonTex);
-            })
-            .catch(() => {});
-        } else if (cfg.atlasOrb) {
-          loadOrbTexture(cfg.atlasOrb)
-            .then((surface) => {
-              if (currentSystem.id !== sys.id) return;
-              const orbTex = rgbSurfaceToTexture(THREE, surface);
-              if (orbTex) applyPlanetTexture(orbTex);
-            })
-            .catch(() => {});
-        } else if (cfg.texture) {
-          texLoader.load(
-            cfg.texture,
-            (tex) => {
-              tex.colorSpace = THREE.SRGBColorSpace;
-              tex.wrapS = THREE.RepeatWrapping;
-              applyPlanetTexture(tex);
-            },
-            undefined,
-            () => {},
-          );
-        }
-
-        // Orbiting Shattered Tectonic Crust Shards (Argus, Outland, Mardum, K'aresh, Cleaved World)
-        if (cfg.shatteredShards) {
-          const shardCount = quality === 'mobile' ? 18 : 28;
-          const isVoidWorld = Boolean(cfg.voidTorn) && !cfg.crackedFel;
-          const shardGeo = new THREE.IcosahedronGeometry(1, 0);
-          const shardMat = new THREE.MeshStandardMaterial({
-            color: isVoidWorld ? 0x241a38 : 0x29262c,
-            emissive: isVoidWorld ? 0x452080 : 0x1a4d22,
-            emissiveIntensity: 0.24,
-            roughness: 0.88,
-            metalness: 0.22,
-          });
-          const shardInst = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
-          const dummy = new THREE.Object3D();
-          for (let i = 0; i < shardCount; i++) {
-            const a = (i / shardCount) * Math.PI * 2 + (i % 5) * 0.14;
-            const elev = ((i % 7) - 3) * 0.16;
-            const dist = cfg.radius * (1.14 + ((i * 37) % 100) / 100 * 0.36);
-            dummy.position.set(
-              Math.cos(a) * Math.cos(elev) * dist,
-              Math.sin(elev) * dist * 0.65,
-              Math.sin(a) * Math.cos(elev) * dist,
-            );
-            dummy.rotation.set(i * 1.1, i * 0.7, i * 0.4);
-            const sx = cfg.radius * (0.024 + ((i * 19) % 10) * 0.0045);
-            const sy = sx * (0.32 + ((i * 7) % 5) * 0.10);
-            const sz = sx * (0.62 + ((i * 13) % 5) * 0.12);
-            dummy.scale.set(sx, sy, sz);
-            dummy.updateMatrix();
-            shardInst.setMatrixAt(i, dummy.matrix);
-          }
-          shardInst.instanceMatrix.needsUpdate = true;
-          holder.add(shardInst);
-        }
-
-        if (cfg.atmosphereColor && (cfg.atmosphereIntensity || 0) > 0.05) {
-          atmoMat = createAtmosphereHalo(THREE, cfg.atmosphereColor, cfg.atmosphereIntensity || 1.0);
-          if (atmoMat.uniforms?.uSunDir) {
-            atmoMat.uniforms.uSunDir.value.copy(sunDir);
-          }
-          const atmoMesh = new THREE.Mesh(
-            new THREE.SphereGeometry(cfg.radius * 1.032, sphereSegs, Math.round(sphereSegs * 0.75)),
-            atmoMat,
-          );
-          holder.add(atmoMesh);
-        }
-
-        if (cfg.rings) {
-          const ringGeo = new THREE.RingGeometry(
-            cfg.radius * (cfg.rings.inner || 1.38),
-            cfg.radius * (cfg.rings.outer || 2.15),
-            64,
-          );
-          ringGeo.rotateX(Math.PI / 2);
-          const ringMat = new THREE.MeshBasicMaterial({
-            color: cfg.rings.color || cfg.atmosphereColor || '#8aa4cc',
-            transparent: true,
-            opacity: cfg.rings.opacity ?? 0.42,
-            side: THREE.DoubleSide,
-            depthWrite: false,
-          });
-          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-          ringMesh.rotation.z = cfg.rings.tilt ?? 0.25;
-          holder.add(ringMesh);
-        }
-      }
-
+      const built = createCelestialBody3D({
+        THREE,
+        cfg,
+        sunDir,
+        quality,
+        texLoader,
+        gltfLoader,
+        meshoptReady,
+        isSystemActive: () => currentSystem.id === sys.id,
+        createAzerothSurfaceTexture,
+        createAtlasClippedWorldTexture,
+        rgbSurfaceToTexture,
+        loadMoonSurface,
+        loadOrbTexture,
+        cloneSkinnedScene,
+        computeVisualBounds,
+      });
+      const holder = built.holder;
       systemGroup.add(holder);
       const entry = {
         ...cfg,
         holder,
         position: holder.position,
-        planetMat,
-        atmoMat,
+        planetMat: built.planetMat,
+        atmoMat: built.atmoMat,
+        cloudMesh: built.cloudMesh,
+        updateBody: built.update,
         orbitAngle: Math.atan2(cfg.pos[2], cfg.pos[0]),
         color: cfg.atmosphereColor || '#68b8ff',
       };
       activeBodies.push(entry);
       bodyMap.set(cfg.id, entry);
+    }
+
+    // Spawn 4 Collectible Cosmic Anomalies / Exploration Relics around orbital landmarks!
+    const relicTemplates = [
+      { kind: 'naaru', name: 'Naaru Light-Shard', color: '#ffe388' },
+      { kind: 'titan', name: 'Titan Astrolabe Core', color: '#6be5ff' },
+      { kind: 'astral', name: 'Astral Ley-Crystal', color: '#b47eff' },
+      { kind: 'fel', name: 'Sargerite Echo Beacon', color: '#58ff84' },
+    ];
+    for (let i = 0; i < relicTemplates.length; i++) {
+      const tpl = relicTemplates[i];
+      const anchor = activeBodies[i % Math.max(1, activeBodies.length)];
+      const baseR = (anchor?.radius || 650) + 380 + i * 220;
+      const angle = 0.55 + i * 1.55;
+      const relPos = new THREE.Vector3(
+        (anchor?.position?.x || 0) + Math.cos(angle) * baseR,
+        (anchor?.position?.y || 0) + (i % 2 === 0 ? 220 : -180),
+        (anchor?.position?.z || 0) + Math.sin(angle) * baseR,
+      );
+      const relicId = `${sys.id}::relic-${i}`;
+      const anomaly = createCosmicAnomaly(THREE, {
+        position: relPos,
+        kind: tpl.kind,
+        id: relicId,
+        name: tpl.name,
+        color: tpl.color,
+      });
+      if (collectedAnomalies.has(relicId)) {
+        anomaly.setCollected(true);
+      }
+      systemGroup.add(anomaly.group);
+      activeAnomalies.push(anomaly);
     }
 
     // Build Instanced Asteroid Belts
@@ -1134,14 +1041,19 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       activeAsteroids.push(inst);
     }
 
-    // Position player vessel cleanly facing Azeroth / primary colossal world with dramatic orbital vista
-    const rawSp = sys.spawnPos || [0, 210, 1980];
-    const sp = [rawSp[0] * 1.45, rawSp[1] * 1.45, rawSp[2] * 1.45];
-    const primaryBody = activeBodies[0];
-    flight.reset(sp, primaryBody ? primaryBody.position : [0, 0, 0]);
-    playerRoot.position.copy(flight.state.position);
-    playerRoot.quaternion.copy(flight.state.quaternion);
-    cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+    // Position player vessel cleanly facing requested target planet OR primary colossal world
+    const focusBody = focusBodyId ? bodyMap.get(focusBodyId) : null;
+    if (focusBody) {
+      positionPlayerAtBody(focusBody);
+    } else {
+      const rawSp = sys.spawnPos || [0, 210, 1980];
+      const sp = [rawSp[0] * 1.38, rawSp[1] * 1.38, rawSp[2] * 1.38];
+      const primaryBody = activeBodies[0];
+      flight.reset(sp, primaryBody ? primaryBody.position : [0, 0, 0]);
+      playerRoot.position.copy(flight.state.position);
+      playerRoot.quaternion.copy(flight.state.quaternion);
+      cockpit.snapToShip(flight.state.position, flight.state.quaternion);
+    }
 
     // Spawn system enemy waves
     if (spawnEnemies && Array.isArray(sys.enemyWaves)) {
@@ -1163,16 +1075,17 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     callbacks.onSystemChanged?.(sys);
   }
 
-  // ── WARP RINGS & HYPERSPACE JUMP ──────────────────────────────────────
+  // ── WARP RINGS, DIRECT ORBITAL JUMP & HYPERSPACE ──────────────────────
   let warpState = null;
 
-  function triggerWarp(targetSystemId) {
+  function triggerWarp(targetSystemId, focusBodyId = null) {
     if (warpState) return;
     const dest = getSystemById(targetSystemId);
     if (!dest) return;
     // Immediately close Star Map / overlays & clear lingering combat debris so Warp Rings play unobstructed!
     callbacks.onBeforeWarp?.();
     combat.clearAll();
+    audio.stopVoiceover?.();
     paused = false;
     audio.unlock();
     audio.playWarpCharge();
@@ -1181,6 +1094,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     warpState = {
       targetSystemId: dest.id,
       targetName: dest.name,
+      focusBodyId,
       age: 0,
       duration: 3.4,
       jumped: false,
@@ -1189,7 +1103,25 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     callbacks.onBanner?.('ENGAGING WARP RINGS', `Charting Course to ${dest.name}`);
   }
 
-  // ── 9-SECOND CHOREOGRAPHED CINEMATIC INTRO ────────────────────────────
+  function warpToBody(systemId, bodyId) {
+    if (!systemId) return;
+    if (systemId === currentSystem.id) {
+      callbacks.onBeforeWarp?.();
+      paused = false;
+      const target = activeBodies.find(b => b.id === bodyId);
+      if (target) {
+        audio.unlock();
+        audio.playWarpExit();
+        positionPlayerAtBody(target);
+        setPhase('playing');
+        callbacks.onBanner?.('ORBITAL APPROACH', `Arrived at ${target.name}`);
+      }
+    } else {
+      triggerWarp(systemId, bodyId);
+    }
+  }
+
+  // ── 9-SECOND CHOREOGRAPHED CINEMATIC INTRO (WITH VOICE NARRATION) ─────
   let cinematicTimer = 0;
   let cinematicWaveSpawned = false;
   let cinematicRoared = false;
@@ -1201,11 +1133,13 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     cinematicWaveSpawned = false;
     cinematicRoared = false;
     setPhase('cinematic');
+    audio.playVoiceover?.(INTRO_VOICEOVER, { maxDurationSec: 11.5 });
     callbacks.onCinematicCaption?.('AZEROTH HIGH ORBIT', 'Burning Legion warp signatures detected beyond the White Lady...');
   }
 
   function finishCinematic() {
     if (phase !== 'cinematic') return;
+    audio.stopVoiceover?.();
     if (!cinematicWaveSpawned) {
       cinematicWaveSpawned = true;
       const fwd = flight.getForward();
@@ -1275,6 +1209,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     scanWave.trigger(target.position, (target.radius || 80) * 1.04, target.atmosphereColor || '#52f2ff', 2.4);
     audio.playScanPulse();
 
+    // Automatically launch verified Astral Chronicle voice narration for this celestial body!
+    const voiceUrl = audio.getVoiceoverUrl?.(target.id) || null;
+    if (voiceUrl) {
+      audio.playVoiceover?.(target.id);
+    }
+
     const isNew = !scannedBodies.has(target.id);
     if (isNew) {
       scannedBodies.add(target.id);
@@ -1289,13 +1229,13 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         }
       }
     }
-    callbacks.onLoreDossier?.(target);
+    callbacks.onLoreDossier?.(target, { voiceUrl });
     return target;
   }
 
   // ── PLAYER INPUT STATE ────────────────────────────────────────────────
-  // Mouse dragging orbits the camera ONLY by default (user preference);
-  // optional cursor-steering can be enabled in Settings.
+  // Smooth Mouse Aim-Follow Steering ON by default on desktop (Everspace 2 / Freelancer feel);
+  // press [Tab] or click HUD toggle anytime to switch to Free-Cam drag mode.
   const input = {
     mouseX: 0,
     mouseY: 0,
@@ -1308,7 +1248,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     boost: false,
     brake: false,
     firePrimary: false,
-    mouseSteerEnabled: false,
+    mouseSteerEnabled: !isCoarsePointer,
   };
 
   function fireSecondaryMissile() {
@@ -1386,6 +1326,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
   function renderFrame() {
     if (bloomEnabled && composer) {
+      if (bloomPass) {
+        const baseStrength = quality === 'ultra' ? 0.46 : 0.40;
+        const inCockpit = cockpit.mode === 'first' && (phase === 'playing' || phase === 'warping');
+        bloomPass.strength = inCockpit ? baseStrength * 0.62 : baseStrength;
+        bloomPass.threshold = inCockpit ? 0.94 : 0.85;
+      }
       composer.render();
     } else {
       renderer.render(scene, camera);
@@ -1419,8 +1365,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       activeSun.flare.lookAt(camera.position);
     }
 
+    const elapsedSec = now * 0.001;
     for (const b of activeBodies) {
-      if (b.planetMat?.uniforms?.uTime) {
+      if (b.updateBody) {
+        b.updateBody(dt, elapsedSec);
+      } else if (b.planetMat?.uniforms?.uTime) {
         b.planetMat.uniforms.uTime.value += dt;
       }
       if (b.holder) {
@@ -1433,12 +1382,32 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
     }
 
+    for (const an of activeAnomalies) {
+      an.update(dt, elapsedSec);
+      if (phase === 'playing' && !paused && !an.isCollected()) {
+        if (flight.state.position.distanceTo(an.position) < 115) {
+          an.setCollected(true);
+          collectedAnomalies.add(an.id);
+          score += 300;
+          playerShield = Math.min(selectedShip.maxShield, playerShield + selectedShip.maxShield * 0.25);
+          flight.state.boostEnergy = Math.min(100, flight.state.boostEnergy + 35);
+          audio.playAnomalyCollect?.();
+          callbacks.onBanner?.('COSMIC RELIC RECOVERED', `${an.name} (+300 PTS)`);
+          const m = getCurrentMission();
+          if (m && m.objectiveType === 'collect-anomalies') {
+            advanceMission(1);
+          }
+        }
+      }
+    }
+
     for (const ast of activeAsteroids) {
       ast.rotation.y += dt * 0.004;
     }
 
     scanWave.update(dt);
     playerAnimController?.update(dt);
+    spaceDust.update(dt, flight.state.position, flight.state.velocity, phase === 'warping' ? 1.0 : flight.state.boostIntensity);
 
     // Update player shield hit flash & hexagonal impact ripple
     playerShieldHit = Math.max(0, playerShieldHit - dt * 2.4);
@@ -1456,7 +1425,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     }
     playerShieldMesh.visible = playerShieldHit > 0.04 && cockpit.mode === 'third';
 
-    // Update thruster plumes
+    // Update thruster plumes locally on each nozzle mesh so nozzles stay 100% welded to stern during Boost!
     const plumeThrottle = phase === 'menu' ? 0.35 : Math.max(0.15, Math.abs(flight.state.throttle));
     const plumeBoost = phase === 'warping' ? 1.0 : flight.state.boostIntensity;
     for (const pm of playerPlumeMaterials) {
@@ -1464,7 +1433,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       pm.uniforms.uThrottle.value = plumeThrottle;
       pm.uniforms.uBoost.value = plumeBoost;
     }
-    playerPlumesGroup.scale.z = 0.75 + plumeThrottle * 0.55 + plumeBoost * 1.1;
+    const localPlumeLen = 0.72 + plumeThrottle * 0.52 + plumeBoost * 0.88;
+    for (const pmMesh of playerPlumeMeshes) {
+      pmMesh.scale.z = localPlumeLen;
+    }
+    playerPlumesGroup.scale.set(1, 1, 1);
 
     // ── PHASE: MENU / HANGAR LIVE 3D SHOWCASE ───────────────────────────
     if (phase === 'menu' || phase === 'loading') {
@@ -1574,7 +1547,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
       if (!warpState.swapped && p >= 0.68) {
         warpState.swapped = true;
-        loadSystem(warpState.targetSystemId, { spawnEnemies: true });
+        loadSystem(warpState.targetSystemId, { spawnEnemies: true, focusBodyId: warpState.focusBodyId });
         audio.playWarpExit();
         const m = getCurrentMission();
         if (m && m.objectiveType === 'warp-to-system' && m.targetSystemId === warpState.targetSystemId) {
@@ -1638,6 +1611,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
       playerRoot.position.copy(flight.state.position);
       playerRoot.quaternion.copy(flight.state.quaternion);
+      // Tactile Everspace-style visual ship banking & pitch lead while horizon stays steady!
+      playerVisualHolder.rotation.set(flight.state.pitchAngle || 0, 0, -(flight.state.bankAngle || 0));
+      playerPlumesGroup.rotation.set(flight.state.pitchAngle || 0, 0, -(flight.state.bankAngle || 0));
       // Hide external hull in 1st-person cockpit view so pilot looks cleanly through cockpit canopy
       playerRoot.visible = cockpit.mode === 'third';
 
@@ -1669,8 +1645,13 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         weaponHeat = Math.max(0, weaponHeat - dt * 0.34);
       }
 
-      // Engine Audio
-      audio.updateEngine(flight.getSpeedRatio(), flight.state.boostIntensity, flight.state.throttle);
+      // Engine Audio (with maneuvering RCS thruster puff modulation!)
+      audio.updateEngine(
+        flight.getSpeedRatio(),
+        flight.state.boostIntensity,
+        flight.state.throttle,
+        flight.state.turnIntensity || 0,
+      );
 
       // Update Combat AI, Projectiles, Shattering & Chain-Detonations
       combat.update(dt, {
@@ -1735,6 +1716,24 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         };
       });
 
+      const projectedAnomalies = activeAnomalies
+        .filter(an => !an.isCollected())
+        .map((an) => {
+          const v = an.position.clone().project(camera);
+          const inFront = v.z < 1.0;
+          const x = (v.x * 0.5 + 0.5) * w;
+          const y = (-v.y * 0.5 + 0.5) * h;
+          return {
+            id: an.id,
+            name: an.name,
+            dist: Math.round(flight.state.position.distanceTo(an.position)),
+            x,
+            y,
+            inFront,
+            onScreen: inFront && x > 40 && x < w - 40 && y > 40 && y < h - 40,
+          };
+        });
+
       const fwd = flight.getForward();
       const headingDeg = ((Math.atan2(fwd.x, -fwd.z) * 180) / Math.PI + 360) % 360;
 
@@ -1754,10 +1753,14 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         scannableBody: scanInfo.body,
         score,
         kills,
+        scannedCount: scannedBodies.size,
+        relicCount: collectedAnomalies.size,
         mission: getCurrentMission(),
         missionProgress,
         combatHud,
         projectedBodies,
+        projectedAnomalies,
+        cameraMode: cockpit.mode,
         width: w,
         height: h,
       });
@@ -1794,6 +1797,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     atlasDiscoveries,
     chartedSystems,
     scannedBodies,
+    collectedAnomalies,
     get phase() { return phase; },
     get selectedShip() { return selectedShip; },
     get currentSystem() { return currentSystem; },
@@ -1811,6 +1815,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     startImmediate,
     respawnPlayer,
     triggerWarp,
+    warpToBody,
     triggerOrbitalScan,
     fireSecondaryMissile,
     fireSignatureUltimate,

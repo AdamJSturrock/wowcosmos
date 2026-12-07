@@ -139,11 +139,11 @@ function createShockwaveMaterial(THREE, colorHex) {
         vec2 p = vUv * 2.0 - 1.0;
         float r = length(p);
         float angle = atan(p.y, p.x);
-        float band = smoothstep(0.84, 0.92, r) * (1.0 - smoothstep(0.94, 0.995, r));
-        float innerHalo = smoothstep(0.72, 0.90, r) * (1.0 - smoothstep(0.91, 0.97, r)) * 0.22;
-        float ripple = 0.86 + 0.14 * sin(angle * 16.0 + uProgress * 9.0);
-        float alpha = (band + innerHalo) * ripple * uOpacity * 0.88;
-        vec3 col = mix(uColor, vec3(1.0, 0.96, 0.78), band * 0.42) * 1.28;
+        float band = smoothstep(0.89, 0.94, r) * (1.0 - smoothstep(0.955, 0.995, r));
+        float innerHalo = smoothstep(0.80, 0.92, r) * (1.0 - smoothstep(0.93, 0.98, r)) * 0.16;
+        float ripple = 0.88 + 0.12 * sin(angle * 16.0 + uProgress * 9.0);
+        float alpha = (band + innerHalo) * ripple * uOpacity * 0.64;
+        vec3 col = mix(uColor, vec3(1.0, 0.95, 0.78), band * 0.35) * 1.12;
         if (alpha < 0.01) discard;
         gl_FragColor = vec4(col, alpha);
       }
@@ -561,11 +561,11 @@ export function createCombatSystem({
       });
 
       const chunk = new THREE.Mesh(geo, armorMat);
-      const chunkScale = scale * (0.48 + Math.random() * 0.68);
+      const chunkScale = scale * (0.28 + Math.random() * 0.40);
       chunk.scale.set(
-        chunkScale * (0.8 + Math.random() * 0.65),
-        chunkScale * (0.24 + Math.random() * 0.32),
-        chunkScale * (0.8 + Math.random() * 0.75),
+        chunkScale * (0.75 + Math.random() * 0.55),
+        chunkScale * (0.22 + Math.random() * 0.28),
+        chunkScale * (0.75 + Math.random() * 0.60),
       );
       pieceGroup.add(chunk);
 

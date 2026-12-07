@@ -10,16 +10,16 @@
 const FACTION_THEMES = {
   lightforged: {
     id: 'lightforged',
-    hullColor: 0xe6dec8,
-    hullEmissive: 0x1a1508,
+    hullColor: 0x222736,
+    hullEmissive: 0x090c14,
     trimColor: 0xf4c453,
     trimEmissive: 0x704c0f,
     accentHex: '#ffd76e',
     accentSoft: 'rgba(255, 215, 110, 0.28)',
     secondaryHex: '#7be3ff',
     glowColor: 0xffd56b,
-    metalness: 0.72,
-    roughness: 0.28,
+    metalness: 0.76,
+    roughness: 0.42,
     talisman: 'naaru-gold',
     mfdBg: '#0c101a',
   },
@@ -165,12 +165,12 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   const structureGroup = new THREE.Group();
   rigSwayGroup.add(structureGroup);
 
-  // Dynamic interior lights
-  const ambientDashLight = new THREE.PointLight(theme.glowColor, 1.35, 3.2, 1.6);
-  ambientDashLight.position.set(0, -0.15, -0.65);
+  // Dynamic interior lights (controlled intensity so bloom never washes out the throttle or MFDs)
+  const ambientDashLight = new THREE.PointLight(theme.glowColor, 0.78, 3.0, 1.8);
+  ambientDashLight.position.set(0, -0.14, -0.68);
   rigSwayGroup.add(ambientDashLight);
 
-  const rimFillLight = new THREE.PointLight(0xa6c8ff, 0.75, 4.0, 1.5);
+  const rimFillLight = new THREE.PointLight(0xa6c8ff, 0.42, 3.8, 1.7);
   rimFillLight.position.set(0, 0.45, -0.35);
   rigSwayGroup.add(rimFillLight);
 
@@ -178,29 +178,31 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   reactiveFlashLight.position.set(0, 0.18, -0.42);
   rigSwayGroup.add(reactiveFlashLight);
 
-  // Shared materials updated on faction change
+  // Shared anti-glare tactical PBR materials (satin/matte roughness prevents blinding orbital sun specular bloom!)
   const hullMat = new THREE.MeshStandardMaterial({
     color: theme.hullColor,
     emissive: theme.hullEmissive,
-    metalness: theme.metalness,
-    roughness: theme.roughness,
+    metalness: Math.min(0.42, theme.metalness),
+    roughness: Math.max(0.70, theme.roughness),
   });
   const darkMetalMat = new THREE.MeshStandardMaterial({
-    color: 0x11151f,
-    metalness: 0.82,
-    roughness: 0.36,
+    color: 0x121620,
+    metalness: 0.40,
+    roughness: 0.74,
   });
   const trimMat = new THREE.MeshStandardMaterial({
     color: theme.trimColor,
     emissive: theme.trimEmissive,
-    emissiveIntensity: 0.65,
-    metalness: 0.85,
-    roughness: 0.25,
+    emissiveIntensity: 0.14,
+    metalness: 0.46,
+    roughness: 0.62,
   });
-  const glowStripMat = new THREE.MeshBasicMaterial({
-    color: theme.glowColor,
-    transparent: true,
-    opacity: 0.92,
+  const glowStripMat = new THREE.MeshStandardMaterial({
+    color: theme.trimColor,
+    emissive: theme.glowColor,
+    emissiveIntensity: 0.24,
+    metalness: 0.20,
+    roughness: 0.68,
   });
   const sparkMat = new THREE.MeshBasicMaterial({
     color: 0x8ef5ff,
@@ -220,17 +222,18 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     return mesh;
   }
 
-  // Main angled lower dashboard deck + upper glare-shield cowling
-  addBox(structureGroup, 1.52, 0.24, 0.52, hullMat, [0, -0.56, -1.04], [-0.22, 0, 0]);
-  addBox(structureGroup, 1.38, 0.045, 0.44, darkMetalMat, [0, -0.43, -1.08], [-0.14, 0, 0]);
+  // Main angled lower dashboard deck + glare-shield cowling (recessed cleanly below all 3 MFDs so ZERO rows clip!)
+  addBox(structureGroup, 1.56, 0.20, 0.36, hullMat, [0, -0.61, -1.16], [-0.22, 0, 0]);
+  addBox(structureGroup, 1.42, 0.036, 0.32, darkMetalMat, [0, -0.50, -1.18], [-0.14, 0, 0]);
   // Beveled gold/runic cowl brow ridge along dashboard top edge
-  addBox(structureGroup, 0.52, 0.02, 0.04, trimMat, [0, -0.22, -1.03], [0, 0, 0]);
-  addBox(structureGroup, 0.46, 0.008, 0.02, glowStripMat, [0, -0.21, -1.01], [0, 0, 0]);
+  addBox(structureGroup, 0.52, 0.016, 0.032, trimMat, [0, -0.172, -1.03], [0, 0, 0]);
+  addBox(structureGroup, 0.44, 0.006, 0.016, glowStripMat, [0, -0.166, -1.01], [0, 0, 0]);
 
-  // Left & Right Wing Side Consoles (ergonomically wrapping the pilot)
+  // Left & Right Wing Side Consoles (matte anti-glare deck + slim beveled edge trim)
   for (const side of [-1, 1]) {
     addBox(structureGroup, 0.46, 0.18, 0.72, hullMat, [side * 0.76, -0.56, -0.78], [-0.14, -side * 0.26, side * 0.12]);
-    addBox(structureGroup, 0.42, 0.022, 0.64, trimMat, [side * 0.74, -0.46, -0.77], [-0.14, -side * 0.26, side * 0.12]);
+    addBox(structureGroup, 0.42, 0.022, 0.64, darkMetalMat, [side * 0.74, -0.46, -0.77], [-0.14, -side * 0.26, side * 0.12]);
+    addBox(structureGroup, 0.022, 0.024, 0.64, trimMat, [side * 0.54, -0.455, -0.77], [-0.14, -side * 0.26, side * 0.12]);
     // Illuminated keypad strip on wing consoles
     for (let k = 0; k < 4; k++) {
       addBox(
@@ -302,10 +305,10 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   structureGroup.add(factionOrnamentsGroup);
 
   // ── 2. ANIMATED 3D HOTAS CONTROLS (RIGHT STICK + LEFT THROTTLE) ───────
-  // Right-hand Flight Stick framed clearly in lower-right foreground
+  // Right-hand Flight Stick framed clearly in lower-right foreground (clear of Right MFD!)
   const stickBase = new THREE.Group();
-  stickBase.position.set(0.51, -0.42, -0.66);
-  stickBase.scale.setScalar(1.18);
+  stickBase.position.set(0.565, -0.44, -0.66);
+  stickBase.scale.setScalar(1.12);
   rigSwayGroup.add(stickBase);
 
   const gimbalRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.013, 10, 22), trimMat);
@@ -330,10 +333,15 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   palmRest.position.set(0.008, 0.042, 0.012);
   stickPivot.add(palmRest);
 
-  const stickHead = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.064, 0.058), hullMat);
+  const stickHead = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.068, 8), darkMetalMat);
   stickHead.position.set(0, 0.162, 0.016);
   stickHead.rotation.x = 0.2;
   stickPivot.add(stickHead);
+
+  const stickCollar = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.005, 8, 16), trimMat);
+  stickCollar.position.set(0, 0.132, 0.011);
+  stickCollar.rotation.x = Math.PI / 2 + 0.2;
+  stickPivot.add(stickCollar);
 
   // Top thumb hat switch + collar ring
   const stickHat = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.013, 0.018, 8), trimMat);
@@ -346,21 +354,29 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
   stickTriggerLed.position.set(0, 0.152, -0.018);
   stickPivot.add(stickTriggerLed);
 
-  // Left-hand Throttle Lever framed clearly in lower-left foreground
+  // Left-hand Throttle Lever framed clearly in lower-left foreground (clear of Left MFD!)
   const throttleBase = new THREE.Group();
-  throttleBase.position.set(-0.51, -0.42, -0.66);
+  throttleBase.position.set(-0.555, -0.44, -0.66);
   throttleBase.rotation.y = 0.22;
-  throttleBase.scale.setScalar(1.18);
+  throttleBase.scale.setScalar(1.12);
   rigSwayGroup.add(throttleBase);
 
   addBox(throttleBase, 0.12, 0.032, 0.24, darkMetalMat, [0, 0, 0]);
-  addBox(throttleBase, 0.018, 0.014, 0.21, trimMat, [-0.038, 0.018, 0]);
-  addBox(throttleBase, 0.018, 0.014, 0.21, trimMat, [0.038, 0.018, 0]);
+  addBox(throttleBase, 0.016, 0.012, 0.21, trimMat, [-0.038, 0.018, 0]);
+  addBox(throttleBase, 0.016, 0.012, 0.21, trimMat, [0.038, 0.018, 0]);
 
   const throttlePips = [];
   for (let i = 0; i < 6; i++) {
-    const pipMat = new THREE.MeshBasicMaterial({ color: theme.glowColor, transparent: true, opacity: 0.28 });
-    const pip = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.009, 0.017), pipMat);
+    const pipMat = new THREE.MeshStandardMaterial({
+      color: theme.trimColor,
+      emissive: theme.glowColor,
+      emissiveIntensity: 0.22,
+      transparent: true,
+      opacity: 0.28,
+      roughness: 0.68,
+      metalness: 0.20,
+    });
+    const pip = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.008, 0.016), pipMat);
     pip.position.set(0.058, 0.022, 0.085 - i * 0.034);
     throttleBase.add(pip);
     throttlePips.push(pipMat);
@@ -510,6 +526,7 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     const ctx = canvas.getContext('2d');
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
 
     const group = new THREE.Group();
     group.position.set(pos[0], pos[1], pos[2]);
@@ -540,10 +557,10 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     return { canvas, ctx, texture, group };
   }
 
-  // 2x High-DPI crisp Canvas MFDs angled cleanly toward the pilot & raised above dash lip
-  const centerMFD = createMFD(0.43, 0.28, 768, 512, [0, -0.34, -0.92], [-0.26, 0, 0]);
-  const leftMFD = createMFD(0.36, 0.25, 640, 480, [-0.415, -0.325, -0.86], [-0.24, 0.34, 0.04]);
-  const rightMFD = createMFD(0.36, 0.25, 640, 480, [0.415, -0.325, -0.86], [-0.24, -0.34, -0.04]);
+  // 2x High-DPI crisp Canvas MFDs angled cleanly toward the pilot & lifted fully clear of dash lip
+  const centerMFD = createMFD(0.43, 0.28, 896, 584, [0, -0.315, -0.90], [-0.22, 0, 0]);
+  const leftMFD = createMFD(0.36, 0.25, 720, 520, [-0.415, -0.305, -0.84], [-0.20, 0.34, 0.04]);
+  const rightMFD = createMFD(0.36, 0.25, 720, 520, [0.415, -0.305, -0.84], [-0.20, -0.34, -0.04]);
 
   let mfdTimer = 0;
   let radarSweep = 0;
@@ -883,7 +900,7 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
       ctx.fillText(`LOCK: ${String(target.type || 'FIGHTER').toUpperCase()}`, 26, 130);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#ffe17a';
-      ctx.fillText(dist, w - 26, 130);
+      ctx.fillText(dist, w - 42, 130);
       ctx.textAlign = 'left';
 
       // Target Shield & Hull bars
@@ -891,14 +908,14 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
       const tHull = target.maxHp > 0 ? Math.max(0, target.hp / target.maxHp) : 0;
 
       ctx.fillStyle = 'rgba(90, 200, 255, 0.16)';
-      ctx.fillRect(26, 152, w - 52, 20);
+      ctx.fillRect(26, 152, w - 68, 20);
       ctx.fillStyle = '#58d2ff';
-      ctx.fillRect(26, 152, (w - 52) * tShd, 20);
+      ctx.fillRect(26, 152, (w - 68) * tShd, 20);
 
       ctx.fillStyle = 'rgba(255, 85, 85, 0.18)';
-      ctx.fillRect(26, 184, w - 52, 24);
+      ctx.fillRect(26, 184, w - 68, 24);
       ctx.fillStyle = '#ff4f5e';
-      ctx.fillRect(26, 184, (w - 52) * tHull, 24);
+      ctx.fillRect(26, 184, (w - 68) * tHull, 24);
     } else {
       ctx.fillStyle = 'rgba(200, 218, 245, 0.72)';
       ctx.font = 'bold 24px monospace';
@@ -913,7 +930,7 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(26, 238);
-    ctx.lineTo(w - 26, 238);
+    ctx.lineTo(w - 42, 238);
     ctx.stroke();
 
     // Throttle, Boost & Weapon Heat Gauges (2x crisp bold)
@@ -929,11 +946,11 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
       ctx.textAlign = 'left';
       ctx.fillText(g.label, 26, y);
       ctx.textAlign = 'right';
-      ctx.fillText(`${Math.round(Math.max(0, Math.min(1, g.val)) * 100)}%`, w - 26, y);
+      ctx.fillText(`${Math.round(Math.max(0, Math.min(1, g.val)) * 100)}%`, w - 42, y);
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(26, y + 10, w - 52, 16);
+      ctx.fillRect(26, y + 10, w - 68, 16);
       ctx.fillStyle = g.color;
-      ctx.fillRect(26, y + 10, (w - 52) * Math.max(0, Math.min(1, g.val)), 16);
+      ctx.fillRect(26, y + 10, (w - 68) * Math.max(0, Math.min(1, g.val)), 16);
     });
 
     rightMFD.texture.needsUpdate = true;
@@ -944,13 +961,17 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     theme = resolveTheme(shipFaction);
     hullMat.color.setHex(theme.hullColor);
     hullMat.emissive.setHex(theme.hullEmissive);
-    hullMat.metalness = theme.metalness;
-    hullMat.roughness = theme.roughness;
+    hullMat.metalness = Math.min(0.42, theme.metalness);
+    hullMat.roughness = Math.max(0.70, theme.roughness);
     trimMat.color.setHex(theme.trimColor);
     trimMat.emissive.setHex(theme.trimEmissive);
-    glowStripMat.color.setHex(theme.glowColor);
+    glowStripMat.color.setHex(theme.trimColor);
+    glowStripMat.emissive.setHex(theme.glowColor);
     stickTriggerMat.color.setHex(theme.glowColor);
-    for (const p of throttlePips) p.color.setHex(theme.glowColor);
+    for (const p of throttlePips) {
+      p.color.setHex(theme.trimColor);
+      p.emissive.setHex(theme.glowColor);
+    }
     ambientDashLight.color.setHex(theme.glowColor);
     rebuildTalismanAndOrnaments();
   }
@@ -1043,10 +1064,10 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
     weaponFlash = Math.max(0, weaponFlash - safeDt * 9.5);
     explosionFlash = Math.max(0, explosionFlash - safeDt * 3.2);
 
-    // Dynamic FOV widening on afterburner boost (cinematic 64° chase so colossal planets loom huge!)
+    // Dynamic FOV widening on afterburner boost (preserve hero starship presence at full speed!)
     const targetFov = mode === 'first'
-      ? (boosting ? 76 : 66)
-      : (boosting ? 76 : 64);
+      ? (boosting ? 73 : 66)
+      : (boosting ? 70 : 64);
     if (Math.abs(camera.fov - targetFov) > 0.04) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-6.5 * safeDt));
       camera.updateProjectionMatrix();
@@ -1176,7 +1197,7 @@ export function createCockpitAndCamera({ THREE, scene, camera }) {
         const isOrbiting = orbitActive || orbitHoldTimer > 0.05 || Math.abs(orbitYaw) > 0.04;
         const isPortrait = camera.aspect < 0.85;
         const portraitScale = isPortrait ? 1.25 : 1.0;
-        const baseDist = shipRadius * (boosting ? 2.95 : 2.45) * orbitDistanceScale * portraitScale;
+        const baseDist = shipRadius * (boosting ? 2.58 : 2.42) * orbitDistanceScale * portraitScale;
         const baseHeight = shipRadius * 0.54 * orbitDistanceScale;
 
         // Apply tactical orbit offset + subtle Everspace-style turn lead so sleek ship carves cleanly against colossal worlds!

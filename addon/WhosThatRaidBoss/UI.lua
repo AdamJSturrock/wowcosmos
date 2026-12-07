@@ -199,12 +199,21 @@ function UI:CreateMainFrame()
   logoTex:SetTexCoord(0, 1, 0.16, 0.84)
   self.logoTex = logoTex
 
-  -- Subtle WoWCosmos official brand badge bottom-right
+  -- Bottom Footer Info Pill + WoWCosmos official brand badge
+  local footerPill = CreateFrame("Frame", nil, f)
+  footerPill:SetSize(530, 22)
+  footerPill:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 96, 20)
+  Skin.Panel(footerPill, false)
+  local footerFs = footerPill:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  footerFs:SetPoint("CENTER", 0, 0)
+  footerFs:SetTextColor(0.82, 0.77, 0.89)
+  footerFs:SetText(string.format("%d+ Native In-Game 3D Models · Retail & Classic · /wtrb", (WTRB.Data.Stats and WTRB.Data.Stats.total) or 3550))
+
   local brandTex = f:CreateTexture(nil, "OVERLAY", nil, 5)
   brandTex:SetSize(86, 28)
-  brandTex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -34, 18)
+  brandTex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -68, 17)
   brandTex:SetTexture(Skin.MEDIA .. "BrandMasthead")
-  brandTex:SetAlpha(0.88)
+  brandTex:SetAlpha(0.90)
   self.brandTex = brandTex
 
   -- Top-Right Controls: Streak Pill + SFX + Web + Close
@@ -348,19 +357,25 @@ function UI:CreateMainFrame()
   end)
   self.model = model
 
-  -- White/gold Reveal Flash Overlay
-  local flash = stage:CreateTexture(nil, "OVERLAY", nil, 6)
-  flash:SetPoint("TOPLEFT", 2, -2)
-  flash:SetPoint("BOTTOMRIGHT", -2, 2)
+  -- White/gold Reveal Flash Overlay (dedicated frame ABOVE 3D PlayerModel so flash covers the boss!)
+  local flashFrame = CreateFrame("Frame", nil, stage)
+  flashFrame:SetPoint("TOPLEFT", 2, -2)
+  flashFrame:SetPoint("BOTTOMRIGHT", -2, 2)
+  flashFrame:SetFrameLevel(model:GetFrameLevel() + 8)
+  local flash = flashFrame:CreateTexture(nil, "OVERLAY", nil, 6)
+  flash:SetAllPoints()
   flash:SetColorTexture(1, 0.94, 0.72, 0)
   flash:Hide()
   self.flashTex = flash
+
+  local hudLevel = model:GetFrameLevel() + 5
 
   -- Top-Left Stage HUD: Round + Score + Lives
   local hudLeft = CreateFrame("Frame", nil, stage)
   hudLeft:SetSize(260, 26)
   hudLeft:SetPoint("TOPLEFT", 10, -10)
-  Skin.Fill(hudLeft, "BACKGROUND", -1, 0.05, 0.035, 0.08, 0.84)
+  hudLeft:SetFrameLevel(hudLevel)
+  Skin.Fill(hudLeft, "BACKGROUND", -1, 0.05, 0.035, 0.08, 0.88)
   local roundFs = hudLeft:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   roundFs:SetPoint("LEFT", 10, 0)
   roundFs:SetTextColor(1, 0.88, 0.40)
@@ -371,18 +386,19 @@ function UI:CreateMainFrame()
   scoreFs:SetTextColor(0.32, 0.95, 0.62)
   self.scoreFs = scoreFs
 
-  -- Top-Right Stage HUD: Era / Lore Hint Badge
+  -- Top-Right Stage HUD: Live 3D Status / Era & Lore Hint Badge
   local hintPill = CreateFrame("Frame", nil, stage)
   hintPill:SetSize(258, 26)
   hintPill:SetPoint("TOPRIGHT", -10, -10)
-  Skin.Fill(hintPill, "BACKGROUND", -1, 0.06, 0.04, 0.11, 0.88)
+  hintPill:SetFrameLevel(hudLevel)
+  Skin.Fill(hintPill, "BACKGROUND", -1, 0.06, 0.04, 0.11, 0.90)
   local hintFs = hintPill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   hintFs:SetPoint("LEFT", 8, 0)
   hintFs:SetPoint("RIGHT", -8, 0)
   hintFs:SetJustifyH("CENTER")
   hintFs:SetWordWrap(false)
-  hintFs:SetTextColor(0.98, 0.84, 0.44)
-  hintPill:Hide()
+  hintFs:SetTextColor(0.66, 0.94, 1.0)
+  hintFs:SetText("LIVE IN-GAME 3D SILHOUETTE")
   self.hintPill = hintPill
   self.hintFs = hintFs
 
@@ -390,6 +406,7 @@ function UI:CreateMainFrame()
   local timerWrap = CreateFrame("Frame", nil, stage)
   timerWrap:SetSize(392, 22)
   timerWrap:SetPoint("BOTTOM", stage, "BOTTOM", 0, 12)
+  timerWrap:SetFrameLevel(hudLevel)
   Skin.Panel(timerWrap, true)
   local timerFill = timerWrap:CreateTexture(nil, "ARTWORK")
   timerFill:SetPoint("TOPLEFT", 2, -2)
@@ -408,6 +425,7 @@ function UI:CreateMainFrame()
   local revealBar = CreateFrame("Frame", nil, stage)
   revealBar:SetSize(586, 56)
   revealBar:SetPoint("BOTTOM", stage, "BOTTOM", 0, 8)
+  revealBar:SetFrameLevel(hudLevel + 1)
   Skin.Panel(revealBar, true)
   revealBar:Hide()
   self.revealBar = revealBar
@@ -450,11 +468,11 @@ function UI:CreateMainFrame()
   end)
   self.dossierBtn = dossierBtn
 
-  -- Match Summary Overlay (Covers Stage on Match End)
+  -- Match Summary Overlay (Covers Stage & 3D Model cleanly on Match End)
   local summary = CreateFrame("Frame", nil, stage)
   summary:SetPoint("TOPLEFT", 6, -6)
   summary:SetPoint("BOTTOMRIGHT", -6, 6)
-  summary:SetFrameLevel(stage:GetFrameLevel() + 12)
+  summary:SetFrameLevel(model:GetFrameLevel() + 14)
   Skin.Panel(summary, true)
   summary:Hide()
   self.summary = summary
@@ -584,11 +602,18 @@ function UI:CreateMainFrame()
   ladderPane:SetPoint("BOTTOMRIGHT", -8, 8)
   self.ladderPane = ladderPane
 
-  local colHdr = ladderPane:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  colHdr:SetPoint("TOPLEFT", 4, -2)
-  colHdr:SetPoint("TOPRIGHT", -4, -2)
-  colHdr:SetJustifyH("LEFT")
-  colHdr:SetText("#   PLAYER                        SCORE    STRK")
+  local hRank = ladderPane:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hRank:SetPoint("TOPLEFT", 8, -2)
+  hRank:SetText("#")
+  local hName = ladderPane:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hName:SetPoint("TOPLEFT", 26, -2)
+  hName:SetText("PLAYER")
+  local hScore = ladderPane:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hScore:SetPoint("TOPRIGHT", -48, -2)
+  hScore:SetText("SCORE")
+  local hStrk = ladderPane:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hStrk:SetPoint("TOPRIGHT", -8, -2)
+  hStrk:SetText("STRK")
 
   self.ladderRows = {}
   for i = 1, 6 do
@@ -928,17 +953,26 @@ end
 
 function UI:RefreshHintPill()
   local cur = self.match and self.match.current
-  if not cur or not cur.usedHint then
+  if not cur then
     self.hintPill:Hide()
     return
   end
-  local expLabel = Engine.EXPANSION_LABELS[cur.target.e] or cur.target.e or "Azeroth"
-  local clue = expLabel
-  if cur.target.g and cur.target.g ~= "" and cur.target.g ~= expLabel then
-    clue = expLabel .. " · " .. cur.target.g
-  end
-  self.hintFs:SetText("CLUE: " .. clue)
   self.hintPill:Show()
+  if cur.answered then
+    self.hintFs:SetTextColor(0.66, 0.94, 1.0)
+    self.hintFs:SetText("3D REVEAL · DRAG TO ROTATE")
+  elseif cur.usedHint then
+    local expLabel = Engine.EXPANSION_LABELS[cur.target.e] or cur.target.e or "Azeroth"
+    local clue = expLabel
+    if cur.target.g and cur.target.g ~= "" and cur.target.g ~= expLabel then
+      clue = expLabel .. " · " .. cur.target.g
+    end
+    self.hintFs:SetTextColor(1.0, 0.86, 0.36)
+    self.hintFs:SetText("CLUE: " .. clue)
+  else
+    self.hintFs:SetTextColor(0.66, 0.94, 1.0)
+    self.hintFs:SetText("LIVE IN-GAME 3D SILHOUETTE")
+  end
 end
 
 function UI:RefreshPlaquesAndLifelines()
@@ -1156,6 +1190,7 @@ function UI:OnPickAnswer(choiceIndex)
   self.nextBtn:SetText(match.finished and "View Summary" or "Next Boss ->")
   self.scoreFs:SetText(string.format("%d PTS", match.score))
 
+  self:RefreshHintPill()
   self:RefreshPlaquesAndLifelines()
   self:UpdateTopBar()
   self:LoadRivalPortrait(match.rival, cur.rivalQuip, cur.rivalRight and 68 or 185)

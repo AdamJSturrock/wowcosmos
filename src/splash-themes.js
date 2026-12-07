@@ -1997,18 +1997,8 @@ function drawDryBrushScratches(ctx, width, height, inkColor, hiColor, s, rng) {
   ctx.restore();
 }
 
-/**
- * Draws the full gritty, painted Borderlands comic backdrop (weathered painted wall,
- * architectural/lore motif, organic liquid paint splatter, edge Ben-Day halftone,
- * and dry-brush ink scratches) onto any 2D canvas context.
- */
-export function drawSplashBackdrop(ctx, width, height, pres) {
-  if (!ctx || !pres) return;
-  const { theme, subjectSide, title } = pres;
-  const s = width / 1920;
-  const seed = hashString(`${title || 'hero'}|${theme.id}|${subjectSide}`);
-  const rng = makeSeededRng(seed);
-
+function drawSplashWallLayer(ctx, width, height, pres, s, rng) {
+  const { theme, subjectSide } = pres;
   const subjCx = subjectSide === 'right' ? width * 0.67 : width * 0.33;
   const subjCy = height * 0.50;
   const wall1 = theme.wall1 || theme.bg2;
@@ -2068,6 +2058,12 @@ export function drawSplashBackdrop(ctx, width, height, pres) {
 
   // 4. Theme-specific hand-inked architectural / lore wall graphic
   drawThemeArchitecturalMotif(ctx, width, height, theme, subjCx, subjCy, s, rng);
+}
+
+function drawSplashSplatterLayer(ctx, width, height, pres, s, rng) {
+  const { theme, subjectSide } = pres;
+  const subjCx = subjectSide === 'right' ? width * 0.67 : width * 0.33;
+  const subjCy = height * 0.50;
 
   // 5. Dramatic radial spotlight behind the 3D subject
   ctx.save();
@@ -2102,6 +2098,12 @@ export function drawSplashBackdrop(ctx, width, height, pres) {
   ctx.fillStyle = sepGrad;
   ctx.fillRect(0, 0, width, height);
   ctx.restore();
+}
+
+function drawSplashGritLayer(ctx, width, height, pres, s, rng) {
+  const { theme, subjectSide } = pres;
+  const subjCx = subjectSide === 'right' ? width * 0.67 : width * 0.33;
+  const subjCy = height * 0.50;
 
   // 7. Edge-weighted Ben-Day comic halftone (richer in corners/shadows, clean in focal center)
   ctx.save();
@@ -2137,20 +2139,449 @@ export function drawSplashBackdrop(ctx, width, height, pres) {
 }
 
 /**
- * Renders the painted Borderlands backdrop onto a live DOM <canvas> element.
+ * Draws the full gritty, painted Borderlands comic backdrop (weathered painted wall,
+ * architectural/lore motif, organic liquid paint splatter, edge Ben-Day halftone,
+ * and dry-brush ink scratches) onto any 2D canvas context.
  */
-export function renderSplashBackdropToCanvas(canvas, pres, { maxWidth = 1280, maxHeight = 720 } = {}) {
-  if (!canvas || !pres || typeof document === 'undefined') return;
+export function drawSplashBackdrop(ctx, width, height, pres) {
+  if (!ctx || !pres) return;
+  const { theme, subjectSide, title } = pres;
+  const s = width / 1920;
+  const seed = hashString(`${title || 'hero'}|${theme.id}|${subjectSide}`);
+  const rng = makeSeededRng(seed);
+  drawSplashWallLayer(ctx, width, height, pres, s, rng);
+  drawSplashSplatterLayer(ctx, width, height, pres, s, rng);
+  drawSplashGritLayer(ctx, width, height, pres, s, rng);
+}
+
+const activeSplashBackdropAnimations = new WeakMap();
+
+export function cancelSplashBackdropAnimation(canvas) {
+  if (!canvas) return;
+  const handle = activeSplashBackdropAnimations.get(canvas);
+  if (handle) {
+    handle.cancel();
+    activeSplashBackdropAnimations.delete(canvas);
+  }
+}
+
+function sizeSplashBackdropCanvas(canvas, maxWidth = 1280, maxHeight = 720) {
   const rect = canvas.getBoundingClientRect?.();
-  const targetW = Math.max(480, Math.min(maxWidth, Math.round((rect?.width || 1280))));
-  const targetH = Math.max(270, Math.min(maxHeight, Math.round((rect?.height || 720))));
+  const targetW = Math.max(480, Math.min(maxWidth, Math.round(rect?.width || 1280)));
+  const targetH = Math.max(270, Math.min(maxHeight, Math.round(rect?.height || 720)));
   if (canvas.width !== targetW || canvas.height !== targetH) {
     canvas.width = targetW;
     canvas.height = targetH;
   }
+  return { width: targetW, height: targetH };
+}
+
+/**
+ * Renders the painted Borderlands backdrop onto a live DOM <canvas> element.
+ */
+export function renderSplashBackdropToCanvas(canvas, pres, { maxWidth = 1280, maxHeight = 720 } = {}) {
+  if (!canvas || !pres || typeof document === 'undefined') return;
+  cancelSplashBackdropAnimation(canvas);
+  const { width, height } = sizeSplashBackdropCanvas(canvas, maxWidth, maxHeight);
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  drawSplashBackdrop(ctx, targetW, targetH, pres);
+  drawSplashBackdrop(ctx, width, height, pres);
+}
+
+function splashClamp01(v) {
+  return v <= 0 ? 0 : (v >= 1 ? 1 : v);
+}
+
+function splashSeg(p, start, end) {
+  return splashClamp01((p - start) / Math.max(0.0001, end - start));
+}
+
+function splashEaseOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function splashEaseOutExpo(t) {
+  return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
+}
+
+function splashEaseOutBack(t, overshoot = 1.65) {
+  const u = t - 1;
+  return 1 + (overshoot + 1) * u * u * u + overshoot * u * u;
+}
+
+function traceJaggedBrushRibbon(ctx, x0, x1, cy, halfH, teeth, dir) {
+  const span = Math.abs(x1 - x0);
+  if (span < 2) return;
+  const left = Math.min(x0, x1);
+  const right = Math.max(x0, x1);
+  const toothLen = Math.min(span * 0.28, halfH * 0.72);
+  ctx.moveTo(dir > 0 ? left : right, cy - halfH);
+  if (dir > 0) {
+    ctx.lineTo(right - toothLen, cy - halfH * 0.94);
+    for (let i = 0; i < teeth.length; i++) {
+      const f = (i + 0.5) / teeth.length;
+      const y = cy - halfH + f * halfH * 2;
+      ctx.lineTo(right - toothLen * (1 - teeth[i]), y);
+    }
+    ctx.lineTo(right - toothLen * 0.85, cy + halfH);
+    ctx.lineTo(left, cy + halfH * 0.96);
+  } else {
+    ctx.lineTo(left + toothLen, cy - halfH * 0.94);
+    for (let i = 0; i < teeth.length; i++) {
+      const f = (i + 0.5) / teeth.length;
+      const y = cy - halfH + f * halfH * 2;
+      ctx.lineTo(left + toothLen * (1 - teeth[i]), y);
+    }
+    ctx.lineTo(left + toothLen * 0.85, cy + halfH);
+    ctx.lineTo(right, cy + halfH * 0.96);
+  }
+  ctx.closePath();
+}
+
+/**
+ * Animates a choreographed Borderlands intro on a pure ink-black (#060409) canvas:
+ * sweeping jagged dry-brush strokes wipe the painted wall in, a comic panel slash cuts
+ * the frame, liquid paint splatter & ink droplets explode behind the 3D subject, and
+ * Ben-Day halftone + dry-brush scratches stamp cleanly into the settled poster backdrop.
+ */
+export function animateSplashBackdropToCanvas(canvas, pres, {
+  durationMs = 820,
+  maxWidth = 1280,
+  maxHeight = 720,
+  onComplete = null,
+} = {}) {
+  const noop = { cancel() {}, finish() {} };
+  if (!canvas || !pres || typeof document === 'undefined') return noop;
+  cancelSplashBackdropAnimation(canvas);
+
+  const { width, height } = sizeSplashBackdropCanvas(canvas, maxWidth, maxHeight);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return noop;
+
+  const prefersReduced = typeof window !== 'undefined'
+    && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  if (prefersReduced || durationMs <= 0 || typeof requestAnimationFrame !== 'function') {
+    drawSplashBackdrop(ctx, width, height, pres);
+    onComplete?.();
+    return noop;
+  }
+
+  const { theme, subjectSide, title } = pres;
+  const s = width / 1920;
+  const seed = hashString(`${title || 'hero'}|${theme.id}|${subjectSide}`);
+  const rng = makeSeededRng(seed);
+  const fxRng = makeSeededRng(seed ^ 0x51a7c3);
+
+  const subjCx = subjectSide === 'right' ? width * 0.67 : width * 0.33;
+  const subjCy = height * 0.50;
+  const splitTop = subjectSide === 'right' ? width * 0.46 : width * 0.54;
+  const splitBot = subjectSide === 'right' ? width * 0.36 : width * 0.64;
+
+  // Pre-bake the 3 deterministic backdrop layers once (~3-4ms) for locked 60fps per-frame compositing
+  const makeLayer = () => {
+    const c = document.createElement('canvas');
+    c.width = width;
+    c.height = height;
+    return c;
+  };
+  const wallCvs = makeLayer();
+  const splatCvs = makeLayer();
+  const gritCvs = makeLayer();
+  const wallCtx = wallCvs.getContext('2d');
+  const splatCtx = splatCvs.getContext('2d');
+  const gritCtx = gritCvs.getContext('2d');
+  if (!wallCtx || !splatCtx || !gritCtx) {
+    drawSplashBackdrop(ctx, width, height, pres);
+    onComplete?.();
+    return noop;
+  }
+  drawSplashWallLayer(wallCtx, width, height, pres, s, rng);
+  drawSplashSplatterLayer(splatCtx, width, height, pres, s, rng);
+  drawSplashGritLayer(gritCtx, width, height, pres, s, rng);
+
+  // 6 broad staggered dry-brush strokes sweeping across the ink-black backdrop
+  const strokes = Array.from({ length: 6 }, (_, i) => {
+    const dir = (i % 2 === 0) ? (subjectSide === 'right' ? -1 : 1) : (subjectSide === 'right' ? 1 : -1);
+    const teeth = Array.from({ length: 9 }, () => 0.15 + fxRng() * 0.85);
+    return {
+      dir,
+      start: 0.03 + i * 0.038,
+      end: 0.24 + i * 0.042,
+      cy: height * (0.08 + (i / 5) * 0.84) + (fxRng() - 0.5) * height * 0.05,
+      halfH: height * (0.14 + fxRng() * 0.065),
+      tilt: (-0.11 + (fxRng() - 0.5) * 0.07) * (subjectSide === 'right' ? 1 : -1),
+      accent: i % 3 === 0 ? theme.primary : (i % 3 === 1 ? theme.splatter1 : theme.secondary),
+      teeth,
+    };
+  });
+
+  // 18 radial high-velocity paint whip sparks exploding behind the 3D subject
+  const burstFlecks = Array.from({ length: 18 }, (_, i) => {
+    const angle = (i / 18) * Math.PI * 2 + (fxRng() - 0.5) * 0.28;
+    return {
+      angle,
+      dist: height * (0.34 + fxRng() * 0.34),
+      len: (32 + fxRng() * 78) * s,
+      thick: Math.max(2, (4 + fxRng() * 9) * s),
+      color: i % 3 === 0 ? theme.primaryHi : (i % 2 === 0 ? theme.splatter1 : theme.splatter2),
+      delay: fxRng() * 0.06,
+    };
+  });
+
+  // 5 snappy diagonal dry-brush slashes whipping across the title lane right before the title smashes
+  const titleSlashes = Array.from({ length: 5 }, (_, i) => ({
+    start: 0.34 + i * 0.028,
+    end: 0.56 + i * 0.025,
+    y: height * (0.32 + i * 0.095) + (fxRng() - 0.5) * 26 * s,
+    h: Math.max(4, (10 + fxRng() * 24) * s),
+    color: i % 2 === 0 ? theme.ink : theme.splatter1,
+    alpha: i % 2 === 0 ? 0.42 : 0.34,
+  }));
+
+  // 6 gravity paint drips sliding downward behind the subject as the splatter lands
+  const drips = Array.from({ length: 6 }, () => ({
+    x: subjCx + (fxRng() - 0.5) * height * 0.46,
+    y0: subjCy + height * (0.04 + fxRng() * 0.14),
+    len: height * (0.12 + fxRng() * 0.22),
+    w: Math.max(2.5, (4.5 + fxRng() * 7.5) * s),
+    color: fxRng() > 0.35 ? theme.splatter1 : theme.splatter2,
+    delay: fxRng() * 0.08,
+  }));
+
+  let rafId = 0;
+  let cancelled = false;
+  let finished = false;
+  const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+  const drawSettled = () => {
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(wallCvs, 0, 0);
+    ctx.drawImage(splatCvs, 0, 0);
+    ctx.drawImage(gritCvs, 0, 0);
+  };
+
+  const renderFrameAt = (p) => {
+    // 0. Pure Borderlands ink-black base (#060409)
+    ctx.fillStyle = '#060409';
+    ctx.fillRect(0, 0, width, height);
+
+    // 1. Paint-roller & dry-brush wipe revealing the painted wall + motif out of black
+    const wallFullAlpha = splashEaseOutCubic(splashSeg(p, 0.34, 0.52));
+    if (wallFullAlpha >= 0.995) {
+      ctx.drawImage(wallCvs, 0, 0);
+    } else {
+      ctx.save();
+      ctx.beginPath();
+      let hasStroke = false;
+      for (const st of strokes) {
+        const u = splashEaseOutExpo(splashSeg(p, st.start, st.end));
+        if (u <= 0.001) continue;
+        hasStroke = true;
+        const padX = width * 0.16;
+        const spanW = width + padX * 2;
+        const xStart = st.dir > 0 ? -padX : width + padX;
+        const xEnd = xStart + st.dir * spanW * u;
+        ctx.save();
+        ctx.translate(width * 0.5, st.cy);
+        ctx.rotate(st.tilt);
+        ctx.translate(-width * 0.5, -st.cy);
+        traceJaggedBrushRibbon(ctx, xStart, xEnd, st.cy, st.halfH, st.teeth, st.dir);
+        ctx.restore();
+      }
+      if (hasStroke) {
+        ctx.clip();
+        ctx.drawImage(wallCvs, 0, 0);
+      }
+      ctx.restore();
+
+      // Leading wet-paint bristle smear flashes on the tips of active brush strokes
+      for (const st of strokes) {
+        const raw = splashSeg(p, st.start, st.end);
+        if (raw <= 0.01 || raw >= 0.96) continue;
+        const u = splashEaseOutExpo(raw);
+        const padX = width * 0.16;
+        const spanW = width + padX * 2;
+        const tipX = (st.dir > 0 ? -padX : width + padX) + st.dir * spanW * u;
+        const smearW = (44 + (1 - raw) * 90) * s;
+        ctx.save();
+        ctx.translate(width * 0.5, st.cy);
+        ctx.rotate(st.tilt);
+        ctx.translate(-width * 0.5, -st.cy);
+        ctx.globalAlpha = (1 - raw) * 0.72;
+        ctx.fillStyle = st.accent;
+        ctx.fillRect(tipX - smearW * 0.5, st.cy - st.halfH * 0.88, smearW, st.halfH * 1.76);
+        ctx.restore();
+      }
+
+      if (wallFullAlpha > 0.005) {
+        ctx.save();
+        ctx.globalAlpha = wallFullAlpha;
+        ctx.drawImage(wallCvs, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // 2. Razor-bright diagonal comic panel cut slash shooting down the split line
+    const slashU = splashSeg(p, 0.12, 0.36);
+    if (slashU > 0 && slashU < 1) {
+      const slashProg = splashEaseOutExpo(Math.min(1, slashU * 1.45));
+      const slashFade = 1 - splashSeg(slashU, 0.45, 1);
+      const sx1 = splitTop + (splitBot - splitTop) * slashProg;
+      const sy1 = height * slashProg;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = theme.ink;
+      ctx.globalAlpha = slashFade * 0.85;
+      ctx.lineWidth = Math.max(4, 15 * s);
+      ctx.beginPath();
+      ctx.moveTo(splitTop, 0);
+      ctx.lineTo(sx1, sy1);
+      ctx.stroke();
+
+      ctx.strokeStyle = theme.primaryHi;
+      ctx.globalAlpha = slashFade * 0.92;
+      ctx.lineWidth = Math.max(2, 6 * s);
+      ctx.beginPath();
+      ctx.moveTo(splitTop, 0);
+      ctx.lineTo(sx1, sy1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Explosive organic liquid paint splatter + spotlight behind 3D subject
+    const splatRaw = splashSeg(p, 0.18, 0.52);
+    if (splatRaw > 0) {
+      const sc = 0.14 + 0.86 * splashEaseOutBack(splatRaw, 1.55);
+      const twist = (1 - splashEaseOutCubic(splatRaw)) * (subjectSide === 'right' ? 0.11 : -0.11);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, splatRaw * 2.6);
+      ctx.translate(subjCx, subjCy);
+      ctx.rotate(twist);
+      ctx.scale(sc, sc);
+      ctx.drawImage(splatCvs, -subjCx, -subjCy);
+      ctx.restore();
+    }
+
+    // 4. High-velocity ink sparks & paint streaks whipping radially outward from behind subject
+    const fleckWindow = splashSeg(p, 0.20, 0.68);
+    if (fleckWindow > 0 && fleckWindow < 1) {
+      ctx.save();
+      for (const fl of burstFlecks) {
+        const fu = splashSeg(p, 0.20 + fl.delay, 0.62 + fl.delay);
+        if (fu <= 0 || fu >= 1) continue;
+        const posU = splashEaseOutExpo(fu);
+        const fade = fu < 0.25 ? (fu / 0.25) : (1 - (fu - 0.25) / 0.75);
+        const rDist = fl.dist * (0.28 + posU * 0.92);
+        const fx = subjCx + Math.cos(fl.angle) * rDist * 1.08;
+        const fy = subjCy + Math.sin(fl.angle) * rDist * 0.92;
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(fl.angle);
+        ctx.globalAlpha = fade * 0.86;
+        ctx.fillStyle = fl.color;
+        ctx.beginPath();
+        ctx.moveTo(-fl.len * 0.5, 0);
+        ctx.lineTo(fl.len * 0.25, -fl.thick * 0.5);
+        ctx.lineTo(fl.len * 0.6, 0);
+        ctx.lineTo(fl.len * 0.25, fl.thick * 0.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 5. Title-lane dry-brush ink whip slashes priming the typography zone
+    const isLeftText = subjectSide === 'right';
+    const laneX0 = isLeftText ? width * 0.02 : width * 0.54;
+    const laneW = width * 0.44;
+    for (const sl of titleSlashes) {
+      const su = splashSeg(p, sl.start, sl.end);
+      if (su <= 0 || su >= 1) continue;
+      const sweep = splashEaseOutExpo(Math.min(1, su * 1.6));
+      const fade = 1 - splashSeg(su, 0.45, 1);
+      ctx.save();
+      ctx.globalAlpha = sl.alpha * fade;
+      ctx.fillStyle = sl.color;
+      ctx.translate(laneX0 + laneW * 0.5, sl.y);
+      ctx.rotate(isLeftText ? -0.08 : 0.08);
+      const curW = laneW * sweep;
+      ctx.fillRect(isLeftText ? -laneW * 0.5 : (laneW * 0.5 - curW), -sl.h * 0.5, curW, sl.h);
+      ctx.restore();
+    }
+
+    // 6. Wet gravity paint drips sliding downward behind subject
+    const dripPhase = splashSeg(p, 0.36, 0.96);
+    if (dripPhase > 0 && dripPhase < 1) {
+      ctx.save();
+      for (const dr of drips) {
+        const du = splashEaseOutCubic(splashSeg(p, 0.36 + dr.delay, 0.92));
+        if (du <= 0) continue;
+        const curLen = dr.len * du;
+        ctx.globalAlpha = (1 - splashSeg(p, 0.78, 1)) * 0.55;
+        ctx.fillStyle = dr.color;
+        ctx.beginPath();
+        ctx.moveTo(dr.x - dr.w * 0.45, dr.y0);
+        ctx.lineTo(dr.x + dr.w * 0.45, dr.y0);
+        ctx.lineTo(dr.x + dr.w * 0.3, dr.y0 + curLen);
+        ctx.arc(dr.x, dr.y0 + curLen, dr.w * 0.52, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 7. Ben-Day halftone, dry-brush scratches & gritty corner vignette stamping in
+    const gritU = splashSeg(p, 0.36, 0.66);
+    if (gritU > 0) {
+      ctx.save();
+      ctx.globalAlpha = splashEaseOutCubic(gritU);
+      ctx.drawImage(gritCvs, 0, 0);
+      ctx.restore();
+    }
+  };
+
+  const finish = () => {
+    if (finished || cancelled) return;
+    finished = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+    if (activeSplashBackdropAnimations.get(canvas) === handle) {
+      activeSplashBackdropAnimations.delete(canvas);
+    }
+    drawSettled();
+    onComplete?.();
+  };
+
+  const cancel = () => {
+    if (cancelled) return;
+    cancelled = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+    if (activeSplashBackdropAnimations.get(canvas) === handle) {
+      activeSplashBackdropAnimations.delete(canvas);
+    }
+  };
+
+  const handle = { cancel, finish };
+  activeSplashBackdropAnimations.set(canvas, handle);
+
+  // Immediately paint the ink-black first frame so zero stale/unpainted frame ever flashes
+  renderFrameAt(0);
+
+  const tick = (now) => {
+    if (cancelled || finished) return;
+    const elapsed = Math.max(0, (now || Date.now()) - startTime);
+    const p = splashClamp01(elapsed / durationMs);
+    if (p >= 1) {
+      finish();
+      return;
+    }
+    renderFrameAt(p);
+    rafId = requestAnimationFrame(tick);
+  };
+  rafId = requestAnimationFrame(tick);
+  return handle;
 }
 
 function drawSplashJaggedBar(ctx, width, height, edge, s, rng) {

@@ -25,6 +25,10 @@ import {
   getVehicleWorldScaleSpec,
   computeFlightCameraGlobePose,
   formatFlightLocationLine,
+  shapeFlightMouseAxis,
+  wrapCloudCoord,
+  worldToHeadingFrame,
+  getVehicleAgilityRating,
 } from '../src/flight-sim.js';
 
 const read = rel => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
@@ -483,4 +487,50 @@ test('flight-sim UI follows modern-web-guidance dialog/tabs rules, brand assets,
   assert.match(css, /\.flight-card-medallion/);
   const earthCss = read('src/map-earth-controls.css');
   assert.match(earthCss, /\.earth-btn--flight-sim::after[\s\S]*content:\s*"FLY"/);
+
+  // Panoramic 3D Hangar Bay, branded select, world-locked horizon clouds, and Space-Sim mouse-aim controls
+  assert.match(js, /\/src\/flight-hangar-bay\.webp/);
+  assert.match(js, /data-hangar-canvas/);
+  assert.match(js, /worldRight = normalize\(cross\(vec3\(0\.0, 1\.0, 0\.0\), viewHoriz\)\)/);
+  assert.match(js, /data-flight-aim-reticle/);
+  assert.match(js, /data-flight-steer-mode/);
+  assert.match(css, /appearance:\s*base-select/);
+  assert.match(css, /\.flight-depart-select::picker\(select\)/);
+  assert.match(css, /\.flight-hangar-split/);
+  assert.match(css, /\.flight-bay-stage/);
+});
+
+test('world-space clouds, Space-Sim mouse-aim shaping, look-up pitch pose, and Hangar agility ratings work accurately', () => {
+  // Deadzone + smooth curve for Space-Sim mouse aim
+  assert.equal(shapeFlightMouseAxis(0.03), 0, 'small jitter inside deadzone returns 0');
+  assert.equal(shapeFlightMouseAxis(-0.04), 0);
+  const half = shapeFlightMouseAxis(0.5);
+  const full = shapeFlightMouseAxis(1.0);
+  assert.ok(half > 0 && half < 0.6 && Math.abs(full - 1) < 1e-9, 'mouse aim ramps non-linearly from deadzone to 1.0');
+  assert.ok(shapeFlightMouseAxis(-0.8) < -0.5, 'negative axis preserves sign');
+
+  // Toroidal cloud coordinate wrapping
+  assert.equal(wrapCloudCoord(0, 50), 0);
+  assert.equal(wrapCloudCoord(60, 50), -40);
+  assert.equal(wrapCloudCoord(-60, 50), 40);
+
+  // World-space -> ship heading frame (exact rotation, zero camera roll coupling!)
+  const aheadNorth = worldToHeadingFrame(0, -10, 0);
+  assert.ok(Math.abs(aheadNorth.x) < 1e-9 && Math.abs(aheadNorth.z + 10) < 1e-9, 'North cloud sits ahead (-Z) at heading 0');
+  const aheadEast = worldToHeadingFrame(10, 0, Math.PI / 2);
+  assert.ok(Math.abs(aheadEast.x) < 1e-9 && Math.abs(aheadEast.z + 10) < 1e-9, 'East cloud sits ahead (-Z) at heading 90 deg');
+  const northWhileHeadingEast = worldToHeadingFrame(0, -10, Math.PI / 2);
+  assert.ok(Math.abs(northWhileHeadingEast.x + 10) < 1e-9 && Math.abs(northWhileHeadingEast.z) < 1e-9, 'North cloud sits port (-X) when flying East');
+
+  // Looking up & climbing opens the sky dome (lookUpRatio > 0)
+  const levelPose = computeFlightCameraGlobePose({ heading: 0, globeTilt: 0.92, camYaw: 0, orbitPitch: 0, pitchDeg: 0 });
+  const lookUpPose = computeFlightCameraGlobePose({ heading: 0, globeTilt: 0.92, camYaw: 0, orbitPitch: -0.6, pitchDeg: 28 });
+  assert.equal(levelPose.lookUpRatio, 0);
+  assert.ok(lookUpPose.lookUpRatio > 0.7, `looking up + climbing raises lookUpRatio, got ${lookUpPose.lookUpRatio}`);
+
+  // Hangar telemetry agility tiers
+  assert.equal(getVehicleAgilityRating(1.65).label, 'Interceptor');
+  assert.equal(getVehicleAgilityRating(1.4).label, 'Agile');
+  assert.equal(getVehicleAgilityRating(1.05).label, 'Balanced');
+  assert.equal(getVehicleAgilityRating(0.82).label, 'Capital');
 });

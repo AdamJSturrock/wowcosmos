@@ -2,8 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { monumentFrameOnPose, monumentFrameOnSphere, monumentFrameOnSlab, projectMonumentHit } from '../src/world-landmark-gl.js';
-import { projectSphere, textureBounds } from '../src/sphere.js';
+import { centeredView, projectSphere, textureBounds } from '../src/sphere.js';
+import { computeTerrainCapAngle, rankCameraRegions, unprojectTiltedPoint } from '../src/terrain-3d.js';
 import { SWORD_PLACEMENT } from '../src/silithus-sword.js';
+import { editions } from '../src/editions.js';
+import { getActiveLandmarks, landmarkChartPoint } from '../src/world-landmarks.js';
+import { regionChart } from '../src/map-projection.js';
 
 const CENTER_SITE = [textureBounds[0] + textureBounds[2] * 0.5, textureBounds[1] + textureBounds[3] * 0.5];
 
@@ -139,4 +143,83 @@ test('monumentFrameOnSlab stands upright on deeply tilted Outland slab (Flight S
   const frame = monumentFrameOnSlab([0.1, 0.1, 0], rotation, 3.5, { baseHeight: 0.08, tiltNorth: 0.72 }, 0);
   assert.ok(frame);
   assert.ok(dot(frame.up, frame.radial) > 0.9999, 'tilted Outland slab monument must stand perpendicular to the crust');
+});
+
+test('computeTerrainCapAngle covers every visible pixel even when center is offset (monument heroPos & satellite mode)', () => {
+  const view = { yaw: 0, pitch: 0.895, scale: 6.4 };
+  const cases = [
+    ['desktop-hero', 1440, 900, [1440 * 0.35, 900 * 0.63]],
+    ['ultrawide-hero', 2560, 1080, [2560 * 0.35, 1080 * 0.63]],
+    ['mobile-hero', 390, 844, [390 * 0.5, 844 * 0.42]],
+    ['far-offset', 1440, 900, [1440 * 0.35, 900 * 0.63 + 1800]],
+  ];
+  for (const [label, width, height, center] of cases) {
+    for (const scale of [1, 3.4, 6.4, 12]) {
+      const radius = Math.min(width, height) * 0.43 * scale;
+      for (const tilt of [0, 0.5, 0.94]) {
+        const capAngle = computeTerrainCapAngle(width, height, center, radius, tilt);
+        let maxNeededTheta = 0;
+        for (let gx = 0; gx <= 8; gx++) {
+          for (let gy = 0; gy <= 8; gy++) {
+            const sx = (gx / 8) * width;
+            const sy = (gy / 8) * height;
+            const pt = unprojectTiltedPoint(sx, sy, { width, height, center, radius, view: { ...view, scale }, tilt, bearing: 0 });
+            if (!pt) continue;
+            const [, , pz] = projectSphere(pt[0], pt[1], { ...view, scale });
+            const theta = Math.acos(Math.max(-1, Math.min(1, pz)));
+            if (theta > maxNeededTheta) maxNeededTheta = theta;
+          }
+        }
+        assert.ok(
+          capAngle >= maxNeededTheta,
+          `${label} scale=${scale} tilt=${tilt}: capAngle=${capAngle.toFixed(3)} must cover maxNeededTheta=${maxNeededTheta.toFixed(3)}`,
+        );
+      }
+    }
+  }
+});
+
+test('monument focus centers camera directly on the monument with real 3D tilt so its own continent ranks first across all modes', () => {
+  const retail = editions.retail;
+  const toAtlasRect = region => {
+    const [x, y, w, h] = regionChart(region);
+    return [
+      (x - textureBounds[0]) / textureBounds[2],
+      (y - textureBounds[1]) / textureBounds[3],
+      w / textureBounds[2],
+      h / textureBounds[3],
+    ];
+  };
+  const candidates = retail.regions
+    .filter(r => r.world === 'azeroth' && !r.diagram && !r.standaloneChart && r.id !== 'quelthalas')
+    .map(r => ({ regionId: r.id, rect: toAtlasRect(r) }));
+
+  for (const era of ['wrath', 'midnight']) {
+    for (const lm of getActiveLandmarks(era, { world: 'azeroth', edition: 'retail' })) {
+      const site = landmarkChartPoint(retail, lm, { scale: lm.inspectCamera.scale, activeRegion: lm.region, activeZone: lm.zone });
+      const focusedView = centeredView(site[0], site[1], lm.inspectCamera.scale);
+      const ranked = rankCameraRegions(focusedView, candidates);
+      const hit = ranked.find(r => r.regionId === lm.region);
+      assert.ok(
+        hit && hit.dist < 0.02,
+        `${lm.id} (${era}) focused at (base.yaw, base.pitch) must sit on ${lm.region} (dist=${hit?.dist})`,
+      );
+      if (lm.id !== 'acherus' || lm.region !== 'broken-isles') {
+        assert.equal(
+          ranked[0]?.regionId,
+          lm.region,
+          `${lm.id} (${era}) focused at (base.yaw, base.pitch) must rank ${lm.region} first for satellite minimap & DEM (got ${ranked[0]?.regionId})`,
+        );
+      }
+    }
+  }
+
+  const globeSrc = readFileSync(new URL('../src/globe.js', import.meta.url), 'utf8');
+  const focusFn = globeSrc.slice(globeSrc.indexOf('function focusMonument('), globeSrc.indexOf('function clearMonumentFocus('));
+  assert.match(focusFn, /const targetYaw = base\.yaw;/);
+  assert.match(focusFn, /const targetPitch = base\.pitch;/);
+  assert.match(focusFn, /tilt: targetTilt, bearing: targetBearing/);
+  assert.match(focusFn, /regionId: entry\.region \|\| null/);
+  assert.match(globeSrc, /monumentRegionEntry/);
+  assert.doesNotMatch(focusFn, /base\.pitch - tiltRad/, 'focusMonument must use real 3D camera tilt instead of shifting pitch off the monument');
 });

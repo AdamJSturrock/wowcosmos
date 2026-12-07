@@ -114,14 +114,18 @@ export function createFlightController(THREE, shipConfig = {}) {
     speed: 0,
     forwardSpeed: 0,
     gForce: 0,
-    bankAngle: 0, // visual roll cue for subtle camera/ship tilt
-    mouseDeadzone: 0.055,
+    bankAngle: 0, // visual roll cue for tactile Everspace-style ship banking
+    pitchAngle: 0, // subtle visual pitch lead cue for crisp directional readability
+    turnIntensity: 0, // normalized angular maneuvering intensity for RCS thruster audio
+    mouseDeadzone: 0.045,
   };
 
   // Pre-allocated scratch math objects (zero GC pressure in update loop)
   const _forward = new THREE.Vector3();
   const _up = new THREE.Vector3();
   const _right = new THREE.Vector3();
+  const _worldUp = new THREE.Vector3(0, 1, 0);
+  const _horizRight = new THREE.Vector3();
   const _desiredVel = new THREE.Vector3();
   const _velDelta = new THREE.Vector3();
   const _prevVel = new THREE.Vector3();
@@ -169,7 +173,7 @@ export function createFlightController(THREE, shipConfig = {}) {
       const m = new THREE.Matrix4().lookAt(state.position, targetVec, _axisY);
       state.quaternion.setFromRotationMatrix(m);
     }
-    state.throttle = 0.2;
+    state.throttle = 0.32;
     state.boostEnergy = state.maxBoostEnergy;
     state.isBoosting = false;
     state.boostIntensity = 0;
@@ -178,6 +182,8 @@ export function createFlightController(THREE, shipConfig = {}) {
     state.forwardSpeed = 0;
     state.gForce = 0;
     state.bankAngle = 0;
+    state.pitchAngle = 0;
+    state.turnIntensity = 0;
   }
 
   function applyImpulse(impulseVec) {
@@ -222,50 +228,65 @@ export function createFlightController(THREE, shipConfig = {}) {
     }
     prevAssistToggle = Boolean(input.toggleFlightAssist);
 
-    // 1. Throttle management
+    // 1. Throttle management (supports continuous delta, boolean throttleUp/Down, and brake)
+    const rawThrDelta = (input.throttleDelta || 0) + (input.throttleUp ? 1 : 0) - (input.throttleDown ? 1 : 0);
     if (typeof input.throttleSet === 'number') {
       state.throttle = clamp(input.throttleSet, -0.35, 1.0);
-    } else if (input.throttleDelta) {
-      const rate = 0.72;
-      state.throttle = clamp(state.throttle + input.throttleDelta * rate * dt, -0.35, 1.0);
+    } else if (rawThrDelta) {
+      const rate = 0.96;
+      state.throttle = clamp(state.throttle + rawThrDelta * rate * dt, -0.35, 1.0);
       // Soft detent near zero when passing from reverse to forward
-      if (Math.abs(state.throttle) < 0.015 && Math.sign(input.throttleDelta) !== Math.sign(state.throttle)) {
+      if (Math.abs(state.throttle) < 0.015 && Math.sign(rawThrDelta) !== Math.sign(state.throttle)) {
         state.throttle = 0;
       }
     }
     if (input.brake) {
-      state.throttle = THREE.MathUtils.lerp(state.throttle, 0, clamp(dt * 5.0, 0, 1));
+      state.throttle = THREE.MathUtils.lerp(state.throttle, 0, clamp(dt * 5.2, 0, 1));
     }
 
-    // 2. Angular inputs (Mouse deadzone steering + keyboard overrides)
+    // 2. Angular inputs (Responsive Mouse Aim-Follow steering + keyboard overrides)
     const steerEnabled = input.mouseSteerEnabled !== false;
-    const mYaw = steerEnabled ? -shapeAxis(input.mouseX || 0, state.mouseDeadzone, 1.6) : 0;
-    const mPitch = steerEnabled ? -shapeAxis(input.mouseY || 0, state.mouseDeadzone, 1.6) : 0;
+    const mYaw = steerEnabled ? -shapeAxis(input.mouseX || 0, state.mouseDeadzone, 1.45) : 0;
+    const mPitch = steerEnabled ? -shapeAxis(input.mouseY || 0, state.mouseDeadzone, 1.45) : 0;
 
     const pitchCmd = clamp((input.pitch || 0) + mPitch, -1, 1);
     const yawCmd = clamp((input.yaw || 0) + mYaw, -1, 1);
 
-    // Subtle cinematic auto-bank into yaw turns when Flight Assist is ON and player isn't rolling manually
-    const manualRoll = input.roll || 0;
-    const autoBankRoll = state.flightAssist && Math.abs(manualRoll) < 0.05
-      ? yawCmd * 0.28
-      : 0;
-    const rollCmd = clamp(manualRoll + autoBankRoll, -1, 1);
+    // Roll input + smooth auto-horizon leveling (keeps spatial orientation intuitive while ship banks visually!)
+    const manualRoll = clamp((input.roll || 0) + (input.rollLeft ? 1 : 0) - (input.rollRight ? 1 : 0), -1, 1);
+    let autoLevelRoll = 0;
+    if (state.flightAssist && Math.abs(manualRoll) < 0.05) {
+      getForward(_forward);
+      getUp(_up);
+      getRight(_right);
+      // Only level when not flying straight up/down near the vertical poles
+      if (Math.abs(_forward.y) < 0.84) {
+        _horizRight.crossVectors(_forward, _worldUp);
+        if (_horizRight.lengthSq() > 1e-4) {
+          _horizRight.normalize();
+          const rollSin = clamp(_up.dot(_horizRight), -1, 1);
+          const rollCos = clamp(_up.dot(_worldUp), -1, 1);
+          const currentRoll = Math.atan2(rollSin, Math.max(0.15, rollCos));
+          autoLevelRoll = clamp(currentRoll * 1.15, -0.75, 0.75);
+        }
+      }
+    }
+    const rollCmd = clamp(manualRoll + autoLevelRoll, -1, 1);
 
-    // 3. Angular physics (torque + damping)
-    const maxPitchRate = ship.turnRate * 0.92;
-    const maxYawRate = ship.turnRate * 0.88;
-    const maxRollRate = ship.turnRate * 1.45;
+    // 3. Angular physics (snappy Everspace 2 torque + zero-slop damping)
+    const maxPitchRate = ship.turnRate * 0.96;
+    const maxYawRate = ship.turnRate * 0.94;
+    const maxRollRate = ship.turnRate * 1.5;
 
-    const angularResponse = state.flightAssist ? 7.2 : 3.2;
-    const angularDamp = state.flightAssist ? 6.4 : 0.45;
+    const angularResponse = state.flightAssist ? 9.5 : 3.4;
+    const angularDamp = state.flightAssist ? 7.8 : 0.45;
 
     const targetAngX = pitchCmd * maxPitchRate;
     const targetAngY = yawCmd * maxYawRate;
     const targetAngZ = rollCmd * maxRollRate;
 
     if (state.flightAssist) {
-      const k = clamp(angularResponse * dt, 0, 1);
+      const k = clamp(1 - Math.exp(-angularResponse * dt), 0, 1);
       state.angularVelocity.x += (targetAngX - state.angularVelocity.x) * k;
       state.angularVelocity.y += (targetAngY - state.angularVelocity.y) * k;
       state.angularVelocity.z += (targetAngZ - state.angularVelocity.z) * k;
@@ -293,8 +314,17 @@ export function createFlightController(THREE, shipConfig = {}) {
     _qDelta.copy(_qYaw).multiply(_qPitch).multiply(_qRoll);
     state.quaternion.multiply(_qDelta).normalize();
 
-    // Update smooth visual bank cue
-    state.bankAngle = THREE.MathUtils.lerp(state.bankAngle, clamp(-yawCmd * 0.25 + manualRoll * 0.35, -0.45, 0.45), clamp(dt * 5, 0, 1));
+    // Update smooth tactile visual bank & pitch lead cues (makes turns feel effortlessly dynamic!)
+    const targetBank = clamp(yawCmd * 0.44 + manualRoll * 0.32, -0.52, 0.52);
+    const targetPitchVisual = clamp(pitchCmd * 0.16, -0.22, 0.22);
+    const kVis = 1 - Math.exp(-7.5 * dt);
+    state.bankAngle = THREE.MathUtils.lerp(state.bankAngle, targetBank, kVis);
+    state.pitchAngle = THREE.MathUtils.lerp(state.pitchAngle, targetPitchVisual, kVis);
+    state.turnIntensity = clamp(
+      Math.hypot(state.angularVelocity.x, state.angularVelocity.y, state.angularVelocity.z) / Math.max(0.5, ship.turnRate),
+      0,
+      1.5,
+    );
 
     // Local basis vectors
     getForward(_forward);

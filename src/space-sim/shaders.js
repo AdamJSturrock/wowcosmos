@@ -115,6 +115,30 @@ export const SKYBOX_THEMES = {
     dust: '#ffe296',
     turbulence: 1.1,
   },
+  pantheon: {
+    deep: '#050610',
+    nebulaA: '#1d2b58',
+    nebulaB: '#5c4116',
+    accent: '#ffd978',
+    dust: '#fff0c2',
+    turbulence: 1.05,
+  },
+  cleaved: {
+    deep: '#07020c',
+    nebulaA: '#42124d',
+    nebulaB: '#5e1a1e',
+    accent: '#c06eff',
+    dust: '#ff9068',
+    turbulence: 1.65,
+  },
+  graveyard: {
+    deep: '#08050a',
+    nebulaA: '#3d1d24',
+    nebulaB: '#2d243b',
+    accent: '#e07a60',
+    dust: '#d4b8a8',
+    turbulence: 1.25,
+  },
 };
 
 function resolveTheme(theme) {
@@ -1089,9 +1113,9 @@ export function createOrbitalScanWave(THREE) {
         float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 2.2);
         float fade = smoothstep(0.0, 0.12, uProgress) * smoothstep(1.0, 0.72, uProgress);
 
-        float alpha = (fresnel * 0.55 + grid * 0.42 + sweep * 1.15) * fade;
-        vec3 col = mix(uColor, vec3(1.0, 0.98, 0.9), clamp(sweep * 0.65, 0.0, 1.0));
-        gl_FragColor = vec4(col * alpha, clamp(alpha, 0.0, 1.0));
+        float alpha = (fresnel * 0.36 + grid * 0.26 + sweep * 0.62) * fade;
+        vec3 col = mix(uColor, vec3(0.88, 0.96, 1.0), clamp(sweep * 0.45, 0.0, 1.0));
+        gl_FragColor = vec4(col * alpha, clamp(alpha, 0.0, 0.62));
       }
     `,
   });
@@ -1207,4 +1231,357 @@ export function createEnginePlumeMaterial(THREE, color = '#72ecff') {
       }
     `,
   });
+}
+
+/**
+ * Dedicated floating 3D animated planetary cloud-deck shell (sits at radius * 1.016).
+ * Features domain-warped swirling FBM weather fronts, wispy jet streams,
+ * realistic day/night terminator lighting, and sunset twilight scattering.
+ */
+export function createCloudDeckMaterial(THREE, tintColor = '#ffffff') {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(0.65, 0.25, 0.72).normalize() },
+      uTint: { value: new THREE.Color(tintColor) },
+      uOpacity: { value: 0.72 },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    vertexShader: /* glsl */ `
+      varying vec3 vLocalPos;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      void main() {
+        vLocalPos = normalize(position);
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uTint;
+      uniform float uOpacity;
+
+      varying vec3 vLocalPos;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+
+      ${GLSL_NOISE_3D}
+
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 L = normalize(uSunDir);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+
+        // Latitude-sheared trade winds + swirling cyclone warp
+        float shear = sin(vLocalPos.y * 5.2) * 0.24 + uTime * 0.014;
+        float cS = cos(shear);
+        float sS = sin(shear);
+        vec3 p = vLocalPos;
+        p.xz = mat2(cS, -sS, sS, cS) * p.xz;
+
+        float t = uTime * 0.022;
+        vec3 warp = vec3(
+          fbm3D(p * 3.1 + vec3(t, 0.0, -t * 0.5)),
+          fbm3D(p * 3.1 + vec3(4.3, t * 0.6, 2.1)),
+          fbm3D(p * 3.1 + vec3(-2.7, -1.9, t * 0.7))
+        );
+        vec3 q = p * 4.4 + (warp - 0.5) * 1.45;
+        float macroFronts = fbm3D(q);
+        float wisps = fbm3D(q * 2.15 - vec3(t * 0.9, 0.0, t * 0.6));
+        float density = macroFronts * 0.68 + wisps * 0.32;
+
+        // Soft sculpted cloud banks leaving clear windows to continents & oceans below
+        float cloudMask = smoothstep(0.51, 0.80, density);
+        float wispyEdge = smoothstep(0.42, 0.66, density) * 0.28;
+        float coverage = clamp(cloudMask + wispyEdge * wisps, 0.0, 1.0);
+
+        if (coverage < 0.015) discard;
+
+        // Day/night terminator + warm golden twilight glow on cloud rims
+        float NdotL = dot(N, L);
+        float dayLit = smoothstep(-0.14, 0.55, NdotL);
+        float twilight = exp(-pow((NdotL + 0.02) * 5.4, 2.0));
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+
+        vec3 nightCol = uTint * vec3(0.06, 0.09, 0.16);
+        vec3 dayCol = mix(uTint * 0.92, vec3(1.0, 0.99, 0.97), 0.55);
+        vec3 col = mix(nightCol, dayCol, dayLit);
+        col += vec3(1.0, 0.54, 0.28) * twilight * 0.42;
+        col += uTint * fresnel * (0.08 + 0.28 * dayLit);
+
+        // Slightly thinner on deep night side so night city lights & silhouettes stay crisp
+        float alpha = coverage * uOpacity * (0.28 + 0.72 * dayLit) * (1.0 + fresnel * 0.22);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
+      }
+    `,
+  });
+}
+
+/**
+ * 3D parallax star-dust mote & speed-streak volume centered seamlessly on the player ship
+ * inside a wrapping 420-unit cube. Stretches subtly along velocity during flight and boost
+ * so the pilot always feels tactile speed, drift, and momentum.
+ */
+export function createSpaceDustField(THREE, count = 720) {
+  const SPAN = 420;
+  const HALF = SPAN * 0.5;
+  const group = new THREE.Group();
+  group.name = 'SpaceDustField';
+
+  const anchors = new Float32Array(count * 3);
+  const drift = new Float32Array(count * 3);
+  const sizeSeeds = new Float32Array(count);
+  const tints = new Float32Array(count * 3);
+
+  const palette = [
+    [0.86, 0.94, 1.0],
+    [0.72, 0.88, 1.0],
+    [1.0, 0.95, 0.82],
+    [0.78, 0.98, 0.94],
+    [0.88, 0.80, 1.0],
+  ];
+
+  // Deterministic pseudo-random distribution for crisp uniform volume coverage
+  let seed = 133742;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  for (let i = 0; i < count; i++) {
+    anchors[i * 3] = rand() * SPAN;
+    anchors[i * 3 + 1] = rand() * SPAN;
+    anchors[i * 3 + 2] = rand() * SPAN;
+
+    drift[i * 3] = (rand() - 0.5) * 1.4;
+    drift[i * 3 + 1] = (rand() - 0.5) * 1.4;
+    drift[i * 3 + 2] = (rand() - 0.5) * 1.4;
+
+    sizeSeeds[i] = 0.55 + rand() * 1.15;
+
+    const c = palette[Math.floor(rand() * palette.length)];
+    const bright = 0.55 + rand() * 0.45;
+    tints[i * 3] = c[0] * bright;
+    tints[i * 3 + 1] = c[1] * bright;
+    tints[i * 3 + 2] = c[2] * bright;
+  }
+
+  const positions = new Float32Array(count * 6);
+  const colors = new Float32Array(count * 6);
+
+  const geometry = new THREE.BufferGeometry();
+  const posAttr = new THREE.BufferAttribute(positions, 3);
+  const colAttr = new THREE.BufferAttribute(colors, 3);
+  if (THREE.DynamicDrawUsage !== undefined) {
+    posAttr.setUsage(THREE.DynamicDrawUsage);
+    colAttr.setUsage(THREE.DynamicDrawUsage);
+  }
+  geometry.setAttribute('position', posAttr);
+  geometry.setAttribute('color', colAttr);
+
+  const material = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.34,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+
+  const lines = new THREE.LineSegments(geometry, material);
+  lines.frustumCulled = false;
+  group.add(lines);
+
+  const wrapMod = (v) => {
+    const r = ((v % SPAN) + SPAN) % SPAN;
+    return r - HALF;
+  };
+
+  function update(dt = 0.016, shipPos = null, shipVel = null, boostIntensity = 0) {
+    const delta = Math.min(0.1, dt || 0.016);
+    const px = Array.isArray(shipPos) ? shipPos[0] : (shipPos?.x || 0);
+    const py = Array.isArray(shipPos) ? shipPos[1] : (shipPos?.y || 0);
+    const pz = Array.isArray(shipPos) ? shipPos[2] : (shipPos?.z || 0);
+
+    const vx = Array.isArray(shipVel) ? shipVel[0] : (shipVel?.x || 0);
+    const vy = Array.isArray(shipVel) ? shipVel[1] : (shipVel?.y || 0);
+    const vz = Array.isArray(shipVel) ? shipVel[2] : (shipVel?.z || 0);
+
+    const speed = Math.hypot(vx, vy, vz);
+    const boost = Math.max(0, Math.min(1.5, boostIntensity || 0));
+
+    let dirX = 0;
+    let dirY = 0;
+    let dirZ = -1;
+    if (speed > 0.5) {
+      const inv = 1 / speed;
+      dirX = vx * inv;
+      dirY = vy * inv;
+      dirZ = vz * inv;
+    }
+
+    const baseStreak = Math.min(13, 0.35 + speed * (0.008 + boost * 0.014));
+    const speedGlow = Math.min(0.84, 0.28 + speed * 0.0007 + boost * 0.28);
+    const posArr = posAttr.array;
+    const colArr = colAttr.array;
+
+    for (let i = 0; i < count; i++) {
+      const i3 = i * 3;
+      const i6 = i * 6;
+
+      anchors[i3] += drift[i3] * delta;
+      anchors[i3 + 1] += drift[i3 + 1] * delta;
+      anchors[i3 + 2] += drift[i3 + 2] * delta;
+
+      const dx = wrapMod(anchors[i3] - px);
+      const dy = wrapMod(anchors[i3 + 1] - py);
+      const dz = wrapMod(anchors[i3 + 2] - pz);
+
+      const wx = px + dx;
+      const wy = py + dy;
+      const wz = pz + dz;
+
+      // Seamless fade near the 420-unit cube edges + generous cutout around player ship center silhouette
+      const edgeDist = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+      const edgeFade = Math.max(0, Math.min(1, (HALF - edgeDist) / 56));
+      const nearDistSq = dx * dx + dy * dy + dz * dz;
+      const nearFade = nearDistSq < 784 ? Math.max(0, (Math.sqrt(nearDistSq) - 12) / 16) : 1.0;
+      const alpha = edgeFade * nearFade * speedGlow;
+
+      const len = baseStreak * sizeSeeds[i];
+
+      posArr[i6] = wx;
+      posArr[i6 + 1] = wy;
+      posArr[i6 + 2] = wz;
+      posArr[i6 + 3] = wx - dirX * len;
+      posArr[i6 + 4] = wy - dirY * len;
+      posArr[i6 + 5] = wz - dirZ * len;
+
+      const r = tints[i3];
+      const g = tints[i3 + 1];
+      const b = tints[i3 + 2];
+
+      colArr[i6] = r * alpha;
+      colArr[i6 + 1] = g * alpha;
+      colArr[i6 + 2] = b * alpha;
+
+      const tailA = alpha * (0.08 + boost * 0.14);
+      colArr[i6 + 3] = r * tailA;
+      colArr[i6 + 4] = g * tailA;
+      colArr[i6 + 5] = b * tailA;
+    }
+
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+  }
+
+  function dispose() {
+    geometry.dispose();
+    material.dispose();
+  }
+
+  return {
+    group,
+    update,
+    dispose,
+  };
+}
+
+/**
+ * Procedurally paints a crisp high-resolution 1D/radial banded planetary ring CanvasTexture
+ * with Cassini-style translucent gaps, fine ice/dust ringlets, and smooth inner/outer falloff.
+ */
+export function createPlanetaryRingTexture(THREE, colorHex = '#e8d79b') {
+  const width = 1024;
+  const height = 16;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  const base = new THREE.Color(colorHex);
+  const warm = base.clone().offsetHSL(0.03, 0.08, 0.10);
+  const cool = base.clone().offsetHSL(-0.04, -0.06, -0.14);
+
+  // Seeded hash derived from colorHex for distinct concentric ringlet signatures
+  let hash = 2166136261;
+  const str = String(colorHex || '#e8d79b');
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const phaseA = ((hash >>> 0) % 1000) * 0.00628;
+  const phaseB = (((hash >>> 10) & 1023) % 1000) * 0.00628;
+
+  const imgData = ctx.createImageData(width, height);
+  const data = imgData.data;
+
+  const smoothstep = (e0, e1, x) => {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  };
+
+  for (let x = 0; x < width; x++) {
+    const u = x / (width - 1);
+
+    // Smooth inner & outer radial envelope
+    const innerFade = smoothstep(0.0, 0.09, u);
+    const outerFade = 1.0 - smoothstep(0.88, 1.0, u);
+
+    // Macro radial structure: faint inner C-ring, dense bright B-ring, outer A-ring
+    const cRing = smoothstep(0.03, 0.14, u) * (1.0 - smoothstep(0.18, 0.24, u)) * 0.32;
+    const bRing = smoothstep(0.16, 0.25, u) * (1.0 - smoothstep(0.53, 0.565, u)) * 0.92;
+    const aRing = smoothstep(0.615, 0.65, u) * (1.0 - smoothstep(0.86, 0.93, u)) * 0.68;
+    const fRing = Math.exp(-Math.pow((u - 0.948) * 95.0, 2.0)) * 0.46;
+
+    // Cassini Division (0.55..0.625) + Encke-style narrow gap (0.805..0.822)
+    const cassiniGap = 1.0 - 0.93 * smoothstep(0.545, 0.562, u) * (1.0 - smoothstep(0.612, 0.628, u));
+    const cassiniHairline = Math.exp(-Math.pow((u - 0.588) * 140.0, 2.0)) * 0.18;
+    const enckeGap = 1.0 - 0.85 * smoothstep(0.802, 0.809, u) * (1.0 - smoothstep(0.818, 0.825, u));
+
+    // Multi-frequency fine concentric ice & silicate ringlets
+    const r1 = 0.5 + 0.5 * Math.sin(u * 135.0 + phaseA);
+    const r2 = 0.5 + 0.5 * Math.sin(u * 340.0 - phaseB + Math.sin(u * 32.0) * 1.4);
+    const r3 = 0.5 + 0.5 * Math.cos(u * 780.0 + phaseA * 2.1);
+    const ringletMod = 0.52 + r1 * 0.24 + r2 * 0.18 + r3 * 0.12;
+
+    const rawAlpha = ((cRing + bRing + aRing) * cassiniGap * enckeGap + cassiniHairline + fRing) * ringletMod;
+    const alpha = Math.max(0, Math.min(1, rawAlpha * innerFade * outerFade));
+
+    // Subtle icy/warm mineral banding across ringlets
+    const bandMix = 0.5 + 0.5 * Math.sin(u * 62.0 + phaseB) * 0.6 + (r2 - 0.5) * 0.4;
+    const brightBoost = 0.78 + r1 * 0.24 + (bRing > 0.4 ? 0.14 : 0.0);
+    const cr = Math.min(1, (cool.r + (warm.r - cool.r) * bandMix) * brightBoost);
+    const cg = Math.min(1, (cool.g + (warm.g - cool.g) * bandMix) * brightBoost);
+    const cb = Math.min(1, (cool.b + (warm.b - cool.b) * bandMix) * brightBoost);
+
+    const R = Math.round(cr * 255);
+    const G = Math.round(cg * 255);
+    const B = Math.round(cb * 255);
+
+    for (let y = 0; y < height; y++) {
+      // Tiny azimuthal dust grain shimmer
+      const shimmer = 0.94 + 0.06 * Math.sin((y / height) * Math.PI * 2 + u * 90.0);
+      const idx = (y * width + x) * 4;
+      data[idx] = Math.min(255, Math.round(R * shimmer));
+      data[idx + 1] = Math.min(255, Math.round(G * shimmer));
+      data[idx + 2] = Math.min(255, Math.round(B * shimmer));
+      data[idx + 3] = Math.round(alpha * shimmer * 255);
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
 }

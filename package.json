@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "addon:assets": "node scripts/render-addon-listing-assets.mjs",
-    "addon:build": "node scripts/export-wow-addon.mjs --audio --package",
+    "addon:build": "node scripts/export-wow-addon.mjs --audio --package && node scripts/export-wtrb-addon.mjs --package",
     "addon:export": "node scripts/export-wow-addon.mjs",
+    "addon:wtrb": "node scripts/export-wtrb-addon.mjs --package",
     "build": "node scripts/build-static.js",
     "start": "node serve.js",
     "test": "node --test"

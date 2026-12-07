@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { loadAllLocales, localeFromPath, stripLocalePrefix } from './src/i18n.js';
 import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
+import { CASC_API_RE, handleCascProxyRequest } from './server/casc-proxy.js';
 import { createMemoryKv, handleLeaderboardRequest, LEADERBOARD_API_PATH } from './server/leaderboard-api.js';
 import {
   handleModelOgImageRequest,
@@ -63,6 +64,39 @@ const coverVariants = new Map();
 const publishedMaps = new Map();
 const staticFiles = new Map();
 const devLeaderboardKv = createMemoryKv();
+const CASC_LOCAL_CACHE_DIR = `${process.env.WOW_CASC_CACHE || '/tmp/wow-casc-cache'}/files`;
+const cascMemCache = new Map();
+const MAX_CASC_MEM_ITEMS = 256;
+const localCascCache = {
+  async get(fid) {
+    if (cascMemCache.has(fid)) return cascMemCache.get(fid);
+    try {
+      const buf = await readFile(`${CASC_LOCAL_CACHE_DIR}/${fid}.bin`);
+      if (buf.byteLength > 0) {
+        if (cascMemCache.size >= MAX_CASC_MEM_ITEMS) {
+          cascMemCache.delete(cascMemCache.keys().next().value);
+        }
+        cascMemCache.set(fid, buf);
+        return buf;
+      }
+    } catch {
+      // Cache miss
+    }
+    return null;
+  },
+  async set(fid, bytes) {
+    if (cascMemCache.size >= MAX_CASC_MEM_ITEMS) {
+      cascMemCache.delete(cascMemCache.keys().next().value);
+    }
+    cascMemCache.set(fid, bytes);
+    try {
+      await mkdir(CASC_LOCAL_CACHE_DIR, { recursive: true });
+      await writeFile(`${CASC_LOCAL_CACHE_DIR}/${fid}.bin`, bytes);
+    } catch {
+      // Ignore disk cache write errors
+    }
+  },
+};
 const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/models\/[a-z0-9-]+\.glb|src\/space-sim\/(?:ui\/)?[a-z0-9-]+\.(?:css|js|webp)|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
 const PLAY_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/play\/?$/;
 const indexTemplateUrl = new URL('index.html', root);
@@ -179,6 +213,14 @@ async function handleRequest(request, response) {
   if (path === '/published-map') {
     const result = await cachedPublishedMap(url);
     response.writeHead(result.status, result.headers).end(result.body);
+    return;
+  }
+  if (CASC_API_RE.test(path)) {
+    const cascRes = await handleCascProxyRequest(new Request(url.href, { method: request.method || 'GET' }), {
+      localCache: localCascCache,
+    });
+    const body = (request.method || 'GET').toUpperCase() === 'HEAD' ? undefined : Buffer.from(await cascRes.arrayBuffer());
+    response.writeHead(cascRes.status, Object.fromEntries(cascRes.headers)).end(body);
     return;
   }
   if (path === LEADERBOARD_API_PATH || path === `${LEADERBOARD_API_PATH}/`) {

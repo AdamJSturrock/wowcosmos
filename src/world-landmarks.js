@@ -351,7 +351,7 @@ export const WORLD_LANDMARKS = [
       ],
     },
     mesh3d: {
-      baseHeight: 0.067,
+      baseHeight: 0.068,
       zoomDamp: 0.0,
       clipMinY: 0.345,
       sink: 0.03,
@@ -368,7 +368,7 @@ export const WORLD_LANDMARKS = [
         world: 'azeroth',
         region: 'northrend',
         zone: 'icecrown',
-        zoneUv: [0.506, 0.814],
+        zoneUv: [0.5055, 0.8115],
         eraNote: 'Icecrown Glacier · Northrend',
         variant: 'icecrown',
       },

@@ -623,7 +623,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <script type="module" src="/src/models-embed-docs.js"></script>
 </head>
 <body class="embed-docs-body">
-  ${renderSiteHeader({ page: '3D Models', basePath: modelsEmbedDocsPath, locale })}
+  ${renderSiteHeader({ page: '3D Model Embed', basePath: modelsEmbedDocsPath, locale })}
 
   <main
     class="embed-docs-main"

@@ -11,16 +11,16 @@ import {
   getAllBodies,
 } from '../src/space-sim/cosmos-data.js';
 import { createFlightController, computeLeadPosition } from '../src/space-sim/flight-physics.js';
-import { SYSTEM_MUSIC_TRACKS } from '../src/space-sim/audio.js';
+import { SYSTEM_MUSIC_TRACKS, INTRO_VOICEOVER, BODY_VOICEOVERS } from '../src/space-sim/audio.js';
 import { renderSpacePage } from '../scripts/space-page.js';
 import * as THREE from '../src/vendor/space-3d-engine.min.js';
 
-test('Space Sim catalog defines 8 playable ships, 7+ star systems, 35+ worlds, and valid local assets', () => {
+test('Space Sim catalog defines 8 playable ships, 12 star systems, 55+ worlds, 10 missions, and valid local assets', () => {
   assert.ok(PLAYABLE_SHIPS.length >= 8);
-  assert.ok(STAR_SYSTEMS.length >= 7, `Expected 7+ star systems, got ${STAR_SYSTEMS.length}`);
+  assert.ok(STAR_SYSTEMS.length >= 12, `Expected 12+ star systems, got ${STAR_SYSTEMS.length}`);
   const bodies = getAllBodies();
-  assert.ok(bodies.length >= 35, `Expected 35+ celestial bodies, got ${bodies.length}`);
-  assert.ok(MISSIONS.length >= 6);
+  assert.ok(bodies.length >= 55, `Expected 55+ celestial bodies, got ${bodies.length}`);
+  assert.ok(MISSIONS.length >= 10, `Expected 10+ campaign missions, got ${MISSIONS.length}`);
 
   // Required signature ships & exact Xenedar forward-axis alignment (+PI/2 maps +X prow -> -Z forward)
   assert.ok(getShipById('the-vindicaar'));
@@ -39,10 +39,23 @@ test('Space Sim catalog defines 8 playable ships, 7+ star systems, 35+ worlds, a
   assert.ok(azBodyIds.has('white-lady'));
   assert.ok(azBodyIds.has('blue-child'));
 
-  // Verify every local GLB, WebP texture, and MP3 music file referenced exists on disk
-  for (const url of [ENEMY_SHIP_MODELS.fighter, ENEMY_SHIP_MODELS.destroyer, ENEMY_SHIP_MODELS.holoMapProp]) {
-    if (url.startsWith('/src/')) {
-      assert.ok(fs.existsSync(url.slice(1)), `Missing local model: ${url}`);
+  // Verify every local GLB, UI WebP, planet texture, voiceover MP3, and music file referenced exists on disk
+  for (const url of [
+    ENEMY_SHIP_MODELS.fighter,
+    ENEMY_SHIP_MODELS.destroyer,
+    ENEMY_SHIP_MODELS.holoMapProp,
+    '/src/space-sim/ui/fel-hammer-table.webp',
+    '/src/space-sim/ui/vindicaar-frame.webp',
+    '/src/space-sim/ui/vindicaar-crest.webp',
+    '/src/space-sim/ui/icon-cannons.webp',
+    '/src/space-sim/ui/icon-missiles.webp',
+    '/src/space-sim/ui/icon-ultimate.webp',
+    '/src/space-sim/ui/icon-warp.webp',
+    INTRO_VOICEOVER,
+    ...Object.values(BODY_VOICEOVERS),
+  ]) {
+    if (url && url.startsWith('/src/')) {
+      assert.ok(fs.existsSync(url.slice(1)), `Missing local asset: ${url}`);
     }
   }
   for (const sys of STAR_SYSTEMS) {

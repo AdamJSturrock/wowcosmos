@@ -430,6 +430,9 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     data-production-origin="${escape(productionOrigin)}"
     data-label-copied="${escape(tr('Link Copied', locale))}"
     data-label-copy="${escape(tr('Copy Link', locale))}"
+    data-label-discord-copied="${escape(tr('Copied for Discord!', locale))}"
+    data-label-minimize-info="${escape(tr('Minimize model info', locale))}"
+    data-label-expand-info="${escape(tr('Expand model info', locale))}"
     data-label-loading="${escape(tr('Loading 3D model...', locale))}"
     data-label-error="${escape(tr('Could not load this 3D model. Check your connection or try another model.', locale))}"
     data-label-no-results="${escape(tr('No matching 3D models found.', locale))}"
@@ -605,7 +608,16 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
       <!-- Top-Left Floating Model Info HUD -->
       <header class="models-hud-top">
-        <div class="models-hud-identity">
+        <div class="models-hud-identity" data-hud-identity data-hud-collapsed="false">
+          <button
+            type="button"
+            class="models-hud-collapse-btn"
+            data-hud-collapse
+            aria-expanded="true"
+            aria-controls="models-hud-details"
+            aria-label="${escape(tr('Minimize model info', locale))}"
+            title="${escape(tr('Minimize model info', locale))}"
+          ><span class="models-hud-collapse-glyph" data-hud-collapse-glyph aria-hidden="true">−</span></button>
           <div class="models-hud-titlebar">
             <h1 class="models-hud-title" data-model-title>Arthas Menethil (The Lich King)</h1>
             <button
@@ -652,7 +664,20 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 ${brandIcon('headphones', { size: 14 })}
                 <span>${escape(tr('Hear Their Story', locale))}</span>
               </a>
-              <button type="button" class="models-chip-btn" data-model-copy>${escape(tr('Copy Link', locale))}</button>
+              <button
+                type="button"
+                class="models-chip-btn models-chip-btn--share"
+                data-model-share
+                popovertarget="models-share-popover"
+                aria-label="${escape(tr('Share 3D model', locale))}"
+                title="${escape(tr('Share link & social cards', locale))}"
+              >
+                <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="15" cy="4.5" r="2.2"/><circle cx="5" cy="10" r="2.2"/><circle cx="15" cy="15.5" r="2.2"/>
+                  <path d="m7 9 6-3.4M7 11l6 3.4"/>
+                </svg>
+                <span>${escape(tr('Share', locale))}</span>
+              </button>
               <button type="button" class="models-chip-btn models-chip-btn--embed" data-model-embed>
                 <span class="models-code-glyph" aria-hidden="true">&lt;/&gt;</span>
                 <span>${escape(tr('Embed', locale))}</span>
@@ -753,6 +778,80 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <button type="button" class="models-splash-qbtn models-splash-qbtn--label" data-splash-poster title="${escape(tr('Download 1920x1080 Borderlands Splash Poster PNG', locale))}">${brandIcon('frame', { size: 15 })} <span>${escape(tr('Poster PNG', locale))}</span></button>
         <button type="button" class="models-splash-qbtn" data-splash-next aria-label="${escape(tr('Next character splash', locale))}" title="${escape(tr('Next (Right Arrow)', locale))}">›</button>
         <button type="button" class="models-splash-qbtn models-splash-qbtn--exit" data-splash-exit aria-label="${escape(tr('Exit splash mode', locale))}" title="${escape(tr('Exit splash (Esc)', locale))}">✕</button>
+      </div>
+
+      <!-- Share 3D Model Popover (Social Platforms + Direct Link + Native Share) -->
+      <div id="models-share-popover" class="models-popover models-share-popover" popover="auto" data-share-popover>
+        <div class="models-popover-head">
+          <div>
+            <span class="models-kicker">${escape(tr('Share 3D Model', locale))}</span>
+            <strong class="models-popover-title" data-share-model-name>Arthas Menethil (The Lich King)</strong>
+          </div>
+          <button type="button" class="models-icon-btn" data-share-popover-close aria-label="${escape(tr('Close share menu', locale))}">✕</button>
+        </div>
+
+        <div class="models-share-url-row">
+          <label class="sr-only" for="models-share-url-input">${escape(tr('Model link', locale))}</label>
+          <input
+            id="models-share-url-input"
+            type="url"
+            class="models-share-url-input"
+            data-share-url
+            readonly
+            value="${escape(productionOrigin)}${escape(locModels)}"
+            spellcheck="false"
+          >
+          <button type="button" class="models-share-copy-btn" data-model-copy>${escape(tr('Copy Link', locale))}</button>
+        </div>
+
+        <label class="models-share-toggle">
+          <input type="checkbox" data-share-include-view checked>
+          <span>${escape(tr('Include current camera angle & stage styling', locale))}</span>
+        </label>
+
+        <div class="models-share-grid" role="group" aria-label="${escape(tr('Share to social platforms', locale))}">
+          <a class="models-share-platform models-share-platform--x" data-share-platform="x" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            <span>X / Twitter</span>
+          </a>
+          <a class="models-share-platform models-share-platform--reddit" data-share-platform="reddit" href="https://www.reddit.com/submit" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20Zm5.5-10.3a1.4 1.4 0 0 0-2.4-.9 6.9 6.9 0 0 0-3.7-1.2l.7-3 2.2.5a1 1 0 1 0 .1-.7l-2.6-.6a.35.35 0 0 0-.4.25l-.8 3.35a6.9 6.9 0 0 0-3.7 1.2 1.4 1.4 0 1 0-1.5 2.3 2.8 2.8 0 0 0 0 .4c0 2.1 2.5 3.8 5.6 3.8s5.6-1.7 5.6-3.8c0-.14 0-.28-.02-.4a1.4 1.4 0 0 0 .92-1.2Zm-8.5.7a1 1 0 1 1 2 0 1 1 0 0 1-2 0Zm5.5 2.6c-.7.7-1.9.8-2.5.8s-1.8-.1-2.5-.8a.26.26 0 0 1 .37-.37c.46.46 1.4.62 2.13.62s1.67-.16 2.13-.62a.26.26 0 0 1 .37.37Zm-.5-1.6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>
+            <span>Reddit</span>
+          </a>
+          <a class="models-share-platform models-share-platform--bsky" data-share-platform="bluesky" href="https://bsky.app/intent/compose" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5.2 3.8c2.6 2 5.4 6 6.8 8.3 1.4-2.3 4.2-6.3 6.8-8.3 1.9-1.4 4.9-2.5 4.9 1 0 .7-.4 5.9-.6 6.7-.8 2.9-3.7 3.7-6.3 3.2 4.5.8 5.7 3.3 3.2 5.8-4.7 4.8-6.8-1.2-7.3-2.8-.1-.3-.2-.5-.2-.3 0-.2-.1 0-.2.3-.5 1.6-2.6 7.6-7.3 2.8-2.5-2.5-1.3-5 3.2-5.8-2.6.5-5.5-.3-6.3-3.2-.2-.8-.6-6-.6-6.7 0-3.5 3-2.4 4.9-1Z"/></svg>
+            <span>Bluesky</span>
+          </a>
+          <button type="button" class="models-share-platform models-share-platform--discord" data-share-discord>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3c-.2.4-.5.9-.6 1.3a18.3 18.3 0 0 0-5.6 0c-.2-.4-.4-.9-.6-1.3-1.7.3-3.4.8-4.9 1.5C.6 9.1-.3 13.7.2 18.2a19.9 19.9 0 0 0 6 3c.5-.6.9-1.4 1.3-2.1-.7-.3-1.4-.6-2-.9.2-.1.3-.3.5-.4a14 14 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a19.8 19.8 0 0 0 6-3c.6-5.2-.9-9.7-3.5-13.8ZM8 15.4c-1.2 0-2.1-1.1-2.1-2.4 0-1.3.9-2.4 2.1-2.4s2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm8 0c-1.2 0-2.1-1.1-2.1-2.4 0-1.3.9-2.4 2.1-2.4s2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/></svg>
+            <span>Discord</span>
+          </button>
+          <a class="models-share-platform models-share-platform--facebook" data-share-platform="facebook" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V22h3.3Z"/></svg>
+            <span>Facebook</span>
+          </a>
+          <a class="models-share-platform models-share-platform--whatsapp" data-share-platform="whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.6 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.5-.1-1-.3-1.8-.7-3.1-1.3-5.1-4.5-5.3-4.7-.1-.2-1.3-1.7-1.3-3.2 0-1.5.8-2.3 1.1-2.6.3-.3.6-.4.8-.4h.6c.2 0 .5-.1.7.5.2.6.9 2.1 1 2.3.1.2.1.3 0 .5-.1.2-.2.3-.3.5l-.4.5c-.2.2-.3.4-.1.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.8 1.8.3.2.5.1.7-.1.2-.2.8-.9 1-1.3.2-.3.4-.3.7-.2.3.1 1.9.9 2.2 1.1.3.2.6.2.7.4.1.2.1.9-.1 1.5Z"/></svg>
+            <span>WhatsApp</span>
+          </a>
+          <a class="models-share-platform models-share-platform--telegram" data-share-platform="telegram" href="https://t.me/share/url" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 11-7c.5-.3 1-.1.6.2l-8.9 8.1-.3 4.8c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.3-1.6Z"/></svg>
+            <span>Telegram</span>
+          </a>
+          <a class="models-share-platform models-share-platform--email" data-share-platform="email" href="mailto:">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+            <span>${escape(tr('Email', locale))}</span>
+          </a>
+        </div>
+
+        <button type="button" class="models-share-native-btn" data-share-native hidden>
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M4 11.5V15a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3.5"/>
+          </svg>
+          <span>${escape(tr('More sharing options…', locale))}</span>
+        </button>
+
+        <p class="models-share-status" data-share-status role="status" aria-live="polite"></p>
       </div>
 
       <!-- Side-by-Side Compare Model Picker Popover -->

@@ -606,14 +606,20 @@
   --splash-px: 0;
   --splash-py: 0;
   --splash-subject-x: 68%;
+  --splash-enter-x: 28px;
+  --splash-text-enter-x: -44px;
 }
 
 .boss-3d-overlay[data-splash-subject-side="left"] {
   --splash-subject-x: 32%;
+  --splash-enter-x: -28px;
+  --splash-text-enter-x: 44px;
 }
 
 .boss-3d-overlay[data-splash-subject-side="right"] {
   --splash-subject-x: 68%;
+  --splash-enter-x: 28px;
+  --splash-text-enter-x: -44px;
 }
 
 .boss-splash-backdrop {
@@ -623,12 +629,17 @@
   pointer-events: none;
   isolation: isolate;
   overflow: hidden;
+  background: #060409;
   opacity: 0;
   transition: opacity 320ms ease;
 }
 
 .boss-3d-overlay[data-splashing="true"] .boss-splash-backdrop {
   opacity: 1;
+}
+
+.boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-backdrop {
+  transition: opacity 80ms ease;
 }
 
 .boss-splash-bg-canvas {
@@ -696,19 +707,9 @@
 .boss-splash-flash {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at var(--splash-subject-x) 48%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.22) 55%, transparent 100%);
+  background: radial-gradient(circle at var(--splash-subject-x) 48%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.24) 52%, transparent 100%);
   opacity: 0;
   pointer-events: none;
-}
-
-@keyframes bossSplashFlashPop {
-  0% { opacity: 0.78; }
-  35% { opacity: 0.22; }
-  100% { opacity: 0; }
-}
-
-.boss-3d-overlay[data-splash-slam="true"] .boss-splash-flash {
-  animation: bossSplashFlashPop 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .boss-splash-banner {
@@ -724,9 +725,7 @@
   text-align: left;
   transform-origin: left center;
   transform: translate3d(-64px, -50%, 0) rotate(var(--splash-tilt)) scale(0.9);
-  transition:
-    opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 380ms cubic-bezier(0.16, 1.18, 0.32, 1);
+  transition: opacity 240ms ease;
 }
 
 .boss-3d-overlay[data-splash-side="right"] .boss-splash-banner {
@@ -743,6 +742,179 @@
     translate3d(calc(var(--splash-px) * 12px), calc(-50% + var(--splash-py) * 8px), 0)
     rotate(var(--splash-tilt))
     scale(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boss-splash-sparks {
+    animation: bossSplashSparksDrift 9s ease-in-out infinite alternate;
+  }
+
+  @keyframes bossSplashSparksDrift {
+    0% { transform: translate3d(-6px, 8px, 0); }
+    100% { transform: translate3d(10px, -12px, 0); }
+  }
+
+  @keyframes bossSplashSparksBurst {
+    0% { opacity: 0; transform: scale(0.76); }
+    45% { opacity: 0.94; transform: scale(1.04); }
+    100% { opacity: 0.72; transform: scale(1); }
+  }
+
+  @keyframes bossSplashBarTopSlam {
+    0% { transform: translate3d(0, -100%, 0); }
+    70% { transform: translate3d(0, 6px, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+
+  @keyframes bossSplashBarBottomSlam {
+    0% { transform: translate3d(0, 100%, 0); }
+    70% { transform: translate3d(0, -6px, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+
+  @keyframes bossSplashModelReveal {
+    0% {
+      opacity: 0;
+      transform: translate3d(var(--splash-enter-x), 14px, 0) scale(0.9);
+      filter: brightness(0.05) contrast(1.48);
+    }
+    28% {
+      opacity: 1;
+      transform: translate3d(calc(var(--splash-enter-x) * 0.25), 3px, 0) scale(1.03);
+      filter: brightness(0.16) contrast(1.4);
+    }
+    52% {
+      opacity: 1;
+      transform: translate3d(-5px, 4px, 0) scale(1.02);
+      filter: brightness(1.24) contrast(1.1);
+    }
+    70% {
+      opacity: 1;
+      transform: translate3d(4px, -3px, 0) scale(1);
+      filter: brightness(1.05) contrast(1.02);
+    }
+    86% {
+      opacity: 1;
+      transform: translate3d(-2px, 1px, 0) scale(1);
+      filter: brightness(1) contrast(1);
+    }
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: none;
+    }
+  }
+
+  @keyframes bossSplashFlashPop {
+    0% { opacity: 0; }
+    16% { opacity: 0.84; }
+    48% { opacity: 0.22; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes bossSplashKickerWhip {
+    0% {
+      opacity: 0;
+      transform: translate3d(var(--splash-text-enter-x), -10px, 0) scale(1.22);
+    }
+    65% {
+      opacity: 1;
+      transform: translate3d(0, 2px, 0) scale(0.96);
+    }
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes bossSplashTitleSlam {
+    0% {
+      opacity: 0;
+      transform: scale(1.36) translate3d(calc(var(--splash-text-enter-x) * 0.45), -16px, 0);
+    }
+    54% {
+      opacity: 1;
+      transform: scale(0.94) translate3d(0, 4px, 0);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes bossSplashTagPop {
+    0% {
+      opacity: 0;
+      transform: scale(1.28) translate3d(0, 14px, 0);
+    }
+    65% {
+      opacity: 1;
+      transform: scale(0.96) translate3d(0, -2px, 0);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes bossSplashSubIn {
+    0% {
+      opacity: 0;
+      transform: translate3d(calc(var(--splash-text-enter-x) * 0.4), 8px, 0);
+    }
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .boss-3d-overlay[data-splashing="true"] .boss-splash-banner {
+    transition:
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 340ms cubic-bezier(0.16, 1.15, 0.32, 1);
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-bar--top {
+    animation: bossSplashBarTopSlam 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-bar--bottom {
+    animation: bossSplashBarBottomSlam 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-3d-overlay-stage {
+    animation: bossSplashModelReveal 470ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-flash {
+    animation: bossSplashFlashPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-sparks {
+    animation:
+      bossSplashSparksBurst 380ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both,
+      bossSplashSparksDrift 9s ease-in-out 640ms infinite alternate;
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-tag {
+    animation: bossSplashKickerWhip 260ms cubic-bezier(0.16, 1, 0.3, 1) 330ms both;
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-name {
+    animation: bossSplashTitleSlam 340ms cubic-bezier(0.16, 1, 0.3, 1) 400ms both;
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-tagline {
+    animation: bossSplashTagPop 300ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both;
+  }
+
+  .boss-3d-overlay[data-splashing="true"][data-splash-intro="true"] .boss-splash-sub {
+    animation: bossSplashSubIn 240ms cubic-bezier(0.16, 1, 0.3, 1) 600ms both;
+  }
+
+  .boss-3d-overlay[data-splash-slam="true"]:not([data-splash-intro="true"]) .boss-splash-flash {
+    animation: bossSplashFlashPop 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
 }
 
 .boss-splash-plate {

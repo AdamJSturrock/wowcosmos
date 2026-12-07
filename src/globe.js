@@ -1240,9 +1240,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
             view.yaw = normalizeYaw(start.yaw + distance * eased);
             view.pitch = start.pitch + (target.pitch - start.pitch) * eased;
           }
-          const zoom = cameraMotion.cinematic ? start.scale * (target.scale / start.scale) ** eased :
-            start.scale + (target.scale - start.scale) ** 1 * eased;
-          view.scale = cameraMotion.cinematic ? zoom : start.scale + (target.scale - start.scale) * eased;
+          const expZoom = cameraMotion.cinematic || cameraMotion.expScale;
+          view.scale = expZoom
+            ? start.scale * (target.scale / start.scale) ** eased
+            : start.scale + (target.scale - start.scale) * eased;
           if (target.tilt !== undefined) {
             const startTilt = start.tilt ?? 0;
             view.tilt = startTilt + (target.tilt - startTilt) * eased;
@@ -1335,15 +1336,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     radius = cameraRadius(width, height) * view.scale;
     if (monumentFocus && !handoffFrame && !brokenWorld) {
       const heroPos = width >= 820 ? [width * 0.35, height * 0.63] : [width * 0.50, height * 0.42];
-      if (plane && monumentFocus.plane) {
-        center = mixVector(baseCenter, heroPos, monumentFocus.blend);
-      } else if (!plane && !monumentFocus.plane) {
-        const radial = projectSphere(monumentFocus.site[0], monumentFocus.site[1], view);
-        const focusCenter = [heroPos[0] - radial[0] * radius, heroPos[1] + radial[1] * radius];
-        center = mixVector(baseCenter, focusCenter, monumentFocus.blend);
-      } else {
-        center = baseCenter;
-      }
+      center = mixVector(baseCenter, heroPos, monumentFocus.blend);
     } else {
       center = baseCenter;
     }
@@ -1375,7 +1368,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const textureView = handoffFrame ? { ...view, scale: Math.max(1, view.scale) } : view;
     const sharedAzerothGlobe = !plane && !brokenWorld && onAzeroth && !region?.standaloneChart && !standaloneZone();
     const globeRegionEntries = sharedAzerothGlobe ? sharedAzerothRegionEntries() : [];
-    const cameraEntry = sharedAzerothGlobe ? (rankCameraRegions(textureView, globeRegionEntries)[0] || null) : null;
+    const monumentRegionEntry = sharedAzerothGlobe && monumentFocus && !monumentFocus.clearing && monumentFocus.regionId
+      ? globeRegionEntries.find(item => item.regionId === monumentFocus.regionId) || null
+      : null;
+    const cameraEntry = monumentRegionEntry || (sharedAzerothGlobe ? (rankCameraRegions(textureView, globeRegionEntries)[0] || null) : null);
     const terrainFallback = fallbackTerrainRegion(region);
     activeCameraRegionId = sharedAzerothGlobe ? (cameraEntry?.regionId || terrainFallback?.id || null) : (terrainFallback?.id || null);
     const orbitalCloudWeight = !plane && !brokenWorld && onAzeroth && !state.layoutEditing
@@ -3153,12 +3149,17 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
 
     const base = centeredView(site[0], site[1], targetScale);
-    const tiltRad = cam.tiltRad ?? 0.94;
-    const targetYaw = normalizeYaw(base.yaw + (cam.yawOffset ?? 0));
-    const targetPitch = Math.max(-1.46, Math.min(1.46, base.pitch - tiltRad));
+    const supports3DPose = !surface || typeof surface.sampleElevation === 'function';
+    const targetTilt = supports3DPose
+      ? Math.max(0.18, Math.min(MAX_TILT_RAD, cam.tiltRad ?? DEFAULT_3D_TILT_RAD))
+      : 0;
+    const targetYaw = base.yaw;
+    const targetPitch = base.pitch;
+    const targetBearing = supports3DPose ? normalizeYaw(cam.yawOffset ?? 0) : 0;
 
     monumentFocus = {
       id: entry.id,
+      regionId: entry.region || null,
       site,
       plane: false,
       baseYaw: base.yaw,
@@ -3177,17 +3178,23 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       view.yaw = targetYaw;
       view.pitch = targetPitch;
       view.scale = targetScale;
-      view.tilt = 0;
-      view.bearing = 0;
+      view.tilt = targetTilt;
+      view.bearing = targetBearing;
+      viewportDetail();
     } else {
       cameraMotion = {
         start: { ...view },
-        target: { yaw: targetYaw, pitch: targetPitch, scale: targetScale, tilt: 0, bearing: 0 },
+        target: { yaw: targetYaw, pitch: targetPitch, scale: targetScale, tilt: targetTilt, bearing: targetBearing },
         started: now,
         duration,
         distance: normalizeYaw(targetYaw - view.yaw),
-        bearingDistance: normalizeYaw(-(view.bearing || 0)),
+        bearingDistance: normalizeYaw(targetBearing - (view.bearing || 0)),
+        expScale: true,
+        complete: () => viewportDetail(),
       };
+      if (targetScale >= nativeDetailReveal[0]) {
+        activeAtlas?.stageNative?.({ yaw: targetYaw, pitch: targetPitch, scale: targetScale });
+      }
     }
     schedule();
     return true;
@@ -3204,7 +3211,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         Object.assign(view, active.saved.view);
         Object.assign(flatPose, active.saved.flatPose);
         flatFocus = [...active.saved.flatFocus];
+      } else if (!restore && active.saved && !active.plane) {
+        // Navigating away from a monument restores the user's pre-inspection 2D/3D tilt & bearing.
+        view.tilt = active.saved.view.tilt ?? 0;
+        view.bearing = active.saved.view.bearing ?? 0;
       }
+      viewportDetail();
       schedule();
       return;
     }
@@ -3229,6 +3241,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         flatPoint: [...saved.flatFocus],
         flatStartPose: [flatPose.yaw, flatPose.pitch],
         flatTargetPose: [saved.flatPose.yaw, saved.flatPose.pitch],
+        expScale: true,
+        complete: () => viewportDetail(),
       };
     } else {
       cameraMotion = {
@@ -3238,6 +3252,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
         duration,
         distance: normalizeYaw(saved.view.yaw - view.yaw),
         bearingDistance: normalizeYaw((saved.view.bearing || 0) - (view.bearing || 0)),
+        expScale: true,
+        complete: () => viewportDetail(),
       };
     }
     schedule();
@@ -3249,16 +3265,9 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (monumentFocus.plane) {
         flatPose.yaw = normalizeYaw(flatPose.yaw - dx * 0.0045);
         flatPose.pitch = Math.max(-1.24, Math.min(-0.18, flatPose.pitch + dy * 0.0045));
-      } else {
-        const minYaw = monumentFocus.baseYaw - 0.72;
-        const maxYaw = monumentFocus.baseYaw + 0.72;
-        const nextYaw = normalizeYaw(view.yaw - dx * 0.0038);
-        const relYaw = normalizeYaw(nextYaw - monumentFocus.baseYaw);
-        view.yaw = normalizeYaw(monumentFocus.baseYaw + Math.max(-0.72, Math.min(0.72, relYaw)));
-        const minPitch = Math.max(-1.48, monumentFocus.basePitch - 1.22);
-        const maxPitch = Math.min(1.48, monumentFocus.basePitch - 0.14);
-        view.pitch = Math.max(minPitch, Math.min(maxPitch, view.pitch + dy * 0.0038));
-        void minYaw; void maxYaw;
+      } else if (!surface || typeof surface.sampleElevation === 'function') {
+        view.bearing = normalizeYaw((view.bearing || 0) - dx * 0.0065);
+        view.tilt = Math.max(0.16, Math.min(MAX_TILT_RAD, (view.tilt || DEFAULT_3D_TILT_RAD) - dy * 0.0055));
       }
       viewportDetail();
       schedule();

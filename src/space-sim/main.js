@@ -83,6 +83,18 @@ function initSpaceSim() {
   const missionTitle = root.querySelector('[data-mission-title]');
   const missionObj = root.querySelector('[data-mission-obj]');
   const missionFill = root.querySelector('[data-mission-fill]');
+  const missionStep = root.querySelector('[data-mission-step]');
+  const hudExploration = root.querySelector('[data-hud-exploration]');
+
+  const aimTetherLine = root.querySelector('[data-aim-tether-line]');
+  const aimCursorEl = root.querySelector('[data-aim-cursor]');
+  const steerToggleBtn = root.querySelector('[data-toggle-steer]');
+  const steerLabelEl = root.querySelector('[data-steer-label]');
+
+  const dossierVoiceBar = root.querySelector('[data-dossier-voice-bar]');
+  const dossierVoiceBtn = root.querySelector('[data-dossier-voice-btn]');
+  const dossierVoiceLabel = root.querySelector('[data-dossier-voice-label]');
+  let activeDossierVoiceBodyId = null;
 
   const bannerEl = root.querySelector('[data-hud-banner]');
   const bannerKicker = root.querySelector('[data-banner-kicker]');
@@ -150,7 +162,7 @@ function initSpaceSim() {
     }, duration);
   }
 
-  function renderDossier(body) {
+  function renderDossier(body, meta = {}) {
     if (!dossierEl || !body) return;
     dossierType.textContent = body.type === 'station' ? 'ORBITAL STATION SCAN' : body.type === 'moon' ? 'LUNAR TELEMETRY' : 'PLANETARY LORE SCAN';
     dossierTitle.textContent = body.loreTitle || body.name;
@@ -168,6 +180,18 @@ function initSpaceSim() {
     dossierFacts.appendChild(ul);
     const atlasBase = root.dataset.atlasHref || '/atlas/';
     dossierAtlasLink.href = `${atlasBase}#retail/${encodeURIComponent(body.id)}`;
+
+    // Wire real Astral Chronicle Voice Narration bar when verified audio-tour clip exists!
+    const voiceUrl = meta?.voiceUrl || engine.audio.getVoiceoverUrl?.(body.id) || null;
+    activeDossierVoiceBodyId = voiceUrl ? body.id : null;
+    if (dossierVoiceBar) {
+      dossierVoiceBar.hidden = !voiceUrl;
+      if (voiceUrl && dossierVoiceBtn && dossierVoiceLabel) {
+        dossierVoiceBtn.setAttribute('aria-pressed', 'true');
+        dossierVoiceLabel.textContent = 'Playing Astral Chronicle Narration';
+      }
+    }
+
     dossierEl.hidden = false;
   }
 
@@ -259,6 +283,10 @@ function initSpaceSim() {
       onSelectWarp(systemId) {
         closeStarMap();
         engine.triggerWarp(systemId);
+      },
+      onSelectBodyWarp(systemId, bodyId) {
+        closeStarMap();
+        engine.warpToBody(systemId, bodyId);
       },
       onClose() {
         closeStarMap();
@@ -374,14 +402,20 @@ function initSpaceSim() {
       missionObj.textContent = d.mission.briefing;
       const pct = Math.min(100, Math.round((d.missionProgress / Math.max(1, d.mission.targetCount)) * 100));
       missionFill.style.width = `${pct}%`;
+      if (missionStep) missionStep.textContent = `${d.missionProgress} / ${d.mission.targetCount}`;
     } else {
       missionTag.textContent = 'FREE EXPLORATION';
       missionTitle.textContent = 'Grand Admiral of the Cosmos';
-      missionObj.textContent = 'All directives complete! Roam all 7 star systems or engage Legion fleets at will.';
+      missionObj.textContent = 'All directives complete! Roam all 12 star sectors or engage Legion fleets at will.';
       missionFill.style.width = '100%';
+      if (missionStep) missionStep.textContent = 'COMPLETE';
+    }
+    if (hudExploration) {
+      hudExploration.textContent = `${d.scannedCount || 0} Scanned · ${d.relicCount || 0} Relics`;
     }
 
-    if (d.scannableBody) {
+    const loreOpen = Boolean(dossierEl && !dossierEl.hidden);
+    if (d.scannableBody && !loreOpen) {
       scanPromptBtn.hidden = false;
       scanLabel.textContent = compact
         ? `SCAN ${d.scannableBody.name.toUpperCase()}`
@@ -426,22 +460,77 @@ function initSpaceSim() {
       const cx = d.width * 0.5;
       const cy = d.height * 0.5;
 
-      // Collect separable screen-space text tags so no two tags ever collide!
+      // Collect separable screen-space text tags & reserve fixed HUD panels so no label collides or peeks behind UI!
       const placedTags = [];
+      // Reserve top-center compass bar
+      placedTags.push({ x: cx, y: 46, w: compact ? 300 : 410, h: 86 });
+      // Reserve top-right Mission Directive Card on desktop 3rd-person view
+      const missionRect = (!compact && d.cameraMode !== 'first')
+        ? { left: d.width - 344, right: d.width, top: 56, bottom: 268 }
+        : null;
+      if (missionRect) {
+        placedTags.push({
+          x: (missionRect.left + missionRect.right) * 0.5,
+          y: (missionRect.top + missionRect.bottom) * 0.5,
+          w: missionRect.right - missionRect.left + 12,
+          h: missionRect.bottom - missionRect.top + 12,
+        });
+      }
+      // Reserve left Lore Drawer when open
+      const loreRect = loreOpen ? { left: 0, right: Math.min(416, d.width * 0.92), top: 64, bottom: d.height - 110 } : null;
+      if (loreRect) {
+        placedTags.push({
+          x: (loreRect.left + loreRect.right) * 0.5,
+          y: (loreRect.top + loreRect.bottom) * 0.5,
+          w: loreRect.right - loreRect.left + 14,
+          h: loreRect.bottom - loreRect.top + 14,
+        });
+      }
+      // Reserve center player starship silhouette in 3rd-person view so floating tags never cover the ship!
+      if (d.cameraMode !== 'first') {
+        placedTags.push({ x: cx, y: cy + 20, w: 208, h: 158 });
+      }
+
+      const insideReservedPanel = (x, y, tagW, tagH) => {
+        if (missionRect && x + tagW * 0.45 > missionRect.left && x - tagW * 0.45 < missionRect.right
+          && y + tagH * 0.5 > missionRect.top && y - tagH * 0.5 < missionRect.bottom) {
+          return true;
+        }
+        if (loreRect && x - tagW * 0.45 < loreRect.right && y + tagH * 0.5 > loreRect.top && y - tagH * 0.5 < loreRect.bottom) {
+          return true;
+        }
+        return false;
+      };
+
       const separateTag = (x, y, tagW, tagH) => {
-        let px = x;
-        let py = y;
-        for (let pass = 0; pass < 4; pass++) {
+        const minX = tagW * 0.5 + 14;
+        const maxX = Math.max(minX, d.width - tagW * 0.5 - 14);
+        const minY = 86;
+        const maxY = Math.max(minY, d.height - (compact ? 170 : 138));
+        let px = clamp(x, minX, maxX);
+        let py = clamp(y, minY, maxY);
+        for (let pass = 0; pass < 6; pass++) {
           for (const other of placedTags) {
             const dx = Math.abs(px - other.x);
             const dy = py - other.y;
-            if (dx < (tagW + other.w) * 0.52 && Math.abs(dy) < (tagH + other.h) * 0.65) {
-              py += (dy >= 0 ? 1 : -1) * ((tagH + other.h) * 0.68 - Math.abs(dy) + 4);
+            const needX = (tagW + other.w) * 0.52;
+            const needY = (tagH + other.h) * 0.62;
+            if (dx < needX && Math.abs(dy) < needY) {
+              // If blocked by a tall side panel (Mission Card / Lore Drawer), push horizontally clear first
+              if (other.h > 160 && other.w > 240) {
+                if (other.x > cx) {
+                  px = Math.min(px, other.x - other.w * 0.5 - tagW * 0.5 - 10);
+                } else {
+                  px = Math.max(px, other.x + other.w * 0.5 + tagW * 0.5 + 10);
+                }
+              } else {
+                py += (dy >= 0 ? 1 : -1) * (needY - Math.abs(dy) + 5);
+              }
             }
           }
+          px = clamp(px, minX, maxX);
+          py = clamp(py, minY, maxY);
         }
-        py = clamp(py, 76, d.height - 92);
-        px = clamp(px, 44, d.width - 44);
         placedTags.push({ x: px, y: py, w: tagW, h: tagH });
         return { x: px, y: py };
       };
@@ -449,32 +538,64 @@ function initSpaceSim() {
       // Reserve locked target box position first so nothing overlaps the primary locked target!
       const lockedMarker = d.combatHud.markers.find(m => m.isLocked && m.screen.onScreen);
       if (lockedMarker) {
-        placedTags.push({ x: lockedMarker.screen.x, y: lockedMarker.screen.y, w: 165, h: 96 });
+        placedTags.push({ x: lockedMarker.screen.x, y: lockedMarker.screen.y, w: 230, h: 120 });
       }
 
-      // Primary Planet Beacons (up to 3 closest on screen, dimmed & smart km formatting)
+      // Primary Planet Beacons (up to 3 closest cleanly inside viewport)
       for (const b of d.projectedBodies.slice(0, 3)) {
-        if (b.onScreen) {
-          const pos = separateTag(b.x, b.y, 136, 26);
+        if (b.onScreen && b.x > 64 && b.x < d.width - 64 && b.y > 72 && b.y < d.height - 110) {
+          const text = `${b.name} · ${formatDistance(b.dist)}`;
+          const estW = clamp(text.length * 7.8 + 26, 128, 236);
+          if (insideReservedPanel(b.x, b.y, estW * 0.5, 24)) continue;
+          const pos = separateTag(b.x, b.y, estW, 28);
           const tag = document.createElement('div');
           tag.className = 'space-planet-tag';
           tag.style.left = `${pos.x.toFixed(1)}px`;
           tag.style.top = `${pos.y.toFixed(1)}px`;
-          tag.textContent = `${b.name} · ${formatDistance(b.dist)}`;
+          tag.textContent = text;
+          frag.appendChild(tag);
+        }
+      }
+
+      // Collectible Cosmic Anomalies / Exploration Relics (✦ beacons!)
+      for (const an of (d.projectedAnomalies || []).slice(0, 3)) {
+        if (an.onScreen && an.x > 74 && an.x < d.width - 74 && an.y > 76 && an.y < d.height - 116) {
+          const text = `${an.name} · ${formatDistance(an.dist)}`;
+          const estW = clamp(text.length * 7.8 + 38, 152, 256);
+          if (insideReservedPanel(an.x, an.y, estW * 0.5, 24)) continue;
+          const pos = separateTag(an.x, an.y, estW, 28);
+          const tag = document.createElement('div');
+          tag.className = 'space-anomaly-tag';
+          tag.style.left = `${pos.x.toFixed(1)}px`;
+          tag.style.top = `${pos.y.toFixed(1)}px`;
+          tag.textContent = text;
           frag.appendChild(tag);
         }
       }
 
       // Enemy Target Boxes (full nameplate ONLY on locked target; clean minimal red diamond + separated distance on others!)
+      const offscreenAngles = [];
       for (const m of d.combatHud.markers) {
         if (m.screen.onScreen) {
           if (m.isLocked) {
+            if (insideReservedPanel(m.screen.x, m.screen.y, 80, 60)) continue;
             const box = document.createElement('div');
             box.className = 'space-target-box space-target-box--locked';
             box.style.left = `${m.screen.x.toFixed(1)}px`;
             box.style.top = `${m.screen.y.toFixed(1)}px`;
+            const labelText = `${m.name} · ${formatDistance(m.dist)}`;
+            const estLabelHalfW = Math.max(82, labelText.length * 4.0 + 18);
+            let labelShiftPx = 0;
+            if (missionRect && m.screen.y < missionRect.bottom + 14 && m.screen.x + estLabelHalfW > missionRect.left - 8) {
+              labelShiftPx = Math.min(0, (missionRect.left - 8) - (m.screen.x + estLabelHalfW));
+            } else if (loreRect && m.screen.y > loreRect.top - 14 && m.screen.y < loreRect.bottom + 14 && m.screen.x - estLabelHalfW < loreRect.right + 8) {
+              labelShiftPx = Math.max(0, (loreRect.right + 8) - (m.screen.x - estLabelHalfW));
+            }
+            const labelStyle = labelShiftPx !== 0
+              ? ` style="transform:translateX(calc(-50% + ${labelShiftPx.toFixed(0)}px))"`
+              : '';
             box.innerHTML = `
-              <span class="space-target-label">${m.name} · ${formatDistance(m.dist)}</span>
+              <span class="space-target-label"${labelStyle}>${labelText}</span>
               <span class="space-target-hp"><span style="width:${Math.round(m.hpPct * 100)}%"></span></span>
             `;
             frag.appendChild(box);
@@ -487,33 +608,55 @@ function initSpaceSim() {
               frag.appendChild(pip);
             }
           } else {
-            const pos = separateTag(m.screen.x, m.screen.y, 58, 28);
+            if (insideReservedPanel(m.screen.x, m.screen.y, 44, 24)) continue;
+            // Suppress redundant distance text if an unlocked fighter overlaps the locked target box!
+            const nearLocked = lockedMarker
+              && Math.abs(m.screen.x - lockedMarker.screen.x) < 102
+              && Math.abs(m.screen.y - lockedMarker.screen.y) < 72;
+            const pos = nearLocked ? { x: m.screen.x, y: m.screen.y } : separateTag(m.screen.x, m.screen.y, 64, 30);
             const diamond = document.createElement('div');
             diamond.className = 'space-target-diamond';
             diamond.style.left = `${pos.x.toFixed(1)}px`;
             diamond.style.top = `${pos.y.toFixed(1)}px`;
-            diamond.innerHTML = `<span class="space-target-dist">${formatDistance(m.dist)}</span>`;
+            if (!nearLocked) {
+              diamond.innerHTML = `<span class="space-target-dist">${formatDistance(m.dist)}</span>`;
+            }
             frag.appendChild(diamond);
           }
         } else {
-          // Off-screen edge directional arrow
+          // Collect off-screen directions so nearby contacts cluster cleanly instead of stacking jagged triangles!
           let dx = m.screen.x - cx;
           let dy = m.screen.y - cy;
           if (!m.screen.inFront) {
             dx = -dx;
             dy = -dy;
           }
-          const angle = Math.atan2(dy, dx);
-          const ex = clamp(cx + Math.cos(angle) * (cx - pad), pad, d.width - pad);
-          const ey = clamp(cy + Math.sin(angle) * (cy - pad), pad, d.height - pad);
-          const arrow = document.createElement('div');
-          arrow.className = 'space-offscreen-arrow';
-          arrow.style.left = `${ex.toFixed(1)}px`;
-          arrow.style.top = `${ey.toFixed(1)}px`;
-          arrow.style.transform = `translate(-50%, -50%) rotate(${angle + Math.PI / 2}rad)`;
-          arrow.textContent = '▲';
-          frag.appendChild(arrow);
+          offscreenAngles.push(Math.atan2(dy, dx));
         }
+      }
+
+      // Cluster off-screen arrows within 22° (~0.38 rad)
+      const arrowClusters = [];
+      for (const a of offscreenAngles) {
+        const existing = arrowClusters.find((c) => {
+          const diff = Math.abs(Math.atan2(Math.sin(a - c.angle), Math.cos(a - c.angle)));
+          return diff < 0.38;
+        });
+        if (existing) {
+          existing.count += 1;
+        } else {
+          arrowClusters.push({ angle: a, count: 1 });
+        }
+      }
+      for (const c of arrowClusters) {
+        const ex = clamp(cx + Math.cos(c.angle) * (cx - pad), pad, d.width - pad);
+        const ey = clamp(cy + Math.sin(c.angle) * (cy - pad), pad + 42, d.height - pad - 42);
+        const arrow = document.createElement('div');
+        arrow.className = 'space-offscreen-arrow';
+        arrow.style.left = `${ex.toFixed(1)}px`;
+        arrow.style.top = `${ey.toFixed(1)}px`;
+        arrow.innerHTML = `<span class="space-offscreen-tri" style="transform:rotate(${(c.angle + Math.PI / 2).toFixed(3)}rad)">▲</span>${c.count > 1 ? `<span class="space-offscreen-count">${c.count}</span>` : ''}`;
+        frag.appendChild(arrow);
       }
 
       markersLayer.replaceChildren(frag);
@@ -578,8 +721,89 @@ function initSpaceSim() {
   for (const btn of root.querySelectorAll('[data-dossier-close]')) {
     btn.addEventListener('click', () => {
       dossierEl.hidden = true;
+      engine.audio.stopVoiceover?.();
     });
   }
+
+  dossierVoiceBtn?.addEventListener('click', () => {
+    engine.audio.unlock();
+    if (engine.audio.isVoiceoverPlaying?.()) {
+      engine.audio.stopVoiceover?.();
+      dossierVoiceBtn.setAttribute('aria-pressed', 'false');
+      if (dossierVoiceLabel) dossierVoiceLabel.textContent = 'Replay Astral Chronicle Narration';
+    } else if (activeDossierVoiceBodyId) {
+      engine.audio.playVoiceover?.(activeDossierVoiceBodyId, {
+        onEnd() {
+          dossierVoiceBtn.setAttribute('aria-pressed', 'false');
+          if (dossierVoiceLabel) dossierVoiceLabel.textContent = 'Replay Astral Chronicle Narration';
+        },
+      });
+      dossierVoiceBtn.setAttribute('aria-pressed', 'true');
+      if (dossierVoiceLabel) dossierVoiceLabel.textContent = 'Playing Astral Chronicle Narration';
+    }
+  });
+
+  // Clickable Bottom Painted Weapon Slots
+  root.querySelector('[data-weapon-primary]')?.addEventListener('click', () => {
+    engine.audio.unlock();
+    engine.input.firePrimary = true;
+    setTimeout(() => {
+      if (!keys.has('Space') && !mouseLeftDown) engine.input.firePrimary = false;
+    }, 180);
+  });
+  root.querySelector('[data-weapon-missile]')?.addEventListener('click', () => {
+    engine.audio.unlock();
+    engine.fireSecondaryMissile();
+  });
+  root.querySelector('[data-weapon-ult]')?.addEventListener('click', () => {
+    engine.audio.unlock();
+    engine.fireSignatureUltimate();
+  });
+
+  // Sync Mouse-Aim Steering Mode across HUD Pill, Settings & Aim Cursor Visual
+  function updateAimCursorVisual(nx = 0, ny = 0) {
+    if (!aimCursorEl || !aimTetherLine) return;
+    const active = engine.input.mouseSteerEnabled && !isTouchDevice && engine.phase === 'playing' && !cameraDragActive;
+    const dist = Math.hypot(nx, ny);
+    if (!active || dist < 0.04) {
+      aimCursorEl.hidden = true;
+      aimTetherLine.setAttribute('x2', '50%');
+      aimTetherLine.setAttribute('y2', '50%');
+      return;
+    }
+    const px = 50 + nx * 50;
+    const py = 50 + ny * 50;
+    aimCursorEl.hidden = false;
+    aimCursorEl.style.left = `${px.toFixed(2)}%`;
+    aimCursorEl.style.top = `${py.toFixed(2)}%`;
+    aimTetherLine.setAttribute('x2', `${px.toFixed(2)}%`);
+    aimTetherLine.setAttribute('y2', `${py.toFixed(2)}%`);
+  }
+
+  function setMouseSteerMode(enabled) {
+    engine.input.mouseSteerEnabled = Boolean(enabled);
+    if (!engine.input.mouseSteerEnabled) {
+      engine.input.mouseX = 0;
+      engine.input.mouseY = 0;
+    }
+    if (settingMouseSteer) settingMouseSteer.checked = engine.input.mouseSteerEnabled;
+    if (steerToggleBtn) steerToggleBtn.setAttribute('aria-pressed', engine.input.mouseSteerEnabled ? 'true' : 'false');
+    if (steerLabelEl) steerLabelEl.textContent = engine.input.mouseSteerEnabled ? 'Mouse Aim' : 'Free Cam';
+    updateAimCursorVisual(engine.input.mouseX, engine.input.mouseY);
+  }
+
+  setMouseSteerMode(engine.input.mouseSteerEnabled);
+
+  steerToggleBtn?.addEventListener('click', () => {
+    engine.audio.unlock();
+    engine.audio.playUiClick();
+    setMouseSteerMode(!engine.input.mouseSteerEnabled);
+    showBanner(
+      engine.input.mouseSteerEnabled ? 'MOUSE AIM-FOLLOW ENGAGED' : 'FREE-CAM FLIGHT MODE',
+      engine.input.mouseSteerEnabled ? 'Move cursor to steer · Right-drag to orbit camera' : 'Drag anywhere to orbit · Use WASD / Arrows to fly',
+      2200,
+    );
+  });
 
   // Settings Modal
   function toggleSettings(open) {
@@ -598,11 +822,7 @@ function initSpaceSim() {
   });
 
   settingMouseSteer?.addEventListener('change', () => {
-    engine.input.mouseSteerEnabled = Boolean(settingMouseSteer.checked);
-    if (!engine.input.mouseSteerEnabled) {
-      engine.input.mouseX = 0;
-      engine.input.mouseY = 0;
-    }
+    setMouseSteerMode(settingMouseSteer.checked);
   });
   settingBloom?.addEventListener('change', () => engine.setBloom(settingBloom.checked));
   settingInvert?.addEventListener('change', () => engine.setInvertPitch(settingInvert.checked));
@@ -618,14 +838,14 @@ function initSpaceSim() {
   root.querySelector('[data-gameover-respawn]')?.addEventListener('click', () => engine.respawnPlayer());
   root.querySelector('[data-gameover-hangar]')?.addEventListener('click', () => engine.setPhase('menu'));
 
-  // ── KEYBOARD & MOUSE CONTROLS (DRAG = CAMERA ORBIT ONLY BY DEFAULT) ───
+  // ── KEYBOARD & MOUSE CONTROLS (EVERSPACE 2 / FREELANCER FEEL!) ────────
   const keys = new Set();
 
   function syncKeyboardAxes() {
     engine.input.throttleDelta = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
     engine.input.yaw = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
     engine.input.pitch = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0);
-    engine.input.roll = (keys.has('KeyQ') ? 1 : 0) - (keys.has('KeyC') ? 1 : 0);
+    engine.input.roll = (keys.has('KeyQ') ? 1 : 0) - (keys.has('KeyE') ? 1 : 0);
     engine.input.boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
     engine.input.brake = keys.has('KeyZ');
     engine.input.firePrimary = keys.has('Space') || (engine.input.mouseSteerEnabled && mouseLeftDown);
@@ -647,6 +867,13 @@ function initSpaceSim() {
       return;
     }
 
+    if (e.code === 'Tab' && engine.phase === 'playing' && !starMap?.isOpen()) {
+      e.preventDefault();
+      engine.audio.playUiClick();
+      setMouseSteerMode(!engine.input.mouseSteerEnabled);
+      return;
+    }
+
     if (e.code === 'KeyM') {
       if (starMap?.isOpen()) closeStarMap();
       else if (engine.phase === 'playing') openStarMap();
@@ -657,6 +884,7 @@ function initSpaceSim() {
         closeStarMap();
       } else if (!dossierEl.hidden) {
         dossierEl.hidden = true;
+        engine.audio.stopVoiceover?.();
       } else if (engine.phase === 'playing') {
         toggleSettings();
       }
@@ -672,7 +900,7 @@ function initSpaceSim() {
         engine.fireSecondaryMissile();
         return;
       }
-      if (e.code === 'KeyE' || e.code === 'KeyX') {
+      if (e.code === 'KeyX' || e.code === 'Digit1') {
         engine.fireSignatureUltimate();
         return;
       }
@@ -714,9 +942,9 @@ function initSpaceSim() {
           cameraDragActive = true;
           cameraDragButton = 2;
           cameraDragDist = 0;
+          updateAimCursorVisual(0, 0);
         }
       } else {
-        // DEFAULT: Dragging mouse (left OR right) orbits the camera ONLY — never steers the ship!
         cameraDragActive = true;
         cameraDragButton = e.button;
         cameraDragDist = 0;
@@ -743,7 +971,16 @@ function initSpaceSim() {
         const rect = viewport.getBoundingClientRect();
         engine.input.mouseX = clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
         engine.input.mouseY = clamp(((e.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
+        updateAimCursorVisual(engine.input.mouseX, engine.input.mouseY);
       }
+    }
+  });
+
+  viewport.addEventListener('pointerleave', () => {
+    if (engine.input.mouseSteerEnabled && !isTouchDevice) {
+      engine.input.mouseX = 0;
+      engine.input.mouseY = 0;
+      updateAimCursorVisual(0, 0);
     }
   });
 
@@ -765,7 +1002,6 @@ function initSpaceSim() {
         if (btn === 2) {
           engine.fireSecondaryMissile();
         } else if (btn === 0 && !engine.input.mouseSteerEnabled) {
-          // Quick click fires a crisp primary cannon volley
           engine.input.firePrimary = true;
           setTimeout(() => {
             if (!keys.has('Space')) engine.input.firePrimary = false;
@@ -779,7 +1015,12 @@ function initSpaceSim() {
     if (engine.phase === 'menu') {
       engine.handleHangarZoom(e.deltaY);
     } else if (engine.phase === 'playing') {
-      engine.cockpit.handleOrbitZoom(e.deltaY);
+      if (engine.input.mouseSteerEnabled && !cameraDragActive) {
+        // Mouse wheel adjusts smooth cruise throttle when flying!
+        engine.flight.state.throttle = clamp(engine.flight.state.throttle - Math.sign(e.deltaY) * 0.08, -0.25, 1.0);
+      } else {
+        engine.cockpit.handleOrbitZoom(e.deltaY);
+      }
     }
   }, { passive: true });
 
@@ -888,7 +1129,9 @@ function initSpaceSim() {
     setCameraMode: (mode) => engine.setCameraMode(mode),
     openStarMap: () => openStarMap(),
     closeStarMap: () => closeStarMap(),
-    triggerWarp: (systemId) => engine.triggerWarp(systemId),
+    triggerWarp: (systemId, bodyId) => engine.triggerWarp(systemId, bodyId),
+    warpToBody: (systemId, bodyId) => engine.warpToBody(systemId, bodyId),
+    loadSystem: (systemId, opts) => engine.loadSystem(systemId, opts),
     spawnWave: (opts) => engine.spawnWave(opts),
     startImmediate: () => engine.startImmediate(),
     startCinematic: () => engine.startCinematic(),

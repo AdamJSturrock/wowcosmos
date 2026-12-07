@@ -249,6 +249,26 @@ export function computeElevationScale(scale = 1, tilt = DEFAULT_3D_TILT_RAD) {
 }
 
 /**
+ * Computes the geodesic spherical-cap half-angle needed so the 3D terrain mesh covers every
+ * visible pixel of the viewport—even when `center` is offset from the screen midpoint (such as
+ * during monument inspection or world-handoff framing) or tilted toward the horizon.
+ */
+export function computeTerrainCapAngle(width, height, center, radius, tilt = 0) {
+  const safeTilt = clamp(Number(tilt) || 0, 0, MAX_TILT_RAD);
+  const sinT = Math.sin(safeTilt);
+  const cx = Number.isFinite(center?.[0]) ? center[0] : width * 0.5;
+  const cy = Number.isFinite(center?.[1]) ? center[1] : height * 0.5;
+  const maxDx = Math.max(Math.abs(cx), Math.abs(width - cx));
+  const maxDy = Math.max(Math.abs(cy), Math.abs(height - cy));
+  const reach = Math.hypot(maxDx, maxDy);
+  const baseSpan = Math.max(Math.max(width, height) * 0.85, reach * 1.12);
+  const rawSpan = (baseSpan * (1 + 0.65 * sinT)) / Math.max(radius, 1);
+  return rawSpan >= 0.92
+    ? Math.PI * 0.92
+    : clamp(Math.asin(clamp(rawSpan, 0.015, 0.996)) + safeTilt * 0.85, 0.02, Math.PI * 0.92);
+}
+
+/**
  * Pure deterministic 3D perspective camera projection matching the GPU vertex shader bit-for-bit.
  * Degrades cleanly to standard orthographic `projectSphere` when `tilt === 0 && bearing === 0`.
  *
@@ -2082,10 +2102,7 @@ export function createTerrain3DRenderer(gl, { onDemReady, mobile } = {}) {
 
     const sinT = Math.sin(safeTilt);
     const cosT = Math.cos(safeTilt);
-    const rawSpan = (Math.max(width, height) * (0.85 + 0.55 * sinT)) / Math.max(radius, 1);
-    const capAngle = rawSpan >= 0.92
-      ? Math.PI * 0.92
-      : clamp(Math.asin(clamp(rawSpan, 0.015, 0.996)) + safeTilt * 0.85, 0.02, Math.PI * 0.92);
+    const capAngle = computeTerrainCapAngle(width, height, center, radius, safeTilt);
     const perspK = radius * perspectiveInvDistance(height, safeTilt);
     const normalStrength = 2.2 + 2.4 * smoothstep(0.1, MAX_TILT_RAD, safeTilt);
 

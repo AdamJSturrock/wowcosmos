@@ -79,12 +79,13 @@ const template = rawTemplate.replace(/^[ \t]*<link rel="stylesheet" href="\/src\
 });
 
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/addon/', 'src/vendor/', 'src/models/', 'src/space-sim/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/', 'addon/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/addon/', 'src/vendor/', 'src/models/', 'src/space-sim/', 'src/space-sim/ui/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/', 'addon/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const addonAssets = await readdir(new URL('src/addon/', project), { withFileTypes: true }).catch(() => []);
 const vendorSources = await readdir(new URL('src/vendor/', project), { withFileTypes: true }).catch(() => []);
 const modelFiles = await readdir(new URL('src/models/', project), { withFileTypes: true }).catch(() => []);
 const spaceSimFiles = await readdir(new URL('src/space-sim/', project), { withFileTypes: true }).catch(() => []);
+const spaceSimUiFiles = await readdir(new URL('src/space-sim/ui/', project), { withFileTypes: true }).catch(() => []);
 const audioTourFiles = await readdir(new URL('src/audio-tours/', project), { withFileTypes: true }).catch(() => []);
 const audioThemeFiles = await readdir(new URL('src/audio-tours/themes/', project), { withFileTypes: true }).catch(() => []);
 const audioArtFiles = await readdir(new URL('src/audio-tours/art/', project), { withFileTypes: true }).catch(() => []);
@@ -107,6 +108,8 @@ const files = [
     .map(asset => `src/models/${asset.name}`),
   ...spaceSimFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js)$/.test(asset.name))
     .map(asset => `src/space-sim/${asset.name}`),
+  ...spaceSimUiFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
+    .map(asset => `src/space-sim/ui/${asset.name}`),
   ...audioTourFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))
     .map(asset => `src/audio-tours/${asset.name}`),
   ...audioThemeFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.mp3$/.test(asset.name))

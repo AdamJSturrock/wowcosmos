@@ -30,7 +30,9 @@ import {
   resolveDefaultPlinth,
 } from './plinths-manifest.js';
 import {
+  animateSplashBackdropToCanvas,
   applySplashPresentationToElement,
+  cancelSplashBackdropAnimation,
   createSplashIdleController,
   ensureSplashFonts,
   fitSplashBannerToLane,
@@ -432,9 +434,24 @@ async function initModelsStudio(root) {
   const atlasLinkEl = root.querySelector('[data-model-atlas-link]');
   const loreJumpLink = root.querySelector('[data-model-lore-jump]');
   const tourLinkEl = root.querySelector('[data-model-tour-link]');
+  const shareBtn = root.querySelector('[data-model-share]');
+  const sharePopover = root.querySelector('[data-share-popover]');
+  const sharePopoverClose = sharePopover?.querySelector('[data-share-popover-close]');
+  const shareModelNameEl = sharePopover?.querySelector('[data-share-model-name]');
+  const shareUrlInput = sharePopover?.querySelector('[data-share-url]');
+  const shareIncludeViewCheck = sharePopover?.querySelector('[data-share-include-view]');
+  const sharePlatformLinks = [...(sharePopover?.querySelectorAll('[data-share-platform]') || [])];
+  const shareDiscordBtn = sharePopover?.querySelector('[data-share-discord]');
+  const shareNativeBtn = sharePopover?.querySelector('[data-share-native]');
+  const shareStatusEl = sharePopover?.querySelector('[data-share-status]');
   const copyBtn = root.querySelector('[data-model-copy]');
   const embedBtn = root.querySelector('[data-model-embed]');
   const randomBtns = [...root.querySelectorAll('[data-model-random]')];
+
+  // Desktop HUD collapse / expand toggle (− / + in top-right corner of top-left card)
+  const hudIdentityEl = root.querySelector('[data-hud-identity]');
+  const hudCollapseBtn = root.querySelector('[data-hud-collapse]');
+  const hudCollapseGlyph = root.querySelector('[data-hud-collapse-glyph]');
 
   // Below-the-fold Lore & Model Dossier section (sibling after </main>)
   const dossierEl = document.querySelector('[data-model-dossier]');
@@ -620,10 +637,12 @@ async function initModelsStudio(root) {
 
   const chamberBackdropLayer = createChamberBackdropLayer(stageEl, { className: 'models-chamber-backdrop' });
 
+  wirePopoverFallback(shareBtn, sharePopover);
   wirePopoverFallback(chamberTriggerBtn, chamberPopover);
   wirePopoverFallback(plinthTriggerBtn, plinthPopover);
   wirePopoverFallback(compareToggleBtn, comparePopover);
   wirePopoverFallback(mobileProxyCompareBtn, comparePopover);
+  sharePopoverClose?.addEventListener('click', () => hidePopoverSafe(sharePopover));
   chamberPopoverClose?.addEventListener('click', () => hidePopoverSafe(chamberPopover));
   plinthPopoverClose?.addEventListener('click', () => hidePopoverSafe(plinthPopover));
   comparePopoverClose?.addEventListener('click', () => hidePopoverSafe(comparePopover));
@@ -635,6 +654,7 @@ async function initModelsStudio(root) {
     category: 'all',
     expansion: 'all',
     query: '',
+    hudCollapsed: false,
     activeItem: null,
     activeResolved: null,
     activeVariantIndex: 0,
@@ -833,14 +853,43 @@ async function initModelsStudio(root) {
   catalogCloseBtn?.addEventListener('click', () => setDrawerOpen(false, { restoreFocus: mobileQuery.matches }));
   backdropEl?.addEventListener('click', () => setDrawerOpen(false, { restoreFocus: true }));
 
+  function setHudCollapsed(collapsed) {
+    state.hudCollapsed = Boolean(collapsed);
+    if (hudIdentityEl) {
+      hudIdentityEl.dataset.hudCollapsed = state.hudCollapsed ? 'true' : 'false';
+    }
+    if (hudCollapseBtn) {
+      const label = state.hudCollapsed
+        ? (d.labelExpandInfo || 'Expand model info')
+        : (d.labelMinimizeInfo || 'Minimize model info');
+      hudCollapseBtn.setAttribute('aria-expanded', state.hudCollapsed ? 'false' : 'true');
+      hudCollapseBtn.setAttribute('aria-label', label);
+      hudCollapseBtn.title = label;
+    }
+    if (hudCollapseGlyph) {
+      hudCollapseGlyph.textContent = state.hudCollapsed ? '+' : '−';
+    }
+    if (state.hudCollapsed) hidePopoverSafe(sharePopover);
+  }
+
+  hudCollapseBtn?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setHudCollapsed(!state.hudCollapsed);
+  });
+
   mobileInfoToggle?.addEventListener('click', (event) => {
     event.stopPropagation();
     setMobileInfoOpen(!isMobileInfoOpen(), { restoreFocus: isMobileInfoOpen() });
   });
   hudTitlebar?.addEventListener('click', (event) => {
-    if (!mobileQuery.matches) return;
-    if (event.target?.closest?.('[data-mobile-info-toggle]')) return;
-    setMobileInfoOpen(!isMobileInfoOpen());
+    if (mobileQuery.matches) {
+      if (event.target?.closest?.('[data-mobile-info-toggle]')) return;
+      setMobileInfoOpen(!isMobileInfoOpen());
+      return;
+    }
+    if (state.hudCollapsed) {
+      setHudCollapsed(false);
+    }
   });
   mobileInfoClose?.addEventListener('click', () => setMobileInfoOpen(false, { restoreFocus: true }));
 
@@ -3257,35 +3306,35 @@ async function initModelsStudio(root) {
     if (state.activeItem) selectItem(state.activeItem, state.activeVariantIndex, { updateHistory: false });
   });
 
-  copyBtn?.addEventListener('click', async () => {
-    try {
-      const canonSlug = state.activeItem ? canonicalSlugForModelParam(state.activeItem.param) : null;
-      const shareUrl = canonSlug
-        ? new URL(`${normModelsBase}${canonSlug}/`, location.origin)
-        : new URL(normModelsBase, location.origin);
-      if (!canonSlug && state.activeItem) {
-        shareUrl.searchParams.set('model', state.activeItem.param);
+  function buildCurrentShareUrl({ includeView = true } = {}) {
+    const canonSlug = state.activeItem ? canonicalSlugForModelParam(state.activeItem.param) : null;
+    const shareUrl = canonSlug
+      ? new URL(`${normModelsBase}${canonSlug}/`, location.origin)
+      : new URL(normModelsBase, location.origin);
+    if (!canonSlug && state.activeItem) {
+      shareUrl.searchParams.set('model', state.activeItem.param);
+    }
+    if (state.activeVariantIndex > 0) shareUrl.searchParams.set('variant', String(state.activeVariantIndex));
+    if (state.activeTintIndex > 0) shareUrl.searchParams.set('tint', String(state.activeTintIndex));
+    const defShareWield = state.activeResolved ? defaultWieldModeForEntry(state.activeResolved) : null;
+    if (state.activeWieldMode && defShareWield && state.activeWieldMode !== defShareWield) {
+      shareUrl.searchParams.set('wield', state.activeWieldMode);
+    }
+    if (state.compareItem?.param) {
+      shareUrl.searchParams.set('compare', state.compareItem.param);
+      if (state.compareScaleMode && state.compareScaleMode !== 'auto') {
+        shareUrl.searchParams.set('cscale', state.compareScaleMode);
       }
-      if (state.activeVariantIndex > 0) shareUrl.searchParams.set('variant', String(state.activeVariantIndex));
-      if (state.activeTintIndex > 0) shareUrl.searchParams.set('tint', String(state.activeTintIndex));
-      const defShareWield = state.activeResolved ? defaultWieldModeForEntry(state.activeResolved) : null;
-      if (state.activeWieldMode && defShareWield && state.activeWieldMode !== defShareWield) {
-        shareUrl.searchParams.set('wield', state.activeWieldMode);
+      if (state.compareHeightSource && state.compareHeightSource !== 'encounter') {
+        shareUrl.searchParams.set('chsrc', state.compareHeightSource);
       }
+    }
+    if (includeView) {
       if (state.styleMode && state.styleMode !== 'classic') shareUrl.searchParams.set('style', state.styleMode);
       if (state.lighting && state.lighting !== 'gold') shareUrl.searchParams.set('lighting', state.lighting);
       if (state.backdropMode && state.backdropMode !== 'obsidian') shareUrl.searchParams.set('bg', state.backdropMode);
       const plinthParam = serializePlinthParam();
       if (plinthParam) shareUrl.searchParams.set('plinth', plinthParam);
-      if (state.compareItem?.param) {
-        shareUrl.searchParams.set('compare', state.compareItem.param);
-        if (state.compareScaleMode && state.compareScaleMode !== 'auto') {
-          shareUrl.searchParams.set('cscale', state.compareScaleMode);
-        }
-        if (state.compareHeightSource && state.compareHeightSource !== 'encounter') {
-          shareUrl.searchParams.set('chsrc', state.compareHeightSource);
-        }
-      }
       const liveView = state.stage?.getCameraView?.();
       if (state.cameraPreset && state.cameraPreset !== 'full' && VALID_CAMERAS.has(state.cameraPreset)) {
         shareUrl.searchParams.set('camera', state.cameraPreset);
@@ -3297,11 +3346,132 @@ async function initModelsStudio(root) {
         if (liveView.panX !== 0) shareUrl.searchParams.set('panX', String(liveView.panX));
         if (liveView.panY !== 0) shareUrl.searchParams.set('panY', String(liveView.panY));
       }
-      await navigator.clipboard.writeText(shareUrl.href);
+    }
+    return shareUrl.href;
+  }
+
+  function buildSharePayload() {
+    const includeView = shareIncludeViewCheck ? shareIncludeViewCheck.checked : true;
+    const url = buildCurrentShareUrl({ includeView });
+    const name = state.activeItem?.name || titleEl?.textContent?.trim() || 'Warcraft 3D Model';
+    const compareName = state.compareItem?.name || '';
+    const title = compareName
+      ? `${name} vs ${compareName} — 3D Scale Comparison | WoWCosmos`
+      : `${name} — Interactive 3D Warcraft Model | WoWCosmos`;
+    const text = compareName
+      ? `Compare ${name} vs ${compareName} at true Warcraft scale in 3D on WoWCosmos`
+      : `Inspect ${name} in interactive 3D on WoWCosmos`;
+    return { name, compareName, title, text, url };
+  }
+
+  let shareStatusTimer = 0;
+  function flashShareStatus(msg) {
+    if (!shareStatusEl) return;
+    shareStatusEl.textContent = msg;
+    clearTimeout(shareStatusTimer);
+    shareStatusTimer = setTimeout(() => {
+      if (shareStatusEl.textContent === msg) shareStatusEl.textContent = '';
+    }, 2200);
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+
+  function syncSharePopover() {
+    if (!sharePopover) return;
+    const { name, compareName, title, text, url } = buildSharePayload();
+    if (shareModelNameEl) {
+      shareModelNameEl.textContent = compareName ? `${name} vs ${compareName}` : name;
+    }
+    if (shareUrlInput) {
+      shareUrlInput.value = url;
+    }
+    const encUrl = encodeURIComponent(url);
+    const encText = encodeURIComponent(text);
+    const encTitle = encodeURIComponent(title);
+    const encCombined = encodeURIComponent(`${text}\n${url}`);
+    for (const link of sharePlatformLinks) {
+      const p = link.dataset.sharePlatform;
+      if (p === 'x') {
+        link.href = `https://x.com/intent/tweet?text=${encText}&url=${encUrl}`;
+      } else if (p === 'reddit') {
+        link.href = `https://www.reddit.com/submit?url=${encUrl}&title=${encTitle}`;
+      } else if (p === 'bluesky') {
+        link.href = `https://bsky.app/intent/compose?text=${encCombined}`;
+      } else if (p === 'facebook') {
+        link.href = `https://www.facebook.com/sharer/sharer.php?u=${encUrl}`;
+      } else if (p === 'whatsapp') {
+        link.href = `https://wa.me/?text=${encCombined}`;
+      } else if (p === 'telegram') {
+        link.href = `https://t.me/share/url?url=${encUrl}&text=${encText}`;
+      } else if (p === 'email') {
+        link.href = `mailto:?subject=${encTitle}&body=${encCombined}`;
+      }
+    }
+    if (shareNativeBtn) {
+      shareNativeBtn.hidden = typeof navigator.share !== 'function';
+    }
+  }
+
+  sharePopover?.addEventListener('toggle', (event) => {
+    if (event.newState === 'open') {
+      syncSharePopover();
+    }
+  });
+  shareBtn?.addEventListener('click', () => {
+    syncSharePopover();
+  });
+  shareIncludeViewCheck?.addEventListener('change', () => {
+    syncSharePopover();
+  });
+  shareUrlInput?.addEventListener('focus', () => {
+    shareUrlInput.select();
+  });
+  shareUrlInput?.addEventListener('click', () => {
+    shareUrlInput.select();
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    try {
+      const { url } = buildSharePayload();
+      await copyTextToClipboard(url);
       copyBtn.textContent = d.labelCopied || 'Link Copied';
+      flashShareStatus(d.labelCopied || 'Link Copied');
       setTimeout(() => {
         copyBtn.textContent = d.labelCopy || 'Copy Link';
       }, 1800);
+    } catch {}
+  });
+
+  shareDiscordBtn?.addEventListener('click', async () => {
+    try {
+      const { name, compareName, url } = buildSharePayload();
+      const heading = compareName ? `**${name} vs ${compareName}** (3D Scale Comparison)` : `**${name}** — Interactive 3D Model`;
+      await copyTextToClipboard(`${heading}\n${url}`);
+      flashShareStatus(d.labelDiscordCopied || 'Copied for Discord!');
+    } catch {}
+  });
+
+  shareNativeBtn?.addEventListener('click', async () => {
+    if (typeof navigator.share !== 'function') return;
+    try {
+      const { title, text, url } = buildSharePayload();
+      await navigator.share({ title, text, url });
+      hidePopoverSafe(sharePopover);
     } catch {}
   });
 

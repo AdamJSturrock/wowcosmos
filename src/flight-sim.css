@@ -71,29 +71,100 @@
   pointer-events: none;
 }
 
-/* Subtle Low-Altitude Atmospheric Horizon Haze & Sky-Gradient Veil (fades above 10,000 FT) */
+/* Atmospheric Horizon Haze & Dynamic Sky-Zenith Veil (expands smoothly when looking up or climbing) */
 .flight-atmo-glow {
+  --sky-lift: 0%;
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(16, 36, 72, 0.32) 0%, rgba(114, 168, 224, 0.16) 24%, rgba(246, 214, 162, 0.08) 42%, transparent 62%),
-    radial-gradient(ellipse 120% 42% at 50% 18%, rgba(168, 206, 248, 0.14), transparent 72%);
+    linear-gradient(
+      180deg,
+      rgba(12, 24, 54, calc(0.36 + var(--sky-lift, 0%) * 0.0046)) 0%,
+      rgba(44, 86, 148, calc(0.22 + var(--sky-lift, 0%) * 0.0042)) calc(22% + var(--sky-lift, 0%) * 0.24),
+      rgba(138, 184, 232, calc(0.14 + var(--sky-lift, 0%) * 0.0022)) calc(42% + var(--sky-lift, 0%) * 0.22),
+      rgba(246, 214, 162, 0.08) calc(56% + var(--sky-lift, 0%) * 0.16),
+      transparent calc(72% + var(--sky-lift, 0%) * 0.14)
+    ),
+    radial-gradient(ellipse 120% 42% at 50% 18%, rgba(168, 206, 248, 0.16), transparent 72%);
   opacity: 0.85;
   will-change: opacity;
 }
 
 .flight-atmo-glow[data-realm="mardum"] {
   background:
-    linear-gradient(180deg, rgba(8, 36, 22, 0.36) 0%, rgba(34, 197, 94, 0.15) 26%, rgba(16, 84, 48, 0.08) 44%, transparent 64%),
-    radial-gradient(ellipse 120% 42% at 50% 18%, rgba(74, 222, 128, 0.12), transparent 72%);
+    linear-gradient(
+      180deg,
+      rgba(8, 30, 18, calc(0.42 + var(--sky-lift, 0%) * 0.0045)) 0%,
+      rgba(22, 128, 68, calc(0.20 + var(--sky-lift, 0%) * 0.0036)) calc(26% + var(--sky-lift, 0%) * 0.24),
+      rgba(16, 84, 48, 0.10) calc(48% + var(--sky-lift, 0%) * 0.2),
+      transparent calc(72% + var(--sky-lift, 0%) * 0.14)
+    ),
+    radial-gradient(ellipse 120% 42% at 50% 18%, rgba(74, 222, 128, 0.14), transparent 72%);
 }
 
 .flight-atmo-glow[data-realm="outland"],
 .flight-atmo-glow[data-realm="argus"] {
   background:
-    linear-gradient(180deg, rgba(32, 16, 56, 0.36) 0%, rgba(147, 51, 234, 0.16) 25%, rgba(201, 166, 255, 0.08) 42%, transparent 64%),
-    radial-gradient(ellipse 120% 42% at 50% 18%, rgba(192, 132, 252, 0.13), transparent 72%);
+    linear-gradient(
+      180deg,
+      rgba(24, 12, 46, calc(0.42 + var(--sky-lift, 0%) * 0.0045)) 0%,
+      rgba(116, 42, 198, calc(0.20 + var(--sky-lift, 0%) * 0.0036)) calc(26% + var(--sky-lift, 0%) * 0.24),
+      rgba(201, 166, 255, 0.10) calc(46% + var(--sky-lift, 0%) * 0.2),
+      transparent calc(72% + var(--sky-lift, 0%) * 0.14)
+    ),
+    radial-gradient(ellipse 120% 42% at 50% 18%, rgba(192, 132, 252, 0.14), transparent 72%);
+}
+
+/* Space-Sim-style Mouse Aim-Follow Reticle & Gold Center Tether */
+.flight-aim-tether {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.flight-aim-tether[hidden],
+.flight-aim-reticle[hidden] {
+  display: none;
+}
+
+.flight-aim-center {
+  fill: none;
+  stroke: rgba(233, 201, 131, 0.52);
+  stroke-width: 1.4;
+}
+
+.flight-aim-line {
+  stroke: rgba(233, 201, 131, 0.36);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+}
+
+.flight-aim-reticle {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border: 1.5px solid rgba(246, 231, 200, 0.84);
+  border-radius: 999px;
+  box-shadow: 0 0 12px rgba(233, 201, 131, 0.48), inset 0 0 6px rgba(201, 166, 255, 0.3);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.flight-aim-reticle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 999px;
+  background: #f5d68a;
 }
 
 .flight-hud-topbar {
@@ -676,7 +747,7 @@
   }
 }
 
-/* ── Native Modal <dialog closedby="any"> Vehicle Hangar ──────────────── */
+/* ── Native Modal <dialog closedby="any"> Panoramic 3D Observatory Hangar ── */
 /* MANDATORY modern-web-guidance `dialog`: prevent underlying page scroll */
 dialog.flight-hangar-dialog:modal {
   overscroll-behavior: contain;
@@ -685,20 +756,24 @@ dialog.flight-hangar-dialog:modal {
 dialog.flight-hangar-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(8, 7, 15, 0.76);
-  backdrop-filter: blur(8px);
+  background: radial-gradient(ellipse at 55% 40%, rgba(24, 17, 42, 0.72), rgba(6, 5, 12, 0.88));
+  backdrop-filter: blur(10px);
 }
 
 /* MANDATORY modern-web-guidance `dialog`: never set display unconditionally; scope to [open] */
 dialog.flight-hangar-dialog {
-  width: min(920px, calc(100vw - 24px));
-  max-height: min(86dvh, 760px);
+  width: min(1220px, calc(100vw - 24px));
+  height: min(86dvh, 770px);
+  max-height: min(90dvh, 800px);
   padding: 0;
-  border: 1px solid var(--chrome-edge, #79678f);
-  border-radius: 14px;
-  background: var(--chrome-panel, #181524);
+  border: 1px solid rgba(212, 175, 106, 0.42);
+  border-radius: 16px;
+  background: #100e1a;
   color: var(--chrome-text, #eee8f7);
-  box-shadow: 0 24px 70px rgba(4, 3, 10, 0.85), inset 0 1px rgba(246, 233, 255, 0.1);
+  box-shadow:
+    0 28px 90px rgba(2, 1, 8, 0.9),
+    0 0 0 1px rgba(121, 103, 143, 0.28),
+    inset 0 1px rgba(255, 240, 210, 0.14);
   font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
   overflow: hidden;
 }
@@ -711,47 +786,51 @@ dialog.flight-hangar-dialog[open] {
 .flight-hangar-shell {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
-  max-height: min(86dvh, 760px);
+  height: 100%;
 }
 
+/* Top Observatory Bar */
 .flight-hangar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(121, 103, 143, 0.36);
-  background: linear-gradient(180deg, rgba(35, 32, 51, 0.88), rgba(24, 21, 36, 0.96));
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(212, 175, 106, 0.24);
+  background: linear-gradient(180deg, rgba(28, 24, 44, 0.96), rgba(18, 15, 29, 0.98));
+  flex: none;
 }
 
 .flight-hangar-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   min-width: 0;
 }
 
 .flight-hangar-emblem {
-  width: 54px;
-  height: 54px;
+  width: 46px;
+  height: 46px;
   object-fit: contain;
   flex: none;
-  filter: drop-shadow(0 4px 14px rgba(112, 66, 160, 0.55));
+  filter: drop-shadow(0 3px 12px rgba(233, 201, 131, 0.35));
 }
 
 .flight-hangar-kicker {
   margin: 0 0 2px;
-  font: 700 11px/1.2 'DM Sans', system-ui, sans-serif;
-  letter-spacing: 0.12em;
+  font: 700 10.5px/1.2 'DM Sans', system-ui, sans-serif;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: var(--chrome-accent, #ddd0ff);
+  color: #e9c983;
 }
 
 .flight-hangar-heading h1 {
   margin: 0;
-  font: 700 clamp(20px, 2.6vw, 26px)/1.15 'Cinzel', Georgia, serif;
-  color: var(--chrome-text, #eee8f7);
+  font: 700 clamp(18px, 2.2vw, 23px)/1.12 'Cinzel', Georgia, serif;
+  letter-spacing: 0.03em;
+  color: #f8f4ff;
 }
 
 .flight-hangar-header-actions {
@@ -765,19 +844,19 @@ dialog.flight-hangar-dialog[open] {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  min-block-size: 44px;
-  padding: 6px 12px;
-  border: 1px solid rgba(201, 166, 255, 0.65);
-  border-radius: 9px;
-  background: linear-gradient(135deg, rgba(112, 66, 160, 0.72), rgba(35, 32, 51, 0.95));
+  min-block-size: 40px;
+  padding: 5px 12px;
+  border: 1px solid rgba(201, 166, 255, 0.52);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(112, 66, 160, 0.56), rgba(28, 24, 44, 0.96));
   color: #f6eeff;
   cursor: pointer;
   text-align: left;
 }
 
 .flight-space-cta-logo {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
   flex: none;
 }
@@ -789,12 +868,12 @@ dialog.flight-hangar-dialog[open] {
 }
 
 .flight-space-cta-copy strong {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
 .flight-space-cta-copy small {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--chrome-accent, #ddd0ff);
 }
 
@@ -802,13 +881,13 @@ dialog.flight-hangar-dialog[open] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 40px;
-  min-block-size: 40px;
-  border: 1px solid var(--chrome-edge, #79678f);
-  border-radius: 8px;
-  background: var(--chrome-raised, #232033);
+  min-inline-size: 38px;
+  min-block-size: 38px;
+  border: 1px solid rgba(121, 103, 143, 0.58);
+  border-radius: 9px;
+  background: rgba(35, 32, 51, 0.85);
   color: var(--chrome-text, #eee8f7);
-  font-size: 22px;
+  font-size: 21px;
   line-height: 1;
   cursor: pointer;
 }
@@ -819,73 +898,91 @@ dialog.flight-hangar-dialog[open] {
 .flight-depart-select:focus-visible,
 .flight-mount-search:focus-visible,
 .flight-vehicle-card:focus-visible,
+.flight-filter-chip:focus-visible,
+.flight-bay-tool-btn:focus-visible,
 .flight-hangar-tabs [role="tab"]:focus-visible {
   outline: 2px solid var(--chrome-focus, #c9a6ff);
   outline-offset: 2px;
 }
 
-/* Departure Location Bar */
-.flight-hangar-depart {
+/* Panoramic Split-Pane Body: Left Fleet Manifest + Right Live 3D Bay Stage */
+.flight-hangar-split {
+  display: grid;
+  grid-template-columns: minmax(320px, 37%) minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Left Pane — Fleet Manifest */
+.flight-hangar-manifest {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 20px;
-  border-bottom: 1px solid rgba(121, 103, 143, 0.26);
-  background: rgba(16, 16, 26, 0.55);
-}
-
-.flight-depart-label {
-  font: 600 13px/1.2 'DM Sans', system-ui, sans-serif;
-  color: var(--chrome-muted, #bdb2c8);
-}
-
-.flight-depart-select {
-  min-block-size: 38px;
-  min-inline-size: min(290px, 60vw);
-  padding: 6px 12px;
-  border: 1px solid var(--chrome-edge, #79678f);
-  border-radius: 7px;
-  background: var(--chrome-raised, #232033);
-  color: var(--chrome-text, #eee8f7);
-  font: 600 13.5px/1.3 'DM Sans', system-ui, sans-serif;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-right: 1px solid rgba(212, 175, 106, 0.22);
+  background: linear-gradient(180deg, #151222 0%, #100e1a 100%);
 }
 
 /* Accessible Single-Row Tabs (modern-web-guidance `tabs`) */
 .flight-hangar-tabs {
   display: flex;
   overflow-x: auto;
-  gap: 4px;
-  padding: 0 20px;
-  border-bottom: 1px solid rgba(121, 103, 143, 0.36);
-  background: var(--chrome-panel, #181524);
+  gap: 2px;
+  padding: 0 14px;
+  border-bottom: 1px solid rgba(121, 103, 143, 0.34);
+  background: rgba(24, 21, 36, 0.92);
+  flex: none;
+  scrollbar-width: none;
+}
+
+.flight-hangar-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .flight-hangar-tabs [role="tab"] {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   flex: none;
   min-block-size: 44px;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 0;
   background: transparent;
   color: var(--chrome-muted, #bdb2c8);
-  font: 600 14px/1 'DM Sans', system-ui, sans-serif;
+  font: 600 13.5px/1 'DM Sans', system-ui, sans-serif;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.flight-tab-count {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(121, 103, 143, 0.24);
+  color: var(--chrome-muted, #bdb2c8);
+  font: 700 10px/1.1 'DM Sans', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .flight-hangar-tabs [role="tab"][aria-selected="true"] {
-  color: var(--chrome-accent, #ddd0ff);
+  color: #f6e7c8;
+}
+
+.flight-hangar-tabs [role="tab"][aria-selected="true"] .flight-tab-count {
+  background: rgba(233, 201, 131, 0.2);
+  color: #f6e7c8;
 }
 
 /* Selected indicator via border on pseudo-element (WCAG 1.4.1 & forced-colors safe) */
 .flight-hangar-tabs [role="tab"][aria-selected="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 8px 0;
-  border-block-end: 3px solid var(--chrome-focus, #c9a6ff);
+  inset: auto 6px 0;
+  border-block-end: 3px solid #e9c983;
 }
 
-/* Scrollable Hangar Body with bottom scroll-cue gradient fade */
+/* Scrollable Hangar Manifest Body with bottom scroll-cue gradient fade */
 .flight-hangar-body-wrap {
   position: relative;
   flex: 1 1 auto;
@@ -899,8 +996,8 @@ dialog.flight-hangar-dialog[open] {
   flex: 1 1 auto;
   overflow-y: auto;
   min-height: 0;
-  background: var(--chrome-canvas, #10101a);
-  scrollbar-color: #79678f #181524;
+  scrollbar-color: rgba(212, 175, 106, 0.45) #141120;
+  scrollbar-width: thin;
 }
 
 .flight-hangar-scroll-fade {
@@ -910,30 +1007,55 @@ dialog.flight-hangar-dialog[open] {
   bottom: 0;
   height: 36px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(16, 16, 26, 0) 0%, rgba(16, 16, 26, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(16, 14, 26, 0) 0%, rgba(16, 14, 26, 0.96) 100%);
 }
 
+/* Inner panel padding (NEVER on [role="tabpanel"] directly per hidden="until-found" guidance) */
 .flight-panel-inner {
-  padding: 16px 20px 36px;
+  padding: 12px 14px 36px;
+}
+
+.flight-ship-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.flight-filter-chip {
+  min-block-size: 30px;
+  padding: 0 11px;
+  border: 1px solid rgba(121, 103, 143, 0.42);
+  border-radius: 999px;
+  background: rgba(28, 24, 44, 0.72);
+  color: var(--chrome-muted, #bdb2c8);
+  font: 600 11.5px/1 'DM Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.flight-filter-chip.is-active {
+  border-color: rgba(233, 201, 131, 0.72);
+  background: rgba(233, 201, 131, 0.16);
+  color: #f6e7c8;
 }
 
 .flight-mount-search-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
 .flight-mount-search {
-  flex: 1 1 260px;
-  min-block-size: 40px;
-  padding: 8px 12px;
-  border: 1px solid var(--chrome-edge, #79678f);
-  border-radius: 8px;
-  background: var(--chrome-raised, #232033);
+  width: 100%;
+  box-sizing: border-box;
+  min-block-size: 38px;
+  padding: 7px 12px;
+  border: 1px solid rgba(121, 103, 143, 0.55);
+  border-radius: 9px;
+  background: rgba(31, 27, 46, 0.92);
   color: var(--chrome-text, #eee8f7);
-  font: 500 14px/1.3 'DM Sans', system-ui, sans-serif;
+  font: 500 13.5px/1.3 'DM Sans', system-ui, sans-serif;
 }
 
 .flight-mount-search::placeholder {
@@ -941,51 +1063,52 @@ dialog.flight-hangar-dialog[open] {
 }
 
 .flight-mount-search-meta {
-  font: 600 12px/1.2 'DM Sans', system-ui, sans-serif;
+  font: 600 11.5px/1.2 'DM Sans', system-ui, sans-serif;
   color: var(--chrome-muted, #bdb2c8);
 }
 
 .flight-section-label {
-  margin: 14px 0 8px;
-  font: 700 11px/1.2 'DM Sans', system-ui, sans-serif;
-  letter-spacing: 0.1em;
+  margin: 12px 0 7px;
+  font: 700 10.5px/1.2 'DM Sans', system-ui, sans-serif;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: var(--chrome-accent, #ddd0ff);
+  color: #e9c983;
 }
 
 .flight-section-label:first-child {
   margin-top: 0;
 }
 
+/* Compact Scannable Manifest List */
 .flight-vehicle-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
-  gap: 10px;
+  grid-template-columns: 1fr;
+  gap: 7px;
 }
 
+/* Choice Card: constant 1px border width so selection NEVER shifts layout (modern-web-guidance `card`) */
 .flight-vehicle-card {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  padding: 13px 14px;
-  border: 1px solid rgba(121, 103, 143, 0.36);
+  padding: 10px 12px;
+  border: 1px solid rgba(121, 103, 143, 0.3);
   border-radius: 10px;
-  background: var(--chrome-panel, #181524);
+  background: rgba(24, 21, 36, 0.84);
   color: var(--chrome-text, #eee8f7);
   text-align: left;
   cursor: pointer;
 }
 
-/* Strictly ONE active selected card receives the gilded border & highlight state */
 .flight-vehicle-card.is-selected {
   border-color: #e9c983;
-  background: linear-gradient(155deg, rgba(112, 66, 160, 0.34), rgba(38, 31, 52, 0.96));
-  box-shadow: 0 0 0 1px rgba(233, 201, 131, 0.45), 0 8px 22px rgba(6, 4, 14, 0.48);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--veh-accent, #c9a6ff) 18%, #221c36), rgba(26, 22, 42, 0.98));
+  box-shadow: 0 0 0 1px rgba(233, 201, 131, 0.45), 0 8px 20px rgba(4, 2, 12, 0.55);
 }
 
 .flight-card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
 }
 
@@ -993,12 +1116,12 @@ dialog.flight-hangar-dialog[open] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   flex: none;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--veh-accent, #ddd0ff) 48%, transparent);
-  background: color-mix(in srgb, var(--veh-accent, #ddd0ff) 14%, #181524);
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--veh-accent, #ddd0ff) 52%, transparent);
+  background: color-mix(in srgb, var(--veh-accent, #ddd0ff) 14%, #141120);
   color: var(--veh-accent, #ddd0ff);
 }
 
@@ -1007,33 +1130,42 @@ dialog.flight-hangar-dialog[open] {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .flight-card-name {
-  font: 700 14.5px/1.22 'Cinzel', Georgia, serif;
-  color: var(--chrome-text, #eee8f7);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  font: 700 13.5px/1.2 'Cinzel', Georgia, serif;
+  color: #f6f2ff;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.flight-card-badges {
+.flight-card-class {
+  font: 600 11.5px/1.2 'DM Sans', system-ui, sans-serif;
+  color: var(--veh-accent, var(--chrome-accent, #ddd0ff));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flight-card-right {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: none;
 }
 
 .flight-card-active-pill {
   display: none;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 999px;
   border: 1px solid rgba(233, 201, 131, 0.72);
-  background: rgba(233, 201, 131, 0.16);
+  background: rgba(233, 201, 131, 0.18);
   color: #f6e7c8;
-  font: 700 10px/1.3 'DM Sans', system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  font: 700 9.5px/1.2 'DM Sans', system-ui, sans-serif;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -1041,67 +1173,56 @@ dialog.flight-hangar-dialog[open] {
   display: inline-block;
 }
 
-.flight-card-speed-val {
-  min-width: 56px;
-  font-weight: 700;
-  color: var(--chrome-text, #eee8f7);
-  font-variant-numeric: tabular-nums;
-}
-
 .flight-card-badge {
   flex: none;
   padding: 2px 7px;
   border-radius: 999px;
-  border: 1px solid rgba(121, 103, 143, 0.55);
-  background: rgba(35, 32, 51, 0.9);
+  border: 1px solid rgba(121, 103, 143, 0.5);
+  background: rgba(31, 27, 46, 0.92);
   color: var(--chrome-muted, #bdb2c8);
-  font: 700 10px/1.3 'DM Sans', system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  font: 700 9.5px/1.25 'DM Sans', system-ui, sans-serif;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .flight-card-badge--space {
-  border-color: rgba(201, 166, 255, 0.7);
-  background: rgba(112, 66, 160, 0.45);
+  border-color: rgba(201, 166, 255, 0.65);
+  background: rgba(112, 66, 160, 0.42);
   color: #f6eeff;
 }
 
 .flight-card-badge--anim {
-  border-color: rgba(56, 189, 248, 0.65);
-  background: rgba(14, 116, 144, 0.35);
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(14, 116, 144, 0.34);
   color: #e0f2fe;
 }
 
 .flight-card-badge--mount {
   border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(133, 77, 14, 0.25);
   color: #fef08a;
-}
-
-.flight-card-class {
-  font: 600 12px/1.2 'DM Sans', system-ui, sans-serif;
-  color: var(--veh-accent, var(--chrome-accent, #ddd0ff));
-}
-
-.flight-card-blurb {
-  font: 400 12.5px/1.4 'DM Sans', system-ui, sans-serif;
-  color: var(--chrome-muted, #bdb2c8);
 }
 
 .flight-card-stat {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 6px;
-  font: 600 11px/1 'DM Sans', system-ui, sans-serif;
+  font: 600 10.5px/1 'DM Sans', system-ui, sans-serif;
   color: var(--chrome-muted, #bdb2c8);
+}
+
+.flight-card-speed-val {
+  min-width: 50px;
+  font-weight: 700;
+  color: rgba(238, 232, 247, 0.88);
+  font-variant-numeric: tabular-nums;
 }
 
 .flight-card-bar {
   flex: 1 1 auto;
-  height: 5px;
+  height: 4px;
   border-radius: 999px;
-  background: rgba(121, 103, 143, 0.28);
+  background: rgba(121, 103, 143, 0.24);
   overflow: hidden;
 }
 
@@ -1113,59 +1234,387 @@ dialog.flight-hangar-dialog[open] {
 }
 
 .flight-empty-search {
-  grid-column: 1 / -1;
   margin: 0;
-  padding: 18px;
-  border-radius: 8px;
-  background: var(--chrome-panel, #181524);
+  padding: 16px;
+  border-radius: 9px;
+  background: rgba(24, 21, 36, 0.85);
   color: var(--chrome-muted, #bdb2c8);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
-/* Hangar Footer */
+/* Right Pane — Panoramic 3D Observatory Hangar Bay Stage */
+.flight-hangar-bay {
+  --stage-accent: #facc15;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: #0d0b15;
+}
+
+.flight-bay-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 300px;
+  overflow: hidden;
+  background: #0c0a14;
+}
+
+.flight-bay-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+  filter: brightness(0.86) saturate(1.06);
+  pointer-events: none;
+  user-select: none;
+}
+
+.flight-bay-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 32% at 50% 78%, color-mix(in srgb, var(--stage-accent, #e9c983) 26%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(10, 8, 18, 0.72) 0%, rgba(10, 8, 18, 0.14) 28%, rgba(10, 8, 18, 0.08) 68%, rgba(10, 8, 18, 0.78) 100%);
+}
+
+.flight-bay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  z-index: 2;
+}
+
+.flight-bay-canvas:active {
+  cursor: grabbing;
+}
+
+/* Top-Left Stage Hero Dossier */
+.flight-bay-dossier {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  max-width: min(370px, 56%);
+  padding: 12px 14px;
+  border: 1px solid rgba(212, 175, 106, 0.28);
+  border-radius: 12px;
+  background: rgba(13, 11, 22, 0.68);
+  backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: 0 10px 28px rgba(4, 2, 12, 0.5);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.flight-bay-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.flight-bay-name {
+  margin: 0;
+  font: 700 clamp(18px, 2.2vw, 24px)/1.12 'Cinzel', Georgia, serif;
+  color: #faf6ff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.flight-bay-class {
+  margin: 3px 0 0;
+  font: 700 12.5px/1.2 'DM Sans', system-ui, sans-serif;
+  color: var(--stage-accent, #e9c983);
+}
+
+.flight-bay-blurb {
+  margin: 7px 0 0;
+  font: 400 12.5px/1.42 'DM Sans', system-ui, sans-serif;
+  color: rgba(238, 232, 247, 0.86);
+}
+
+/* Top-Right Stage Telemetry Glass Card */
+.flight-bay-telemetry {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  width: 205px;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  border: 1px solid rgba(212, 175, 106, 0.34);
+  border-radius: 12px;
+  background: rgba(13, 11, 22, 0.72);
+  backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: 0 10px 28px rgba(4, 2, 12, 0.5);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.flight-spec-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.flight-spec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flight-spec-label {
+  font: 600 10.5px/1 'DM Sans', system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(189, 178, 200, 0.86);
+}
+
+.flight-spec-val {
+  font: 700 12.5px/1 'DM Sans', system-ui, sans-serif;
+  color: #f8f4ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.flight-spec-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(121, 103, 143, 0.3);
+  overflow: hidden;
+}
+
+.flight-spec-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--stage-accent, #e9c983) 72%, #7042a0), var(--stage-accent, #e9c983));
+}
+
+.flight-spec-meta {
+  padding-top: 6px;
+  border-top: 1px solid rgba(212, 175, 106, 0.22);
+}
+
+.flight-spec-domain {
+  display: block;
+  font: 600 11px/1.2 'DM Sans', system-ui, sans-serif;
+  color: #e9c983;
+  letter-spacing: 0.03em;
+}
+
+.flight-bay-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 7px 15px;
+  border: 1px solid rgba(233, 201, 131, 0.58);
+  border-radius: 999px;
+  background: rgba(14, 12, 24, 0.88);
+  backdrop-filter: blur(10px);
+  color: #f6e7c8;
+  font: 600 12px/1.2 'DM Sans', system-ui, sans-serif;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.flight-bay-loading[hidden] {
+  display: none;
+}
+
+/* Bottom Stage Controls (Inspect Hint + Spin/Reset) */
+.flight-bay-tools {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.flight-bay-hint {
+  margin-right: auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 106, 0.26);
+  background: rgba(13, 11, 22, 0.66);
+  backdrop-filter: blur(8px);
+  color: rgba(238, 232, 247, 0.78);
+  font: 600 11px/1.2 'DM Sans', system-ui, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.flight-bay-tool-btn {
+  min-block-size: 32px;
+  padding: 0 11px;
+  border: 1px solid rgba(212, 175, 106, 0.34);
+  border-radius: 999px;
+  background: rgba(14, 12, 24, 0.76);
+  backdrop-filter: blur(10px);
+  color: #eee8f7;
+  font: 600 11.5px/1 'DM Sans', system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Launch Control Deck Footer (Departure Branded Select + Gilded Take Off CTA) */
 .flight-hangar-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 20px;
-  border-top: 1px solid rgba(121, 103, 143, 0.36);
-  background: var(--chrome-panel, #181524);
+  padding: 12px 18px;
+  border-top: 1px solid rgba(212, 175, 106, 0.28);
+  background: linear-gradient(180deg, rgba(22, 19, 36, 0.96), rgba(14, 12, 24, 0.99));
+  flex: none;
+}
+
+.flight-hangar-depart {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.flight-depart-label {
+  font: 700 11px/1.2 'DM Sans', system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e9c983;
+  flex: none;
+}
+
+/* Branded Select Styling (modern-web-guidance `branded-select-styling` with graceful native fallback) */
+.flight-depart-select,
+.flight-depart-select::picker(select) {
+  appearance: base-select;
+}
+
+.flight-depart-select {
+  flex: 1 1 220px;
+  min-inline-size: 200px;
+  max-inline-size: 340px;
+  min-block-size: 42px;
+  padding: 8px 12px;
+  border: 1px solid rgba(212, 175, 106, 0.46);
+  border-radius: 10px;
+  background: rgba(24, 20, 38, 0.95);
+  color: #f6f2ff;
+  font: 600 13.5px/1.3 'DM Sans', system-ui, sans-serif;
+  cursor: pointer;
+  align-items: center;
+}
+
+.flight-depart-select::picker(select) {
+  border: 1px solid rgba(212, 175, 106, 0.55);
+  border-radius: 10px;
+  background: #171326;
+  color: #f6f2ff;
+  padding: 6px;
+  box-shadow: 0 16px 44px rgba(3, 2, 10, 0.85);
+}
+
+.flight-depart-select::picker-icon {
+  color: #e9c983;
+}
+
+.flight-depart-select optgroup {
+  color: #e9c983;
+  font: 700 11px/1.3 'DM Sans', system-ui, sans-serif;
+}
+
+.flight-depart-select option {
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: #eee8f7;
+  font: 600 13px/1.3 'DM Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.flight-depart-select option::checkmark {
+  color: #e9c983;
+}
+
+.flight-depart-select option:hover,
+.flight-depart-select option:checked {
+  background: rgba(112, 66, 160, 0.45);
+  color: #fff;
+}
+
+.flight-hangar-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
 }
 
 .flight-selected-summary {
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--chrome-muted, #bdb2c8);
+}
+
+.flight-selected-summary[hidden] {
+  display: none;
 }
 
 .flight-selected-summary strong {
   color: var(--chrome-text, #eee8f7);
 }
 
+/* Gilded Primary Launch CTA */
 .flight-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-block-size: 44px;
-  padding: 0 22px;
-  border: 1px solid var(--chrome-focus, #c9a6ff);
-  border-radius: 8px;
-  background: var(--chrome-selection, #7042a0);
-  color: #f6eeff;
-  font: 700 14px/1 'DM Sans', system-ui, sans-serif;
-  letter-spacing: 0.03em;
+  padding: 0 26px;
+  border: 1px solid #f5deb3;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #c9973e 0%, #e7c270 50%, #b8842d 100%);
+  color: #161021;
+  font: 700 14.5px/1 'Cinzel', Georgia, serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(112, 66, 160, 0.5);
+  box-shadow: 0 8px 26px rgba(212, 165, 74, 0.36), inset 0 1px rgba(255, 250, 232, 0.65);
 }
 
 @media (hover: hover) {
   .flight-vehicle-card:not(.is-selected):hover {
-    border-color: rgba(189, 178, 200, 0.56);
-    background: var(--chrome-raised, #232033);
+    border-color: rgba(212, 175, 106, 0.52);
+    background: rgba(35, 30, 52, 0.94);
   }
 
-  .flight-space-cta:hover,
-  .flight-launch-btn:hover {
-    background: var(--chrome-selection-hover, #8153af);
+  .flight-filter-chip:not(.is-active):hover,
+  .flight-bay-tool-btn:hover {
+    border-color: rgba(233, 201, 131, 0.65);
+    background: rgba(38, 32, 58, 0.92);
+    color: #f6e7c8;
+  }
+
+  .flight-space-cta:hover {
+    background: linear-gradient(135deg, rgba(132, 82, 186, 0.78), rgba(44, 34, 68, 0.98));
     border-color: #eee8f7;
+  }
+
+  .flight-launch-btn:hover {
+    background: linear-gradient(135deg, #d8a94e 0%, #f4d68c 50%, #c99438 100%);
+    box-shadow: 0 10px 30px rgba(233, 201, 131, 0.52), inset 0 1px rgba(255, 252, 240, 0.85);
+    transform: translateY(-1px);
   }
 
   .flight-hangar-close:hover {
@@ -1178,15 +1627,58 @@ dialog.flight-hangar-dialog[open] {
 @media (prefers-reduced-motion: no-preference) {
   .flight-pill-btn,
   .flight-vehicle-card,
+  .flight-filter-chip,
+  .flight-bay-tool-btn,
   .flight-space-cta,
   .flight-launch-btn,
   .flight-status-banner,
-  .flight-controls-hint {
-    transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.22s ease, transform 0.14s ease;
+  .flight-controls-hint,
+  .flight-spec-bar i {
+    transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.22s ease, transform 0.14s ease, width 0.26s ease, box-shadow 0.18s ease;
   }
 }
 
-/* Responsive adjustments (<= 780px mobile & tablet) */
+/* Responsive adjustments (<= 880px stacked tablet & mobile) */
+@media (max-width: 880px) {
+  dialog.flight-hangar-dialog {
+    height: min(92dvh, 840px);
+    max-height: min(92dvh, 840px);
+  }
+
+  .flight-hangar-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(250px, 44%) minmax(0, 1fr);
+  }
+
+  .flight-hangar-bay {
+    order: -1;
+  }
+
+  .flight-hangar-manifest {
+    border-right: 0;
+    border-top: 1px solid rgba(212, 175, 106, 0.22);
+  }
+
+  .flight-bay-stage {
+    min-height: 210px;
+  }
+
+  .flight-bay-dossier {
+    max-width: 62%;
+    padding: 9px 11px;
+  }
+
+  .flight-bay-blurb {
+    display: none;
+  }
+
+  .flight-bay-telemetry {
+    width: 160px;
+    padding: 9px 10px;
+    gap: 6px;
+  }
+}
+
 @media (max-width: 780px) {
   .flight-hud-topbar {
     flex-wrap: wrap;
@@ -1236,31 +1728,54 @@ dialog.flight-hangar-dialog[open] {
 
   .flight-hangar-header {
     flex-wrap: wrap;
-    padding: 12px 14px;
+    padding: 10px 14px;
   }
 
   .flight-hangar-emblem {
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .flight-space-cta-copy small {
+    display: none;
+  }
+
+  .flight-bay-telemetry {
+    display: none;
+  }
+
+  .flight-bay-dossier {
+    max-width: calc(100% - 28px);
+  }
+
+  .flight-bay-hint {
+    display: none;
+  }
+
+  .flight-hangar-footer {
+    padding: 10px 14px;
   }
 
   .flight-hangar-depart {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 10px 14px;
+    flex: 1 1 100%;
   }
 
   .flight-depart-select {
     min-inline-size: 0;
+    max-inline-size: none;
+    width: 100%;
+  }
+
+  .flight-hangar-footer-actions {
+    width: 100%;
+  }
+
+  .flight-launch-btn {
     width: 100%;
   }
 
   .flight-panel-inner {
-    padding: 12px 14px 16px;
-  }
-
-  .flight-vehicle-grid {
-    grid-template-columns: 1fr;
+    padding: 10px 12px 24px;
   }
 }
 
@@ -1273,6 +1788,10 @@ dialog.flight-hangar-dialog[open] {
   .flight-compass-window,
   .flight-compass-readout,
   .flight-vehicle-card,
+  .flight-filter-chip,
+  .flight-bay-dossier,
+  .flight-bay-telemetry,
+  .flight-bay-tool-btn,
   .flight-pill-btn,
   .flight-launch-btn {
     background: Canvas;
@@ -1286,6 +1805,7 @@ dialog.flight-hangar-dialog[open] {
   }
 
   .flight-vehicle-card[aria-pressed="true"],
+  .flight-filter-chip[aria-pressed="true"],
   .flight-pill-btn[aria-pressed="true"] {
     border-color: Highlight;
     background: Highlight;

@@ -723,6 +723,35 @@ const SHOWCASE_WIELD_DEFAULTS = {
   },
 };
 
+// Per-M2 roll corrections (radians around local +X shield face normal before facing +Z) for Legion
+// artifact shield GLBs where M2->glTF uprightWeapon flipped kite shields whose tapered bottom tip
+// extended farther from the forearm grip than the top crest (180°), or skipped near-square winged
+// shields authored horizontally along the forearm (-90°).
+export const ARTIFACT_SHIELD_ROLL_RAD = Object.freeze({
+  1139450: Math.PI, // Scale of the Earth-Warder (Classic)
+  1244491: Math.PI, // Deathguard's Gaze
+  1246514: Math.PI, // Last Breath of the Worldbreaker
+  1272528: Math.PI, // Truthguard (Classic)
+  1277283: Math.PI, // Light of the Titans
+  1279549: Math.PI, // Dark Keeper's Ward
+  1279253: -Math.PI * 0.5, // Crest of Holy Fire (horizontal wing-heavy kite shield)
+  1280613: Math.PI, // Vindicator's Bulwark
+});
+
+export function resolveArtifactShieldRollRad(fileOrUrl) {
+  const match = String(fileOrUrl || '').match(/w-(\d+)-/);
+  if (!match) return 0;
+  return ARTIFACT_SHIELD_ROLL_RAD[match[1]] || 0;
+}
+
+function isSoloShieldEntry(entry) {
+  return Boolean(
+    entry
+    && entry.activeWieldMode === 'offhand'
+    && (entry.wieldType === 'weapon-shield' || entry.wieldLayout === 'shield-pair')
+  );
+}
+
 export function validWieldModesForEntry(entry) {
   const wt = entry?.wieldType || '';
   if (wt === 'dual-mirror') return ['dual', 'single'];
@@ -5176,18 +5205,18 @@ export async function createBoss3DStage(container, options = {}) {
       currentSplashRoll = splashRollTarget;
     }
 
-    // Cinematic Borderlands punch-in when animated: start slightly wider, slam into hero crop!
+    // Cinematic Borderlands punch-in when animated: start wider, whip-slam into hero crop!
     if (animateEnter && !reducedMotion) {
       const punchStart = shot.target.clone().addScaledVector(
         shot.pos.clone().sub(shot.target),
-        1.14,
+        1.22,
       );
       camera.position.copy(punchStart);
       controls.target.copy(shot.target);
-      camera.fov = shot.fov + 4;
+      camera.fov = shot.fov + 5;
       camera.updateProjectionMatrix();
       controls.update();
-      animateCameraTo(shot.pos, shot.target, shot.fov, { animate: true, duration: 0.44 });
+      animateCameraTo(shot.pos, shot.target, shot.fov, { animate: true, duration: 0.48 });
     } else {
       animateCameraTo(shot.pos, shot.target, shot.fov, { animate: false, duration: 0 });
     }
@@ -5526,10 +5555,37 @@ export async function createBoss3DStage(container, options = {}) {
     return cloned;
   }
 
+  function orientArtifactShieldScene(shieldScene, fileOrUrl) {
+    if (!shieldScene) return;
+    shieldScene.updateMatrixWorld(true);
+    const rawBox = computeSkinnedBounds(shieldScene, THREE);
+    const rawSize = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    const rollRad = resolveArtifactShieldRollRad(fileOrUrl);
+    const shouldFaceCamera = rawSize.z > rawSize.x * 1.25 || rollRad !== 0;
+    if (!shouldFaceCamera) return;
+    // WoW shield M2s are authored on the forearm normal (ornate front crest along +X, straps along -X).
+    // Euler 'YXZ' rolls the shield upright in its own YZ face plane first, then turns -90° Y so +X faces +Z.
+    shieldScene.rotation.order = 'YXZ';
+    shieldScene.rotation.set(rollRad, -Math.PI * 0.5, 0);
+    shieldScene.updateMatrixWorld(true);
+  }
+
   function composeDualWeaponPair(primaryScene, companionScene, dualPresentation) {
     const pairGroup = new THREE.Group();
     const pivotA = new THREE.Group();
     const pivotB = new THREE.Group();
+
+    const layout = dualPresentation?.layout || 'blades';
+    const isMirror = dualPresentation?.mode === 'mirror';
+
+    // Orient shields upright and facing the camera (+Z) BEFORE measuring paired bounds & heights.
+    if (layout === 'shield-pair') {
+      orientArtifactShieldScene(
+        companionScene,
+        dualPresentation?.offhandEntry?.file || dualPresentation?.offhandUrl,
+      );
+    }
 
     // Use tight posed solid-geometry bounds (ignoring additive/transparent VFX aura quads like
     // wide flame halos on Claws of Ursoc or smoke planes on Spine of Thal'kiel).
@@ -5557,23 +5613,6 @@ export async function createBoss3DStage(container, options = {}) {
     companionScene.position.set(-centerB.x, -boxB.min.y, -centerB.z);
     pivotA.add(primaryScene);
     pivotB.add(companionScene);
-
-    const layout = dualPresentation?.layout || 'blades';
-    const isMirror = dualPresentation?.mode === 'mirror';
-
-    // WoW shield M2s are authored on the forearm normal (ornate front crest along +X, arm straps along -X).
-    // Rotate flat-faced shields -90° around Y so the ornate front crest faces the camera (+Z) squarely.
-    if (layout === 'shield-pair' && sizeB.z > sizeB.x * 1.25) {
-      companionScene.rotation.y = -Math.PI * 0.5;
-      companionScene.updateMatrixWorld(true);
-      const rotShieldBox = computeSkinnedBounds(companionScene, THREE);
-      const rotShieldCenter = new THREE.Vector3();
-      rotShieldBox.getCenter(rotShieldCenter);
-      rotShieldBox.getSize(sizeB);
-      companionScene.position.x -= rotShieldCenter.x;
-      companionScene.position.y -= rotShieldBox.min.y;
-      companionScene.position.z -= rotShieldCenter.z;
-    }
 
     let liftA = 0;
     let liftB = 0;
@@ -5654,6 +5693,8 @@ export async function createBoss3DStage(container, options = {}) {
   async function loadModel(entry, {
     triggerSplash = false,
     splashAutoExit = true,
+    splashAnimateEnter = true,
+    splashHoldMs = 2350,
     splashReturnStyle: requestedReturnStyle,
     lighting,
     keepPreviousWhileLoading = false,
@@ -5768,6 +5809,10 @@ export async function createBoss3DStage(container, options = {}) {
       primaryModel.updateMatrixWorld(true);
       physicsSystem.settle(48);
       primaryModel.updateMatrixWorld(true);
+    }
+
+    if (!companionModel && isSoloShieldEntry(entry)) {
+      orientArtifactShieldScene(primaryModel, entry.file || entry.url);
     }
 
     const model = companionModel
@@ -6070,8 +6115,9 @@ export async function createBoss3DStage(container, options = {}) {
     if (triggerSplash) {
       enterSplash({
         autoExit: splashAutoExit,
+        holdMs: splashHoldMs,
         returnStyle: requestedReturnStyle || styleMode || 'classic',
-        animateEnter: false,
+        animateEnter: splashAnimateEnter,
         onSplashStart,
         onSplashEnd,
       });
@@ -6155,6 +6201,9 @@ export async function createBoss3DStage(container, options = {}) {
       model.updateMatrixWorld(true);
       comparePhysicsSystem.settle(48);
       model.updateMatrixWorld(true);
+    }
+    if (isSoloShieldEntry(entry)) {
+      orientArtifactShieldScene(model, entry.file || entry.url);
     }
 
     const rawPlacement = computeModelPlacement(model, THREE);
