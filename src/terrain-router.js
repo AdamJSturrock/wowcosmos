@@ -1,9 +1,21 @@
 import { DEM_MANIFEST_URL, ELEVATION_CDN_BASE } from './terrain-3d.js';
 
 const SQRT2 = Math.SQRT2;
-const MAX_DEM_DIM = 256;
-const DEFAULT_ZONE_GRID_SIZE = 60;
-const MAX_ZONE_CACHE_PER_REGION = 64;
+const ADT_TILE_YARDS = 533.3333333333334;
+const MAX_DEM_DIM = 1024;
+const DEFAULT_ZONE_GRID_SIZE = 96;
+const ORDERING_GRID_SIZE = 44;
+const MAX_ZONE_CACHE_PER_REGION = 48;
+const MAX_LOOP_CACHE_PER_REGION = 64;
+
+// Real World of Warcraft ground mount physical slope grades (tan(theta) = vertYards / horizYards):
+//   <= 0.18 (~10 deg): flat roads / gentle meadows (free)
+//   0.18..0.42 (~10-23 deg): hills & passes (moderate climbing cost so mounts hug valleys/roads)
+//   0.42..0.72 (~23-36 deg): steep mountainside (heavy detour preference)
+//   > 0.72 (~36+ deg averaged across a ~30-45yd cell -> sheer 45-60 deg cliff wall in-game)
+const PHYS_GRADE_GENTLE = 0.18;
+const PHYS_GRADE_STEEP = 0.42;
+const PHYS_GRADE_CLIFF = 0.72;
 
 const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
 const clampInt = (v, min, max) => (v < min ? min : v > max ? max : v);
@@ -61,13 +73,13 @@ export function defaultTravelMode(edition, expansion, regionId, zoneId) {
 }
 
 // ---------------------------------------------------------------------------
-// CASC DEM Loading & In-Memory Cache
+// CASC DEM Loading & In-Memory Cache (Full 1024px Native Resolution)
 // ---------------------------------------------------------------------------
 
 let manifestPromise = null;
 let manifestData = null;
 
-/** @type {Map<string, { width: number, height: number, elev: Float32Array, water: Uint8Array, waterLevel: number, minZ: number | null, maxZ: number | null }>} */
+/** @type {Map<string, object>} */
 const regionGridCache = new Map();
 
 /** @type {Map<string, Set<Function>>} */
@@ -76,8 +88,11 @@ const pendingListeners = new Map();
 /** @type {Set<string>} */
 const failedRegions = new Set();
 
-/** @type {WeakMap<object, Map<string, { width: number, height: number, elev: Float32Array, water: Uint8Array, waterLevel: number }>>} */
+/** @type {WeakMap<object, Map<string, object>>} */
 const zoneGridCache = new WeakMap();
+
+/** @type {WeakMap<object, Map<string, object>>} */
+const loopResultCache = new WeakMap();
 
 function loadElevationManifest() {
   if (manifestData) return Promise.resolve(manifestData);
@@ -96,7 +111,8 @@ function loadElevationManifest() {
 
 /**
  * Decodes RGBA pixels from a CASC RG16 lossless WebP/PNG DEM into normalized
- * elevation (`Float32Array` in [0..1]) and water mask (`Uint8Array` of 0/1).
+ * elevation (`Float32Array` in [0..1]), crisp water mask (`Uint8Array` of 0/1),
+ * and true physical dimensions (`zRange`, `widthYards`, `heightYards`).
  *
  * Channel layout (matching `scripts/extract-terrain-dem.mjs` and `src/terrain-3d.js`):
  *   R = heightHigh (`floor(norm * 255)`)
@@ -104,14 +120,14 @@ function loadElevationManifest() {
  *   B = waterMask  (`0..255`, from Blizzard MH2O/MCLQ water chunks)
  *   A = landMask   (`0..255`, `0` = ocean / void outside ADT tiles)
  */
-function decodeDemRgba(rgba, width, height, meta = {}) {
+export function decodeDemRgba(rgba, width, height, meta = {}) {
   const count = width * height;
   const elev = new Float32Array(count);
   const water = new Uint8Array(count);
 
   const minZ = Number.isFinite(meta.minZ) ? meta.minZ : null;
   const maxZ = Number.isFinite(meta.maxZ) ? meta.maxZ : null;
-  const zRange = minZ !== null && maxZ !== null && maxZ > minZ ? maxZ - minZ : 0;
+  const zRange = minZ !== null && maxZ !== null && maxZ > minZ ? maxZ - minZ : null;
   const hasExplicitWaterZ = Number.isFinite(meta.waterZ) && zRange > 0;
 
   let waterLevel = 0;
@@ -119,6 +135,14 @@ function decodeDemRgba(rgba, width, height, meta = {}) {
     waterLevel = clamp((meta.waterZ - minZ) / zRange, 0, 1);
   } else if (zRange > 0 && minZ < 0 && maxZ > 0) {
     waterLevel = clamp((0 - minZ) / zRange, 0, 1);
+  }
+
+  let widthYards = Number.isFinite(meta.widthYards) && meta.widthYards > 0 ? meta.widthYards : null;
+  let heightYards = Number.isFinite(meta.heightYards) && meta.heightYards > 0 ? meta.heightYards : null;
+  const tb = meta.tileBounds;
+  if ((!widthYards || !heightYards) && tb && Number.isFinite(tb.minX) && Number.isFinite(tb.maxX) && Number.isFinite(tb.minY) && Number.isFinite(tb.maxY)) {
+    widthYards = (tb.maxX - tb.minX + 1) * ADT_TILE_YARDS;
+    heightYards = (tb.maxY - tb.minY + 1) * ADT_TILE_YARDS;
   }
 
   for (let i = 0; i < count; i++) {
@@ -130,10 +154,11 @@ function decodeDemRgba(rgba, width, height, meta = {}) {
 
     const h = a === 0 ? 0 : clamp((r + g / 255) / 255, 0, 1);
     elev[i] = h;
-    water[i] = a < 128 || b >= 96 || (hasExplicitWaterZ && h <= waterLevel) ? 1 : 0;
+    // B >= 32 catches narrow rivers, streams, and shallow lakes cleanly without bleeding onto dry hills
+    water[i] = a < 128 || b >= 32 || (hasExplicitWaterZ && h <= waterLevel) ? 1 : 0;
   }
 
-  return { width, height, elev, water, waterLevel, minZ, maxZ };
+  return { width, height, elev, water, waterLevel, minZ, maxZ, zRange, widthYards, heightYards };
 }
 
 function decodeDemImageToGrid(img, meta) {
@@ -152,7 +177,7 @@ function decodeDemImageToGrid(img, meta) {
     canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
-    // Nearest-neighbor downscale preserves exact RG16 high/low byte pairs and crisp B/A masks.
+    // Nearest-neighbor preserves exact RG16 high/low byte pairs and crisp B/A masks.
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, 0, 0, w, h);
     const { data } = ctx.getImageData(0, 0, w, h);
@@ -164,9 +189,6 @@ function decodeDemImageToGrid(img, meta) {
 
 /**
  * Returns the cached decoded CASC terrain grid for `regionId`, or `null` if not loaded yet.
- *
- * @param {string} regionId
- * @returns {{ width: number, height: number, elev: Float32Array, water: Uint8Array, waterLevel: number } | null}
  */
 export function getCachedTerrainGrid(regionId) {
   if (!regionId) return null;
@@ -174,14 +196,11 @@ export function getCachedTerrainGrid(regionId) {
 }
 
 /**
- * Lazily fetches `DEM_MANIFEST_URL`, downloads and decodes the region's CASC DEM
- * into a compact (<=256px) `Float32Array` heightmap + `Uint8Array` water mask, and
- * invokes `onReady(regionId)` once ready so the globe can redraw ground-routed loops.
+ * Lazily fetches `DEM_MANIFEST_URL`, downloads and decodes the region's full-resolution
+ * CASC DEM into a `Float32Array` heightmap + `Uint8Array` water mask + physical yard scale,
+ * and invokes `onReady(regionId)` once ready so the globe can redraw ground-routed loops.
  *
  * Safe in Node/SSR (returns `null` when `document` or `Image` is unavailable).
- *
- * @param {string} regionId
- * @param {(regionId: string, grid?: object) => void} [onReady]
  */
 export function loadRegionTerrainGrid(regionId, onReady) {
   if (!regionId) return null;
@@ -221,6 +240,7 @@ export function loadRegionTerrainGrid(regionId, onReady) {
       minZ: Number.isFinite(demMeta.minZ) ? demMeta.minZ : (Number.isFinite(regionEntry.minZ) ? regionEntry.minZ : null),
       maxZ: Number.isFinite(demMeta.maxZ) ? demMeta.maxZ : (Number.isFinite(regionEntry.maxZ) ? regionEntry.maxZ : null),
       waterZ: Number.isFinite(demMeta.waterZ) ? demMeta.waterZ : (Number.isFinite(regionEntry.waterZ) ? regionEntry.waterZ : null),
+      tileBounds: demMeta.tileBounds || regionEntry.tileBounds || null,
     };
 
     const img = new Image();
@@ -256,7 +276,7 @@ export function loadRegionTerrainGrid(regionId, onReady) {
 }
 
 // ---------------------------------------------------------------------------
-// Local Zone Grid Extraction (Cached)
+// Local Zone Grid Extraction (with Deep-Water & Local Peak-Cliff Preservation)
 // ---------------------------------------------------------------------------
 
 function sampleBilinearElev(grid, u, v) {
@@ -292,18 +312,113 @@ function sampleWaterMask(grid, u, v) {
   const r1 = y1 * width;
   const top = water[r0 + x0] * (1 - tx) + water[r0 + x1] * tx;
   const bot = water[r1 + x0] * (1 - tx) + water[r1 + x1] * tx;
-  return top * (1 - ty) + bot * ty >= 0.5 ? 1 : 0;
+  // Use >= 0.35 so narrow 1-2px CASC rivers stay unbroken across the zone grid
+  return top * (1 - ty) + bot * ty >= 0.35 ? 1 : 0;
+}
+
+/**
+ * Classifies water cells into:
+ *   0 = dry land
+ *   1 = shallow / shore-adjacent water (riverbanks, fords, beaches)
+ *   2 = deep water (open ocean, lake centers, wide bays — strongly avoided by ground mounts)
+ * Also computes `shoreMask` (1 if dry land is within 1-2 cells of water, for shoreline fishing routes)
+ * and `localSlope` (local maximum normalized terrain gradient at each cell).
+ */
+function buildTerrainDerivedMasks(elev, water, w, h, zRange, cellW, cellH) {
+  const count = w * h;
+  const waterDepth = new Uint8Array(count);
+  const shoreNear = new Uint8Array(count);
+  const hasPhys = Number.isFinite(zRange) && zRange > 0 && Number.isFinite(cellW) && cellW > 0 && Number.isFinite(cellH) && cellH > 0;
+
+  // Step 1: Distinguish shallow/ford (1), mid-water (2), and deep open ocean/lake center (3)
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const idx = row + x;
+      if (!water[idx]) continue;
+      const allWater =
+        (x === 0 || water[idx - 1]) &&
+        (x === w - 1 || water[idx + 1]) &&
+        (y === 0 || water[idx - w]) &&
+        (y === h - 1 || water[idx + w]);
+      waterDepth[idx] = allWater ? 2 : 1;
+    }
+  }
+  for (let y = 1; y < h - 1; y++) {
+    const row = y * w;
+    for (let x = 1; x < w - 1; x++) {
+      const idx = row + x;
+      if (waterDepth[idx] === 2 &&
+          waterDepth[idx - 1] >= 2 && waterDepth[idx + 1] >= 2 &&
+          waterDepth[idx - w] >= 2 && waterDepth[idx + w] >= 2) {
+        waterDepth[idx] = 3;
+      }
+    }
+  }
+
+  // Step 2: Mark dry cells within 2 cells of water (for fishing shoreline hugging)
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const idx = row + x;
+      if (water[idx]) continue;
+      let near = 0;
+      for (let dy = -2; dy <= 2 && !near; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= h) continue;
+        const nrow = ny * w;
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= w) continue;
+          if (water[nrow + nx]) {
+            near = Math.abs(dx) <= 1 && Math.abs(dy) <= 1 ? 2 : 1;
+            break;
+          }
+        }
+      }
+      shoreNear[idx] = near;
+    }
+  }
+
+  // Step 3: Local peak gradient (helps detect sharp ridges/cliffs that single-step diffs underestimate)
+  const localGrade = new Float32Array(count);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const idx = row + x;
+      const e = elev[idx];
+      let maxG = 0;
+      if (x + 1 < w) {
+        const dz = Math.abs(elev[idx + 1] - e);
+        const g = hasPhys ? (dz * zRange) / cellW : dz;
+        if (g > maxG) maxG = g;
+      }
+      if (x > 0) {
+        const dz = Math.abs(elev[idx - 1] - e);
+        const g = hasPhys ? (dz * zRange) / cellW : dz;
+        if (g > maxG) maxG = g;
+      }
+      if (y + 1 < h) {
+        const dz = Math.abs(elev[idx + w] - e);
+        const g = hasPhys ? (dz * zRange) / cellH : dz;
+        if (g > maxG) maxG = g;
+      }
+      if (y > 0) {
+        const dz = Math.abs(elev[idx - w] - e);
+        const g = hasPhys ? (dz * zRange) / cellH : dz;
+        if (g > maxG) maxG = g;
+      }
+      localGrade[idx] = maxG;
+    }
+  }
+
+  return { waterDepth, shoreNear, localGrade };
 }
 
 /**
  * Samples a continent-level `regionGrid` across `zoneBoundsOnCasc = [u0, v0, u1, v1]`
- * (in CASC region [0..1] UV space) into a fast local `gridSize x gridSize` grid,
- * cached per `(regionGrid, bounds, gridSize)`.
- *
- * @param {{ width: number, height: number, elev: Float32Array, water: Uint8Array, waterLevel?: number }} regionGrid
- * @param {[number, number, number, number]} zoneBoundsOnCasc `[u0, v0, u1, v1]`
- * @param {number} [gridSize=60]
- * @returns {{ width: number, height: number, elev: Float32Array, water: Uint8Array, waterLevel: number } | null}
+ * (in CASC region [0..1] UV space) into a cached local `gridSize x gridSize` grid
+ * preserving true physical yards (`zRange`, `cellWidthYards`, `cellHeightYards`).
  */
 export function extractZoneTerrainGrid(regionGrid, zoneBoundsOnCasc, gridSize = DEFAULT_ZONE_GRID_SIZE) {
   if (!regionGrid || !regionGrid.elev || !regionGrid.water || !regionGrid.width || !regionGrid.height) {
@@ -350,12 +465,40 @@ export function extractZoneTerrainGrid(regionGrid, zoneBoundsOnCasc, gridSize = 
     }
   }
 
+  const zRange = Number.isFinite(regionGrid.zRange) && regionGrid.zRange > 0
+    ? regionGrid.zRange
+    : (Number.isFinite(regionGrid.minZ) && Number.isFinite(regionGrid.maxZ) && regionGrid.maxZ > regionGrid.minZ
+      ? regionGrid.maxZ - regionGrid.minZ
+      : null);
+  const cellWidthYards = Number.isFinite(regionGrid.widthYards) && regionGrid.widthYards > 0 && du > 0
+    ? (du * regionGrid.widthYards) / Math.max(1, size - 1)
+    : null;
+  const cellHeightYards = Number.isFinite(regionGrid.heightYards) && regionGrid.heightYards > 0 && dv > 0
+    ? (dv * regionGrid.heightYards) / Math.max(1, size - 1)
+    : null;
+
+  const { waterDepth, shoreNear, localGrade } = buildTerrainDerivedMasks(
+    elev,
+    water,
+    size,
+    size,
+    zRange,
+    cellWidthYards,
+    cellHeightYards,
+  );
+
   const zoneGrid = {
     width: size,
     height: size,
     elev,
     water,
+    waterDepth,
+    shoreNear,
+    localGrade,
     waterLevel: regionGrid.waterLevel ?? 0,
+    zRange,
+    cellWidthYards,
+    cellHeightYards,
   };
 
   if (perRegion.size >= MAX_ZONE_CACHE_PER_REGION) {
@@ -367,7 +510,7 @@ export function extractZoneTerrainGrid(regionGrid, zoneBoundsOnCasc, gridSize = 
 }
 
 // ---------------------------------------------------------------------------
-// Fast 8-Neighbor A* Terrain Pathfinder + Path Smoothing
+// Fast 8-Neighbor A* Terrain Pathfinder + Physical Slope Model + Smoothing
 // ---------------------------------------------------------------------------
 
 // 8-neighbor offsets: [dx, dy, baseStepDist]
@@ -445,33 +588,158 @@ function octileHeuristic(x, y, ex, ey) {
   return dx + dy + (SQRT2 - 2) * (dx < dy ? dx : dy);
 }
 
-function isShoreAdjacent(water, w, h, x, y) {
-  if (x > 0 && water[y * w + (x - 1)]) return true;
-  if (x + 1 < w && water[y * w + (x + 1)]) return true;
-  if (y > 0 && water[(y - 1) * w + x]) return true;
-  if (y + 1 < h && water[(y + 1) * w + x]) return true;
-  return false;
+/**
+ * Resolves unified terrain cost parameters for either a real physical CASC DEM
+ * (using true yards & slope grades) or a synthetic normalized unit grid (for tests).
+ */
+function resolveCostModel(grid, options = {}) {
+  const preferShore = Boolean(options.preferShore);
+  const usePhysical =
+    !Number.isFinite(options.slopeCliff) &&
+    Number.isFinite(grid.zRange) && grid.zRange > 0 &&
+    Number.isFinite(grid.cellWidthYards) && grid.cellWidthYards > 0 &&
+    Number.isFinite(grid.cellHeightYards) && grid.cellHeightYards > 0;
+
+  if (usePhysical) {
+    const zRange = grid.zRange;
+    const cw = grid.cellWidthYards;
+    const ch = grid.cellHeightYards;
+    const cDiag = Math.hypot(cw, ch);
+    return {
+      usePhysical: true,
+      preferShore,
+      zRange,
+      cw,
+      ch,
+      cDiag,
+      gradeGentle: PHYS_GRADE_GENTLE,
+      gradeSteep: PHYS_GRADE_STEEP,
+      gradeCliff: PHYS_GRADE_CLIFF,
+      openSeaPenalty: preferShore ? 72 : 95,
+      deepWaterPenalty: preferShore ? 38 : 56,
+      shallowWaterPenalty: preferShore ? 5.5 : 18,
+      inlandFishingPenalty: preferShore ? 1.25 : 0,
+      simplifyEpsilon: Number.isFinite(options.simplifyEpsilon) ? Math.max(0, options.simplifyEpsilon) : 0.0022,
+    };
+  }
+
+  const slopeCliff = Number.isFinite(options.slopeCliff) ? Math.max(0.005, options.slopeCliff) : 0.065;
+  const slopeGentle = Number.isFinite(options.slopeGentle) ? clamp(options.slopeGentle, 0, slopeCliff * 0.9) : 0.025;
+  const slopePenalty = Number.isFinite(options.slopePenalty) ? Math.max(0, options.slopePenalty) : 35;
+  const waterPenalty = Number.isFinite(options.waterPenalty)
+    ? Math.max(0, options.waterPenalty)
+    : (preferShore ? 6 : 24);
+
+  return {
+    usePhysical: false,
+    preferShore,
+    slopeCliff,
+    slopeGentle,
+    slopePenalty,
+    openSeaPenalty: waterPenalty * 2.4,
+    deepWaterPenalty: waterPenalty * 1.8,
+    shallowWaterPenalty: waterPenalty,
+    inlandFishingPenalty: preferShore ? 0.65 : 0,
+    simplifyEpsilon: Number.isFinite(options.simplifyEpsilon) ? Math.max(0, options.simplifyEpsilon) : 0.003,
+  };
 }
 
-function hasTerrainLineOfSight(grid, ax, ay, bx, by, slopeCliff, preferShore) {
-  const { width: w, height: h, elev, water } = grid;
+function stepTerrainCost(grid, model, cx, cy, nx, ny, baseDist) {
+  const { width: w, elev, water, waterDepth, shoreNear, localGrade } = grid;
+  const curIdx = cy * w + cx;
+  const nIdx = ny * w + nx;
+  const curElev = elev[curIdx];
+  const nextElev = elev[nIdx];
+  const dx = nx - cx;
+  const dy = ny - cy;
+
+  let dz = Math.abs(nextElev - curElev);
+  let wDepth = waterDepth ? waterDepth[nIdx] : (water[nIdx] ? 2 : 0);
+
+  // Prevent diagonal hops from cutting across 1-cell-thin cliffs, ridges, or rivers
+  if (dx !== 0 && dy !== 0) {
+    const c1 = cy * w + nx;
+    const c2 = ny * w + cx;
+    const dz1 = Math.max(Math.abs(elev[c1] - curElev), Math.abs(nextElev - elev[c1]));
+    const dz2 = Math.max(Math.abs(elev[c2] - curElev), Math.abs(nextElev - elev[c2]));
+    const cornerDz = dz1 < dz2 ? dz1 : dz2;
+    if (cornerDz > dz) dz = cornerDz;
+    if (wDepth === 0 && water[c1] === 1 && water[c2] === 1) {
+      wDepth = 1;
+    }
+  }
+
+  let cost = baseDist;
+
+  if (model.usePhysical) {
+    const horizYards = dx === 0 ? model.ch : dy === 0 ? model.cw : model.cDiag;
+    const stepGrade = (dz * model.zRange) / horizYards;
+    const peakGrade = localGrade ? Math.max(stepGrade, localGrade[nIdx] * 0.72) : stepGrade;
+
+    if (peakGrade > model.gradeCliff) {
+      // Impassable cliff wall — huge escalating cost forces route through real valleys & passes
+      const ratio = peakGrade / model.gradeCliff;
+      cost += 55 * ratio * ratio;
+    } else if (peakGrade > model.gradeSteep) {
+      // Steep mountainside — strong preference for flatter valley roads/passes
+      const t = (peakGrade - model.gradeSteep) / (model.gradeCliff - model.gradeSteep);
+      cost += 4.5 + t * t * 28;
+    } else if (peakGrade > model.gradeGentle) {
+      // Moderate hill — noticeable climbing surcharge so ground paths bend around hills naturally
+      const t = (peakGrade - model.gradeGentle) / (model.gradeSteep - model.gradeGentle);
+      cost += t * t * 4.5;
+    } else {
+      cost += stepGrade * 1.2;
+    }
+  } else {
+    if (dz > model.slopeCliff) {
+      cost += model.slopePenalty * (dz / model.slopeCliff);
+    } else if (dz > model.slopeGentle) {
+      const t = (dz - model.slopeGentle) / (model.slopeCliff - model.slopeGentle);
+      cost += t * t * (model.slopePenalty * 0.18);
+    } else {
+      cost += dz * 0.5;
+    }
+  }
+
+  if (wDepth >= 3) {
+    cost += model.openSeaPenalty;
+  } else if (wDepth === 2) {
+    cost += model.deepWaterPenalty;
+  } else if (wDepth === 1) {
+    cost += model.shallowWaterPenalty;
+  } else if (model.preferShore) {
+    // Dry land during a fishing route: strongly prefer shoreline/riverbank cells over inland shortcuts
+    const near = shoreNear ? shoreNear[nIdx] : 0;
+    if (near === 0) cost += model.inlandFishingPenalty;
+    else if (near === 1) cost += model.inlandFishingPenalty * 0.35;
+  }
+
+  return cost;
+}
+
+function hasTerrainLineOfSight(grid, ax, ay, bx, by, model) {
+  const { width: w, height: h, elev, water, waterDepth, shoreNear, localGrade } = grid;
   const startIdx = ay * w + ax;
   const endIdx = by * w + bx;
   const startWater = water[startIdx] === 1;
   const endWater = water[endIdx] === 1;
-  const allowWater = startWater && endWater;
+  const allowShallowWater = startWater && endWater;
 
   const dx = bx - ax;
   const dy = by - ay;
   const dist = Math.hypot(dx, dy);
   if (dist <= 1.05) return true;
-  if (preferShore && dist > 6) return false;
+  if (model.preferShore && dist > 4.5) return false;
 
-  const steps = Math.max(2, Math.ceil(dist * 2));
+  const steps = Math.max(2, Math.ceil(dist * 2.2));
   const e0 = elev[startIdx];
   const e1 = elev[endIdx];
-  const maxStepDz = slopeCliff * 0.72;
-  const maxDevDz = slopeCliff * 0.9;
+
+  // Tight physical thresholds so smoothing NEVER cuts straight across a real hill, ridge, or lake
+  const maxStepGrade = model.usePhysical ? model.gradeSteep * 0.92 : model.slopeCliff * 0.65;
+  const maxDevYards = model.usePhysical ? 14 : null;
+  const maxDevNorm = model.usePhysical ? null : model.slopeCliff * 0.75;
 
   let prevX = ax;
   let prevY = ay;
@@ -484,32 +752,51 @@ function hasTerrainLineOfSight(grid, ax, ay, bx, by, slopeCliff, preferShore) {
     if (cx === prevX && cy === prevY) continue;
 
     const idx = cy * w + cx;
-    const isW = water[idx] === 1;
-    if (isW && !allowWater) return false;
+    const wDepth = waterDepth ? waterDepth[idx] : (water[idx] ? 2 : 0);
+    if (wDepth >= 2) return false; // Never pull a ground line straight across deep water
+    if (wDepth === 1 && !allowShallowWater) return false;
+
+    if (model.preferShore && !water[idx] && shoreNear && shoreNear[idx] === 0) {
+      return false; // Keep fishing routes hugging the shoreline
+    }
 
     const e = elev[idx];
-    if (Math.abs(e - prevElev) > maxStepDz) return false;
-    const expected = e0 + (e1 - e0) * t;
-    if (Math.abs(e - expected) > maxDevDz) return false;
+    if (model.usePhysical) {
+      const stepYards = Math.hypot((cx - prevX) * model.cw, (cy - prevY) * model.ch) || model.cw;
+      const stepGrade = (Math.abs(e - prevElev) * model.zRange) / stepYards;
+      const peakG = localGrade ? Math.max(stepGrade, localGrade[idx] * 0.78) : stepGrade;
+      if (peakG > maxStepGrade) return false;
+      const expected = e0 + (e1 - e0) * t;
+      if (Math.abs(e - expected) * model.zRange > maxDevYards) return false;
+    } else {
+      if (Math.abs(e - prevElev) > maxStepGrade) return false;
+      const expected = e0 + (e1 - e0) * t;
+      if (Math.abs(e - expected) > maxDevNorm) return false;
+    }
 
     prevX = cx;
     prevY = cy;
     prevElev = e;
   }
 
-  return Math.abs(e1 - prevElev) <= maxStepDz;
+  if (model.usePhysical) {
+    const finalYards = Math.hypot((bx - prevX) * model.cw, (by - prevY) * model.ch) || model.cw;
+    return ((Math.abs(e1 - prevElev) * model.zRange) / finalYards) <= maxStepGrade;
+  }
+  return Math.abs(e1 - prevElev) <= maxStepGrade;
 }
 
-function smoothGridCells(grid, cells, slopeCliff, preferShore) {
+function smoothGridCells(grid, cells, model) {
   if (cells.length <= 2) return cells;
   const out = [cells[0]];
   let anchor = 0;
 
   while (anchor < cells.length - 1) {
     let furthest = anchor + 1;
-    // Scan from furthest reachable point backwards so we pull strings cleanly around corners
-    for (let j = cells.length - 1; j > anchor + 1; j--) {
-      if (hasTerrainLineOfSight(grid, cells[anchor][0], cells[anchor][1], cells[j][0], cells[j][1], slopeCliff, preferShore)) {
+    // Scan backwards from furthest reachable cell to eliminate 8-dir staircases while respecting hills & water
+    const maxLookahead = model.preferShore ? Math.min(cells.length - 1, anchor + 8) : cells.length - 1;
+    for (let j = maxLookahead; j > anchor + 1; j--) {
+      if (hasTerrainLineOfSight(grid, cells[anchor][0], cells[anchor][1], cells[j][0], cells[j][1], model)) {
         furthest = j;
         break;
       }
@@ -577,12 +864,6 @@ function douglasPeucker(pts, epsilon) {
  * cell coordinates `[gx, gy]` in `[0..width-1, 0..height-1]` (auto-detected when any
  * coordinate exceeds `1`). Always returns smoothed normalized `[u, v]` points in
  * `[0..1, 0..1]` starting at exact `start` and ending at exact `end`.
- *
- * @param {{ width: number, height: number, elev: Float32Array, water: Uint8Array }} grid
- * @param {[number, number]} start
- * @param {[number, number]} end
- * @param {{ preferShore?: boolean, slopePenalty?: number, waterPenalty?: number, slopeCliff?: number, slopeGentle?: number, simplifyEpsilon?: number }} [options]
- * @returns {Array<[number, number]>}
  */
 export function astarZoneGrid(grid, start, end, options = {}) {
   if (!grid || !grid.elev || !grid.water || !grid.width || !grid.height) {
@@ -613,16 +894,7 @@ export function astarZoneGrid(grid, start, end, options = {}) {
     return [startUV, endUV];
   }
 
-  const preferShore = Boolean(options.preferShore);
-  const slopeCliff = Number.isFinite(options.slopeCliff) ? Math.max(0.005, options.slopeCliff) : 0.065;
-  const slopeGentle = Number.isFinite(options.slopeGentle) ? clamp(options.slopeGentle, 0, slopeCliff * 0.9) : 0.025;
-  const slopePenalty = Number.isFinite(options.slopePenalty) ? Math.max(0, options.slopePenalty) : 35;
-  const waterPenalty = Number.isFinite(options.waterPenalty)
-    ? Math.max(0, options.waterPenalty)
-    : (preferShore ? 4 : 18);
-  const simplifyEpsilon = Number.isFinite(options.simplifyEpsilon) ? Math.max(0, options.simplifyEpsilon) : 0.004;
-
-  const { elev, water } = grid;
+  const model = resolveCostModel(grid, options);
   const total = w * h;
   const gScore = new Float32Array(total);
   gScore.fill(Infinity);
@@ -648,7 +920,6 @@ export function astarZoneGrid(grid, start, end, options = {}) {
     const cx = cur % w;
     const cy = (cur - cx) / w;
     const curG = gScore[cur];
-    const curElev = elev[cur];
 
     for (let k = 0; k < 8; k++) {
       const nb = NEIGHBORS[k];
@@ -659,39 +930,7 @@ export function astarZoneGrid(grid, start, end, options = {}) {
       const nIdx = ny * w + nx;
       if (closed[nIdx]) continue;
 
-      const nextElev = elev[nIdx];
-      let dz = Math.abs(nextElev - curElev);
-      let isWater = water[nIdx] === 1;
-
-      // Prevent diagonal hops from cutting across 1-cell-thin ridges or rivers.
-      if (nb[0] !== 0 && nb[1] !== 0) {
-        const c1 = cy * w + nx;
-        const c2 = ny * w + cx;
-        const dz1 = Math.max(Math.abs(elev[c1] - curElev), Math.abs(nextElev - elev[c1]));
-        const dz2 = Math.max(Math.abs(elev[c2] - curElev), Math.abs(nextElev - elev[c2]));
-        const cornerDz = dz1 < dz2 ? dz1 : dz2;
-        if (cornerDz > dz) dz = cornerDz;
-        if (!isWater && water[c1] === 1 && water[c2] === 1) isWater = true;
-      }
-
-      let stepCost = nb[2];
-
-      if (dz > slopeCliff) {
-        stepCost += slopePenalty * (dz / slopeCliff);
-      } else if (dz > slopeGentle) {
-        const t = (dz - slopeGentle) / (slopeCliff - slopeGentle);
-        stepCost += t * t * (slopePenalty * 0.12);
-      } else {
-        stepCost += dz * 0.5;
-      }
-
-      if (isWater) {
-        stepCost += waterPenalty;
-      } else if (preferShore && !isShoreAdjacent(water, w, h, nx, ny)) {
-        // Gentle inland surcharge nudges fishing routes along coastlines while keeping heuristic admissible.
-        stepCost += 0.35;
-      }
-
+      const stepCost = stepTerrainCost(grid, model, cx, cy, nx, ny, nb[2]);
       const tentativeG = curG + stepCost;
       if (tentativeG < gScore[nIdx]) {
         gScore[nIdx] = tentativeG;
@@ -705,7 +944,6 @@ export function astarZoneGrid(grid, start, end, options = {}) {
     return [startUV, endUV];
   }
 
-  // Reconstruct raw grid cell path from end -> start.
   const rawCells = [];
   let trace = endIdx;
   while (trace !== -1) {
@@ -717,10 +955,8 @@ export function astarZoneGrid(grid, start, end, options = {}) {
   }
   rawCells.reverse();
 
-  // Terrain-safe line-of-sight smoothing removes 8-direction zig-zag staircases.
-  const smoothedCells = smoothGridCells(grid, rawCells, slopeCliff, preferShore);
+  const smoothedCells = smoothGridCells(grid, rawCells, model);
 
-  // Convert intermediate cells to normalized [0..1, 0..1], preserving exact start & end.
   const normPts = new Array(smoothedCells.length);
   normPts[0] = startUV;
   for (let i = 1; i < smoothedCells.length - 1; i++) {
@@ -728,11 +964,199 @@ export function astarZoneGrid(grid, start, end, options = {}) {
   }
   normPts[normPts.length - 1] = endUV;
 
-  return simplifyEpsilon > 0 ? douglasPeucker(normPts, simplifyEpsilon) : normPts;
+  const simplified = model.simplifyEpsilon > 0 ? douglasPeucker(normPts, model.simplifyEpsilon) : normPts;
+  return roundTrailCorners(grid, simplified);
+}
+
+/**
+ * Applies one subtle terrain-safe Chaikin corner-rounding pass on intermediate trail vertices
+ * (keeping exact start & end stops pinned) so 8-direction grid corners become organic trails.
+ */
+function roundTrailCorners(grid, pts) {
+  if (pts.length <= 2) return pts;
+  const { width: w, height: h, waterDepth } = grid;
+  const isDeep = (u, v) => {
+    if (!waterDepth) return false;
+    const gx = clampInt(Math.round(clamp(u, 0, 1) * (w - 1)), 0, w - 1);
+    const gy = clampInt(Math.round(clamp(v, 0, 1) * (h - 1)), 0, h - 1);
+    return waterDepth[gy * w + gx] >= 2;
+  };
+
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = pts[i - 1];
+    const cur = pts[i];
+    const next = pts[i + 1];
+    const d1 = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
+    const d2 = Math.hypot(next[0] - cur[0], next[1] - cur[1]);
+    // Only round corners with meaningful segment lengths so tight turns stay crisp
+    if (d1 < 0.008 || d2 < 0.008) {
+      out.push(cur);
+      continue;
+    }
+    const r = Math.min(0.26, 0.018 / Math.max(d1, d2));
+    const q = [cur[0] + (prev[0] - cur[0]) * r, cur[1] + (prev[1] - cur[1]) * r];
+    const p = [cur[0] + (next[0] - cur[0]) * r, cur[1] + (next[1] - cur[1]) * r];
+    if (!isDeep(cur[0], cur[1]) && (isDeep(q[0], q[1]) || isDeep(p[0], p[1]))) {
+      out.push(cur);
+    } else {
+      out.push(q, p);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
 }
 
 // ---------------------------------------------------------------------------
-// High-Level Era & Terrain-Aware Resource Farming Loop Router
+// Terrain-Aware Ground Stop Ordering (All-Pairs Coarse Dijkstra + 2-Opt)
+// ---------------------------------------------------------------------------
+
+/**
+ * Computes an N x N pairwise ground-mount travel cost matrix on a fast coarse terrain grid
+ * (`44x44` = 1,936 cells) via N single-source Dijkstras (~4-6ms total for 22 stops), then
+ * runs nearest-neighbor + 2-opt so Ground loops follow rideable valleys & shorelines instead
+ * of ping-ponging back and forth across mountain ranges, cliffs, or bays.
+ */
+function orderStopsByTerrainCost(coarseGrid, pts, isFishing) {
+  const n = pts.length;
+  if (n <= 3 || !coarseGrid) return pts.map((_, i) => i);
+
+  const w = coarseGrid.width;
+  const h = coarseGrid.height;
+  const total = w * h;
+  const model = resolveCostModel(coarseGrid, { preferShore: Boolean(isFishing) });
+
+  const stopCells = pts.map(([u, v]) => {
+    const gx = clampInt(Math.round(clamp(u, 0, 1) * (w - 1)), 0, w - 1);
+    const gy = clampInt(Math.round(clamp(v, 0, 1) * (h - 1)), 0, h - 1);
+    return gy * w + gx;
+  });
+
+  // Compute asymmetric/symmetrized terrain travel distance matrix
+  const distMat = new Float32Array(n * n);
+  const gScore = new Float32Array(total);
+  const closed = new Uint8Array(total);
+  const open = new MinHeap(total);
+
+  for (let i = 0; i < n; i++) {
+    const src = stopCells[i];
+    gScore.fill(Infinity);
+    closed.fill(0);
+    open.size = 0;
+    gScore[src] = 0;
+    open.push(src, 0);
+
+    while (open.size > 0) {
+      const cur = open.pop();
+      if (closed[cur]) continue;
+      closed[cur] = 1;
+      const cx = cur % w;
+      const cy = (cur - cx) / w;
+      const curG = gScore[cur];
+
+      for (let k = 0; k < 8; k++) {
+        const nb = NEIGHBORS[k];
+        const nx = cx + nb[0];
+        const ny = cy + nb[1];
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        const nIdx = ny * w + nx;
+        if (closed[nIdx]) continue;
+        const tentativeG = curG + stepTerrainCost(coarseGrid, model, cx, cy, nx, ny, nb[2]);
+        if (tentativeG < gScore[nIdx]) {
+          gScore[nIdx] = tentativeG;
+          open.push(nIdx, tentativeG);
+        }
+      }
+    }
+
+    const row = i * n;
+    for (let j = 0; j < n; j++) {
+      distMat[row + j] = gScore[stopCells[j]];
+    }
+  }
+
+  // Symmetrize costs for clean closed-loop 2-opt
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const avg = 0.5 * (distMat[i * n + j] + distMat[j * n + i]);
+      distMat[i * n + j] = avg;
+      distMat[j * n + i] = avg;
+    }
+  }
+
+  const d = (a, b) => distMat[a * n + b];
+
+  // Nearest-neighbor starting from northernmost stop (index 0 in buildFarmingLoop)
+  let bestOrder = null;
+  let bestTotal = Infinity;
+  // Try a few well-spaced starts so disconnected bays/peninsulas don't trap greedy NN
+  const startCandidates = [0, Math.floor(n / 3), Math.floor((2 * n) / 3)].filter((v, idx, arr) => v < n && arr.indexOf(v) === idx);
+
+  for (const startIdx of startCandidates) {
+    const used = new Uint8Array(n);
+    const order = [startIdx];
+    used[startIdx] = 1;
+
+    while (order.length < n) {
+      const cur = order[order.length - 1];
+      let nextBest = -1;
+      let nextCost = Infinity;
+      for (let j = 0; j < n; j++) {
+        if (used[j]) continue;
+        const c = d(cur, j);
+        if (c < nextCost) {
+          nextCost = c;
+          nextBest = j;
+        }
+      }
+      if (nextBest === -1) break;
+      used[nextBest] = 1;
+      order.push(nextBest);
+    }
+
+    // 2-opt terrain cost refinement (closed loop)
+    let improved = true;
+    let guard = 0;
+    while (improved && guard++ < 30) {
+      improved = false;
+      for (let i = 0; i < n - 1; i++) {
+        for (let j = i + 2; j < n; j++) {
+          if (i === 0 && j === n - 1) continue;
+          const a = order[i];
+          const b = order[i + 1];
+          const c = order[j];
+          const e = order[(j + 1) % n];
+          if (d(a, c) + d(b, e) + 1e-4 < d(a, b) + d(c, e)) {
+            const seg = order.slice(i + 1, j + 1).reverse();
+            order.splice(i + 1, j - i, ...seg);
+            improved = true;
+          }
+        }
+      }
+    }
+
+    let costSum = 0;
+    for (let i = 0; i < n; i++) costSum += d(order[i], order[(i + 1) % n]);
+    if (costSum < bestTotal) {
+      bestTotal = costSum;
+      bestOrder = order;
+    }
+  }
+
+  // Rotate best closed loop so the northernmost stop stays Stop #1 for visual clarity
+  let northPos = 0;
+  for (let i = 1; i < bestOrder.length; i++) {
+    const pi = pts[bestOrder[i]];
+    const pb = pts[bestOrder[northPos]];
+    if (pi[1] < pb[1] || (pi[1] === pb[1] && pi[0] < pb[0])) {
+      northPos = i;
+    }
+  }
+  return bestOrder.slice(northPos).concat(bestOrder.slice(0, northPos));
+}
+
+// ---------------------------------------------------------------------------
+// High-Level Era & Terrain-Aware Resource Farming Loop Router (Memoized)
 // ---------------------------------------------------------------------------
 
 function stopToPoint(stop) {
@@ -745,13 +1169,11 @@ function stopToPoint(stop) {
  * travel mode (`'ground'` vs `'flying'`) and CASC 3D elevation + water terrain.
  *
  * - In `'flying'` mode (or before the region DEM has finished loading), returns
- *   instant point-to-point legs (`terrainAware: false`).
- * - In `'ground'` mode with a cached DEM, routes each leg `(i -> (i+1)%n)` through
- *   valleys, passes, and dry land via cached `60x60` A* (`terrainAware: true`).
- *
- * @param {Array<{ x: number, y: number } | [number, number]>} loopStops
- * @param {{ mode?: 'ground' | 'flying', regionId?: string, zoneBoundsOnCasc?: [number, number, number, number], isFishing?: boolean, gridSize?: number, regionGrid?: object }} [opts]
- * @returns {{ polyline: Array<[number, number]>, mode: 'ground' | 'flying', terrainAware: boolean, segments?: number }}
+ *   instant direct aerial legs (`terrainAware: false`).
+ * - In `'ground'` mode with a cached DEM, re-orders stops by true terrain travel
+ *   cost (avoiding ping-ponging across mountains/lakes) and routes every leg on a
+ *   `96x96` physical-slope + water-mask A* grid (`terrainAware: true`), memoized
+ *   for 60 FPS pan/zoom/hover performance.
  */
 export function computeTerrainAwareLoop(loopStops, opts = {}) {
   const {
@@ -761,35 +1183,59 @@ export function computeTerrainAwareLoop(loopStops, opts = {}) {
     isFishing = false,
     gridSize = DEFAULT_ZONE_GRID_SIZE,
     regionGrid: explicitGrid = null,
+    reorderStops = true,
   } = opts || {};
 
   const safeMode = mode === 'ground' ? 'ground' : 'flying';
   if (!Array.isArray(loopStops) || loopStops.length === 0) {
-    return { polyline: [], mode: safeMode, terrainAware: false };
+    return { polyline: [], orderedStops: [], mode: safeMode, terrainAware: false };
   }
 
   const pts = loopStops.map(stopToPoint);
   if (pts.length < 2 || safeMode !== 'ground') {
-    return { polyline: pts, mode: safeMode, terrainAware: false };
+    return { polyline: pts, orderedStops: loopStops, mode: safeMode, terrainAware: false };
   }
 
   const regionGrid = explicitGrid || getCachedTerrainGrid(regionId);
   if (!regionGrid || !Array.isArray(zoneBoundsOnCasc) || zoneBoundsOnCasc.length !== 4) {
-    return { polyline: pts, mode: safeMode, terrainAware: false };
+    return { polyline: pts, orderedStops: loopStops, mode: safeMode, terrainAware: false };
   }
+
+  // Memoize by (regionGrid, zoneBounds, gridSize, isFishing, reorderStops, exact stop coords)
+  let perRegionCache = loopResultCache.get(regionGrid);
+  if (!perRegionCache) {
+    perRegionCache = new Map();
+    loopResultCache.set(regionGrid, perRegionCache);
+  }
+  const cacheKey = `${zoneBoundsOnCasc.map(v => Number(v).toFixed(4)).join(',')}|${gridSize}|${isFishing ? 1 : 0}|${reorderStops ? 1 : 0}|${pts.map(p => `${Math.round(p[0] * 1000)}:${Math.round(p[1] * 1000)}`).join(';')}`;
+  const cachedRes = perRegionCache.get(cacheKey);
+  if (cachedRes) return cachedRes;
 
   const zoneGrid = extractZoneTerrainGrid(regionGrid, zoneBoundsOnCasc, gridSize);
   if (!zoneGrid) {
-    return { polyline: pts, mode: safeMode, terrainAware: false };
+    return { polyline: pts, orderedStops: loopStops, mode: safeMode, terrainAware: false };
   }
 
-  const n = pts.length;
+  // Order stops by actual terrain cost on a fast coarse grid when >= 4 stops
+  let orderedIdx = pts.map((_, i) => i);
+  if (reorderStops && pts.length >= 4) {
+    const coarseSize = Math.min(ORDERING_GRID_SIZE, zoneGrid.width);
+    const coarseGrid = coarseSize === zoneGrid.width
+      ? zoneGrid
+      : extractZoneTerrainGrid(regionGrid, zoneBoundsOnCasc, coarseSize);
+    orderedIdx = orderStopsByTerrainCost(coarseGrid, pts, isFishing);
+  }
+
+  const orderedStops = orderedIdx.map(i => loopStops[i]);
+  const orderedPts = orderedIdx.map(i => pts[i]);
+
+  const n = orderedPts.length;
   const polyline = [];
   const astarOpts = { preferShore: Boolean(isFishing) };
 
   for (let i = 0; i < n; i++) {
-    const from = pts[i];
-    const to = pts[(i + 1) % n];
+    const from = orderedPts[i];
+    const to = orderedPts[(i + 1) % n];
     const leg = astarZoneGrid(zoneGrid, from, to, astarOpts);
     if (i === 0) {
       for (let j = 0; j < leg.length; j++) polyline.push(leg[j]);
@@ -798,10 +1244,18 @@ export function computeTerrainAwareLoop(loopStops, opts = {}) {
     }
   }
 
-  return {
+  const result = {
     polyline,
+    orderedStops,
     mode: 'ground',
     terrainAware: true,
     segments: n,
   };
+
+  if (perRegionCache.size >= MAX_LOOP_CACHE_PER_REGION) {
+    const oldest = perRegionCache.keys().next().value;
+    if (oldest !== undefined) perRegionCache.delete(oldest);
+  }
+  perRegionCache.set(cacheKey, result);
+  return result;
 }

@@ -1658,7 +1658,9 @@ export function createGatheringController({
       const { focusedZoneId, scopeLabel } = getScopedZoneIds(state, shard, getCachedPoiShard(info.id), getCachedQuestShard(info.id));
       if (!focusedZoneId || !shard || !catalog) return;
       const plan = resolveRoutePlan(shard, catalog, focusedZoneId, state.gathering);
-      const text = formatTomTomRoute(plan.nodes, `${scopeLabel} · ${plan.label}`, plan.stopLimit);
+      const geom = resolveRouteGeometry(plan, state, focusedZoneId);
+      const stops = geom?.orderedStops?.length ? geom.orderedStops : plan.loop;
+      const text = formatTomTomRoute(stops, `${scopeLabel} · ${plan.label}`, plan.stopLimit, { preserveOrder: true });
       const ok = await copyToClipboard(text);
       if (ok) {
         const orig = copyBtn.textContent;
@@ -1809,7 +1811,9 @@ export function createGatheringController({
       state.gathering.showRoute = true;
       state.gathering.routeTarget = `node:${nid}`;
       const plan = resolveRoutePlan(shard, catalog, zoneId, state.gathering);
-      const text = formatTomTomRoute(plan.nodes, `${zoneName} · ${plan.label}`, plan.stopLimit);
+      const geom = resolveRouteGeometry(plan, state, zoneId);
+      const stops = geom?.orderedStops?.length ? geom.orderedStops : plan.loop;
+      const text = formatTomTomRoute(stops, `${zoneName} · ${plan.label}`, plan.stopLimit, { preserveOrder: true });
       const ok = await copyToClipboard(text);
       commit({ keepNodeCard: true });
       if (ok) {

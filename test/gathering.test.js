@@ -296,6 +296,73 @@ test('era-aware Ground vs Flying travel mode and CASC A* terrain router detour a
   });
   assert.equal(loopRes.terrainAware, true);
   assert.ok(loopRes.polyline.length > 3);
+  assert.equal(loopRes.orderedStops.length, 2);
+
+  // Physical-scale CASC DEM test: a realistic 40-degree ridge (dz=0.04 on zRange=2500yd, 3000yd zone)
+  // that the old hardcoded 0.065 threshold ignored must now force a clean valley detour AND
+  // terrain-aware stop ordering must group stops on each side of a deep lake/ridge rather than ping-ponging.
+  const ps = 48;
+  const pElev = new Float32Array(ps * ps).fill(0.2);
+  const pWater = new Uint8Array(ps * ps);
+  // Central vertical lake/bay from y=4..43 at x=20..27 (deep water barrier with narrow north/south bridges)
+  for (let y = 4; y <= 43; y++) {
+    for (let x = 20; x <= 27; x++) pWater[y * ps + x] = 1;
+  }
+  // Realistic mountain ridge in west half (zRange=2500yd -> 0.05 = 125yd rise over ~64yd cell)
+  for (let y = 0; y <= 30; y++) {
+    for (let x = 10; x <= 14; x++) pElev[y * ps + x] = 0.25;
+  }
+  const physGrid = {
+    width: ps,
+    height: ps,
+    elev: pElev,
+    water: pWater,
+    waterLevel: 0,
+    zRange: 2500,
+    widthYards: 3000,
+    heightYards: 3000,
+  };
+  const ridgePath = astarZoneGrid(
+    { ...physGrid, cellWidthYards: 3000 / (ps - 1), cellHeightYards: 3000 / (ps - 1) },
+    [0.12, 0.25],
+    [0.36, 0.25],
+  );
+  assert.ok(Math.max(...ridgePath.map(p => p[1])) > 0.62, 'Physical-slope A* must detour around a realistic 45+ deg WoW mountain ridge');
+
+  // 4 stops: 2 west of lake, 2 east of lake -> terrain-aware ordering must visit both west stops contiguously (no double lake crossing)
+  const lakeStops = [
+    { x: 0.15, y: 0.25, nodeId: 201, meta: { name: 'Copper Vein' } },
+    { x: 0.75, y: 0.28, nodeId: 201, meta: { name: 'Copper Vein' } },
+    { x: 0.15, y: 0.72, nodeId: 201, meta: { name: 'Copper Vein' } },
+    { x: 0.75, y: 0.75, nodeId: 201, meta: { name: 'Copper Vein' } },
+  ];
+  const gndLoop = computeTerrainAwareLoop(lakeStops, {
+    mode: 'ground',
+    regionGrid: physGrid,
+    zoneBoundsOnCasc: [0, 0, 1, 1],
+  });
+  assert.equal(gndLoop.terrainAware, true);
+  assert.equal(gndLoop.orderedStops.length, 4);
+  // Count how many times consecutive stops cross x=0.5 (the lake): optimal closed loop crosses exactly twice, not 4 times
+  let crossings = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = gndLoop.orderedStops[i].x < 0.5;
+    const b = gndLoop.orderedStops[(i + 1) % 4].x < 0.5;
+    if (a !== b) crossings++;
+  }
+  assert.equal(crossings, 2, `Ground stop ordering should cross the lake barrier only twice (got ${crossings})`);
+
+  // Memoization check: identical call returns cached object instantly
+  const gndLoop2 = computeTerrainAwareLoop(lakeStops, {
+    mode: 'ground',
+    regionGrid: physGrid,
+    zoneBoundsOnCasc: [0, 0, 1, 1],
+  });
+  assert.strictEqual(gndLoop, gndLoop2, 'computeTerrainAwareLoop should memoize repeated calls on the same terrain grid');
+
+  // preserveOrder option in formatTomTomRoute preserves ground-ordered stop sequence
+  const preservedTxt = formatTomTomRoute(gndLoop.orderedStops, 'Test Ground', 10, { preserveOrder: true });
+  assert.ok(preservedTxt.includes(`1. Copper Vein`) && preservedTxt.includes(`${(gndLoop.orderedStops[0].x * 100).toFixed(1)}`));
 
   const dmBounds = resolveZoneCascBounds(editions.forever, 'dun-morogh', { edition: 'forever' });
   assert.ok(Array.isArray(dmBounds) && dmBounds.length === 4 && dmBounds[2] > dmBounds[0] && dmBounds[3] > dmBounds[1]);

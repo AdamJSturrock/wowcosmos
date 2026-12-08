@@ -715,8 +715,8 @@ export function formatSingleWaypoint(node) {
   return `${prefix} ${x} ${y} ${node.meta?.name || 'Resource'}`;
 }
 
-export function formatTomTomRoute(nodes, title = '', maxStops = 24) {
-  const loop = buildFarmingLoop(nodes, maxStops);
+export function formatTomTomRoute(nodes, title = '', maxStops = 24, { preserveOrder = false } = {}) {
+  const loop = preserveOrder ? (nodes || []).slice(0, maxStops) : buildFarmingLoop(nodes, maxStops);
   if (!loop.length) return '';
   const header = title ? `-- WoWCosmos Farming Loop: ${title} (${loop.length} stops)\n` : '';
   return header + loop.map((node, idx) => {
@@ -2322,11 +2322,14 @@ export function createGatheringCanvasRenderer(canvas) {
         const focusRect = resolvePlaceRect(mapCatalog, focusedZoneId, rectOpts);
         if (focusRect) {
           routeGeom = resolveRouteGeometry(routePlan, state, focusedZoneId);
+          const orderedLoop = routeGeom?.orderedStops?.length === routePlan.loop.length
+            ? routeGeom.orderedStops
+            : routePlan.loop;
           for (const n of routePlan.nodes) {
             routeNodeKeySet.add(`${focusedZoneId}:${n.nodeId}:${Math.round(n.x * 1000)}:${Math.round(n.y * 1000)}`);
           }
-          for (let idx = 0; idx < routePlan.loop.length; idx++) {
-            const stop = routePlan.loop[idx];
+          for (let idx = 0; idx < orderedLoop.length; idx++) {
+            const stop = orderedLoop[idx];
             const stopKey = `${focusedZoneId}:${stop.nodeId}:${Math.round(stop.x * 1000)}:${Math.round(stop.y * 1000)}`;
             routeLoopKeySet.add(stopKey);
             const [sx, sy, depth] = project(...chartPoint(focusRect, stop.x, stop.y));
@@ -2334,7 +2337,7 @@ export function createGatheringCanvasRenderer(canvas) {
               projectedLoop.push({ ...stop, sx, sy, stopNumber: idx + 1, key: stopKey });
             }
           }
-          const rawPoly = routeGeom?.polyline?.length >= 2 ? routeGeom.polyline : routePlan.loop.map(s => [s.x, s.y]);
+          const rawPoly = routeGeom?.polyline?.length >= 2 ? routeGeom.polyline : orderedLoop.map(s => [s.x, s.y]);
           for (let idx = 0; idx < rawPoly.length; idx++) {
             const [u, v] = rawPoly[idx];
             const [sx, sy, depth] = project(...chartPoint(focusRect, u, v));
