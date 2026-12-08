@@ -600,15 +600,21 @@ class CascFetcher {
       }
     }
 
-    // Circuit breaker: brief cooldown for low-priority background streaming after burst 429s,
-    // while never blocking critical WDT/terrain/tex0/ground-BLP/street-group loads (priority <= 1.5).
-    if (entry.priority > 1.5 && this.rateLimitedUntil > Date.now()) {
-      this._finishEntry(entry, null);
-      return;
+    // Gentle pacing for very low-priority background streaming during upstream 429 bursts
+    // without ever dropping requests before fetch() (so edge/local cache hits always succeed).
+    if (entry.priority > 1.85 && this.rateLimitedUntil > Date.now()) {
+      const waitMs = Math.min(1400, this.rateLimitedUntil - Date.now());
+      if (waitMs > 0) {
+        await new Promise(r => setTimeout(r, waitMs));
+      }
+      if (entry.controller.signal.aborted || entry.waiters.size === 0) {
+        this._finishEntry(entry, null);
+        return;
+      }
     }
 
-    const isCriticalFetch = entry.priority <= 1.25;
-    const maxAttempts = isCriticalFetch ? 5 : 3;
+    const isHighPriorityFetch = entry.priority <= 1.55;
+    const maxAttempts = isHighPriorityFetch ? 6 : 4;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (entry.controller.signal.aborted || entry.waiters.size === 0) {
@@ -651,16 +657,16 @@ class CascFetcher {
             retryAfterMs = Math.round(Number(retryAfterRaw) * 1000);
           }
           if (this.consecutive429s >= 4) {
-            this.rateLimitedUntil = Math.max(this.rateLimitedUntil, Date.now() + Math.min(5000, Math.max(2500, retryAfterMs || 4000)));
+            this.rateLimitedUntil = Math.max(this.rateLimitedUntil, Date.now() + Math.min(4500, Math.max(1800, retryAfterMs || 3000)));
             this.consecutive429s = 0;
           }
-          // Critical WDT / rootADT / tex0ADT / ground BLP / horizon mapTexture fetches retry in-place
-          // with jittered exponential backoff instead of failing on the first 429 burst!
-          if (isCriticalFetch && attempt < maxAttempts - 1) {
+          // Retry HTTP 429 across ALL asset classes (terrain, WMO roots/groups, WMO/M2 BLPs, M2s)
+          // with Retry-After / jittered exponential backoff so rooms, ceilings & wall textures never drop!
+          if (attempt < maxAttempts - 1) {
             const backoffMs = retryAfterMs > 0
               ? Math.min(4500, Math.max(450, retryAfterMs))
-              : Math.min(4200, 480 * Math.pow(1.85, attempt));
-            await new Promise(r => setTimeout(r, backoffMs + Math.random() * 260));
+              : Math.min(4200, (isHighPriorityFetch ? 460 : 680) * Math.pow(1.75, attempt));
+            await new Promise(r => setTimeout(r, backoffMs + Math.random() * 280));
             continue;
           }
           this._finishEntry(entry, null);
@@ -1773,6 +1779,8 @@ export function createLive3DWorldStage(container, {
   const minimapTileCanvases = new Map(); // tileKey -> { tx, ty, canvas, worldNorthX, worldSouthX, worldWestY, worldEastY }
   const minimapFetchingKeys = new Set();
   const pendingTerrainTexTokens = new Set();
+  const pendingAssetTexTokens = new Set();
+  let pendingWmoGroupFetches = 0;
   let placeholderGroundTex = null;
   let maxAnisotropy = 4;
 
@@ -2519,7 +2527,7 @@ export function createLive3DWorldStage(container, {
         const delayMs = table[Math.min(attempt, table.length - 1)];
         const retryPrio = isCriticalTerrain
           ? Math.min(opts.priority ?? 0.45, 0.48)
-          : Math.min(opts.priority ?? 2.0, 1.55);
+          : Math.min(opts.priority ?? 1.45, 1.32);
         failedTexRetries.push({
           fid,
           opts: { ...opts, priority: retryPrio },
@@ -3324,8 +3332,68 @@ export function createLive3DWorldStage(container, {
     const wmoRoot = rec.root;
     if (!wmoRoot?.groups?.length || passSignal?.aborted || disposed || !activeWmos.has(uid)) return;
 
+    // Dynamically pick newly-close WMO groups based on CURRENT camera position & frustum!
+    const [camSx, camSy, camSz] = worldToScene(camWorldX, camWorldY, camWorldZ);
+    const camVec = new THREE.Vector3(camSx, camSy, camSz);
+    const wmoSpan = w.boundsWorld
+      ? Math.max(w.boundsWorld.maxX - w.boundsWorld.minX, w.boundsWorld.maxY - w.boundsWorld.minY)
+      : 0;
+    const isDungeonOrInstance = Boolean(w.isGlobalWmo || currentMeta?.isInstance);
+    const isMegaWmo = wmoSpan >= 250 || isDungeonOrInstance;
+    const wmoGroupLimit = isDungeonOrInstance ? 900 : WMO_GROUP_DIST;
+    const allowInteriors = isDungeonOrInstance
+      ? camDist < 900
+      : camDist < (isMegaWmo ? 380 : WMO_INTERIOR_DIST);
+    const tmpCorner = new THREE.Vector3();
+
+    // Pre-transform all group AABBs so we know upfront whether the camera is standing INSIDE
+    // this WMO (e.g. Ironforge Commons, Undercity, Stormwind Keep). When inside a city WMO,
+    // ALL adjacent interior rooms & their textures must stream at top priority instead of being
+    // treated like distant closed outdoor-building interiors!
+    let camInsideWmo = Boolean(isDungeonOrInstance || (isMegaWmo && camDist < 12));
+    const groupCandidates = [];
+    for (const g of wmoRoot.groups) {
+      if (!g.fileDataId || g.fileDataId <= 0) continue;
+
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      if (g.bbMin && g.bbMax) {
+        const xs = [g.bbMin[1], g.bbMax[1]];
+        const ys = [g.bbMin[2], g.bbMax[2]];
+        const zs = [g.bbMin[0], g.bbMax[0]];
+        for (let ix = 0; ix < 2; ix++) {
+          for (let iy = 0; iy < 2; iy++) {
+            for (let iz = 0; iz < 2; iz++) {
+              tmpCorner.set(xs[ix], ys[iy], zs[iz]).applyMatrix4(rec.obj.matrixWorld);
+              if (tmpCorner.x < minX) minX = tmpCorner.x;
+              if (tmpCorner.y < minY) minY = tmpCorner.y;
+              if (tmpCorner.z < minZ) minZ = tmpCorner.z;
+              if (tmpCorner.x > maxX) maxX = tmpCorner.x;
+              if (tmpCorner.y > maxY) maxY = tmpCorner.y;
+              if (tmpCorner.z > maxZ) maxZ = tmpCorner.z;
+            }
+          }
+        }
+      }
+      const hasWb = Number.isFinite(minX);
+      const wb = hasWb ? { minX, minY, minZ, maxX, maxY, maxZ } : null;
+      const containsCam2D = hasWb
+        && camSx >= minX - 4 && camSx <= maxX + 4
+        && camSz >= minZ - 4 && camSz <= maxZ + 4;
+      if (containsCam2D) camInsideWmo = true;
+      if (!rec.loadedGroupFids.has(g.fileDataId)) {
+        groupCandidates.push({ g, wb, hasWb, containsCam2D });
+      }
+    }
+
+    const maxGroups = (isDungeonOrInstance || camInsideWmo)
+      ? Math.max(240, wmoRoot.groups.length)
+      : (isMegaWmo
+        ? (camDist < 260 ? Math.max(220, wmoRoot.groups.length) : (camDist < 550 ? 96 : 42))
+        : (camDist < 200 ? 160 : (camDist < 450 ? 64 : 28)));
+
     // Share ONE ShaderMaterial per (matId, hasVC, hasTwoLayer, isInterior) across all groups of this WMO,
-    // prioritizing visible building textures in [0.95..1.55] and capping distant (> 140 yd) to 256px!
+    // prioritizing visible building textures in [0.90..1.55] and capping distant to 256px!
     const getWmoMaterial = (matId, mDef, hasVC, hasTwoLayer, isInterior, groupDist, groupPrioDelta = visPrioDelta) => {
       const effectiveInterior = Boolean(isInterior && !mDef.useExteriorLight);
       const mKey = `${matId}:${hasVC ? 1 : 0}:${hasTwoLayer ? 1 : 0}:${effectiveInterior ? 1 : 0}`;
@@ -3356,19 +3424,26 @@ export function createLive3DWorldStage(container, {
       rec.wmoMatCache.set(mKey, mat);
       rec.disposables.push(mat);
 
-      const isNonLocalOutdoorInterior = Boolean(effectiveInterior && !isDungeonOrInstance && groupDist > 35);
+      const isNonLocalOutdoorInterior = Boolean(effectiveInterior && !camInsideWmo && !isDungeonOrInstance && groupDist > 35);
       const baseTexPrio = isNonLocalOutdoorInterior
         ? (1.60 + Math.min(groupDist, 600) * 0.00055)
-        : (groupDist < 120
-          ? (0.98 + groupDist * 0.0015)
-          : (groupDist <= 220
-            ? (1.20 + (groupDist - 120) * 0.0028)
-            : (1.58 + Math.min(groupDist - 220, 580) * 0.00060)));
-      const foliageBonus = alphaTest > 0.01 ? -0.08 : 0;
-      const texPrio = clamp(baseTexPrio + foliageBonus + groupPrioDelta * 0.28, 0.92, 1.95);
-      const texMaxDim = groupDist > 140 ? 256 : 512;
+        : (groupDist < 140
+          ? (0.96 + groupDist * 0.0014)
+          : (groupDist <= 280
+            ? (1.16 + (groupDist - 140) * 0.0018)
+            : (1.42 + Math.min(groupDist - 280, 600) * 0.00045)));
+      const foliageBonus = alphaTest > 0.01 ? -0.06 : 0;
+      const texPrio = clamp(baseTexPrio + foliageBonus + groupPrioDelta * 0.25, 0.90, 1.85);
+      const texMaxDim = groupDist > (isBake360 ? 280 : 140) ? 256 : 512;
       const diffuseFid = mDef.diffuseTexFid || mDef.tex1 || mDef.tex2 || mDef.tex3 || 0;
       if (diffuseFid > 0) {
+        const texToken = Symbol('wmoTex');
+        pendingAssetTexTokens.add(texToken);
+        const clearTexToken = () => pendingAssetTexTokens.delete(texToken);
+        if (texSignal) {
+          if (texSignal.aborted) clearTexToken();
+          else texSignal.addEventListener('abort', clearTexToken, { once: true });
+        }
         bindBlpTexture(diffuseFid, {
           clampS: Boolean(mDef.clampS),
           clampT: Boolean(mDef.clampT),
@@ -3376,11 +3451,13 @@ export function createLive3DWorldStage(container, {
           maxDim: texMaxDim,
           signal: texSignal,
         }, tex => {
+          clearTexToken();
           mat.uniforms.uMap.value = tex;
           mat.uniforms.uHasMap.value = 1.0;
           mat.uniforms.uTexFailed.value = 0.0;
           startMaterialFade(mat);
         }, 0, () => {
+          clearTexToken();
           if (!texSignal?.aborted && !disposed && mat.uniforms.uHasMap.value < 0.5) {
             mat.uniforms.uTexFailed.value = 1.0;
             markDirty(1);
@@ -3390,73 +3467,37 @@ export function createLive3DWorldStage(container, {
         mat.uniforms.uTexFailed.value = 1.0;
       }
       if (hasTwoLayer && mDef.isTwoLayer && mDef.overlayTexFid > 0) {
+        const texToken2 = Symbol('wmoTex2');
+        pendingAssetTexTokens.add(texToken2);
+        const clearTexToken2 = () => pendingAssetTexTokens.delete(texToken2);
+        if (texSignal) {
+          if (texSignal.aborted) clearTexToken2();
+          else texSignal.addEventListener('abort', clearTexToken2, { once: true });
+        }
         bindBlpTexture(mDef.overlayTexFid, {
           clampS: Boolean(mDef.clampS),
           clampT: Boolean(mDef.clampT),
-          priority: Math.min(1.98, texPrio + 0.05),
+          priority: Math.min(1.88, texPrio + 0.04),
           maxDim: texMaxDim,
           signal: texSignal,
         }, tex => {
+          clearTexToken2();
           mat.uniforms.uMap2.value = tex;
           mat.uniforms.uHasMap2.value = 1.0;
+        }, 0, () => {
+          clearTexToken2();
         });
       }
       return mat;
     };
 
-    // Dynamically pick newly-close WMO groups based on CURRENT camera position & frustum!
-    const [camSx, camSy, camSz] = worldToScene(camWorldX, camWorldY, camWorldZ);
-    const camVec = new THREE.Vector3(camSx, camSy, camSz);
-    const wmoSpan = w.boundsWorld
-      ? Math.max(w.boundsWorld.maxX - w.boundsWorld.minX, w.boundsWorld.maxY - w.boundsWorld.minY)
-      : 0;
-    const isDungeonOrInstance = Boolean(w.isGlobalWmo || currentMeta?.isInstance);
-    const isMegaWmo = wmoSpan >= 250 || isDungeonOrInstance;
-    const wmoGroupLimit = isDungeonOrInstance ? 900 : WMO_GROUP_DIST;
-    const allowInteriors = isDungeonOrInstance
-      ? camDist < 900
-      : camDist < (isMegaWmo ? 380 : WMO_INTERIOR_DIST);
-    const maxGroups = isDungeonOrInstance
-      ? 240
-      : (isMegaWmo
-        ? (camDist < 260 ? 220 : (camDist < 550 ? 96 : 42))
-        : (camDist < 200 ? 160 : (camDist < 450 ? 64 : 28)));
-    const tmpCorner = new THREE.Vector3();
-
     const groupsToLoad = [];
-    for (const g of wmoRoot.groups) {
-      if (!g.fileDataId || g.fileDataId <= 0 || rec.loadedGroupFids.has(g.fileDataId)) continue;
-
-      let minX = Infinity, minY = Infinity, minZ = Infinity;
-      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-      if (g.bbMin && g.bbMax) {
-        const xs = [g.bbMin[1], g.bbMax[1]];
-        const ys = [g.bbMin[2], g.bbMax[2]];
-        const zs = [g.bbMin[0], g.bbMax[0]];
-        for (let ix = 0; ix < 2; ix++) {
-          for (let iy = 0; iy < 2; iy++) {
-            for (let iz = 0; iz < 2; iz++) {
-              tmpCorner.set(xs[ix], ys[iy], zs[iz]).applyMatrix4(rec.obj.matrixWorld);
-              if (tmpCorner.x < minX) minX = tmpCorner.x;
-              if (tmpCorner.y < minY) minY = tmpCorner.y;
-              if (tmpCorner.z < minZ) minZ = tmpCorner.z;
-              if (tmpCorner.x > maxX) maxX = tmpCorner.x;
-              if (tmpCorner.y > maxY) maxY = tmpCorner.y;
-              if (tmpCorner.z > maxZ) maxZ = tmpCorner.z;
-            }
-          }
-        }
-      }
-      const hasWb = Number.isFinite(minX);
-      const wb = hasWb ? { minX, minY, minZ, maxX, maxY, maxZ } : null;
-      const containsCam2D = hasWb
-        && camSx >= minX - 4 && camSx <= maxX + 4
-        && camSz >= minZ - 4 && camSz <= maxZ + 4;
-
-      if (g.isInterior && !allowInteriors && !containsCam2D) continue;
+    for (const { g, wb, hasWb, containsCam2D } of groupCandidates) {
+      if (g.isInterior && !allowInteriors && !camInsideWmo && !containsCam2D) continue;
 
       let d = camDist;
       if (hasWb) {
+        const { minX, minY, minZ, maxX, maxY, maxZ } = wb;
         const dx = camSx < minX ? (minX - camSx) : (camSx > maxX ? (camSx - maxX) : 0);
         const dy = camSy < minY ? (minY - camSy) : (camSy > maxY ? (camSy - maxY) : 0);
         const dz = camSz < minZ ? (minZ - camSz) : (camSz > maxZ ? (camSz - maxZ) : 0);
@@ -3470,14 +3511,14 @@ export function createLive3DWorldStage(container, {
         gInFrustum = true;
         gVisDelta = 0;
       } else if (hasWb && cameraFrustum?.valid && tmpBox3) {
-        tmpBox3.min.set(minX, minY, minZ);
-        tmpBox3.max.set(maxX, maxY, maxZ);
+        tmpBox3.min.set(wb.minX, wb.minY, wb.minZ);
+        tmpBox3.max.set(wb.maxX, wb.maxY, wb.maxZ);
         gInFrustum = cameraFrustum.intersectsBox(tmpBox3);
         if (gInFrustum) {
           gVisDelta = -0.45;
         } else {
-          const gCenterWX = originX - (minZ + maxZ) * 0.5;
-          const gCenterWY = originY - (minX + maxX) * 0.5;
+          const gCenterWX = originX - (wb.minZ + wb.maxZ) * 0.5;
+          const gCenterWY = originY - (wb.minX + wb.maxX) * 0.5;
           const gdx = gCenterWX - camWorldX;
           const gdy = gCenterWY - camWorldY;
           const glen = Math.hypot(gdx, gdy);
@@ -3505,28 +3546,38 @@ export function createLive3DWorldStage(container, {
     }
 
     // Stream groups via work-stealing async pool with containing-group & in-frustum priority first
+    let anyTransientGroupDrop = false;
     await runAsyncPool(groupSlice, 6, async ({ g: gInfo, d: gDist, wb: groupWb, containsCam2D, gVisDelta }) => {
       if (passSignal?.aborted || disposed || !activeWmos.has(uid)) {
         rec.loadedGroupFids.delete(gInfo.fileDataId);
         return;
       }
-      const isNonLocalOutdoorInterior = Boolean(gInfo.isInterior && !containsCam2D && !isDungeonOrInstance);
-      const baseGroupPrio = containsCam2D
-        ? 0.94
-        : (isNonLocalOutdoorInterior
-          ? (1.58 + Math.min(gDist, 600) * 0.00060)
-          : (gDist < 120
-            ? (0.98 + gDist * 0.0015)
-            : (gDist <= 220
-              ? (1.18 + (gDist - 120) * 0.0028)
-              : (1.55 + Math.min(gDist - 220, 680) * 0.00055))));
-      const gBytes = await fetcher.fetch(gInfo.fileDataId, {
-        priority: clamp(baseGroupPrio + gVisDelta * 0.28, 0.90, 1.95),
-        signal: passSignal,
-      });
+      pendingWmoGroupFetches++;
+      let gBytes = null;
+      try {
+        const isNonLocalOutdoorInterior = Boolean(gInfo.isInterior && !containsCam2D && !camInsideWmo && !isDungeonOrInstance);
+        const baseGroupPrio = containsCam2D
+          ? 0.92
+          : (isNonLocalOutdoorInterior
+            ? (1.58 + Math.min(gDist, 600) * 0.00060)
+            : (gDist < 160
+              ? (0.96 + gDist * 0.0014)
+              : (gDist <= 320
+                ? (1.18 + (gDist - 160) * 0.0016)
+                : (1.44 + Math.min(gDist - 320, 620) * 0.00045))));
+        gBytes = await fetcher.fetch(gInfo.fileDataId, {
+          priority: clamp(baseGroupPrio + gVisDelta * 0.25, 0.88, 1.85),
+          signal: passSignal,
+        });
+      } finally {
+        pendingWmoGroupFetches = Math.max(0, pendingWmoGroupFetches - 1);
+      }
       if (!gBytes || passSignal?.aborted || disposed || !activeWmos.has(uid)) {
         if (!fetcher.missingFids.has(gInfo.fileDataId)) {
           rec.loadedGroupFids.delete(gInfo.fileDataId);
+          if (!passSignal?.aborted && !disposed && activeWmos.has(uid)) {
+            anyTransientGroupDrop = true;
+          }
         }
         return;
       }
@@ -3644,6 +3695,13 @@ export function createLive3DWorldStage(container, {
         }
       }
     }, passSignal);
+
+    if (anyTransientGroupDrop && !passSignal?.aborted && !disposed && activeWmos.has(uid)) {
+      rec.groupRetryPasses = (rec.groupRetryPasses || 0) + 1;
+      if (rec.groupRetryPasses <= 3) {
+        proximityDirty = true;
+      }
+    }
 
     // Stream WMO-internal doodads asynchronously (non-blocking!) so a giant city WMO's
     // 180 internal lamps/barrels NEVER stall adjacent buildings or surrounding forests!
@@ -4764,6 +4822,8 @@ export function createLive3DWorldStage(container, {
     minimapTileCanvases.clear();
     minimapFetchingKeys.clear();
     pendingTerrainTexTokens.clear();
+    pendingAssetTexTokens.clear();
+    pendingWmoGroupFetches = 0;
 
     // Cache coherence: whenever blpTexCache is disposed/cleared, ALWAYS also dispose & clear
     // m2GpuPool (after instanced M2 meshes are already cleared above) so zero materials ever
@@ -5295,6 +5355,8 @@ export function createLive3DWorldStage(container, {
       activeTileKey,
       unbuiltInnerTiles: countUnbuiltInnerTiles(),
       pendingTerrainTextures: pendingTerrainTexTokens.size,
+      pendingAssetTextures: pendingAssetTexTokens.size,
+      pendingWmoGroups: pendingWmoGroupFetches,
       pendingTexRetries: failedTexRetries.length,
       activeBlpDecodes: blpDecodePromises.size,
       activeM2Builds: m2PoolPromises.size,
@@ -5318,7 +5380,9 @@ export function createLive3DWorldStage(container, {
         && blpDecodePromises.size === 0
         && m2PoolPromises.size === 0
         && unbuiltInnerTiles === 0
-        && pendingTerrainTexTokens.size === 0;
+        && pendingTerrainTexTokens.size === 0
+        && pendingAssetTexTokens.size === 0
+        && pendingWmoGroupFetches === 0;
 
       if (isIdle) {
         if (idleSince === 0) idleSince = now;
@@ -6074,6 +6138,8 @@ export function createLive3DWorldStage(container, {
     minimapTileCanvases.clear();
     minimapFetchingKeys.clear();
     pendingTerrainTexTokens.clear();
+    pendingAssetTexTokens.clear();
+    pendingWmoGroupFetches = 0;
     skyboxController?.dispose?.();
     skyboxController = null;
     for (const tex of blpTexCache.values()) tex?.dispose?.();

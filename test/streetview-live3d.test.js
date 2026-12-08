@@ -818,3 +818,58 @@ test('WoW-identical Skyboxes, M2 UV-scroll & MOLT lights, WMO-only Dungeons/Raid
     assert.ok(viewerSrc.includes(sym), `streetview-viewer.js should wire ${sym}`);
   }
 });
+
+test('Ironforge & mega-WMO interior completeness, universal 429 retry, and CDN cache-busting', async () => {
+  const [worldSrc, proxySrc, bakerSrc] = await Promise.all([
+    fs.readFile(path.join(ROOT, 'src/streetview-3d-world.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'server/casc-proxy.js'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'scripts/bake-streetview-panos-v3.mjs'), 'utf8'),
+  ]);
+
+  // 1. Inside-WMO interior priority & idle completeness tracking
+  for (const sym of ['camInsideWmo', 'pendingAssetTexTokens', 'pendingWmoGroupFetches', 'pendingAssetTextures', 'pendingWmoGroups', 'groupRetryPasses']) {
+    assert.ok(worldSrc.includes(sym), `streetview-3d-world.js should wire ${sym}`);
+  }
+  // Never short-circuit drop priority > 1.5 before fetch()
+  assert.ok(!worldSrc.includes('if (entry.priority > 1.5 && this.rateLimitedUntil > Date.now())'),
+    'CascFetcher must not drop priority > 1.5 WMO rooms/textures before fetch()');
+
+  // 2. Local casc-proxy upstream coalescing + concurrency cap + Retry-After 429 retry
+  for (const sym of ['MAX_LOCAL_UPSTREAM_CONCURRENCY', 'inflightUpstreamByFid', 'acquireUpstreamSlot', 'releaseUpstreamSlot']) {
+    assert.ok(proxySrc.includes(sym), `server/casc-proxy.js should wire ${sym}`);
+  }
+
+  // Verify casc-proxy retries 429 up to success and bypasses semaphore on localCache hits
+  let upstreamCalls = 0;
+  const mockPayload = new Uint8Array([0x42, 0x4c, 0x50, 0x32, 1, 2, 3, 4]);
+  const stored = new Map();
+  const localCache = {
+    async get(fid) { return stored.get(fid) || null; },
+    async set(fid, bytes) { stored.set(fid, bytes); },
+  };
+  const retryFetch = async () => {
+    upstreamCalls++;
+    if (upstreamCalls < 3) {
+      return new Response('rate limited', { status: 429, headers: { 'Retry-After': '0' } });
+    }
+    return new Response(mockPayload, { status: 200 });
+  };
+  const r1 = await handleCascProxyRequest(new Request('http://localhost/api/casc/113992'), {
+    fetchImpl: retryFetch,
+    localCache,
+  });
+  assert.equal(r1.status, 200);
+  assert.equal(upstreamCalls, 3);
+  const r2 = await handleCascProxyRequest(new Request('http://localhost/api/casc/113992'), {
+    fetchImpl: retryFetch,
+    localCache,
+  });
+  assert.equal(r2.status, 200);
+  assert.equal(r2.headers.get('X-CASC-Source'), 'local-cache');
+  assert.equal(upstreamCalls, 3);
+
+  // 3. Baker cache-busts immutable CDN assets with ?v=<rev> in manifest.json
+  assert.ok(bakerSrc.includes('-full.webp?v=${rev}'), 'manifest fullUrl must include ?v=<rev> cache-buster');
+  assert.ok(bakerSrc.includes('-mid.webp?v=${rev}'), 'manifest midUrl must include ?v=<rev> cache-buster');
+  assert.ok(bakerSrc.includes('--force-sync'), 'baker should support --force-sync for CDN rebakes');
+});

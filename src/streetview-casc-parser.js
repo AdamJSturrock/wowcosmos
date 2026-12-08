@@ -1618,12 +1618,15 @@ export function parseM2Header(input) {
     || (opaqueCoreCount > 0 && additiveUnlitCount >= 1 && (hasColorAnim || hasUvAnim || hasBoneRotationAnim) && (boundingRadius === 0 || boundingRadius <= 16))
   );
 
+  const nParticles = (md20Base + 0x130 <= md20End) ? dv.getUint32(md20Base + 0x128, true) : 0;
+
   return {
     bytes,
     dv,
     md20Base,
     md20End,
     vertCount: vertArr.count,
+    nParticles,
     vertBase,
     globalLoops,
     textures,
@@ -1758,6 +1761,17 @@ export function buildStaticM2Submeshes(m2, skinInput, { maxTriangles = 18000 } =
     let selectedTexOffset = 0;
     let texSlot = m2.textureCombos[batch.textureComboIndex];
     let texFid = (texSlot !== undefined && texSlot < m2.textures.length) ? (m2.txid[texSlot] || 0) : 0;
+    // Skip invisible WoW particle-emitter anchor proxy quads (e.g. Black32/Black64 2-tri cards
+    // on fire/lava/smoke emitter-only M2s that have no valid UV combo or use pure-black dummy BLPs)
+    if (
+      m2.nParticles > 0
+      && m2.vertCount <= 4
+      && sub.indexCount <= 6
+      && blendMode === 0
+      && (batch.textureCoordComboIndex === 65535 || texFid === 8199854 || texFid === 124154)
+    ) {
+      continue;
+    }
     if (!texFid && batch.textureCount > 1) {
       for (let t = 1; t < batch.textureCount; t++) {
         const altSlot = m2.textureCombos[batch.textureComboIndex + t];

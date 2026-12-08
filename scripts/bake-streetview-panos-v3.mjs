@@ -82,6 +82,7 @@ function parseArgs(argv) {
     limit: 0,
     skipExisting: false,
     syncExisting: false,
+    forceSync: false,
     includeInstances: false,
     includeRavens: false,
     onlyInstances: false,
@@ -113,6 +114,8 @@ function parseArgs(argv) {
     } else if (a === '--sync-existing' || a === '--upload-existing' || a === '--sync-manifest') {
       opts.syncExisting = true;
       opts.upload = true;
+    } else if (a === '--force-sync') {
+      opts.forceSync = true;
     } else if (a === '--upload') {
       opts.upload = true;
     } else if (a === '--include-instances') {
@@ -545,9 +548,13 @@ async function loadBaselineManifestEntries(localManifestPath, aliasMap) {
 }
 
 function buildV3ManifestEntry(node, { width, height, bakedAt, stats, sizeBytes }) {
-  const fullUrl = `${CDN_BASE}/panos-v3/${node.id}-full.webp`;
-  const midUrl = `${CDN_BASE}/panos-v3/${node.id}-mid.webp`;
-  const thumbUrl = `${CDN_BASE}/panos-v3/${node.id}-thumb.webp`;
+  const parsedEpoch = Date.parse(bakedAt || '');
+  const rev = Number.isFinite(parsedEpoch) && parsedEpoch > 0
+    ? Math.floor(parsedEpoch / 1000)
+    : Math.floor(Date.now() / 1000);
+  const fullUrl = `${CDN_BASE}/panos-v3/${node.id}-full.webp?v=${rev}`;
+  const midUrl = `${CDN_BASE}/panos-v3/${node.id}-mid.webp?v=${rev}`;
+  const thumbUrl = `${CDN_BASE}/panos-v3/${node.id}-thumb.webp?v=${rev}`;
   return {
     id: node.id,
     name: node.name,
@@ -701,6 +708,8 @@ async function bakeSingleNode(cdp, baseUrl, node, opts) {
         props: Number(statsObj.props ?? statsObj.doodads ?? statsObj.m2s ?? statsObj.doodadCount ?? 0),
         unbuiltInnerTiles: Number(statsObj.unbuiltInnerTiles ?? 0),
         pendingTerrainTextures: Number(statsObj.pendingTerrainTextures ?? 0),
+        pendingAssetTextures: Number(statsObj.pendingAssetTextures ?? 0),
+        pendingWmoGroups: Number(statsObj.pendingWmoGroups ?? 0),
         inFlight: Number(statsObj.inFlight ?? 0),
         queued: Number(statsObj.queued ?? 0),
       };
@@ -749,6 +758,8 @@ async function bakeSingleNode(cdp, baseUrl, node, opts) {
       props: renderMeta.props,
       unbuiltInnerTiles: renderMeta.unbuiltInnerTiles || 0,
       pendingTerrainTextures: renderMeta.pendingTerrainTextures || 0,
+      pendingAssetTextures: renderMeta.pendingAssetTextures || 0,
+      pendingWmoGroups: renderMeta.pendingWmoGroups || 0,
       inFlight: renderMeta.inFlight || 0,
       queued: renderMeta.queued || 0,
     },
@@ -761,7 +772,8 @@ async function bakeSingleNode(cdp, baseUrl, node, opts) {
 
 async function checkRemoteAssetMatches(url, expectedBytes) {
   try {
-    const res = await fetch(url, {
+    const bustUrl = `${url}${url.includes('?') ? '&' : '?'}cb=${Date.now()}`;
+    const res = await fetch(bustUrl, {
       method: 'HEAD',
       signal: AbortSignal.timeout(8000),
     });
@@ -799,7 +811,7 @@ async function syncLocalNodeToR2(node, opts, byCanonicalId) {
     tiers.map(async (tier) => {
       const objectKey = `streetview/panos-v3/${node.id}-${tier.suffix}.webp`;
       const remoteUrl = `${CDN_BASE}/panos-v3/${node.id}-${tier.suffix}.webp`;
-      const ok = await checkRemoteAssetMatches(remoteUrl, tier.size);
+      const ok = opts.forceSync ? false : await checkRemoteAssetMatches(remoteUrl, tier.size);
       return { ...tier, objectKey, ok };
     }),
   );
@@ -814,7 +826,8 @@ async function syncLocalNodeToR2(node, opts, byCanonicalId) {
   }
 
   const existing = byCanonicalId.get(node.id);
-  if (!existing || existing.version !== 3 || missing.length > 0 || existing.sizeBytes?.full !== fullStat.size) {
+  const existingHasRev = typeof existing?.assets?.full === 'string' && existing.assets.full.includes('?v=');
+  if (!existing || existing.version !== 3 || missing.length > 0 || !existingHasRev || existing.sizeBytes?.full !== fullStat.size) {
     byCanonicalId.set(
       node.id,
       buildV3ManifestEntry(node, {
@@ -1081,8 +1094,15 @@ async function main() {
               .toBuffer(),
           ]);
 
-          if ((stats.tiles < 1 && stats.wmos < 1) || stats.unbuiltInnerTiles > 0 || stats.pendingTerrainTextures > 12 || fullBuf.byteLength < 105_000) {
-            throw new Error(`Low-detail capture (tiles=${stats.tiles}, unbuilt=${stats.unbuiltInnerTiles}, pendTex=${stats.pendingTerrainTextures}, wmos=${stats.wmos}, q=${stats.queued}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
+          if (
+            (stats.tiles < 1 && stats.wmos < 1)
+            || stats.unbuiltInnerTiles > 0
+            || stats.pendingTerrainTextures > 12
+            || stats.pendingAssetTextures > 12
+            || stats.pendingWmoGroups > 0
+            || fullBuf.byteLength < 105_000
+          ) {
+            throw new Error(`Low-detail capture (tiles=${stats.tiles}, unbuilt=${stats.unbuiltInnerTiles}, pendTex=${stats.pendingTerrainTextures}, pendAsset=${stats.pendingAssetTextures}, pendWmo=${stats.pendingWmoGroups}, wmos=${stats.wmos}, q=${stats.queued}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);
           }
 
           fs.writeFileSync(fullPath, fullBuf);

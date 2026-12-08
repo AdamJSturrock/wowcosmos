@@ -8,6 +8,32 @@ const UPSTREAM_BASE = 'https://wago.tools/api/casc';
 const CACHE_TTL_SEC = 2592000; // 30 days browser + edge cache for immutable CASC blobs
 const NOT_FOUND_TTL_SEC = 86400; // 24 hours edge cache for missing FileDataIDs
 const MAX_CASC_BYTES = 24 * 1024 * 1024;
+const MAX_LOCAL_UPSTREAM_CONCURRENCY = 6;
+
+// In-process upstream coalescing & concurrency semaphore (used by local dev / baker serve.js)
+// Local cache hits bypass this completely (< 1ms) while upstream Wago fetches avoid 429 burst storms.
+const inflightUpstreamByFid = new Map();
+let activeUpstreamFetches = 0;
+const upstreamWaitQueue = [];
+
+function acquireUpstreamSlot() {
+  if (activeUpstreamFetches < MAX_LOCAL_UPSTREAM_CONCURRENCY) {
+    activeUpstreamFetches++;
+    return Promise.resolve();
+  }
+  return new Promise(resolve => {
+    upstreamWaitQueue.push(resolve);
+  });
+}
+
+function releaseUpstreamSlot() {
+  activeUpstreamFetches = Math.max(0, activeUpstreamFetches - 1);
+  if (upstreamWaitQueue.length > 0 && activeUpstreamFetches < MAX_LOCAL_UPSTREAM_CONCURRENCY) {
+    activeUpstreamFetches++;
+    const next = upstreamWaitQueue.shift();
+    next();
+  }
+}
 
 function parseFid(pathname) {
   const match = CASC_API_RE.exec(String(pathname || ''));
@@ -87,52 +113,95 @@ export async function handleCascProxyRequest(request, { ctx = null, fetchImpl = 
     }
   }
 
-  // 3. Upstream Wago CASC CDN fetch (with retry on transient 429/5xx)
-  const upstreamUrl = `${UPSTREAM_BASE}/${fid}`;
-  let upstreamRes = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // 3. Upstream Wago CASC CDN fetch (with coalescing, polite local concurrency cap & 429/5xx retry)
+  const useLocalPool = Boolean(localCache);
+  const maxAttempts = useLocalPool ? 5 : 3;
+
+  const fetchUpstreamBlob = async () => {
+    const upstreamUrl = `${UPSTREAM_BASE}/${fid}`;
+    let upstreamRes = null;
+    if (useLocalPool) await acquireUpstreamSlot();
     try {
-      upstreamRes = await fetchImpl(upstreamUrl, {
-        method: 'GET',
-        headers: {
-          'User-Agent': 'WoWCosmos-StreetView/2.0 (+https://wowcosmos.com)',
-        },
-      });
-      if (upstreamRes && (upstreamRes.ok || upstreamRes.status === 404)) break;
-      if (upstreamRes && (upstreamRes.status === 429 || upstreamRes.status >= 500) && attempt < 2) {
-        let delayMs = upstreamRes.status === 429 ? 350 * (attempt + 1) : 180 * (attempt + 1);
-        if (upstreamRes.status === 429) {
-          const retryAfter = upstreamRes.headers?.get?.('Retry-After');
-          if (retryAfter != null && /^\d+(\.\d+)?$/.test(String(retryAfter).trim())) {
-            const parsedMs = Math.round(Number(retryAfter) * 1000);
-            if (Number.isFinite(parsedMs) && parsedMs > 0) {
-              delayMs = Math.min(2500, parsedMs);
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        try {
+          upstreamRes = await fetchImpl(upstreamUrl, {
+            method: 'GET',
+            headers: {
+              'User-Agent': 'WoWCosmos-StreetView/2.0 (+https://wowcosmos.com)',
+            },
+          });
+          if (upstreamRes && (upstreamRes.ok || upstreamRes.status === 404)) break;
+          if (upstreamRes && (upstreamRes.status === 429 || upstreamRes.status >= 500) && attempt < maxAttempts - 1) {
+            let delayMs = upstreamRes.status === 429
+              ? Math.min(4500, 500 * Math.pow(1.75, attempt))
+              : 180 * (attempt + 1);
+            if (upstreamRes.status === 429) {
+              const retryAfter = upstreamRes.headers?.get?.('Retry-After');
+              if (retryAfter != null && /^\d+(\.\d+)?$/.test(String(retryAfter).trim())) {
+                const parsedMs = Math.round(Number(retryAfter) * 1000);
+                if (Number.isFinite(parsedMs) && parsedMs > 0) {
+                  delayMs = Math.min(5000, Math.max(450, parsedMs));
+                }
+              }
             }
+            const jitterMs = useLocalPool ? Math.round(Math.random() * 240) : 0;
+            await new Promise(r => setTimeout(r, delayMs + jitterMs));
+            continue;
           }
+          break;
+        } catch {
+          if (attempt < maxAttempts - 1) {
+            await new Promise(r => setTimeout(r, 150 * (attempt + 1)));
+            continue;
+          }
+          return { status: 502, bytes: null };
         }
-        await new Promise(r => setTimeout(r, delayMs));
-        continue;
       }
-      break;
-    } catch {
-      if (attempt < 2) {
-        await new Promise(r => setTimeout(r, 150 * (attempt + 1)));
-        continue;
+
+      if (!upstreamRes || !upstreamRes.ok) {
+        const status = upstreamRes?.status === 404
+          ? 404
+          : (upstreamRes?.status === 429 ? 429 : 502);
+        return { status, bytes: null };
       }
-      return new Response('Upstream CASC unavailable', {
-        status: 502,
-        headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' },
-      });
+
+      const bytes = new Uint8Array(await upstreamRes.arrayBuffer());
+      if (bytes.byteLength === 0 || bytes.byteLength > MAX_CASC_BYTES) {
+        return { status: 502, bytes: null, invalidSize: true };
+      }
+
+      if (localCache?.set) {
+        Promise.resolve(localCache.set(fid, bytes)).catch(() => {});
+      }
+      return { status: 200, bytes };
+    } finally {
+      if (useLocalPool) releaseUpstreamSlot();
     }
+  };
+
+  let result;
+  if (useLocalPool && fetchImpl === fetch) {
+    let pending = inflightUpstreamByFid.get(fid);
+    if (!pending) {
+      pending = fetchUpstreamBlob().finally(() => {
+        if (inflightUpstreamByFid.get(fid) === pending) {
+          inflightUpstreamByFid.delete(fid);
+        }
+      });
+      inflightUpstreamByFid.set(fid, pending);
+    }
+    result = await pending;
+  } else {
+    result = await fetchUpstreamBlob();
   }
 
-  if (!upstreamRes || !upstreamRes.ok) {
-    const status = upstreamRes?.status === 404
-      ? 404
-      : (upstreamRes?.status === 429 ? 429 : 502);
-    const body = status === 404
-      ? 'CASC file not found'
-      : (status === 429 ? 'Upstream CASC rate limited' : 'Upstream CASC error');
+  if (result.status !== 200 || !result.bytes) {
+    const status = result.status;
+    const body = result.invalidSize
+      ? 'Invalid CASC payload size'
+      : (status === 404
+        ? 'CASC file not found'
+        : (status === 429 ? 'Upstream CASC rate limited' : 'Upstream CASC error'));
     const errRes = new Response(body, {
       status,
       headers: {
@@ -146,18 +215,7 @@ export async function handleCascProxyRequest(request, { ctx = null, fetchImpl = 
     return errRes;
   }
 
-  const bytes = new Uint8Array(await upstreamRes.arrayBuffer());
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_CASC_BYTES) {
-    return new Response('Invalid CASC payload size', {
-      status: 502,
-      headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' },
-    });
-  }
-
-  if (localCache?.set) {
-    Promise.resolve(localCache.set(fid, bytes)).catch(() => {});
-  }
-
+  const bytes = result.bytes;
   const headers = makeBinaryHeaders(bytes.byteLength, 'wago-casc');
   const fullResponse = new Response(bytes, { status: 200, headers });
   if (edgeCache && cacheKey) {
