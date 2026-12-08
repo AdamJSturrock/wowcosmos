@@ -254,7 +254,7 @@ function serializeRoundTargetForClient(item, variantId, difficultyId, roundIndex
   return payload;
 }
 
-// ── MARIO PARTY-STYLE SUPERLATIVE & POO-POO SHAME AWARDS ───────────────────
+// ── MARIO PARTY-STYLE SUPERLATIVE & SHAME AWARDS ───────────────────────────
 
 export function computePartyAwards(ranked = [], totalRounds = 1) {
   if (!Array.isArray(ranked) || ranked.length === 0) return [];
@@ -330,7 +330,7 @@ export function computePartyAwards(ranked = [], totalRounds = 1) {
     });
   }
 
-  // 4. Leeroy Jenkins Award (Poo-Poo) — Fastest & Most Wrong
+  // 4. Leeroy Jenkins Award (Shame) — Fastest & Most Wrong
   const wrongClickers = ranked.filter((p) => (p.wrongAnsweredCount || 0) >= 1 && p.avgWrongSpeedSec != null);
   if (wrongClickers.length) {
     const leeroy = [...wrongClickers].sort((a, b) => {
@@ -351,7 +351,7 @@ export function computePartyAwards(ranked = [], totalRounds = 1) {
     });
   }
 
-  // 5. AFK at the Summoning Stone (Poo-Poo) — Slowest Responder / Most Timeouts
+  // 5. AFK at the Summoning Stone (Shame) — Slowest Responder / Most Timeouts
   const slowPool = ranked.filter(
     (p) => ((p.timedOutCount || 0) > 0) || ((p.answeredCount || 0) > 0 && (p.avgSpeedSec || 0) >= 6 && p.id !== galaxySnailId),
   );
@@ -384,7 +384,7 @@ export function computePartyAwards(ranked = [], totalRounds = 1) {
     }
   }
 
-  // 6. Standing in Fire (Poo-Poo Shame Last Place) — Most Wrong / Bottom of Leaderboard
+  // 6. Standing in Fire (Shame Last Place) — Most Wrong / Bottom of Leaderboard
   const bottomPlayer = ranked[ranked.length - 1];
   const mostWrong = [...ranked].sort((a, b) => ((b.wrongCount || 0) - (a.wrongCount || 0)) || (a.score - b.score))[0];
   const shameTarget = (bottomPlayer && (bottomPlayer.wrongCount || 0) > 0) ? bottomPlayer : mostWrong;

@@ -191,7 +191,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <div class="bqp-hero-copy">
             <span class="bq-hero-pill">${escape(tr('LIVE MULTIPLAYER PARTY MODE', locale))} · ${escape(tr('UP TO 500 RAIDERS', locale))}</span>
             <h1 id="bqp-hub-heading" class="bqp-hero-title" tabindex="-1" data-hub-heading>${escape(tr('RAID NIGHT PARTY ARENA', locale))}</h1>
-            <p class="bq-hero-lead bqp-hero-lead">${escape(tr('Share a 5-letter room code with friends, your guild, or Twitch chat. Guess live 3D Warcraft silhouettes together, fight for the #1 crown each round, and claim Glory & Poo-Poo Shame awards on the final podium!', locale))}</p>
+            <p class="bq-hero-lead bqp-hero-lead">${escape(tr('Share a 5-letter room code with friends, your guild, or Twitch chat. Guess live 3D Warcraft silhouettes together, fight for the #1 crown each round, and claim Glory & Shame awards on the final podium!', locale))}</p>
           </div>
         </div>
       </div>
@@ -967,7 +967,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <span class="bq-copy-status" data-podium-status role="status" aria-live="polite"></span>
       </div>
 
-      <!-- Mario Party-Style Superlative & Poo-Poo Shame Awards Grid -->
+      <!-- Mario Party-Style Superlative & Shame Awards Grid -->
       <section class="bq-panel bqp-awards-panel" data-awards-section aria-labelledby="bqp-awards-heading">
         <div class="bq-panel-head">
           <div>

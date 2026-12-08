@@ -2,7 +2,7 @@
 // Supports up to 500 concurrent raiders over Cloudflare Durable Object WebSockets
 // with seamless automatic HTTP polling fallback, live 3D WebGL silhouettes,
 // Borderlands comic reveals, synced timers, WHO'S IN THE LEAD banners,
-// Olympic Gold/Silver/Bronze podiums, and Mario Party Glory & Poo-Poo Shame awards.
+// Olympic Gold/Silver/Bronze podiums, and Mario Party Glory & Shame awards.
 
 import {
   BOSS_QUIZ_DIFFICULTIES,

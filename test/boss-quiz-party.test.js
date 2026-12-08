@@ -232,7 +232,7 @@ test('Private lobbies stay unlisted, Streamer-Safe Names auto-assign Warcraft ta
   assert.equal(lateSpec.role, 'spectator');
 });
 
-test('End-of-game Podium computes Gold/Silver/Bronze winners, round lead changes, and Mario Party Glory & Poo-Poo Shame awards', async () => {
+test('End-of-game Podium computes Gold/Silver/Bronze winners, round lead changes, and Mario Party Glory & Shame awards', async () => {
   const engine = new PartyRoomEngine('AWD99');
   const t0 = Date.UTC(2026, 11, 7, 22, 30, 0);
   const host = engine.createRoom({
@@ -263,7 +263,7 @@ test('End-of-game Podium computes Gold/Silver/Bronze winners, round lead changes
       action: 'answer', playerId: snail.playerId, token: snail.token, roundIndex: r, choiceId: correctId,
     }, roundStart + 14500);
 
-    // LeeroyJenkins: super fast & 0/5 right (Leeroy Jenkins Poo-Poo!)
+    // LeeroyJenkins: super fast & 0/5 right (Leeroy Jenkins Shame!)
     await engine.handleAction({
       action: 'answer', playerId: leeroy.playerId, token: leeroy.token, roundIndex: r, choiceId: wrongId,
     }, roundStart + 900);
@@ -291,7 +291,7 @@ test('End-of-game Podium computes Gold/Silver/Bronze winners, round lead changes
   assert.ok(awardIds.has('speed-demon'), 'Awards Speed Demon');
   assert.ok(awardIds.has('galaxy-snail'), 'Awards Galaxy Brain Snail');
   assert.ok(awardIds.has('hot-streak'), 'Awards Bloodlust Active streak');
-  assert.ok(awardIds.has('leeroy-jenkins'), 'Awards Leeroy Jenkins poo-poo');
+  assert.ok(awardIds.has('leeroy-jenkins'), 'Awards Leeroy Jenkins shame');
   assert.ok(awardIds.has('afk-summon'), 'Awards AFK at Summoning Stone');
   assert.ok(awardIds.has('standing-in-fire'), 'Awards Standing in Fire shame last place');
 

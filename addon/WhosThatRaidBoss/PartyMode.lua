@@ -1,6 +1,6 @@
 -- Who's That Raid Boss?! — Live In-Game Multiplayer Party Mode
 -- Synchronizes 3D silhouette quiz lobbies, rounds, live standings, WHO'S IN THE LEAD
--- banners, and Mario Party-style Glory & Poo-Poo Shame podium awards over WoW's
+-- banners, and Mario Party-style Glory & Shame podium awards over WoW's
 -- native Addon Messaging API (prefix "WTRB1", packet kind "P|...").
 --
 -- Compatible with Retail (Midnight 12.0.1 / TWW), Classic Era / WoW Forever (16001 / 11508),
@@ -81,7 +81,7 @@ Party.AWARD_META = {
   FIR = {
     code = "FIR",
     title = "Standing in Fire",
-    tag = "POO-POO",
+    tag = "SHAME",
     desc = "Last place — move out of the bad!",
     isShame = true,
     r = 0.85, g = 0.52, b = 0.26,
@@ -1363,7 +1363,7 @@ local function ComputePartyAwards(sorted)
     })
   end
 
-  -- 4. Standing in Fire (Poo-Poo Shame Last Place! Always preserved)
+  -- 4. Standing in Fire (Shame Last Place! Always preserved)
   if #sorted >= 2 then
     local last = sorted[#sorted]
     table.insert(awards, {

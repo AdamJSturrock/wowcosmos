@@ -668,7 +668,7 @@ function UI:CreateMainFrame()
     WTRB:ShowCopyLinkDialog(WTRB.website, "Play Who's That Raid Boss?! on WoWCosmos.com")
   end)
 
-  -- Live Party Podium Overlay (Gold/Silver/Bronze + Ranked Standings + Glory & Poo-Poo Shame Awards!)
+  -- Live Party Podium Overlay (Gold/Silver/Bronze + Ranked Standings + Glory & Shame Awards!)
   local partyPodium = CreateFrame("Frame", nil, stage)
   partyPodium:SetPoint("TOPLEFT", 6, -6)
   partyPodium:SetPoint("BOTTOMRIGHT", -6, 6)
@@ -753,7 +753,7 @@ function UI:CreateMainFrame()
     self.podRankRows[i] = row
   end
 
-  -- Right Column: Mario Party Glory & Poo-Poo Shame Awards
+  -- Right Column: Mario Party Glory & Shame Awards
   local podAwards = CreateFrame("Frame", nil, partyPodium)
   podAwards:SetSize(316, 166)
   podAwards:SetPoint("TOPRIGHT", -16, -88)
