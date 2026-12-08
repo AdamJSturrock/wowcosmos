@@ -8,7 +8,7 @@ const UPSTREAM_BASE = 'https://wago.tools/api/casc';
 const CACHE_TTL_SEC = 2592000; // 30 days browser + edge cache for immutable CASC blobs
 const NOT_FOUND_TTL_SEC = 86400; // 24 hours edge cache for missing FileDataIDs
 const MAX_CASC_BYTES = 24 * 1024 * 1024;
-const MAX_LOCAL_UPSTREAM_CONCURRENCY = 6;
+const MAX_LOCAL_UPSTREAM_CONCURRENCY = 10;
 
 // In-process upstream coalescing & concurrency semaphore (used by local dev / baker serve.js)
 // Local cache hits bypass this completely (< 1ms) while upstream Wago fetches avoid 429 burst storms.

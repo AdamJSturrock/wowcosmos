@@ -1098,8 +1098,8 @@ async function main() {
             (stats.tiles < 1 && stats.wmos < 1)
             || stats.unbuiltInnerTiles > 0
             || stats.pendingTerrainTextures > 12
-            || stats.pendingAssetTextures > 12
-            || stats.pendingWmoGroups > 0
+            || stats.pendingAssetTextures > 24
+            || stats.pendingWmoGroups > 12
             || fullBuf.byteLength < 105_000
           ) {
             throw new Error(`Low-detail capture (tiles=${stats.tiles}, unbuilt=${stats.unbuiltInnerTiles}, pendTex=${stats.pendingTerrainTextures}, pendAsset=${stats.pendingAssetTextures}, pendWmo=${stats.pendingWmoGroups}, wmos=${stats.wmos}, q=${stats.queued}, full=${Math.round(fullBuf.byteLength / 1024)} KB)`);

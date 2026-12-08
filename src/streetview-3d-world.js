@@ -3347,10 +3347,14 @@ export function createLive3DWorldStage(container, {
     const tmpCorner = new THREE.Vector3();
 
     // Pre-transform all group AABBs so we know upfront whether the camera is standing INSIDE
-    // this WMO (e.g. Ironforge Commons, Undercity, Stormwind Keep). When inside a city WMO,
-    // ALL adjacent interior rooms & their textures must stream at top priority instead of being
-    // treated like distant closed outdoor-building interiors!
-    let camInsideWmo = Boolean(isDungeonOrInstance || (isMegaWmo && camDist < 12));
+    // an enclosed mega-WMO (e.g. Ironforge 103/104 interior groups, Undercity, dungeons/raids)
+    // vs an open-air city WMO (e.g. Stormwind with 200+ closed shop interiors behind walls).
+    let interiorGroupCount = 0;
+    for (const g of wmoRoot.groups) {
+      if (g.isInterior) interiorGroupCount++;
+    }
+    const isEnclosedInteriorWmo = wmoRoot.groups.length > 0 && (interiorGroupCount / wmoRoot.groups.length) >= 0.65;
+    let camInsideWmo = Boolean(isDungeonOrInstance || (isMegaWmo && isEnclosedInteriorWmo && camDist < 12));
     const groupCandidates = [];
     for (const g of wmoRoot.groups) {
       if (!g.fileDataId || g.fileDataId <= 0) continue;
@@ -3380,17 +3384,18 @@ export function createLive3DWorldStage(container, {
       const containsCam2D = hasWb
         && camSx >= minX - 4 && camSx <= maxX + 4
         && camSz >= minZ - 4 && camSz <= maxZ + 4;
-      if (containsCam2D) camInsideWmo = true;
+      if (containsCam2D && (isEnclosedInteriorWmo || g.isInterior)) camInsideWmo = true;
       if (!rec.loadedGroupFids.has(g.fileDataId)) {
         groupCandidates.push({ g, wb, hasWb, containsCam2D });
       }
     }
 
-    const maxGroups = (isDungeonOrInstance || camInsideWmo)
+    const boostAllInteriors = Boolean(isDungeonOrInstance || (camInsideWmo && isEnclosedInteriorWmo));
+    const maxGroups = boostAllInteriors
       ? Math.max(240, wmoRoot.groups.length)
       : (isMegaWmo
-        ? (camDist < 260 ? Math.max(220, wmoRoot.groups.length) : (camDist < 550 ? 96 : 42))
-        : (camDist < 200 ? 160 : (camDist < 450 ? 64 : 28)));
+        ? (camDist < 260 ? 180 : (camDist < 550 ? 96 : 42))
+        : (camDist < 200 ? 140 : (camDist < 450 ? 64 : 28)));
 
     // Share ONE ShaderMaterial per (matId, hasVC, hasTwoLayer, isInterior) across all groups of this WMO,
     // prioritizing visible building textures in [0.90..1.55] and capping distant to 256px!
@@ -3493,7 +3498,7 @@ export function createLive3DWorldStage(container, {
 
     const groupsToLoad = [];
     for (const { g, wb, hasWb, containsCam2D } of groupCandidates) {
-      if (g.isInterior && !allowInteriors && !camInsideWmo && !containsCam2D) continue;
+      if (g.isInterior && !allowInteriors && !boostAllInteriors && !containsCam2D) continue;
 
       let d = camDist;
       if (hasWb) {
@@ -3504,6 +3509,9 @@ export function createLive3DWorldStage(container, {
         d = Math.hypot(dx, dy, dz);
       }
       if (!containsCam2D && d >= wmoGroupLimit) continue;
+      // On open-air outdoor city WMOs (e.g. Stormwind), skip closed interior rooms > 95 yd away
+      // behind exterior facades while keeping 100% of enclosed interiors (Ironforge/Undercity/dungeons)
+      if (g.isInterior && !boostAllInteriors && !containsCam2D && d > 95) continue;
 
       let gVisDelta = visPrioDelta;
       let gInFrustum = false;
