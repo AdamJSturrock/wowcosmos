@@ -46,6 +46,7 @@ if (existing && Array.isArray(existing.items)) {
       item.youtubeVideoId = prev.youtubeVideoId || item.youtubeVideoId;
       item.youtubeUrl = prev.youtubeUrl || item.youtubeUrl;
       item.scheduledPublishAt = prev.scheduledPublishAt || item.scheduledPublishAt;
+      if (prev.replacedUploads?.length) item.replacedUploads = prev.replacedUploads;
       if (prev.chapters?.length) {
         item.chapters = prev.chapters;
         item.meta.description = withRoundChapters(item.meta.description, item.chapters);
