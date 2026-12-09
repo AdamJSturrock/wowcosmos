@@ -7,8 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
-import { encodeBossChallengeUrl } from '../../src/boss-quiz-logic.js';
+import { BOSS_QUIZ_DIFFICULTIES, encodeBossChallengeUrl } from '../../src/boss-quiz-logic.js';
 import { mixQuizAudio } from './lib/audio-mixer.mjs';
+import { buildRoundChapters, withRoundChapters } from './lib/chapters.mjs';
 import { renderOverlaysForJob } from './lib/overlays.mjs';
 import {
   EXPORT_ROOT,
@@ -44,12 +45,8 @@ const CLEAN_BASE_CSS = `
   *, *::before, *::after { cursor: none !important; user-select: none !important; -webkit-user-select: none !important; }
   header, .site-header, .top-nav, nav.site-nav, .site-topbar, .page-nav, .bq-skip-link, footer, .site-footer { display: none !important; }
   ::-webkit-scrollbar { display: none !important; }
-  .bq-choice-btn.is-trailer-hover {
-    transform: translate(-3px, -3px) scale(1.02) !important;
-    border-color: #ffd836 !important;
-    box-shadow: 0 0 0 3px rgba(255, 216, 54, 0.82), 6px 6px 0 #09070f !important;
-    background: linear-gradient(135deg, #2d224f, #3b2668) !important;
-  }
+  [data-timer-fill] { transition: none !important; }
+  [data-lifeline-5050] { display: none !important; }
 `;
 
 // 16:9 widescreen framing (1440×810 @ 1.333x = 1920×1080) — matches the official 30s trailer!
@@ -62,8 +59,8 @@ const WIDE_FIT_CSS = `
     gap: 6px !important;
   }
   .bq-stage {
-    max-height: 482px !important;
-    min-height: 460px !important;
+    max-height: 454px !important;
+    min-height: 432px !important;
   }
   .bq-choices {
     gap: 6px !important;
@@ -181,16 +178,16 @@ const SHORTS_FIT_CSS = `
   }
 `;
 
-function timingSpecForFormat(format) {
+function timingSpecForFormat(format, difficulty) {
+  const fullCountdown = BOSS_QUIZ_DIFFICULTIES[difficulty].timerSec * FPS;
   switch (format) {
     case 'short-single':
-      return { guessF: 135, revealF: 165, summaryF: 0, endF: 90 };   // 4.5s + 5.5s + 3.0s = 13.0s
+      return { guessF: 5 * FPS, revealF: 165, summaryF: 0, endF: 90 };
     case 'short-gauntlet':
-      return { guessF: 120, revealF: 126, summaryF: 0, endF: 96 };   // 3 × 8.2s + 3.2s = 27.8s
+      return { guessF: 5 * FPS, revealF: 5 * FPS, summaryF: 0, endF: 96 };
     case 'video-daily':
-      return { guessF: 132, revealF: 132, summaryF: 165, endF: 135 }; // 5 × 8.8s + 5.5s + 4.5s = 54.0s
     case 'video-ranked':
-      return { guessF: 126, revealF: 120, summaryF: 165, endF: 135 }; // 10 × 8.2s + 5.5s + 4.5s = 92.0s
+      return { guessF: fullCountdown, revealF: 10 * FPS, summaryF: 165, endF: 135 };
     default:
       return { guessF: 135, revealF: 165, summaryF: 0, endF: 90 };
   }
@@ -252,18 +249,14 @@ async function waitForRoundReady(page) {
   await waitRAF(page, 6);
 }
 
-async function highlightCorrectChoice(page, roundInfo) {
-  return page.evaluate(({ id, name }) => {
-    const btns = [...document.querySelectorAll('.bq-choice-btn')];
-    const match =
-      btns.find((b) => b.dataset.choiceId === String(id)) ||
-      btns.find((b) => b.querySelector('.bq-choice-name')?.textContent?.trim() === name);
-    if (match) {
-      match.classList.add('is-trailer-hover');
-      return true;
-    }
-    return false;
-  }, roundInfo);
+async function showCountdown(page, frame, guessFrames) {
+  const remainingSec = (guessFrames - frame) / FPS;
+  await page.evaluate(({ remainingSec, pct }) => {
+    document.querySelector('[data-timer-sec]').textContent = `${remainingSec.toFixed(1)}s`;
+    document.querySelector('[data-timer-fill]').style.width = `${pct}%`;
+    document.querySelector('[data-timer-bar-wrap]').setAttribute('aria-valuenow', String(Math.round(pct)));
+    document.querySelector('[data-timer-wrap]').classList.toggle('is-urgent', remainingSec <= 5);
+  }, { remainingSec, pct: (guessFrames - frame) / guessFrames * 100 });
 }
 
 async function clickCorrectChoice(page, roundInfo) {
@@ -272,8 +265,7 @@ async function clickCorrectChoice(page, roundInfo) {
     const match =
       btns.find((b) => b.dataset.choiceId === String(id)) ||
       btns.find((b) => b.querySelector('.bq-choice-name')?.textContent?.trim() === name);
-    if (match) {
-      match.classList.remove('is-trailer-hover');
+    if (match && !match.disabled) {
       match.click();
       return { ok: true, matchedName: match.querySelector('.bq-choice-name')?.textContent?.trim() || name };
     }
@@ -298,17 +290,26 @@ async function recordFramesToMp4(page, cdp, outMp4, width, height, totalFrames, 
   let stderr = '';
   ff.stderr.on('data', (d) => { stderr += d.toString(); });
 
-  for (let i = 0; i < totalFrames; i++) {
-    if (onFrame) await onFrame(i, totalFrames);
-    await waitRAF(page, 2);
-    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 94 });
-    const buf = Buffer.from(data, 'base64');
-    if (!ff.stdin.write(buf)) await new Promise((res) => ff.stdin.once('drain', res));
-  }
-  ff.stdin.end();
-  await new Promise((res, rej) => {
-    ff.on('close', (code) => (code === 0 ? res() : rej(new Error(`ffmpeg ${code}: ${stderr}`))));
+  const finished = new Promise((res, rej) => {
+    ff.once('error', rej);
+    ff.once('close', (code) => (code === 0 ? res() : rej(new Error(`ffmpeg ${code}: ${stderr}`))));
   });
+  const capture = async () => {
+    for (let i = 0; i < totalFrames; i++) {
+      const manuallyAdvanced = await onFrame?.(i, totalFrames);
+      if (!manuallyAdvanced) await waitRAF(page, 2);
+      const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 94 });
+      const buf = Buffer.from(data, 'base64');
+      if (!ff.stdin.write(buf)) await new Promise((res) => ff.stdin.once('drain', res));
+    }
+    ff.stdin.end();
+  };
+  const inputError = new Promise((_, rej) => ff.stdin.once('error', rej));
+  try {
+    await Promise.race([Promise.all([capture(), finished]), inputError]);
+  } finally {
+    if (ff.exitCode === null) ff.kill();
+  }
 }
 
 async function renderJob(browser, overlayPage, job) {
@@ -318,7 +319,7 @@ async function renderJob(browser, overlayPage, job) {
   const viewW = isShort ? 540 : 1440;
   const viewH = isShort ? 960 : 810;
   const dpr = W / viewW;
-  const spec = timingSpecForFormat(job.format);
+  const spec = timingSpecForFormat(job.format, job.difficulty);
 
   const jobWorkDir = path.join(WORK_DIR, job.id);
   fs.rmSync(jobWorkDir, { recursive: true, force: true });
@@ -332,6 +333,7 @@ async function renderJob(browser, overlayPage, job) {
   });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
+  await page.clock.install();
 
   // Seed Raider Tag & active audio icon state (Chrome itself is muted via --mute-audio)
   await page.addInitScript(() => {
@@ -364,47 +366,56 @@ async function renderJob(browser, overlayPage, job) {
     await injectCSS(page, 'yt-factory-fit', isShort ? SHORTS_FIT_CSS : WIDE_FIT_CSS);
     await page.waitForSelector('[data-challenge-accept]:not([hidden])', { timeout: 20000 });
     await page.click('[data-challenge-accept]');
+    await page.mouse.move(0, 0);
 
     const clipSpecs = [];
     const audioRounds = [];
     let cursorF = 0;
 
-    // ── Film each round (Silhouette -> Hover -> Click RIGHT answer -> Borderlands Reveal!) ──
+    // ── Film each round from the first countdown frame through the reveal ──
     for (let r = 0; r < job.rounds.length; r++) {
       const roundInfo = job.rounds[r];
       await waitForRoundReady(page);
       await page.evaluate(() => window.scrollTo(0, 0));
 
       const roundFrames = spec.guessF + spec.revealF;
-      const hoverF = Math.max(4, spec.guessF - 8);
       const clipPath = path.join(jobWorkDir, `round_${r}.mp4`);
 
       console.log(`  [round ${r + 1}/${job.rounds.length}] ${roundInfo.name} (${roundFrames}f, reveal@${spec.guessF}f)...`);
-      let hovered = false;
-      let clicked = false;
+      // Capture speed varies by model and machine. Drive the quiz clock from output frames
+      // and keep a small margin before the live game would mark the answer as timed out.
+      const pauseAt = await page.evaluate(() => Date.now() + 150);
+      await page.clock.pauseAt(pauseAt);
+      const remaining = await page.locator('[data-timer-sec]').textContent();
+      const availableMs = Math.min(spec.guessF * 1000 / FPS, parseFloat(remaining) * 1000 - 350);
+      if (!(availableMs > 0)) throw new Error(`Invalid countdown at start of filming: ${remaining}`);
+      let elapsedMs = 0;
       await recordFramesToMp4(page, cdp, clipPath, W, H, roundFrames, async (i) => {
-        if (!hovered && i === hoverF) {
-          hovered = true;
-          await highlightCorrectChoice(page, roundInfo);
+        if (i < spec.guessF) {
+          const targetMs = Math.round(i * availableMs / spec.guessF);
+          if (targetMs > elapsedMs) await page.clock.runFor(targetMs - elapsedMs);
+          elapsedMs = targetMs;
+          await showCountdown(page, i, spec.guessF);
+          return true;
         }
-        if (!clicked && i === spec.guessF) {
-          clicked = true;
+        if (i === spec.guessF) {
           await clickCorrectChoice(page, roundInfo);
-          await waitRAF(page, 2);
+          await page.clock.resume();
+          await page.waitForSelector('.bq-stage[data-phase="reveal"]', { timeout: 15000 });
         }
+        return false;
       });
 
-      clipSpecs.push({ file: clipPath, frames: roundFrames, xFrames: r === 0 ? 0 : 4 });
-      const effectiveStartF = r === 0 ? 0 : cursorF - 4;
+      clipSpecs.push({ file: clipPath, frames: roundFrames, xFrames: 0 });
       audioRounds.push({
         index: r,
-        startSec: effectiveStartF / FPS,
-        revealSec: (effectiveStartF + spec.guessF) / FPS,
-        endSec: (effectiveStartF + roundFrames) / FPS,
+        startSec: cursorF / FPS,
+        revealSec: (cursorF + spec.guessF) / FPS,
+        endSec: (cursorF + roundFrames) / FPS,
         audioSlug: roundInfo.audioSlug,
         announceQuestion: r === 0 || job.rounds.length <= 3 || r % 3 === 0,
       });
-      cursorF = effectiveStartF + roundFrames;
+      cursorF += roundFrames;
 
       // Advance to next round (or summary screen after the final round of a full 5/10-round match)
       const needsNext = r < job.rounds.length - 1 || spec.summaryF > 0;
@@ -487,6 +498,8 @@ async function renderJob(browser, overlayPage, job) {
     clipSpecs.push({ file: endClip, frames: spec.endF, xFrames: 6 });
     const totalFrames = endCardStartF + spec.endF;
     const totalDurSec = totalFrames / FPS;
+    const chapters = buildRoundChapters(audioRounds, totalDurSec, { includeReveals: !isShort });
+    const description = withRoundChapters(job.meta.description, chapters);
 
     // ── Mix Broadcast -14 LUFS Audio Master ──
     console.log(`  [audio] Mixing ${totalDurSec.toFixed(2)}s (-14 LUFS) with ${job.theme} + Kai announcer...`);
@@ -593,7 +606,7 @@ async function renderJob(browser, overlayPage, job) {
     const sidecarPath = finalMp4.replace(/\.mp4$/i, '.meta.json');
     fs.writeFileSync(
       sidecarPath,
-      `${JSON.stringify({ id: job.id, format: job.format, aspect: job.aspect, durationSec: totalDurSec, ...job.meta }, null, 2)}\n`,
+      `${JSON.stringify({ id: job.id, format: job.format, aspect: job.aspect, durationSec: totalDurSec, ...job.meta, description, chapters }, null, 2)}\n`,
     );
 
     if (exportQaSheet) {
@@ -618,7 +631,7 @@ async function renderJob(browser, overlayPage, job) {
 
     // Clean temp working clips to save disk space
     fs.rmSync(jobWorkDir, { recursive: true, force: true });
-    return { durationSec: totalDurSec, sizeMb: Number(sizeMb) };
+    return { durationSec: totalDurSec, sizeMb: Number(sizeMb), chapters, description };
   } finally {
     await ctx.close();
   }
@@ -679,6 +692,8 @@ try {
       job.renderedAt = new Date().toISOString();
       job.durationSec = stats.durationSec;
       job.sizeMb = stats.sizeMb;
+      job.chapters = stats.chapters;
+      job.meta.description = stats.description;
       saveQueue(queue);
       renderedOk++;
     } catch (err) {

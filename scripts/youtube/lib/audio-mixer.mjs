@@ -29,8 +29,8 @@ function loadLoopedMusicPCM(filePath, durSec, startOffsetSec = 3.0) {
   const args = [
     '-v', 'error',
     '-stream_loop', '-1',
-    '-ss', String(startOffsetSec),
     '-i', filePath,
+    '-ss', String(startOffsetSec),
     '-t', String(durSec),
     '-af', 'volume=-2.4dB',
     '-ar', String(SR), '-ac', String(CH), '-f', 'f32le', '-',

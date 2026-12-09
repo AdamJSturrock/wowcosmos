@@ -15,6 +15,32 @@ import {
 } from '../scripts/youtube/lib/paths.mjs';
 import { decodeBossChallengeParams } from '../src/boss-quiz-logic.js';
 import { hasRecordedQuizNameAudio } from '../src/boss-quiz-audio.js';
+import { buildRoundChapters, withRoundChapters } from '../scripts/youtube/lib/chapters.mjs';
+
+test('chapters follow the filmed round boundaries without revealing answers', () => {
+  const rounds = [0, 30, 60, 90, 120].map((startSec) => ({ startSec, name: 'Hidden boss' }));
+  const chapters = buildRoundChapters(rounds, 159.67);
+  assert.deepEqual(chapters, [
+    '00:00 Round 1', '00:30 Round 2', '01:00 Round 3', '01:30 Round 4', '02:00 Round 5',
+  ]);
+  assert.deepEqual(buildRoundChapters(rounds.slice(0, 2), 50), []);
+  assert.deepEqual(buildRoundChapters(rounds, 129.9), []);
+  assert.deepEqual(buildRoundChapters([{ startSec: 0 }, { startSec: 8.8 }, { startSec: 17.6 }], 35), []);
+  const revealRounds = [0, 35, 70, 105, 140].map((startSec) => ({ startSec, revealSec: startSec + 25 }));
+  const reveals = buildRoundChapters(revealRounds, 184.67, { includeReveals: true });
+  assert.deepEqual(reveals, [
+    '00:00 Round 1', '00:25 Round 1 Reveal',
+    '00:35 Round 2', '01:00 Round 2 Reveal',
+    '01:10 Round 3', '01:35 Round 3 Reveal',
+    '01:45 Round 4', '02:10 Round 4 Reveal',
+    '02:20 Round 5', '02:45 Round 5 Reveal',
+  ]);
+  assert.deepEqual(buildRoundChapters(rounds, 159.67, { includeReveals: true }), []);
+
+  const description = withRoundChapters('Play the quiz', chapters);
+  assert.equal(description, `Play the quiz\n\nChapters\n${chapters.join('\n')}`);
+  assert.equal(withRoundChapters(description, chapters), description);
+});
 
 test('YouTube Factory queue generates diverse Shorts & 16:9 videos across all variants and difficulties with valid playable links', () => {
   const queue = generateVideoQueue({

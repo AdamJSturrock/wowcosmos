@@ -3,6 +3,7 @@
 // while preserving any existing rendered/uploaded statuses.
 
 import { generateVideoQueue } from './lib/catalog.mjs';
+import { withRoundChapters } from './lib/chapters.mjs';
 import { QUEUE_PATH, loadQueue, saveQueue } from './lib/paths.mjs';
 
 const args = process.argv.slice(2);
@@ -45,6 +46,10 @@ if (existing && Array.isArray(existing.items)) {
       item.youtubeVideoId = prev.youtubeVideoId || item.youtubeVideoId;
       item.youtubeUrl = prev.youtubeUrl || item.youtubeUrl;
       item.scheduledPublishAt = prev.scheduledPublishAt || item.scheduledPublishAt;
+      if (prev.chapters?.length) {
+        item.chapters = prev.chapters;
+        item.meta.description = withRoundChapters(item.meta.description, item.chapters);
+      }
       preserved++;
     }
   }
