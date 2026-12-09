@@ -370,6 +370,7 @@ async function renderJob(browser, overlayPage, job) {
 
     const clipSpecs = [];
     const audioRounds = [];
+    const roundLabel = page.locator('[data-hud-round]');
     let cursorF = 0;
 
     // ── Film each round from the first countdown frame through the reveal ──
@@ -377,6 +378,12 @@ async function renderJob(browser, overlayPage, job) {
       const roundInfo = job.rounds[r];
       await waitForRoundReady(page);
       await page.evaluate(() => window.scrollTo(0, 0));
+      // A Short films only part of the seeded five-round game.
+      const showExportRound = () => roundLabel.evaluate(
+        (el, label) => { el.textContent = label; },
+        `ROUND ${r + 1} / ${job.rounds.length}`,
+      );
+      if (isShort) await showExportRound();
 
       const roundFrames = spec.guessF + spec.revealF;
       const clipPath = path.join(jobWorkDir, `round_${r}.mp4`);
@@ -402,6 +409,7 @@ async function renderJob(browser, overlayPage, job) {
           await clickCorrectChoice(page, roundInfo);
           await page.clock.resume();
           await page.waitForSelector('.bq-stage[data-phase="reveal"]', { timeout: 15000 });
+          if (isShort) await showExportRound();
         }
         return false;
       });
