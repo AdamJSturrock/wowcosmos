@@ -19,7 +19,9 @@ import { expansionById } from './expansion-timeline.js';
 import { audioTourById } from './audio-tours-data.js';
 import { tourPath } from './library-paths.js';
 import { canonicalSlugForModelParam, resolveModelPathSlug } from './model-slugs.js';
-import { applyPreviewFrameSize, buildEmbedUrl, buildIframeSnippet } from './models-embed-docs.js';
+import { modelAppearance, readCompareAppearance, writeComparison } from './models-view-state.js';
+import { bossRowKey, showcaseRowKey, visibleShardCount } from './model-catalog-counts.js';
+import { applyPreviewFrameSize, buildEmbedUrl, buildIframeSnippet, copyModelText, wireCopyButton } from './models-embed-docs.js';
 import {
   PLINTH_GROUPS,
   SIMPLE_FINISH_BY_ID,
@@ -46,7 +48,7 @@ import {
   withSplashThemeOverride,
 } from './splash-themes.js';
 
-const SHOWCASE_ROUTES = {
+export const SHOWCASE_ROUTES = {
   'arthas-menethil': '#retail/northrend/icecrown',
   'arthas-lich-king': '#retail/northrend/icecrown',
   'arthas-death-knight': '#retail/northrend/dragonblight',
@@ -60,23 +62,23 @@ const SHOWCASE_ROUTES = {
   'sylvanas-ranger-general': '#retail/quelthalas/eversong-woods',
   'xalatath': '#retail/quelthalas/eversong-woods',
   'deathwing-earth-warder': '#retail/deepholm',
-  'alexstrasza': '#retail/dragon-isles/waking-shores',
-  'alexstrasza-dragon': '#retail/dragon-isles/waking-shores',
-  'anduin-wrynn': '#retail/eastern-kingdoms/stormwind-city',
-  'anduin-high-king': '#retail/eastern-kingdoms/stormwind-city',
+  'alexstrasza': '#retail/dragon-isles/the-waking-shores',
+  'alexstrasza-dragon': '#retail/dragon-isles/the-waking-shores',
+  'anduin-wrynn': '#retail/eastern-kingdoms/elwynn-forest/stormwind-city',
+  'anduin-high-king': '#retail/eastern-kingdoms/elwynn-forest/stormwind-city',
   'anduin-tww': '#retail/khaz-algar/hallowfall',
-  'garrosh-hellscream': '#retail/kalimdor/orgrimmar',
+  'garrosh-hellscream': '#retail/kalimdor/durotar/orgrimmar',
   'guldan': '#retail/broken-isles/broken-shore',
   'jaina-proudmoore': '#retail/kul-tiras/tiragarde-sound',
   'kaelthas-sunstrider': '#retail/outland/netherstorm',
-  'khadgar': '#retail/broken-isles/dalaran',
-  'magni-bronzebeard': '#retail/eastern-kingdoms/ironforge',
-  'malfurion': '#retail/kalimdor/valsharah',
+  'khadgar': '#retail/broken-isles/dalaran-broken-isles',
+  'magni-bronzebeard': '#retail/eastern-kingdoms/dun-morogh/ironforge',
+  'malfurion': '#retail/broken-isles/valsharah',
   'medivh': '#retail/eastern-kingdoms/deadwind-pass',
   'queen-azshara': '#retail/nazjatar',
   'thrall': '#retail/kalimdor/durotar',
   'tyrande': '#retail/kalimdor/teldrassil',
-  'varian': '#retail/eastern-kingdoms/stormwind-city',
+  'varian': '#retail/eastern-kingdoms/elwynn-forest/stormwind-city',
   'frostmourne': '#retail/northrend/icecrown',
   'invincible': '#retail/northrend/icecrown',
   'the-vindicaar': '#retail/argus',
@@ -85,11 +87,11 @@ const SHOWCASE_ROUTES = {
   'the-genedar': '#retail/outland/nagrand',
   'tempest-keep': '#retail/outland/netherstorm',
   'the-fel-hammer': '#retail/mardum',
-  'dalaran': '#retail/broken-isles/dalaran',
+  'dalaran': '#retail/broken-isles/dalaran-broken-isles',
   'dark-portal': '#retail/eastern-kingdoms/blasted-lands',
 };
 
-const SHOWCASE_EXPANSIONS = {
+export const SHOWCASE_EXPANSIONS = {
   'arthas-menethil': 'wrath',
   'arthas-lich-king': 'wrath',
   'arthas-death-knight': 'wrath',
@@ -107,7 +109,7 @@ const SHOWCASE_EXPANSIONS = {
   'anduin-wrynn': 'the-war-within',
   'anduin-high-king': 'battle-for-azeroth',
   'anduin-tww': 'the-war-within',
-  'garrosh-hellscream': 'mists-of-pandaria',
+  'garrosh-hellscream': 'mists',
   'guldan': 'legion',
   'jaina-proudmoore': 'battle-for-azeroth',
   'kaelthas-sunstrider': 'burning-crusade',
@@ -363,6 +365,9 @@ function wirePopoverFallback(triggerBtn, popoverEl) {
   if (!triggerBtn || !popoverEl || supportsNativePopover()) return;
   triggerBtn.addEventListener('click', (event) => {
     event.stopPropagation();
+    for (const other of document.querySelectorAll('.models-popover.is-popover-open')) {
+      if (other !== popoverEl) hidePopoverSafe(other);
+    }
     popoverEl.classList.toggle('is-popover-open');
   });
   document.addEventListener('click', (event) => {
@@ -663,6 +668,7 @@ async function initModelsStudio(root) {
     forgeCollapsed: false,
     compareItem: null,
     compareResolved: null,
+    compareSeq: 0,
     backdropMode: 'obsidian', // 'obsidian' | 'auto' | 'transparent' | chamber/studio backdrop id
     activeBackdrop: null,
     chamberApi: null,
@@ -778,6 +784,7 @@ async function initModelsStudio(root) {
   }
 
   function setDrawerOpen(open, { restoreFocus = false } = {}) {
+    if (catalogEl) catalogEl.inert = !open;
     if (mobileQuery.matches) {
       if (open) {
         if (isMobileControlsOpen()) setMobileControlsOpen(false);
@@ -787,12 +794,15 @@ async function initModelsStudio(root) {
       root.dataset.mobileDrawer = open ? 'open' : 'closed';
       if (backdropEl) backdropEl.hidden = !open;
       catalogToggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (!open && restoreFocus) {
+      if (open) {
+        catalogCloseBtn?.focus({ preventScroll: true });
+      } else if (restoreFocus) {
         catalogToggleBtn?.focus();
       }
     } else {
       root.dataset.catalogCollapsed = open ? 'false' : 'true';
       catalogToggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open && restoreFocus) catalogToggleBtn?.focus();
       requestAnimationFrame(() => state.stage?.resize());
     }
   }
@@ -803,6 +813,7 @@ async function initModelsStudio(root) {
   }
 
   function syncViewportMode() {
+    if (catalogEl) catalogEl.inert = mobileQuery.matches || root.dataset.catalogCollapsed === 'true';
     if (mobileQuery.matches) {
       root.dataset.mobileDrawer = 'closed';
       if (backdropEl) backdropEl.hidden = true;
@@ -833,24 +844,11 @@ async function initModelsStudio(root) {
     requestAnimationFrame(() => state.stage?.resize());
   }
 
-  if (mobileQuery.matches) {
-    root.dataset.mobileDrawer = 'closed';
-    if (stageEl) {
-      stageEl.dataset.mobileControls = 'closed';
-      stageEl.dataset.mobileInfo = 'closed';
-      stageEl.dataset.mobileForge = 'closed';
-    }
-    catalogToggleBtn?.setAttribute('aria-expanded', 'false');
-    mobileControlsToggle?.setAttribute('aria-expanded', 'false');
-    mobileInfoToggle?.setAttribute('aria-expanded', 'false');
-    mobileForgeToggleBtn?.setAttribute('aria-expanded', 'false');
-    syncMobileBackdrop();
-  }
-
+  syncViewportMode();
   mobileQuery.addEventListener('change', syncViewportMode);
 
   catalogToggleBtn?.addEventListener('click', () => setDrawerOpen(!isCatalogOpen()));
-  catalogCloseBtn?.addEventListener('click', () => setDrawerOpen(false, { restoreFocus: mobileQuery.matches }));
+  catalogCloseBtn?.addEventListener('click', () => setDrawerOpen(false, { restoreFocus: true }));
   backdropEl?.addEventListener('click', () => setDrawerOpen(false, { restoreFocus: true }));
 
   function setHudCollapsed(collapsed) {
@@ -994,10 +992,9 @@ async function initModelsStudio(root) {
     bossItemsById.set(String(bossId), bossItem);
     itemByParam.set(`boss-${bossId}`, bossItem);
 
-    const normName = String(entry.name || '').trim().toLowerCase();
-    const sig = `${normName}|${entry.instanceId || ''}|${Math.round((Number(entry.height) || 0) * 100)}|${Math.round((Number(entry.radius) || 0) * 100)}`;
-    if (normName && seenBossSignature.has(sig)) continue;
-    if (normName) seenBossSignature.add(sig);
+    const sig = bossRowKey(entry, bossId);
+    if (seenBossSignature.has(sig)) continue;
+    seenBossSignature.add(sig);
     items.push(bossItem);
   }
 
@@ -1011,11 +1008,12 @@ async function initModelsStudio(root) {
 
   // ── On-Demand R2 Catalog Shards (World Bosses, Legion Artifacts, Mounts, Pets, Rares) ──
   const loadedShardIds = new Set();
+  const failedShardIds = new Set();
   const loadingShardPromises = new Map();
   const showcaseCatNameKeys = new Set(
     items
       .filter(it => it.kind === 'showcase')
-      .map(it => `${it.category}|${String(it.name || '').trim().toLowerCase()}`),
+      .map(showcaseRowKey),
   );
 
   function syncCategoryBadges() {
@@ -1026,7 +1024,7 @@ async function initModelsStudio(root) {
     // Include unloaded R2 shard counts so category pills show true totals immediately
     for (const shard of Object.values(shardsIndex?.shards || {})) {
       if (loadedShardIds.has(shard.id)) continue;
-      const n = Number(shard.count) || 0;
+      const n = visibleShardCount(shard);
       if (n <= 0) continue;
       catCounts.set(shard.category, (catCounts.get(shard.category) || 0) + n);
       catCounts.set('all', (catCounts.get('all') || 0) + n);
@@ -1048,8 +1046,8 @@ async function initModelsStudio(root) {
       const lowerSlug = slug.toLowerCase();
       if (itemByParam.has(lowerSlug)) continue;
       const cat = entry.category || 'hero';
-      const normKey = `${cat}|${String(entry.name || '').trim().toLowerCase()}`;
-      if (showcaseCatNameKeys.has(normKey)) continue;
+      const normKey = showcaseRowKey(entry);
+      // Duplicate display names still have distinct shareable model IDs.
       const expId = entry.expansion || 'classic';
       const exp = expansionById.get(expId);
       const shardItem = {
@@ -1076,7 +1074,7 @@ async function initModelsStudio(root) {
         featuredRank: 1500,
         searchText: `${entry.name || ''} ${slug} ${cat} ${exp?.name || ''} ${entry.zone || ''} ${entry.subtitle || ''}`.toLowerCase(),
       };
-      state.catalog.push(shardItem);
+      if (!showcaseCatNameKeys.has(normKey)) state.catalog.push(shardItem);
       itemByParam.set(lowerSlug, shardItem);
       added++;
     }
@@ -1094,14 +1092,23 @@ async function initModelsStudio(root) {
   async function ensureCatalogShardLoaded(shardId) {
     if (!shardId || loadedShardIds.has(shardId) || !shardsIndex?.shards?.[shardId]) return false;
     if (!loadingShardPromises.has(shardId)) {
+      failedShardIds.delete(shardId);
       loadingShardPromises.set(
         shardId,
         loadCatalogShard(shardId)
           .then((data) => {
+            if (!Object.keys(data?.entries || {}).length) {
+              failedShardIds.add(shardId);
+              return false;
+            }
             mergeShardData(shardId, data);
             return true;
           })
-          .catch(() => false),
+          .catch(() => {
+            failedShardIds.add(shardId);
+            return false;
+          })
+          .finally(() => loadingShardPromises.delete(shardId)),
       );
     }
     return loadingShardPromises.get(shardId);
@@ -1115,16 +1122,12 @@ async function initModelsStudio(root) {
     return true;
   }
 
-  let allShardsTriggered = false;
-  function hydrateAllShardsInBackground(onEachBatch) {
-    if (allShardsTriggered) return;
-    allShardsTriggered = true;
-    const ids = Object.keys(shardsIndex?.shards || {}).filter(id => !loadedShardIds.has(id));
-    for (const id of ids) {
-      ensureCatalogShardLoaded(id).then((changed) => {
-        if (changed && typeof onEachBatch === 'function') onEachBatch();
-      });
-    }
+  function refreshCatalog(category = state.category) {
+    ensureShardsForCategory(category).then((requested) => {
+      if (!requested) return;
+      applyFilters({ keepPage: true });
+      if (compareSearchInput?.value) renderCompareSearchResults(compareSearchInput.value);
+    });
   }
 
   syncCategoryBadges();
@@ -1568,7 +1571,7 @@ async function initModelsStudio(root) {
     return needed.filter(id => !loadedShardIds.has(id));
   }
 
-  function applyFilters() {
+  function applyFilters({ keepPage = false } = {}) {
     const q = state.query.trim().toLowerCase();
     state.filtered = state.catalog.filter(item => {
       if (state.category !== 'all' && item.category !== state.category) return false;
@@ -1576,12 +1579,12 @@ async function initModelsStudio(root) {
       if (q && !item.searchText.includes(q)) return false;
       return true;
     });
-    state.renderedLimit = PAGE_SIZE;
+    if (!keepPage) state.renderedLimit = PAGE_SIZE;
     if (countEl) {
       let displayCount = state.filtered.length;
       if (!q && state.expansion === 'all') {
         for (const id of pendingShardsForCurrentCategory()) {
-          displayCount += Number(shardsIndex?.shards?.[id]?.count) || 0;
+          displayCount += visibleShardCount(shardsIndex?.shards?.[id]);
         }
       }
       countEl.textContent = String(displayCount);
@@ -1591,10 +1594,24 @@ async function initModelsStudio(root) {
 
   function renderList() {
     if (!listEl) return;
-    if (!state.filtered.length) {
+    const pending = pendingShardsForCurrentCategory();
+    const failed = pending.some(id => failedShardIds.has(id));
+    const frag = document.createDocumentFragment();
+    if (failed) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'models-load-more';
+      retry.dataset.retryCatalog = '';
+      retry.textContent = d.labelRetryCatalog || 'Some models could not load. Retry';
+      retry.addEventListener('click', () => {
+        refreshCatalog();
+        renderList();
+      });
+      frag.append(retry);
+    }
+    if (!state.filtered.length && !failed) {
       const empty = document.createElement('p');
       empty.className = 'models-list-empty';
-      const pending = pendingShardsForCurrentCategory();
       empty.textContent = pending.length
         ? `Loading ${categoryLabel(state.category)} catalog…`
         : (d.labelNoResults || 'No matching 3D models found.');
@@ -1603,7 +1620,6 @@ async function initModelsStudio(root) {
     }
 
     const slice = state.filtered.slice(0, state.renderedLimit);
-    const frag = document.createDocumentFragment();
     for (const item of slice) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1629,19 +1645,21 @@ async function initModelsStudio(root) {
       btn.append(nameSpan, metaSpan);
       btn.addEventListener('click', () => {
         selectItem(item, 0);
-        if (mobileQuery.matches) setDrawerOpen(false);
+        if (mobileQuery.matches) setDrawerOpen(false, { restoreFocus: true });
       });
       frag.append(btn);
     }
 
-    if (state.filtered.length > state.renderedLimit) {
+    if (state.filtered.length > state.renderedLimit || (pending.length && !failed && state.filtered.length)) {
       const moreBtn = document.createElement('button');
       moreBtn.type = 'button';
       moreBtn.className = 'models-load-more';
       const remaining = state.filtered.length - state.renderedLimit;
-      moreBtn.textContent = `${d.labelLoadMore || 'Show More Models'} (+${remaining})`;
+      moreBtn.textContent = d.labelLoadMore || 'Show More Models';
+      if (!pending.length) moreBtn.textContent += ` (+${remaining})`;
       moreBtn.addEventListener('click', () => {
         state.renderedLimit += PAGE_SIZE;
+        if (pending.length) refreshCatalog();
         renderList();
       });
       frag.append(moreBtn);
@@ -1848,23 +1866,7 @@ async function initModelsStudio(root) {
       } else {
         url.searchParams.delete('camera');
       }
-      if (state.compareItem?.param) {
-        url.searchParams.set('compare', state.compareItem.param);
-        if (state.compareScaleMode && state.compareScaleMode !== 'auto') {
-          url.searchParams.set('cscale', state.compareScaleMode);
-        } else {
-          url.searchParams.delete('cscale');
-        }
-        if (state.compareHeightSource && state.compareHeightSource !== 'encounter') {
-          url.searchParams.set('chsrc', state.compareHeightSource);
-        } else {
-          url.searchParams.delete('chsrc');
-        }
-      } else {
-        url.searchParams.delete('compare');
-        url.searchParams.delete('cscale');
-        url.searchParams.delete('chsrc');
-      }
+      writeComparison(url.searchParams, state);
       history.replaceState(null, '', `${targetPath}${url.search}`);
       document.title = `${item.name} · Interactive 3D Model & Lore · WoWCosmos`;
     } catch {}
@@ -1910,6 +1912,7 @@ async function initModelsStudio(root) {
   // ── Below-the-Fold Lore & Model Dossier Renderer ─────────────────────────
   function renderModelDossier(item, dossier, resolved = null, loaded = null) {
     if (!dossierEl || !item) return;
+    dossierEl.hidden = false;
 
     const catText = categoryLabel(item.category);
     const eraText = dossier?.era || item.expansionName || '';
@@ -2553,6 +2556,8 @@ async function initModelsStudio(root) {
 
   // ── True-Scale Side-by-Side Comparison Mode ──────────────────────────────
   function exitCompareMode({ updateHistory = true } = {}) {
+    ++state.compareSeq;
+    if (!state.loadingModel && loadingEl) loadingEl.hidden = true;
     state.compareItem = null;
     state.compareResolved = null;
     state.stage?.clearCompareModel?.();
@@ -2613,8 +2618,9 @@ async function initModelsStudio(root) {
     mobileProxyCompareBtn?.setAttribute('aria-pressed', 'true');
   }
 
-  async function startCompareWith(item, { updateHistory = true } = {}) {
-    if (!item || !state.stage) return;
+  async function startCompareWith(item, { updateHistory = true, variantIndex = 0, tintIndex = 0, wieldMode = null } = {}) {
+    if (!item || !state.stage || !state.activeResolved || state.loadingModel) return;
+    const seq = ++state.compareSeq;
     if (state.splashing) {
       state.splashSticky = false;
       state.stage.exitSplash?.({ animate: false, animateCamera: false });
@@ -2627,14 +2633,16 @@ async function initModelsStudio(root) {
     }
     try {
       const resolved = item.kind === 'showcase'
-        ? await resolveShowcase3DModel(item.slug, 0)
-        : await resolveBoss3DModel(item.bossId, 0);
+        ? await resolveShowcase3DModel(item.slug, variantIndex, { tintIndex, wieldMode })
+        : await resolveBoss3DModel(item.bossId, variantIndex);
+      if (seq !== state.compareSeq) return;
       if (!resolved) throw new Error('Compare model unavailable');
       state.compareItem = item;
       state.compareResolved = resolved;
       if (state.compareScaleMode) state.stage.setCompareScaleMode?.(state.compareScaleMode);
       if (state.compareHeightSource) state.stage.setCompareHeightSource?.(state.compareHeightSource);
       const info = await state.stage.loadCompareModel(resolved);
+      if (seq !== state.compareSeq) return;
       if (info) {
         updateCompareRuler(info);
         if (updateHistory && state.activeItem) {
@@ -2642,9 +2650,11 @@ async function initModelsStudio(root) {
         }
       }
     } catch {
+      if (seq !== state.compareSeq) return;
+      if (loadingEl) loadingEl.hidden = true;
       exitCompareMode({ updateHistory });
     } finally {
-      if (loadingEl) loadingEl.hidden = true;
+      if (seq === state.compareSeq && loadingEl) loadingEl.hidden = true;
     }
   }
 
@@ -2681,9 +2691,7 @@ async function initModelsStudio(root) {
   }
 
   compareSearchInput?.addEventListener('input', () => {
-    if (compareSearchInput.value.trim().length >= 2) {
-      hydrateAllShardsInBackground(() => renderCompareSearchResults(compareSearchInput.value));
-    }
+    if (compareSearchInput.value.trim()) refreshCatalog('all');
     renderCompareSearchResults(compareSearchInput.value);
   });
   compareToggleBtn?.addEventListener('click', () => renderCompareSearchResults(compareSearchInput?.value || ''));
@@ -2703,9 +2711,11 @@ async function initModelsStudio(root) {
     if (!state.activeItem || !state.compareItem) return;
     const prevPrimary = state.activeItem;
     const prevCompare = state.compareItem;
-    exitCompareMode({ updateHistory: false });
-    await selectItem(prevCompare, 0, { updateHistory: false });
-    await startCompareWith(prevPrimary, { updateHistory: true });
+    const primaryAppearance = modelAppearance(state.activeResolved);
+    const compareAppearance = modelAppearance(state.compareResolved);
+    if (await selectItem(prevCompare, compareAppearance.variantIndex, compareAppearance)) {
+      await startCompareWith(prevPrimary, primaryAppearance);
+    }
   });
 
   for (const btn of compareScaleBtns) {
@@ -2940,7 +2950,9 @@ async function initModelsStudio(root) {
     if (!item) return;
     const isSameItem = state.activeItem?.key === item.key;
     const seq = ++state.loadSeq;
-    exitCompareMode();
+    exitCompareMode({ updateHistory: false });
+    state.loadingModel = true;
+    state.activeResolved = null;
     state.activeItem = item;
     state.activeVariantIndex = Math.max(0, Number(variantIndex) || 0);
     state.activeTintIndex = Math.max(0, Number(tintIndex) || 0);
@@ -3044,11 +3056,17 @@ async function initModelsStudio(root) {
       if (subtitleEl) subtitleEl.textContent = metaParts.join(' · ');
       updateModelDossierForItem(item, seq, resolved, loaded);
       if (loadingEl) loadingEl.hidden = true;
+      return true;
     } catch (err) {
       if (seq !== state.loadSeq) return;
       if (loadingEl) loadingEl.hidden = true;
       if (errorEl) errorEl.hidden = false;
-      if (errorTextEl) errorTextEl.textContent = d.labelError || err?.message || 'Could not load 3D model.';
+      if (errorTextEl) errorTextEl.textContent = /WebGL unavailable/i.test(err?.message)
+        ? d.labelWebglError || '3D viewing needs WebGL. Enable hardware acceleration or try another browser.'
+        : d.labelError || 'Could not load 3D model.';
+      return false;
+    } finally {
+      if (seq === state.loadSeq) state.loadingModel = false;
     }
   }
 
@@ -3065,7 +3083,8 @@ async function initModelsStudio(root) {
   function stepItem(delta) {
     const pool = state.filtered.length ? state.filtered : state.catalog;
     if (!pool.length) return;
-    const idx = Math.max(0, pool.findIndex(item => item.key === state.activeItem?.key));
+    let idx = pool.findIndex(item => item.key === state.activeItem?.key);
+    if (idx < 0 && delta < 0) idx = 0;
     const next = pool[(idx + delta + pool.length) % pool.length];
     selectItem(next, 0);
   }
@@ -3287,9 +3306,7 @@ async function initModelsStudio(root) {
   // Wire catalog filters
   searchInput?.addEventListener('input', () => {
     state.query = searchInput.value;
-    if (state.query.trim().length >= 2) {
-      hydrateAllShardsInBackground(() => applyFilters());
-    }
+    if (state.query.trim()) refreshCatalog();
     applyFilters();
   });
 
@@ -3300,15 +3317,14 @@ async function initModelsStudio(root) {
       for (const other of catButtons) {
         other.setAttribute('aria-pressed', other === btn ? 'true' : 'false');
       }
+      refreshCatalog();
       applyFilters();
-      ensureShardsForCategory(cat).then((loadedNew) => {
-        if (loadedNew) applyFilters();
-      });
     });
   }
 
   expansionSelect?.addEventListener('change', () => {
     state.expansion = expansionSelect.value || 'all';
+    refreshCatalog();
     applyFilters();
   });
 
@@ -3317,7 +3333,15 @@ async function initModelsStudio(root) {
   }
 
   retryBtn?.addEventListener('click', () => {
-    if (state.activeItem) selectItem(state.activeItem, state.activeVariantIndex, { updateHistory: false });
+    if (!state.activeItem) {
+      location.reload();
+      return;
+    }
+    selectItem(state.activeItem, state.activeVariantIndex, {
+      updateHistory: false,
+      tintIndex: state.activeTintIndex,
+      wieldMode: state.activeWieldMode,
+    });
   });
 
   function buildCurrentShareUrl({ includeView = true } = {}) {
@@ -3334,25 +3358,17 @@ async function initModelsStudio(root) {
     if (state.activeWieldMode && defShareWield && state.activeWieldMode !== defShareWield) {
       shareUrl.searchParams.set('wield', state.activeWieldMode);
     }
-    if (state.compareItem?.param) {
-      shareUrl.searchParams.set('compare', state.compareItem.param);
-      if (state.compareScaleMode && state.compareScaleMode !== 'auto') {
-        shareUrl.searchParams.set('cscale', state.compareScaleMode);
-      }
-      if (state.compareHeightSource && state.compareHeightSource !== 'encounter') {
-        shareUrl.searchParams.set('chsrc', state.compareHeightSource);
-      }
-    }
+    writeComparison(shareUrl.searchParams, state);
     if (includeView) {
       if (state.styleMode && state.styleMode !== 'classic') shareUrl.searchParams.set('style', state.styleMode);
-      if (state.lighting && state.lighting !== 'gold') shareUrl.searchParams.set('lighting', state.lighting);
+      if (state.lighting) shareUrl.searchParams.set('lighting', state.lighting);
       if (state.backdropMode && state.backdropMode !== 'obsidian') shareUrl.searchParams.set('bg', state.backdropMode);
       const plinthParam = serializePlinthParam();
       if (plinthParam) shareUrl.searchParams.set('plinth', plinthParam);
       const liveView = state.stage?.getCameraView?.();
       if (state.cameraPreset && state.cameraPreset !== 'full' && VALID_CAMERAS.has(state.cameraPreset)) {
         shareUrl.searchParams.set('camera', state.cameraPreset);
-      } else if (liveView && (Math.abs(liveView.zoom - 1) > 0.08 || Math.abs(liveView.panX) > 0.05 || Math.abs(liveView.panY) > 0.05 || Math.abs(liveView.yaw - 8) > 12)) {
+      } else if (liveView) {
         shareUrl.searchParams.delete('camera');
         shareUrl.searchParams.set('yaw', String(liveView.yaw));
         shareUrl.searchParams.set('pitch', String(liveView.pitch));
@@ -3388,21 +3404,13 @@ async function initModelsStudio(root) {
     }, 2200);
   }
 
-  async function copyTextToClipboard(text) {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
+  function selectShareLink(url) {
+    if (shareUrlInput) {
+      shareUrlInput.value = url;
+      shareUrlInput.focus();
+      shareUrlInput.select();
     }
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
+    flashShareStatus(d.labelManualCopy || 'Link selected. Use your device’s copy command.');
   }
 
   function syncSharePopover() {
@@ -3460,24 +3468,20 @@ async function initModelsStudio(root) {
   });
 
   copyBtn?.addEventListener('click', async () => {
-    try {
-      const { url } = buildSharePayload();
-      await copyTextToClipboard(url);
-      copyBtn.textContent = d.labelCopied || 'Link Copied';
-      flashShareStatus(d.labelCopied || 'Link Copied');
-      setTimeout(() => {
-        copyBtn.textContent = d.labelCopy || 'Copy Link';
-      }, 1800);
-    } catch {}
+    const { url } = buildSharePayload();
+    if (!(await copyModelText(url, copyBtn))) return selectShareLink(url);
+    copyBtn.textContent = d.labelCopied || 'Link Copied';
+    flashShareStatus(d.labelCopied || 'Link Copied');
+    setTimeout(() => {
+      copyBtn.textContent = d.labelCopy || 'Copy Link';
+    }, 1800);
   });
 
   shareDiscordBtn?.addEventListener('click', async () => {
-    try {
-      const { name, compareName, url } = buildSharePayload();
-      const heading = compareName ? `**${name} vs ${compareName}** (3D Scale Comparison)` : `**${name}** — Interactive 3D Model`;
-      await copyTextToClipboard(`${heading}\n${url}`);
-      flashShareStatus(d.labelDiscordCopied || 'Copied for Discord!');
-    } catch {}
+    const { name, compareName, url } = buildSharePayload();
+    const heading = compareName ? `**${name} vs ${compareName}** (3D Scale Comparison)` : `**${name}** — Interactive 3D Model`;
+    if (!(await copyModelText(`${heading}\n${url}`, shareDiscordBtn))) return selectShareLink(url);
+    flashShareStatus(d.labelDiscordCopied || 'Copied for Discord!');
   });
 
   shareNativeBtn?.addEventListener('click', async () => {
@@ -3958,22 +3962,8 @@ async function initModelsStudio(root) {
       updateEmbedBuilder();
     });
 
-    const wireModalCopy = (button, getValue) => {
-      if (!button) return;
-      const defaultLabel = button.textContent;
-      button.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(getValue());
-          button.textContent = 'Copied!';
-          setTimeout(() => {
-            button.textContent = defaultLabel;
-          }, 1700);
-        } catch {}
-      });
-    };
-
-    wireModalCopy(embedCopyCodeBtn, () => embedCodeEl?.textContent || '');
-    wireModalCopy(embedCopyUrlBtn, () => buildEmbedUrl(embedState, prodEmbedBase));
+    wireCopyButton(embedCopyCodeBtn, () => embedCodeEl?.textContent || '');
+    wireCopyButton(embedCopyUrlBtn, () => buildEmbedUrl(embedState, prodEmbedBase));
   }
 
   function toggleSplashMode() {
@@ -4107,7 +4097,9 @@ async function initModelsStudio(root) {
     if (animSelect.value) state.stage?.playClip(animSelect.value, { fade: 0.2 });
   });
   scrubber?.addEventListener('pointerdown', () => { state.scrubbing = true; });
-  scrubber?.addEventListener('pointerup', () => { state.scrubbing = false; });
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    scrubber?.addEventListener(end, () => { state.scrubbing = false; });
+  }
   scrubber?.addEventListener('input', () => {
     state.stage?.setPaused(true);
     const ratio = Number(scrubber.value);
@@ -4165,10 +4157,16 @@ async function initModelsStudio(root) {
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (event) => {
-    if (embedDialog?.open) return;
+    if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.target?.isContentEditable) return;
     const tag = event.target?.tagName;
     const isTextInput = (tag === 'INPUT' && event.target?.type !== 'range') || tag === 'TEXTAREA';
     const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (event.key === 'Escape' && event.target === searchInput && !searchInput.value && mobileQuery.matches && isCatalogOpen()) {
+      event.preventDefault();
+      setDrawerOpen(false, { restoreFocus: true });
+      return;
+    }
     if (event.key === 'Escape' && !isTextInput) {
       let hasOpenPopover = false;
       if (supportsNativePopover()) {
@@ -4176,7 +4174,11 @@ async function initModelsStudio(root) {
           hasOpenPopover = Boolean(root.querySelector('.models-popover:popover-open'));
         } catch {}
       } else {
-        hasOpenPopover = Boolean(root.querySelector('.models-popover.is-popover-open'));
+        const fallback = root.querySelector('.models-popover.is-popover-open');
+        if (fallback) {
+          hidePopoverSafe(fallback);
+          return;
+        }
       }
       if (hasOpenPopover) return;
       if (state.splashing) {
@@ -4206,8 +4208,9 @@ async function initModelsStudio(root) {
       searchInput?.focus();
       return;
     }
-    if (isTyping || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (isTyping) return;
     if (event.key === ' ') {
+      if (event.target?.closest?.('button, a, summary, [role="button"]')) return;
       event.preventDefault();
       if (state.splashing) replaySplashSlam();
       else state.stage?.setPaused(!state.paused);
@@ -4259,6 +4262,7 @@ async function initModelsStudio(root) {
   const initialShardId = rawModel ? shardsIndex?.shardIdForModelSlug?.(rawModel) : null;
   if (initialShardId) {
     await ensureCatalogShardLoaded(initialShardId);
+    if (state.loadSeq) return;
   }
   applyFilters();
 
@@ -4271,11 +4275,20 @@ async function initModelsStudio(root) {
       || bossItemsById.get(rawBoss)
       || null;
   }
-  if (!initialItem) {
+  if (!initialItem && !rawModel && !rawBoss) {
     initialItem = itemByParam.get('arthas-lich-king')
       || state.catalog.find(item => item.slug === 'arthas-lich-king')
       || state.catalog.find(item => item.slug === 'arthas-menethil')
       || state.catalog[0];
+  }
+  if (!initialItem) {
+    // Keep an unavailable deep link intact so Retry can request it again.
+    if (loadingEl) loadingEl.hidden = true;
+    if (errorEl) errorEl.hidden = false;
+    if (titleEl) titleEl.textContent = rawModel || rawBoss;
+    if (titleMirrorEl) titleMirrorEl.textContent = rawModel || rawBoss;
+    if (dossierEl) dossierEl.hidden = true;
+    return;
   }
 
   const initialBg = (params.get('bg') || 'obsidian').trim().toLowerCase();
@@ -4316,7 +4329,7 @@ async function initModelsStudio(root) {
   }
 
   const rawSplashParam = (params.get('splash') || '').trim().toLowerCase();
-  const skipIntroSplash = rawSplashParam === '0' || rawSplashParam === 'false' || rawSplashParam === 'off'
+  const skipIntroSplash = reducedMotion || rawSplashParam === '0' || rawSplashParam === 'false' || rawSplashParam === 'off'
     || Boolean(rawCompareParam)
     || hasInitialCustomCam
     || (initialCamera && VALID_CAMERAS.has(initialCamera) && initialCamera !== 'full');
@@ -4328,7 +4341,7 @@ async function initModelsStudio(root) {
     state.lighting = initialLighting;
   }
 
-  await selectItem(initialItem, initialVariant, {
+  const initialLoaded = await selectItem(initialItem, initialVariant, {
     tintIndex: initialTint,
     wieldMode: initialWield,
     updateHistory: false,
@@ -4336,6 +4349,8 @@ async function initModelsStudio(root) {
     splashAutoExit: true,
     splashReturnStyle: targetStyle,
   });
+  if (!initialLoaded) return;
+  const initialSeq = state.loadSeq;
   if (skipIntroSplash && initialStyle && ['classic', 'comic', 'wireframe'].includes(initialStyle)) {
     state.stage?.applyStyleMode(initialStyle, { animate: false });
   }
@@ -4380,6 +4395,7 @@ async function initModelsStudio(root) {
     const compareShardId = shardsIndex?.shardIdForModelSlug?.(rawCompareParam) || null;
     if (compareShardId) {
       await ensureCatalogShardLoaded(compareShardId);
+      if (state.loadSeq !== initialSeq) return;
       applyFilters();
     }
     const compareAlias = showcaseManifest.aliases?.[rawCompareParam] || rawCompareParam;
@@ -4392,12 +4408,12 @@ async function initModelsStudio(root) {
         || bossItemsById.get(rawCompareParam)
         || null);
     if (compareTarget && compareTarget.key !== state.activeItem?.key) {
-      await startCompareWith(compareTarget, { updateHistory: false });
+      await startCompareWith(compareTarget, { ...readCompareAppearance(params), updateHistory: false });
     }
   }
 }
 
-const shell = document.querySelector('[data-models-shell]');
+const shell = globalThis.document?.querySelector('[data-models-shell]');
 if (shell) {
   initModelsStudio(shell);
 }

@@ -21,20 +21,6 @@
     #080c15;
 }
 
-.worlds-scene:not([hidden]):not([data-scene-ready]):not([data-browsing]):not(.has-celestial-focus) {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.worlds-scene:not([hidden])[data-scene-ready]:not([data-browsing]):not(.has-celestial-focus) {
-  animation: worlds-enter 480ms ease-out both;
-}
-
-@keyframes worlds-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 .worlds-background, .worlds-connections {
   position: absolute;
   inset: 0;

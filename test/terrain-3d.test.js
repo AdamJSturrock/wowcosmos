@@ -606,6 +606,16 @@ test('map-earth-controls builds accessible toolbar with proper ARIA roles, focus
     controls.buttons.compass.dispatchEvent({ type: 'dblclick', bubbles: true });
     assert.deepEqual(events.at(-1), ['north', { resetTilt: true }]);
 
+    controls.update({ supports3D: false, supportsBasemap: false });
+    const eventCount = events.length;
+    for (const btn of [controls.buttons.compass, controls.buttons.toggle3D]) {
+      assert.equal(btn.getAttribute('aria-disabled'), 'true');
+      btn.click();
+    }
+    assert.equal(events.length, eventCount);
+    controls.update({ supports3D: true });
+    assert.equal(controls.buttons.compass.hasAttribute('aria-disabled'), false);
+
     controls.dispose();
     assert.equal(container.children.length, 0);
   } finally {

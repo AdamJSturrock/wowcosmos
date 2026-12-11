@@ -11,7 +11,7 @@
 }
 
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
+[hidden]:not([hidden="until-found"]) { display: none !important; }
 html { scroll-padding-top: 84px; }
 body { margin: 0; background: var(--night); color: var(--paper); font: 16px/1.55 var(--body); font-size-adjust: from-font; overflow-x: clip; }
 a { color: inherit; }

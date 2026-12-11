@@ -234,6 +234,8 @@ export function buildWatchUrl({
   modelsPath = '/models/',
   model = 'arthas-menethil',
   variant = 0,
+  tint = 0,
+  wield = null,
   style = 'classic',
   lighting = 'gold',
   bg = '',
@@ -247,6 +249,8 @@ export function buildWatchUrl({
   const url = new URL(modelsPath, origin);
   url.searchParams.set('model', model || 'arthas-menethil');
   if (variant > 0) url.searchParams.set('variant', String(variant));
+  if (tint > 0) url.searchParams.set('tint', String(tint));
+  if (wield) url.searchParams.set('wield', wield);
   if (bg && bg !== 'obsidian' && bg !== 'studio') {
     url.searchParams.set('bg', bg);
   }
@@ -339,15 +343,7 @@ async function resolveEmbedTarget(rawInput, variant = 0, { tint = 0, wield = nul
     }
   }
 
-  const fallback = await resolveShowcase3DModel('arthas-menethil', 0);
-  return fallback
-    ? {
-      param: 'arthas-menethil',
-      variant: 0,
-      category: fallback.category || 'hero',
-      resolved: fallback,
-    }
-    : null;
+  return null;
 }
 
 async function initEmbedPlayer(root) {
@@ -390,6 +386,8 @@ async function initEmbedPlayer(root) {
   const state = {
     model: config.model,
     variant: config.variant,
+    tint: config.tint,
+    wield: config.wield,
     name: 'Arthas Menethil (The Lich King)',
     resolvedEntry: null,
     bg: config.bg,
@@ -399,6 +397,7 @@ async function initEmbedPlayer(root) {
     transparent: config.transparent,
     style: config.style,
     lighting: config.lighting,
+    lightingExplicit: config.lightingExplicit,
     camera: config.camera,
     yaw: config.yaw,
     pitch: config.pitch,
@@ -525,6 +524,8 @@ async function initEmbedPlayer(root) {
       modelsPath,
       model: state.model,
       variant: state.variant,
+      tint: state.tint,
+      wield: state.wield,
       style: state.style,
       lighting: state.lighting,
       bg: state.bg,
@@ -617,7 +618,7 @@ async function initEmbedPlayer(root) {
 
   async function ensureStage() {
     if (state.stage) return state.stage;
-    state.stage = await createBoss3DStage(canvasHost, {
+    state.stagePromise ??= createBoss3DStage(canvasHost, {
       turntable: state.turntable,
       lighting: state.lighting,
       styleMode: state.style,
@@ -626,8 +627,14 @@ async function initEmbedPlayer(root) {
       particles: state.particles,
       onStateChange: syncUi,
       onCameraChange: postCameraView,
+    }).then(stage => {
+      state.stage = stage;
+      return stage;
+    }).catch(error => {
+      state.stagePromise = null;
+      throw error;
     });
-    return state.stage;
+    return state.stagePromise;
   }
 
   function postReady(animations) {
@@ -649,13 +656,19 @@ async function initEmbedPlayer(root) {
 
   async function loadEmbedModel(modelInput, opts = {}) {
     const seq = ++state.loadSeq;
-    const requestedVariant = opts.variant != null ? opts.variant : state.variant;
-    const requestedTint = opts.tint != null ? opts.tint : state.tint;
-    const requestedWield = opts.wield !== undefined ? opts.wield : state.wield;
-    const requestedAnim = opts.anim != null ? opts.anim : state.anim;
+    state.lastRequest = { modelInput, opts };
+    const requestedVariant = opts.variant ?? 0;
+    const requestedTint = opts.tint ?? 0;
+    const requestedWield = opts.wield ?? null;
+    const requestedAnim = String(opts.anim || state.anim);
     const requestedAutoplay = opts.autoplay != null ? Boolean(opts.autoplay) : state.autoplay;
     if (opts.style && VALID_STYLES.has(opts.style)) state.style = opts.style;
-    if (opts.lighting && VALID_LIGHTINGS.has(opts.lighting)) state.lighting = opts.lighting;
+    if (opts.lighting && VALID_LIGHTINGS.has(opts.lighting)) {
+      state.lighting = opts.lighting;
+      state.lightingExplicit = true;
+    }
+    const requestedLighting = state.lightingExplicit ? state.lighting : undefined;
+    const requestedStyle = state.style;
     if (opts.camera && VALID_CAMERAS.has(opts.camera)) {
       state.camera = opts.camera;
       state.hasCustomCamera = false;
@@ -679,6 +692,7 @@ async function initEmbedPlayer(root) {
     }
 
     if (errorEl) errorEl.hidden = true;
+    if (titlePill) titlePill.hidden = true;
     if (loadingEl) {
       loadingEl.hidden = false;
       if (loadingTextEl) loadingTextEl.textContent = d.labelLoading || 'Loading 3D model...';
@@ -695,6 +709,10 @@ async function initEmbedPlayer(root) {
 
       state.model = target.param;
       state.variant = target.variant;
+      state.tint = target.resolved.activeTintIndex ?? 0;
+      state.wield = requestedWield ? target.resolved.activeWieldMode : null;
+      state.anim = requestedAnim;
+      state.autoplay = requestedAutoplay;
       state.name = target.resolved.name || target.param;
       state.resolvedEntry = target.resolved;
       if (catEl) catEl.textContent = categoryLabel(target.category);
@@ -703,14 +721,14 @@ async function initEmbedPlayer(root) {
       updateBrandBadge();
 
       const loaded = await stage.loadModel(target.resolved, {
-        lighting: state.lightingExplicit ? state.lighting : undefined,
+        lighting: requestedLighting,
         triggerSplash: false,
       });
       if (seq !== state.loadSeq) return;
 
-      stage.applyStyleMode(state.style);
-      if (state.lightingExplicit) {
-        stage.applyLighting(state.lighting);
+      stage.applyStyleMode(requestedStyle);
+      if (requestedLighting) {
+        stage.applyLighting(requestedLighting);
       } else if (target.resolved?.lighting) {
         state.lighting = target.resolved.lighting;
       }
@@ -759,12 +777,15 @@ async function initEmbedPlayer(root) {
       }
 
       if (loadingEl) loadingEl.hidden = true;
+      if (titlePill) titlePill.hidden = !config.title;
       postReady(clips);
     } catch (err) {
       if (seq !== state.loadSeq) return;
       if (loadingEl) loadingEl.hidden = true;
       if (errorEl) errorEl.hidden = false;
-      if (errorTextEl) errorTextEl.textContent = d.labelError || err?.message || 'Could not load this 3D model.';
+      if (errorTextEl) errorTextEl.textContent = /WebGL unavailable/i.test(err?.message)
+        ? d.labelWebglError || '3D viewing needs WebGL. Enable hardware acceleration or try another browser.'
+        : d.labelError || 'Could not load this 3D model.';
     }
   }
 
@@ -808,12 +829,13 @@ async function initEmbedPlayer(root) {
     state.stage?.setPlinth({ mode: next });
   });
   fxBtn?.addEventListener('click', () => state.stage?.setParticlesEnabled(!state.particles));
-  for (const btn of resetBtns) {
-    btn.addEventListener('click', () => {
-      state.camera = 'full';
-      state.stage?.resetCamera({ animate: true });
-    });
+  function resetCamera() {
+    state.camera = 'full';
+    state.hasCustomCamera = false;
+    state.stage?.resetCamera({ animate: true });
+    updateBrandBadge();
   }
+  for (const btn of resetBtns) btn.addEventListener('click', resetCamera);
   const mobileControlsMq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(max-width: 600px)')
     : null;
@@ -845,13 +867,16 @@ async function initEmbedPlayer(root) {
     }
   });
 
-  retryBtn?.addEventListener('click', () => loadEmbedModel(state.model, { variant: state.variant }));
+  retryBtn?.addEventListener('click', () => {
+    const request = state.lastRequest;
+    if (request) loadEmbedModel(request.modelInput, request.opts);
+  });
   canvasHost?.addEventListener('pointerdown', () => {
     if (isMobileControlsOpen()) {
       setMobileControlsOpen(false, { restoreFocus: false });
     }
   });
-  canvasHost?.addEventListener('dblclick', () => state.stage?.resetCamera({ animate: true }));
+  canvasHost?.addEventListener('dblclick', resetCamera);
 
   const getFullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
   const canRequestFullscreen = () => {
@@ -900,12 +925,14 @@ async function initEmbedPlayer(root) {
       return;
     }
     const tag = event.target?.tagName;
-    if (tag === 'SELECT' || tag === 'INPUT' || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.defaultPrevented || event.isComposing || event.target?.isContentEditable
+      || tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === ' ') {
+      if (event.target?.closest?.('button, a, summary, [role="button"]')) return;
       event.preventDefault();
       state.stage?.setPaused(!state.paused);
     } else if (event.key === 'r' || event.key === 'R') {
-      state.stage?.resetCamera({ animate: true });
+      resetCamera();
     } else if (event.key === 'f' || event.key === 'F') {
       toggleFullscreen();
     }
@@ -913,6 +940,7 @@ async function initEmbedPlayer(root) {
 
   // Full postMessage Control API
   window.addEventListener('message', (event) => {
+    if (event.source !== window.parent) return;
     const msg = event.data;
     if (!msg || typeof msg !== 'object' || msg.type !== 'wowcosmos-3d') return;
     const { action, value } = msg;
@@ -1024,15 +1052,7 @@ async function initEmbedPlayer(root) {
         break;
       }
       case 'resetCamera':
-        state.camera = 'full';
-        state.hasCustomCamera = false;
-        state.yaw = null;
-        state.pitch = null;
-        state.zoom = null;
-        state.panX = null;
-        state.panY = null;
-        state.stage?.resetCamera({ animate: true });
-        updateBrandBadge();
+        resetCamera();
         break;
       case 'loadModel':
       case 'setModel':
@@ -1041,6 +1061,8 @@ async function initEmbedPlayer(root) {
         } else if (value && typeof value === 'object' && value.model) {
           loadEmbedModel(value.model, {
             variant: value.variant != null ? value.variant : 0,
+            tint: value.tint,
+            wield: value.wield,
             anim: value.anim,
             lighting: value.lighting,
             style: value.style,
@@ -1063,6 +1085,8 @@ async function initEmbedPlayer(root) {
   updateBrandBadge();
   await loadEmbedModel(config.model, {
     variant: config.variant,
+    tint: config.tint,
+    wield: config.wield,
     anim: config.anim,
     autoplay: config.autoplay,
   });

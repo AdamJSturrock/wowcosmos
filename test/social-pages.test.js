@@ -159,6 +159,11 @@ test('the Worker permanently redirects legacy share URLs and preserves query str
   assert.equal(response.headers.get('Location'), '/classic/kalimdor/?ref=old');
   const home = await worker.fetch(new Request('https://wowcosmos.com/share/retail--worlds/'), { ASSETS: assets });
   assert.equal(home.headers.get('Location'), '/atlas/');
+  for (const locale of ['fr', 'es', 'de', 'it']) {
+    const localized = await worker.fetch(new Request(`https://wowcosmos.com/${locale}/share/classic--kalimdor/?ref=old`), { ASSETS: assets });
+    assert.equal(localized.status, 301);
+    assert.equal(localized.headers.get('Location'), `/${locale}/classic/kalimdor/?ref=old`);
+  }
   const unknown = await worker.fetch(new Request('https://wowcosmos.com/share/no-such-zone/'), { ASSETS: assets });
   assert.equal(unknown.status, 404);
 });

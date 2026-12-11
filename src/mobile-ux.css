@@ -14,6 +14,9 @@
   [popover]:not(.\:popover-open) { display: none; }
 }
 
+/* Without the browser's top layer, the navigation needs to clear its siblings. */
+.map-shell > .map-navigation:has(#atlas-overflow.\:popover-open) { z-index: 32; }
+
 @keyframes mux-drop-in { from { opacity: 0; translate: 0 -6px; } }
 @keyframes mux-rise-in { from { opacity: .4; translate: 0 10px; } }
 
@@ -279,6 +282,20 @@
   .map-tools > :is(#retail-projection, .placement-tools) { grid-column: 1 / -1; order: 2; }
   .map-tools > #retail-projection { min-height: 42px; border-radius: 10px; }
   .map-tools .placement-adjustments { position: static; flex: 1 0 100%; width: auto; margin-top: 6px; }
+  .sidebar-layers-body > .map-tools {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    max-width: none;
+    margin-top: 8px;
+    overflow: visible;
+  }
+  .sidebar-layers-body .mobile-layers-head { display: none; }
+  .sidebar-layers-body .map-tools > #retail-projection { grid-area: 1 / 1; font-size: 16px; }
+  .sidebar-layers-body .placement-tools:not([hidden]) { display: contents; }
+  .sidebar-layers-body #placement-toggle { grid-area: 1 / 2; width: 44px; height: 44px; }
+  .sidebar-layers-body .placement-adjustments { grid-column: 1 / -1; min-width: 0; }
+  .sidebar-layers-body .placement-adjustments > select { grid-column: 1 / -1; font-size: 16px; }
 
   /* Worlds overlays: the top-bar layers button replaces the floating "Map tools" row. */
   .map-shell .worlds-scene > .worlds-tools {
@@ -428,8 +445,13 @@
     inset: -4px -3px;
   }
 
-  .map-shell:not([data-mobile-sheet="expanded"]) > .map-title :is(#map-kicker, #map-description, #era-coverage, .chart-links, #map-status, #map-credit, .map-tour-label, .map-tour-caret) {
+  .map-shell:not([data-mobile-sheet="expanded"]) > .map-title :is(#map-kicker, #map-description, #era-coverage, .chart-links, #map-credit, .map-tour-label, .map-tour-caret) {
     display: none;
+  }
+  .map-shell:not([data-mobile-sheet="expanded"]) > .map-title #map-status:not([hidden]) {
+    max-height: 18dvh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
   }
   .map-shell:not([data-mobile-sheet="expanded"]) > .map-title #map-title {
     margin: 0;
@@ -767,8 +789,7 @@
 /* ── Integration polish: era tray & lore sheet stacking on mobile ── */
 @media (max-width: 780px) {
   .map-panel:has(.era-timeline[data-mobile-era="expanded"]) .map-shell > :is(.map-controls, .map-title, .legend) {
-    opacity: 0;
-    pointer-events: none;
+    visibility: hidden;
   }
 
   .map-shell:has(#place-lore:not([hidden])) {
@@ -776,8 +797,7 @@
   }
 
   .map-shell:has(#place-lore:not([hidden])) > .map-controls {
-    opacity: 0;
-    pointer-events: none;
+    visibility: hidden;
   }
 
   /* Prevent accidental text selection & long-press callouts on mobile map chrome */

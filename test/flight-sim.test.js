@@ -19,6 +19,7 @@ import {
   altitudeToGlobeScale,
   altitudeToGlobeTilt,
   altitudeToWorldHeight,
+  createAzerothFlightSim,
   createFlightPhysicsState,
   stepFlightPhysics,
   selectFlightAnimationClip,
@@ -44,11 +45,13 @@ function createMockDom() {
     constructor(tagName) {
       this.tagName = tagName.toUpperCase();
       this.attributes = new Map();
+      this.dataset = {};
       this.children = [];
       this.parentNode = null;
       this.listeners = new Map();
       this.style = {
         setProperty: (k, v) => { this.style[k] = v; },
+        removeProperty: k => { delete this.style[k]; },
       };
       this.hidden = false;
       this.tabIndex = 0;
@@ -107,11 +110,16 @@ function createMockDom() {
       activeElement = this;
       this.dispatchEvent({ type: 'focusin', bubbles: true });
     }
-    querySelector() { return null; }
+    querySelector(selector) {
+      return selector === '[data-touch-knob]' ? new MockElement('div') : null;
+    }
+    querySelectorAll() { return []; }
   }
 
   const doc = {
     body: null,
+    addEventListener() {},
+    removeEventListener() {},
     createElement: tag => {
       const el = new MockElement(tag);
       el.ownerDocument = doc;
@@ -443,6 +451,44 @@ test('createEarthControls renders optional Flight Simulator button next to Pegma
   } finally {
     globalThis.HTMLElement = prevHtmlEl;
   }
+});
+
+test('stopping during world selection cancels takeoff and a failed retry leaves the atlas usable', async t => {
+  const { doc } = createMockDom();
+  const status = doc.createElement('p');
+  status.hidden = true;
+  doc.getElementById = id => id === 'map-status' ? status : null;
+  const previousWindow = globalThis.window;
+  globalThis.window = doc.createElement('window');
+  t.after(() => {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  });
+  const log = t.mock.method(console, 'error', () => {});
+  const changes = [];
+  let complete;
+  const sim = createAzerothFlightSim({
+    hostElement: doc.body,
+    onActiveChange: active => changes.push(active),
+    onSelectWorld: () => new Promise((resolve, reject) => { complete = { resolve, reject }; }),
+  });
+  const pending = sim.startFlight({ startLocationId: 'outland' });
+  sim.stop();
+  complete.resolve();
+  await pending;
+  assert.deepEqual(changes, []);
+  assert.equal(status.hidden, true);
+  assert.equal(log.mock.callCount(), 0);
+  const retry = sim.startFlight({ startLocationId: 'draenor' });
+  const cause = new Error('Could not load world');
+  complete.reject(cause);
+  await retry;
+  assert.deepEqual(changes, [false]);
+  assert.equal(log.mock.calls[0].arguments[1], cause);
+  assert.equal(sim.isActive(), false);
+  assert.equal(status.hidden, false);
+  assert.match(status.textContent, /Flight couldn’t start/);
+  sim.dispose();
 });
 
 // ── 5. Modern Web Guidance, Brand & Integration Invariants ──────────────

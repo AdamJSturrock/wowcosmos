@@ -1402,6 +1402,7 @@ export default {
     "Transparent": "Transparente",
     "Heroes": "Héroes",
     "Starships": "Naves",
+    "Points": "Puntos",
     "Ships & Vehicles": "Naves y vehículos",
     "Vehicle": "Vehículo",
     "Monuments": "Monumentos",

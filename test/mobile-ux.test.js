@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { createMobileUx } from '../src/mobile-ux.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -32,8 +33,58 @@ test('the mobile controller manages all four HUD states and feature-detects popo
     assert.match(js, new RegExp(`(?:\\bdataset\\.${property}\\s*=|\\bsetAttribute\\(\\s*['"]${attribute}['"])`), attribute);
   }
 
-  assert.match(js, /(?:Object\.hasOwn\(HTMLElement\.prototype,\s*['"]popover['"]\)|['"]popover['"]\s+in\s+HTMLElement\.prototype)/);
-  assert.match(js, /popover-polyfill/);
+  assert.match(js, /typeof atlasOverflow\.showPopover/);
+  assert.match(js, /installPopoverFallback\(trigger, atlasOverflow\)/);
+  assert.doesNotMatch(js, /unpkg\.com/);
+});
+
+test('rotating an atlas restores the same layout controls and clears open mobile state', t => {
+  const original = { window: globalThis.window, document: globalThis.document };
+  t.after(() => Object.assign(globalThis, original));
+  const element = () => Object.assign(new EventTarget(), {
+    dataset: {}, querySelector: () => null,
+    setAttribute(name, value) { this[name] = value; },
+    append(child) { child.parentElement = this; },
+    insertBefore(child, sibling) { assert.equal(sibling, child.nextSibling); this.append(child); },
+  });
+  const media = Object.assign(new EventTarget(), { matches: true });
+  const workspace = element();
+  const mapShell = element();
+  const panel = Object.assign(element(), { parentElement: mapShell, nextSibling: element() });
+  const sidebar = element();
+  const sheet = element();
+  const layers = element();
+  const clean = element();
+  const selectors = {
+    '#map-tools-panel': panel,
+    '#sidebar-layers-box .sidebar-layers-body': sidebar,
+    '[data-mobile-sheet-toggle]': sheet,
+    '#mobile-layers-toggle': layers,
+    '[data-toggle-mobile-clean]': clean,
+  };
+  globalThis.window = Object.assign(new EventTarget(), { matchMedia: () => media });
+  globalThis.document = Object.assign(new EventTarget(), { querySelector: selector => selectors[selector] });
+  const controls = createMobileUx({ mapShell, workspace, onOpenResourcesTab() {} });
+  const rotate = mobile => {
+    media.matches = mobile;
+    media.dispatchEvent(new Event('change'));
+  };
+  assert.equal(panel.parentElement, sidebar);
+  for (const [open, button, attribute] of [
+    [controls.setLayers, layers, 'aria-expanded'],
+    [controls.setSheet, sheet, 'aria-expanded'],
+    [controls.setCleanMode, clean, 'aria-pressed'],
+  ]) {
+    open(true);
+    assert.equal(button[attribute], 'true');
+    rotate(false);
+    assert.equal(button[attribute], 'false');
+    assert.equal(panel.parentElement, mapShell);
+    rotate(true);
+    assert.equal(panel.parentElement, sidebar);
+    assert.equal(mapShell.dataset.mobileSheet, 'collapsed');
+    assert.equal(mapShell.dataset.mobileLayers, 'closed');
+  }
 });
 
 test('mobile overlays use their responsive breakpoints and safe-area insets', () => {

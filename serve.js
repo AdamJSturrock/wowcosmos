@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { loadAllLocales, localeFromPath, stripLocalePrefix } from './src/i18n.js';
 import { audioResponse } from './server/audio-response.js';
-import { atlasRedirect, legacyAtlasKey } from './server/atlas-redirect.js';
+import { atlasRedirect, legacyAtlasKey, siteAliasPath } from './server/atlas-redirect.js';
 import { CASC_API_RE, handleCascProxyRequest } from './server/casc-proxy.js';
 import { createMemoryKv, handleLeaderboardRequest, LEADERBOARD_API_PATH } from './server/leaderboard-api.js';
 import { handleBossQuizPartyRequest, PARTY_API_PREFIX } from './server/boss-quiz-party.js';
@@ -40,7 +40,7 @@ import { renderVideosPage } from './scripts/videos-page.js';
 import {
   addonPath, bossQuizPartyPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
-  storeDigitalPath, storeLibraryPath, storeMerchandisePath, storePath,
+  storeDigitalPath, storePath,
   toursPath, videosPath,
 } from './src/library-paths.js';
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
@@ -117,7 +117,6 @@ const localCascCache = {
   },
 };
 const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/gathering\/[a-z0-9-]+\.(?:json|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/models\/[a-z0-9-]+\.glb|src\/space-sim\/(?:ui\/)?[a-z0-9-]+\.(?:css|js|webp)|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
-const PLAY_ALIAS_RE = /^(\/(?:fr|es|de|it))?\/play\/?$/;
 const indexTemplateUrl = new URL('index.html', root);
 let indexTemplateCache = { mtimeMs: -1, text: '' };
 
@@ -182,6 +181,11 @@ async function handleRequest(request, response) {
     : `http://127.0.0.1:${request.socket.localPort}`;
   const url = new URL(request.url, localOrigin);
   const path = url.pathname;
+  // This module is generated in memory locally. A static lookup would return 404.
+  if (path === libraryIndexPath) {
+    response.writeHead(200, { 'Content-Type': contentTypes.js, 'Cache-Control': 'no-cache' }).end(renderLibraryIndex());
+    return;
+  }
   const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
   if (staticAssetPattern.test(file)) {
     const extension = file.split('.').at(-1);
@@ -218,9 +222,9 @@ async function handleRequest(request, response) {
     }
     return;
   }
-  const playAlias = PLAY_ALIAS_RE.exec(path);
-  if (playAlias) {
-    response.writeHead(301, { Location: `${playAlias[1] || ''}${playPath}${url.search}` }).end();
+  const alias = siteAliasPath(path);
+  if (alias) {
+    response.writeHead(301, { Location: alias + url.search }).end();
     return;
   }
   const legacyKey = legacyAtlasKey(path);
@@ -388,14 +392,12 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
     } else if (policyPages.has(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin, locale));
-    } else if (basePath === merchandisePath || basePath === merchandisePath.slice(0, -1) || basePath === storeMerchandisePath || basePath === storeMerchandisePath.slice(0, -1)) {
+    } else if (basePath === merchandisePath || basePath === merchandisePath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderMerchandisePage(origin, locale));
     } else if (basePath === storeDigitalPath || basePath === storeDigitalPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderDigitalStorePage(origin, locale));
     } else if (basePath === storePath || basePath === storePath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderStoreHubPage(origin, locale));
-    } else if (basePath === storeLibraryPath || basePath === storeLibraryPath.slice(0, -1)) {
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderLibraryPage(origin, undefined, undefined, locale));
     } else if (basePath === videosPath || basePath === videosPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin, locale));
     } else if (basePath === galleryPath || basePath === galleryPath.slice(0, -1)) {
@@ -446,8 +448,6 @@ async function handleRequest(request, response) {
       const { renderTourCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderTourCard(tourCard.tour, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
-    } else if (path === libraryIndexPath) {
-      response.writeHead(200, { 'Content-Type': contentTypes.js }).end(renderLibraryIndex());
     } else if (libraryCardForPath.has(path)) {
       const { renderLibraryCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderLibraryCard(libraryCardForPath.get(path), root);

@@ -99,14 +99,16 @@
 
 .site-nav-menu {
   position: fixed;
+  z-index: 2;
   inset: auto;
   /* Fallback offset for browsers without anchor() */
   inset-block-start: var(--nav-height, 68px);
   inset-block-start: anchor(--site-menu-btn bottom);
   inset-inline-end: clamp(12px, 4.5vw, 24px);
-  inline-size: min(82dvw, 280px);
+  inline-size: min(82vw, 280px);
   max-inline-size: calc(100dvw - 24px);
   block-size: auto;
+  max-block-size: calc(100vh - var(--nav-height, 68px) - 16px);
   max-block-size: calc(100dvh - var(--nav-height, 68px) - 16px);
   margin: 0;
   margin-block-start: 8px;
@@ -554,16 +556,17 @@
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] {
   position: fixed;
-  position-area: block-end center;
-  position-try-fallbacks: flip-block, block-end span-inline-start, block-end span-inline-end;
+  z-index: 2;
   inset: auto;
   height: auto;
-  inline-size: min(94dvw, 680px);
+  inline-size: min(94vw, 680px);
   max-inline-size: calc(100dvw - 24px);
+  max-block-size: calc(100vh - 80px);
+  max-block-size: calc(100dvh - 80px);
   margin: 0;
-  margin-block-start: 10px;
   padding: 14px;
-  overflow: visible;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid #967cb875;
   border-radius: 16px;
   background:
@@ -578,12 +581,8 @@
     0 1px 0 #ffe5b826 inset;
 }
 
-.site-masthead.is-wide .site-nav-dropdown-list[popover]::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 100%;
-  block-size: 14px;
+.site-masthead.is-wide .site-nav-dropdown-list[popover]::backdrop {
+  pointer-events: none;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover]:is(:popover-open, .\:popover-open) {
@@ -594,9 +593,7 @@
 
 /* Wide layout: Lore & Tools dropdowns render as crisp vertical icon-card lists */
 .site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] {
-  position-area: block-end span-inline-end;
-  position-try-fallbacks: flip-block, flip-inline, block-end span-inline-start;
-  inline-size: min(92dvw, 356px);
+  inline-size: min(92vw, 356px);
   padding: 10px;
 }
 
@@ -761,13 +758,6 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-accent) 55%, transparent) inset;
 }
 
-@supports not (position-area: block-end) {
-  .site-masthead.is-wide .site-nav-dropdown-list[popover] {
-    position: fixed;
-    margin: 0;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .site-masthead.is-wide .site-nav-dropdown-list[popover] {
     opacity: 0;
@@ -854,6 +844,10 @@
   display: grid;
   gap: 2px;
   min-inline-size: 184px;
+  max-block-size: calc(100vh - 76px);
+  max-block-size: calc(100dvh - 76px);
+  overflow: auto;
+  overscroll-behavior: contain;
   max-inline-size: calc(100dvw - 24px);
   padding: 6px;
   border: 1px solid #79678f66;
@@ -937,8 +931,17 @@
 }
 
 @media (max-width: 420px) {
-  .site-brand img {
-    inline-size: 96px;
+  .site-masthead:not(.is-wide) .site-brand img {
+    inline-size: min(96px, 26vw);
+  }
+
+  .site-masthead:not(.is-wide) .site-masthead-inner {
+    gap: 4px;
+    inline-size: calc(100% - 20px);
+  }
+
+  .site-nav {
+    gap: 5px;
   }
 
   .site-menu-toggle {
@@ -953,9 +956,24 @@
     font-size: 12.5px;
   }
 
-  .site-report-issue-btn {
+  .site-nav .site-report-issue-btn {
     inline-size: 44px;
     min-block-size: 44px;
+  }
+}
+
+@media (max-width: 359px) {
+  .site-menu-toggle span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .site-menu-toggle {
+    justify-content: center;
+    inline-size: 44px;
   }
 }
 

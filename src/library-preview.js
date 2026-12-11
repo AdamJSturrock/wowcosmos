@@ -49,6 +49,8 @@ if (link && dialog?.showModal) {
 
   link.addEventListener('click', event => {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // Leave the direct publisher link intact when inline PDFs would only download.
+    if (link.dataset.previewProvider === 'pdf' && navigator.pdfViewerEnabled === false) return;
     const google = link.dataset.previewProvider === 'google';
     const source = new URL(link.href);
     if (google) {

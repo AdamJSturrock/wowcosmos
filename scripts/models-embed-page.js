@@ -61,6 +61,7 @@ ${alternateLinksHtml(modelsEmbedPath, origin).join('\n')}
     data-embed-mobile-controls="closed"
     data-label-loading="${escape(tr('Loading 3D model...', locale))}"
     data-label-error="${escape(tr('Could not load this 3D model.', locale))}"
+    data-label-webgl-error="${escape(tr('3D viewing needs WebGL. Enable hardware acceleration or try another browser.', locale))}"
     data-label-play="${escape(tr('Play animation', locale))}"
     data-label-pause="${escape(tr('Pause animation', locale))}"
     data-label-enter-fs="${escape(tr('Enter full screen', locale))}"

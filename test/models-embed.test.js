@@ -22,9 +22,11 @@ import {
   applyPreviewFrameSize,
   buildEmbedUrl,
   buildIframeSnippet,
+  copyModelText,
   getPreviewFrameGeometry,
 } from '../src/models-embed-docs.js';
 import worker from '../server/worker.js';
+import { modelAppearance, readCompareAppearance, writeComparison } from '../src/models-view-state.js';
 
 const productionOrigin = 'https://wowcosmos.com';
 
@@ -189,6 +191,67 @@ test('parseEmbedParams, normalizeHexColor, and buildWatchUrl support bg=auto, Wa
     watchCustomCam,
     'https://wowcosmos.com/models/?model=arthas-death-knight&style=comic&lighting=frost&yaw=18&pitch=-4&zoom=0.32&panY=0.35',
   );
+});
+
+test('a shared comparison preserves the selected appearance across swaps and clears it on exit', () => {
+  const params = new URLSearchParams('variant=3&compare=old&cwield=old');
+  const state = {
+    compareItem: { param: 'hero-example' },
+    compareResolved: { activeModelIndex: 2, activeTintIndex: 3, activeWieldMode: 'single' },
+    compareScaleMode: 'fitted',
+    compareHeightSource: 'natural',
+  };
+  writeComparison(params, state);
+  assert.equal(params.get('compare'), state.compareItem.param);
+  assert.equal(params.get('cscale'), 'fitted');
+  assert.equal(params.get('chsrc'), 'natural');
+  assert.deepEqual(readCompareAppearance(params), {
+    variantIndex: 2, tintIndex: 3, wieldMode: 'single',
+  });
+  assert.deepEqual(modelAppearance(state.compareResolved), readCompareAppearance(params));
+  writeComparison(params, { compareItem: { param: 'boss-1636' } });
+  assert.equal(params.toString(), 'variant=3&compare=boss-1636');
+  writeComparison(params, {});
+  assert.equal(params.toString(), 'variant=3');
+  assert.deepEqual(readCompareAppearance(new URLSearchParams('cvariant=-1&ctint=bad')),
+    { variantIndex: 0, tintIndex: 0, wieldMode: null });
+});
+
+test('embed links carry the chosen appearance and explicit lighting into the full viewer', () => {
+  const url = buildEmbedUrl({ model: 'hero-example', variant: 3, tint: 2, wield: 'single', lighting: 'gold', yaw: 42 });
+  const parsed = parseEmbedParams(new URL(url).search);
+  assert.equal(parsed.lightingExplicit, true);
+  const watch = new URL(buildWatchUrl(parsed));
+  assert.equal(watch.pathname, '/models/');
+  assert.deepEqual(Object.fromEntries(watch.searchParams), {
+    model: 'hero-example', variant: '3', tint: '2', wield: 'single', lighting: 'gold', yaw: '42',
+  });
+  assert.equal(parseEmbedParams('?model=hero-example').lightingExplicit, false);
+});
+
+test('denied clipboard access falls back inside a modal and never reports a failed copy as successful', async () => {
+  const events = [];
+  const field = {
+    style: {},
+    focus() { events.push('focus'); },
+    select() { events.push('select'); },
+    remove() { events.push('remove'); },
+  };
+  const modal = { append(el) { assert.equal(el, field); events.push('append'); } };
+  const button = {
+    closest() { return modal; },
+    focus() { events.push('restore'); },
+    ownerDocument: {
+      defaultView: { navigator: { clipboard: { async writeText() { throw new Error('Permission denied'); } } } },
+      createElement() { return field; },
+      execCommand(cmd) { events.push(cmd); return false; },
+    },
+  };
+  assert.equal(await copyModelText('Shared model', button), false);
+  assert.equal(field.value, 'Shared model');
+  assert.deepEqual(events, ['append', 'focus', 'select', 'copy', 'remove', 'restore']);
+  button.ownerDocument.execCommand = () => true;
+  assert.equal(await copyModelText('Shared model', button), true);
 });
 
 test('embed player exports full postMessage Control API including setCameraView and getCamera', () => {

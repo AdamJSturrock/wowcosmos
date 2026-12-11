@@ -1430,6 +1430,7 @@ export default {
     "Transparent": "Trasparente",
     "Heroes": "Eroi",
     "Starships": "Astronavi",
+    "Points": "Punti",
     "Ships & Vehicles": "Navi e veicoli",
     "Vehicle": "Veicolo",
     "Monuments": "Monumenti",

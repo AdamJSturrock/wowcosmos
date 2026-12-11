@@ -1452,6 +1452,7 @@ export default {
     "Transparent": "Transparent",
     "Heroes": "Héros",
     "Starships": "Vaisseaux",
+    "Points": "Points",
     "Ships & Vehicles": "Vaisseaux et véhicules",
     "Vehicle": "Véhicule",
     "Monuments": "Monuments",

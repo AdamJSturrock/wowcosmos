@@ -735,6 +735,7 @@ function gpuSurface(canvas, options = {}) {
   let savedFogBand = defaultRetailFogBand;
   let savedWhirlpool = whirlpoolTexture;
   let terrain3d = null;
+  let supportsTerrain = true;
   let contextLost = false;
   let lostAt = 0;
   let disposed = false;
@@ -753,6 +754,7 @@ function gpuSurface(canvas, options = {}) {
   }
 
   function initGl() {
+    supportsTerrain = true;
     program = gl.createProgram();
     gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertexSource));
     gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragmentSource));
@@ -900,6 +902,8 @@ function gpuSurface(canvas, options = {}) {
   canvas.addEventListener?.('webglcontextrestored', onRestored, false);
 
   return {
+    canvas,
+    get supportsTerrain() { return supportsTerrain; },
     texture(base, details = [], world, vortex = whirlpoolTexture, band = defaultRetailFogBand, native) {
       savedTextureArgs = [base, details, world, vortex, band, native];
       detailLayers = details;
@@ -954,8 +958,17 @@ function gpuSurface(canvas, options = {}) {
           || Boolean(earth3d.flightCamera)
         )
       );
-      if (use3DTerrain) {
-        terrain3d ??= createTerrain3DRenderer(gl, { onDemReady: earth3d.onDemReady });
+      if (use3DTerrain && supportsTerrain && !terrain3d) {
+        try {
+          terrain3d = createTerrain3DRenderer(gl, { onDemReady: earth3d.onDemReady });
+        } catch {
+          // Some GPUs link the painted globe but reject the larger terrain shader.
+          if (gl.isContextLost()) return null;
+          supportsTerrain = false;
+          options.onTerrainUnavailable?.();
+        }
+      }
+      if (use3DTerrain && terrain3d) {
         const atlasTex = textureCache && savedBaseImage ? textureCache.get(savedBaseImage)?.tex : textures[0];
         const flightCam = earth3d.flightCamera || null;
         terrain3d.draw({
@@ -1145,13 +1158,14 @@ function gpuSurface(canvas, options = {}) {
 
 // Software sphere rendering keeps the same camera and hit targets when WebGL
 // is unavailable, for example in a browser with graphics acceleration disabled.
-function softwareSurface(canvas) {
+function softwareSurface(canvas, { cacheTextures = false } = {}) {
   const context = canvas.getContext('2d');
-  const texture = document.createElement('canvas');
-  const source = texture.getContext('2d', { willReadFrequently: true });
+  const scratch = document.createElement('canvas');
+  const source = scratch.getContext('2d', { willReadFrequently: true });
+  const previewTextures = cacheTextures ? new WeakMap() : null;
   const cap = polarPigment();
   const capPixels = cap.getContext('2d').getImageData(0, 0, cap.width, cap.height).data;
-  let pixels;
+  let texture;
   let frame;
   let vortex = whirlpoolTexture;
   let baseImage;
@@ -1164,6 +1178,8 @@ function softwareSurface(canvas) {
   let cityPixels;
   let band = defaultRetailFogBand;
   return {
+    canvas,
+    supportsTerrain: false,
     texture(base, details = [], world, whirlpool = whirlpoolTexture, fogBand = defaultRetailFogBand, native) {
       band = fogBand;
       vortex = whirlpool;
@@ -1191,12 +1207,24 @@ function softwareSurface(canvas) {
         blendKey = fades.join();
         const layers = detailLayers.map((layer, index) => ({ ...layer, opacity: fades[index] }))
           .filter(layer => layer.opacity > 0);
-        const image = layers.length ? composeChart(baseImage, layers) : baseImage;
-        texture.width = image.width;
-        texture.height = image.height;
-        source.drawImage(image, 0, 0);
-        pixels = source.getImageData(0, 0, image.width, image.height).data;
+        // A single software renderer alternates between the Worlds cards.
+        // Keep a small readback per preview instead of copying full maps per frame.
+        const key = layers.length ? detailLayers : baseImage;
+        texture = previewTextures?.get(key);
+        if (!texture || texture.base !== baseImage || texture.blend !== blendKey) {
+          const image = layers.length ? composeChart(baseImage, layers) : baseImage;
+          const scale = cacheTextures ? Math.min(1, 1024 / image.width) : 1;
+          scratch.width = Math.max(1, Math.round(image.width * scale));
+          scratch.height = Math.max(1, Math.round(image.height * scale));
+          source.drawImage(image, 0, 0, scratch.width, scratch.height);
+          texture = {
+            base: baseImage, blend: blendKey, width: scratch.width, height: scratch.height,
+            pixels: source.getImageData(0, 0, scratch.width, scratch.height).data,
+          };
+          previewTextures?.set(key, texture);
+        }
       }
+      const pixels = texture?.pixels;
       const nativeFade = nativeTexture ? nativeOpacity(view.scale, nativeTexture.reveal, sharpDetail) : 0;
       const ratio = Math.min(1, (nativeFade ? 820 : 520) / Math.max(width, height));
       const w = Math.max(1, Math.round(width * ratio));
@@ -1421,9 +1449,9 @@ export function createSurface(canvas, options) {
   } catch {
     const replacement = canvas.cloneNode();
     canvas.replaceWith(replacement);
-    return softwareSurface(replacement);
+    return softwareSurface(replacement, options);
   }
-  return softwareSurface(canvas);
+  return softwareSurface(canvas, options);
 }
 
 // Single shared offscreen WebGL context for all 248px Worlds Scene globe previews
@@ -1442,6 +1470,8 @@ export function createSpherePreviewRenderer() {
     }
     offscreen = document.createElement('canvas');
     surface = createSurface(offscreen, { cacheTextures: true });
+    // A failed WebGL shader requires a fresh canvas for the 2D renderer.
+    offscreen = surface.canvas;
     return surface;
   }
 

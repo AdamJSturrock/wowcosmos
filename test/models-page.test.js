@@ -8,7 +8,8 @@ import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
-import { CATALOG_SHARD_TOTAL_ENTRIES } from '../src/catalog-shards-manifest.js';
+import { catalogShardsManifest } from '../src/catalog-shards-manifest.js';
+import { bossRowKey, visibleShardCount } from '../src/model-catalog-counts.js';
 import {
   ARTIFACT_SHIELD_ROLL_RAD,
   defaultWieldModeForEntry,
@@ -19,18 +20,28 @@ import {
 } from '../src/boss-viewer-3d.js';
 import { parseEmbedParams } from '../src/models-embed.js';
 import { buildEmbedQueryParams } from '../src/models-embed-docs.js';
+import { SHOWCASE_ROUTES, SHOWCASE_EXPANSIONS } from '../src/models-page.js';
+import { socialDestination } from '../src/social-catalog.js';
+import { expansionById } from '../src/expansion-timeline.js';
 
 const productionOrigin = 'https://wowcosmos.com';
 const root = new URL('../', import.meta.url);
 
 await loadAllLocales(['core']);
 
+test('every hand-authored 3D showcase points to a real atlas route and a selectable expansion', () => {
+  for (const [slug, route] of Object.entries(SHOWCASE_ROUTES)) {
+    assert.equal(socialDestination(route).hash, route, slug);
+  }
+  for (const [slug, expansion] of Object.entries(SHOWCASE_EXPANSIONS)) {
+    assert.ok(expansionById.has(expansion), slug);
+  }
+});
+
 test('3D Model Viewer page renders full-screen studio shell, dynamic catalog counts, controls, and SEO across all 5 locales', () => {
-  const baseUniqueModels = new Set([
-    ...Object.values(boss3DManifest).map(e => e.file),
-    ...Object.values(showcase3DManifest).map(e => e.file),
-  ]).size;
-  const uniqueModels = baseUniqueModels + (Number(CATALOG_SHARD_TOTAL_ENTRIES) || 0);
+  const bossRows = new Set(Object.entries(boss3DManifest).map(([id, entry]) => bossRowKey(entry, id)));
+  const catalogSize = bossRows.size + Object.keys(showcase3DManifest).length
+    + Object.values(catalogShardsManifest).reduce((sum, shard) => sum + visibleShardCount(shard), 0);
 
   const enHtml = renderModelsPage(productionOrigin, 'en');
   assert.match(enHtml, /<link rel="canonical" href="https:\/\/wowcosmos\.com\/models\/">/);
@@ -68,7 +79,7 @@ test('3D Model Viewer page renders full-screen studio shell, dynamic catalog cou
   assert.match(enHtml, /data-share-discord/);
   assert.match(enHtml, /data-share-native/);
   assert.match(enHtml, /<option value="Ready">Ready<\/option>/);
-  assert.ok(enHtml.includes(`<strong data-catalog-count>${uniqueModels}</strong>`), 'shows dynamic unique 3D model count');
+  assert.ok(enHtml.includes(`<strong data-catalog-count>${catalogSize}</strong>`), 'shows the same rows as the loaded catalog');
   assert.match(enHtml, /"@type":"WebApplication"/);
   assert.doesNotMatch(enHtml, /—/);
 

@@ -107,6 +107,8 @@ test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths
   const cases = [
     ['https://www.wowcosmos.com/library/', 'https://wowcosmos.com/library/'],
     ['https://www.wowcosmos.com/library/?q=arthas', 'https://wowcosmos.com/library/?q=arthas'],
+    ['https://www.wowcosmos.com//outside.example/path?ref=old', 'https://wowcosmos.com//outside.example/path?ref=old'],
+    ['https://wowcosmos.com/fr/cataclysm/molten-front/?ref=old', 'https://wowcosmos.com/fr/cataclysm/firelands/molten-front/?ref=old'],
     ['https://wowcosmos.example.workers.dev/atlas/?utm=1', 'https://wowcosmos.com/atlas/?utm=1'],
     ['https://wowcosmos.com/store/library/', 'https://wowcosmos.com/library/'],
     ['https://wowcosmos.com/store/library?sort=year', 'https://wowcosmos.com/library/?sort=year'],

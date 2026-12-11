@@ -561,7 +561,7 @@
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="3.5" height="6" rx="1.5"/><rect x="17.5" y="13" width="3.5" height="6" rx="1.5"/></svg>
           <span>Audio Tours</span>
         </button>
-        <div class="mobile-era-bar"><button type="button" class="mobile-era-step" data-mobile-era-step="-1" aria-label="Previous expansion">‹</button><button type="button" id="mobile-era-toggle" class="mobile-era-toggle" aria-expanded="false" aria-controls="era-scroll"><img class="mobile-era-logo" src="" alt="" width="48" height="20" hidden><span class="mobile-era-name">Classic</span><span class="mobile-era-year">2004</span><svg class="mobile-era-caret" viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3.5-3.5 3.5 3.5"/></svg></button><button type="button" class="mobile-era-step" data-mobile-era-step="1" aria-label="Next expansion">›</button></div>
+        <div class="mobile-era-bar"><button type="button" class="mobile-era-step" data-mobile-era-step="-1" aria-label="Previous expansion">‹</button><button type="button" id="mobile-era-toggle" class="mobile-era-toggle" aria-expanded="false" aria-controls="era-scroll"><img class="mobile-era-logo" alt="" width="48" height="20" hidden><span class="mobile-era-name">Classic</span><span class="mobile-era-year">2004</span><svg class="mobile-era-caret" viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3.5-3.5 3.5 3.5"/></svg></button><button type="button" class="mobile-era-step" data-mobile-era-step="1" aria-label="Next expansion">›</button></div>
         <button class="era-step era-step--previous" type="button" aria-label="Scroll to earlier eras" aria-controls="era-scroll" disabled><span aria-hidden="true">‹</span></button>
         <div id="era-scroll" class="era-scroll"><ol class="era-track"></ol></div>
         <button class="era-step era-step--next" type="button" aria-label="Scroll to later eras" aria-controls="era-scroll" disabled><span aria-hidden="true">›</span></button>
@@ -656,7 +656,7 @@
       <div class="boss-lightbox-stage">
         <button type="button" class="boss-lightbox-nav boss-lightbox-nav--prev" data-lightbox-action="prev" aria-label="Previous boss">‹</button>
         <figure class="boss-lightbox-figure">
-          <img class="boss-lightbox-img" src="" alt="" decoding="async" referrerpolicy="no-referrer">
+          <img class="boss-lightbox-img" alt="" decoding="async" referrerpolicy="no-referrer">
           <figcaption class="boss-lightbox-caption"></figcaption>
         </figure>
         <button type="button" class="boss-lightbox-nav boss-lightbox-nav--next" data-lightbox-action="next" aria-label="Next boss">›</button>
@@ -777,6 +777,35 @@
     </div>
   </dialog>
   <dialog id="streetview-dialog" class="streetview-dialog" closedby="any" aria-label="Azeroth Street View"></dialog>
-  <script type="module" src="/src/app.js"></script>
+  <div id="atlas-retry" hidden>
+    <span role="alert"></span>
+    <button type="button"></button>
+  </div>
+  <script>
+    // This recovery path must also work when the module graph fails to load.
+    (() => {
+      const root = document.documentElement;
+      const panel = document.getElementById('atlas-retry');
+      const [message, label] = ({
+        de: ['Der Atlas konnte noch nicht geladen werden.', 'Erneut versuchen'],
+        es: ['El atlas aún no se ha cargado.', 'Volver a intentar'],
+        fr: ['L’atlas n’a pas pu se charger.', 'Réessayer'],
+        it: ['L’atlante non si è ancora caricato.', 'Riprova'],
+      })[root.lang] || ['The atlas hasn’t loaded.', 'Try again'];
+      const retry = panel.querySelector('button');
+      retry.textContent = label;
+      retry.addEventListener('click', () => location.reload());
+      function offerRetry() {
+        if (!root.dataset.atlasBoot) return;
+        panel.hidden = false;
+        panel.querySelector('span').textContent = message;
+      }
+      document.addEventListener('error', event => {
+        if (event.target.id === 'atlas-entry') offerRetry();
+      }, true);
+      setTimeout(offerRetry, 15000);
+    })();
+  </script>
+  <script type="module" id="atlas-entry" src="/src/app.js"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 
 import { PLAYABLE_SHIPS, STAR_SYSTEMS } from './cosmos-data.js';
 import { createSpaceSimEngine } from './engine.js';
+import { createFlightAxes } from './controls.js';
 import { createHoloStarMap } from './starmap.js';
 import { TALENT_TREES, SHIP_UPGRADES } from './progression.js';
 import {
@@ -182,6 +183,27 @@ function formatDistance(meters) {
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
+}
+
+function showLaunchFailure(error) {
+  const root = document.querySelector('[data-space-root]');
+  const loader = root?.querySelector('[data-space-loader]');
+  if (!loader || root.dataset.phase === 'error') return;
+  console.error('Space simulator startup failed', error);
+  delete document.documentElement.dataset.orbitAscending;
+  document.documentElement.style.removeProperty('--orbit-boot-color');
+  root.dataset.phase = 'error';
+  loader.hidden = false;
+  loader.setAttribute('role', 'alert');
+  loader.querySelector('[data-loader-bar]').hidden = true;
+  loader.querySelector('[data-loader-status]').textContent = 'The 3D simulator couldn’t start.';
+  loader.querySelector('[data-loader-tip]').textContent = 'Check that your browser supports WebGL 2 and hardware acceleration is on.';
+  const retry = document.createElement('button');
+  retry.className = 'space-btn space-btn--gold';
+  retry.textContent = 'Retry';
+  retry.addEventListener('click', () => window.location.reload());
+  const back = root.querySelector('.space-menu-top-actions a').cloneNode(true);
+  loader.querySelector('.space-loader-card').append(retry, back);
 }
 
 function initSpaceSim() {
@@ -666,7 +688,6 @@ function initSpaceSim() {
   async function performAutoAscentIfNeeded() {
     if (!pendingOrbitAscent || orbitAscentLaunched) return;
     orbitAscentLaunched = true;
-    clearFromOrbitQueryParam();
     const { shipId, systemId, bodyId, cameraMode } = pendingOrbitAscent;
     const beforeFxAt = lastTransitionFxAt;
     if (typeof engine.launchFromOrbit === 'function') {
@@ -690,6 +711,7 @@ function initSpaceSim() {
         bodyName: bodyId || systemId || '',
       });
     }
+    clearFromOrbitQueryParam();
     requestAnimationFrame(() => {
       delete document.documentElement.dataset.orbitAscending;
       document.documentElement.style.removeProperty('--orbit-boot-color');
@@ -697,6 +719,8 @@ function initSpaceSim() {
   }
 
   function syncPhaseUi(phase) {
+    if (root.dataset.phase === 'error') return;
+    releaseControls();
     root.dataset.phase = phase;
     loaderEl.hidden = phase !== 'loading';
     menuEl.hidden = phase !== 'menu';
@@ -720,7 +744,7 @@ function initSpaceSim() {
       if (mobSpeedUnit) mobSpeedUnit.textContent = 'M/S';
     }
     if (phase === 'menu' && pendingOrbitAscent && !orbitAscentLaunched) {
-      performAutoAscentIfNeeded();
+      performAutoAscentIfNeeded().catch(showLaunchFailure);
     }
   }
 
@@ -728,12 +752,13 @@ function initSpaceSim() {
   const engine = createSpaceSimEngine({
     viewport,
     callbacks: {
+      onLaunchFailure: showLaunchFailure,
       onLoadProgress(pct, label) {
         if (loaderFill) loaderFill.style.width = `${pct}%`;
         if (loaderBar) loaderBar.setAttribute('aria-valuenow', String(pct));
         if (loaderStatus) loaderStatus.textContent = label;
         if (pct >= 100 && pendingOrbitAscent && !orbitAscentLaunched) {
-          setTimeout(() => performAutoAscentIfNeeded(), 60);
+          setTimeout(() => performAutoAscentIfNeeded().catch(showLaunchFailure), 60);
         }
       },
       onPhaseChange: syncPhaseUi,
@@ -805,6 +830,7 @@ function initSpaceSim() {
         syncProgressionUi(pState);
       },
       onPhotoModeChange(pm) {
+        releaseControls();
         syncPhotoModeUi(pm);
       },
       onKillFeed(ev) {
@@ -831,8 +857,8 @@ function initSpaceSim() {
 
   // ── 3D HOLOGRAPHIC STAR MAP (EVE ONLINE x FEL HAMMER) ─────────────────
   let starMap = null;
-  if (starMapHost) {
-    starMap = createHoloStarMap({
+  function createStarMap() {
+    return createHoloStarMap({
       THREE: engine.THREE,
       container: starMapHost,
       systems: STAR_SYSTEMS,
@@ -855,10 +881,18 @@ function initSpaceSim() {
   }
 
   function openStarMap() {
-    if (!starMap) return;
+    if (!starMapHost) return;
+    try {
+      starMap ??= createStarMap();
+    } catch {
+      starMapHost.replaceChildren();
+      showBanner('STAR MAP UNAVAILABLE', 'Close other 3D tabs and try again.');
+      return;
+    }
     if (engine.phase === 'menu' || engine.phase === 'cinematic') {
       engine.startImmediate();
     }
+    releaseControls();
     starMapHost.hidden = false;
     engine.setPaused(true);
     starMap.open({
@@ -872,7 +906,7 @@ function initSpaceSim() {
     if (!starMap) return;
     starMap.close();
     starMapHost.hidden = true;
-    engine.setPaused(false);
+    engine.setPaused(!settingsEl.hidden || talentsDialog?.open || arenaDialog?.open);
   }
 
   // ── HANGAR ROSTER & SHIP DOSSIER ──────────────────────────────────────
@@ -1361,15 +1395,18 @@ function initSpaceSim() {
   }
 
   // ── UI BUTTON WIRING ──────────────────────────────────────────────────
+  function syncQualityControls() {
+    for (const btn of root.querySelectorAll('[data-quality]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.quality === engine.quality));
+    }
+    if (settingQuality) settingQuality.value = engine.quality;
+    if (settingBloom) settingBloom.checked = engine.quality !== 'mobile';
+  }
+  syncQualityControls();
   for (const btn of root.querySelectorAll('[data-quality]')) {
     btn.addEventListener('click', () => {
-      const q = btn.dataset.quality;
-      engine.setQuality(q);
-      for (const b of root.querySelectorAll('[data-quality]')) {
-        b.setAttribute('aria-pressed', b.dataset.quality === q ? 'true' : 'false');
-      }
-      if (settingQuality) settingQuality.value = q;
-      if (settingBloom) settingBloom.checked = q !== 'mobile';
+      engine.setQuality(btn.dataset.quality);
+      syncQualityControls();
     });
   }
 
@@ -1776,6 +1813,7 @@ function initSpaceSim() {
 
   function openTalentsDialog() {
     if (!talentsDialog) return;
+    releaseControls();
     engine.audio.unlock();
     engine.audio.playUiClick();
     if (engine.phase === 'playing') engine.setPaused(true);
@@ -1946,6 +1984,7 @@ function initSpaceSim() {
 
   function openArenaDialog(defaultTab = 'mp') {
     if (!arenaDialog) return;
+    releaseControls();
     engine.audio.unlock();
     engine.audio.playUiClick();
     if (engine.phase === 'playing') engine.setPaused(true);
@@ -2033,13 +2072,17 @@ function initSpaceSim() {
     }
   });
 
+  let primaryPulseTimer;
+  function pulsePrimary(duration) {
+    clearTimeout(primaryPulseTimer);
+    axes.hold('pulse', true);
+    primaryPulseTimer = setTimeout(() => axes.hold('pulse', false), duration);
+  }
+
   // Clickable Bottom Painted Weapon Slots
   root.querySelector('[data-weapon-primary]')?.addEventListener('click', () => {
     engine.audio.unlock();
-    engine.input.firePrimary = true;
-    setTimeout(() => {
-      if (!keys.has('Space') && !mouseLeftDown) engine.input.firePrimary = false;
-    }, 180);
+    pulsePrimary(180);
   });
   root.querySelector('[data-weapon-missile]')?.addEventListener('click', () => {
     engine.audio.unlock();
@@ -2098,8 +2141,11 @@ function initSpaceSim() {
   // Settings Modal
   function toggleSettings(open) {
     const show = typeof open === 'boolean' ? open : settingsEl.hidden;
+    releaseControls();
     settingsEl.hidden = !show;
-    engine.setPaused(show);
+    engine.setPaused(show || starMap?.isOpen() || talentsDialog?.open || arenaDialog?.open);
+    if (show) settingsEl.querySelector('[data-close-settings]')?.focus();
+    else root.querySelector('[data-open-settings]')?.focus();
   }
 
   root.querySelector('[data-open-settings]')?.addEventListener('click', () => toggleSettings(true));
@@ -2122,44 +2168,66 @@ function initSpaceSim() {
   });
   settingQuality?.addEventListener('change', () => {
     engine.setQuality(settingQuality.value);
-    if (settingBloom) settingBloom.checked = settingQuality.value !== 'mobile';
+    syncQualityControls();
   });
 
   root.querySelector('[data-gameover-respawn]')?.addEventListener('click', () => engine.respawnPlayer());
   root.querySelector('[data-gameover-hangar]')?.addEventListener('click', () => engine.setPhase('menu'));
 
   // ── KEYBOARD & MOUSE CONTROLS (EVERSPACE 2 / FREELANCER FEEL!) ────────
-  const keys = new Set();
+  const axes = createFlightAxes(engine.input);
+  const { keys } = axes;
   const lastRollTapAt = { KeyA: 0, KeyD: 0, KeyQ: 0, KeyE: 0 };
   const DOUBLE_TAP_WINDOW_MS = 260;
 
-  function syncKeyboardAxes() {
-    engine.input.throttleDelta = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
-    engine.input.yaw = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
-    engine.input.pitch = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0);
-    engine.input.roll = (keys.has('KeyQ') ? 1 : 0) - (keys.has('KeyE') ? 1 : 0);
-    engine.input.boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    engine.input.brake = keys.has('KeyZ');
-    engine.input.firePrimary = keys.has('Space') || (engine.input.mouseSteerEnabled && mouseLeftDown);
-  }
-
-  let mouseLeftDown = false;
   let cameraDragActive = false;
   let cameraDragButton = 0;
   let cameraDragDist = 0;
   let hangarDragActive = false;
   let lastPtrX = 0;
   let lastPtrY = 0;
+  let viewportPointerId = null;
+  let stickPtrId = null;
+  let thrPtrId = null;
+  const actionPointers = new Map();
+
+  function releaseControls() {
+    clearTimeout(primaryPulseTimer);
+    axes.reset();
+    if (hangarDragActive) engine.handleHangarDrag(0, 0, false);
+    if (cameraDragActive) engine.cockpit.handleOrbitPointer(0, 0, false);
+    cameraDragActive = hangarDragActive = false;
+    stickPtrId = thrPtrId = viewportPointerId = null;
+    actionPointers.clear();
+    if (stickKnob) stickKnob.style.transform = 'translate(0, 0)';
+    updateAimCursorVisual(0, 0);
+  }
+
+  window.addEventListener('blur', releaseControls);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) releaseControls();
+  });
 
   window.addEventListener('keydown', (e) => {
-    if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!settingsEl.hidden) {
+      if (e.code === 'Escape') toggleSettings(false);
+      return;
+    }
+    if (e.target?.closest?.('input, select, textarea, [contenteditable]')) return;
+    if (talentsDialog?.open || arenaDialog?.open) {
+      if (e.code === 'KeyK' && !e.repeat && talentsDialog?.open) talentsDialog.close();
+      if (e.code === 'KeyL' && !e.repeat && arenaDialog?.open) arenaDialog.close();
+      return;
+    }
+    if (e.repeat && !keys.has(e.code)) return;
     if (engine.phase === 'cinematic' && (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter')) {
       e.preventDefault();
       engine.finishCinematic();
       return;
     }
 
-    if (e.code === 'Tab' && engine.phase === 'playing' && !starMap?.isOpen()) {
+    if (e.code === 'Tab' && engine.phase === 'playing' && !starMap?.isOpen() && !engine.photoMode.active && dossierEl.hidden) {
       e.preventDefault();
       engine.audio.playUiClick();
       setMouseSteerMode(!engine.input.mouseSteerEnabled);
@@ -2186,13 +2254,11 @@ function initSpaceSim() {
     }
 
     if (e.code === 'KeyK' && !starMap?.isOpen()) {
-      if (talentsDialog?.open) talentsDialog.close();
-      else openTalentsDialog();
+      openTalentsDialog();
       return;
     }
     if (e.code === 'KeyL' && !starMap?.isOpen()) {
-      if (arenaDialog?.open) arenaDialog.close();
-      else openArenaDialog('mp');
+      openArenaDialog('mp');
       return;
     }
 
@@ -2265,18 +2331,22 @@ function initSpaceSim() {
       }
     }
 
+    if (engine.phase !== 'playing' || starMap?.isOpen()) return;
     keys.add(e.code);
-    syncKeyboardAxes();
+    axes.sync();
   });
 
   window.addEventListener('keyup', (e) => {
     keys.delete(e.code);
-    syncKeyboardAxes();
+    axes.sync();
   });
 
   viewport.addEventListener('contextmenu', (e) => e.preventDefault());
 
   viewport.addEventListener('pointerdown', (e) => {
+    if (viewportPointerId !== null) return;
+    viewportPointerId = e.pointerId;
+    try { viewport.setPointerCapture(e.pointerId); } catch { /* Window listeners still handle release. */ }
     engine.audio.unlock();
     lastPtrX = e.clientX;
     lastPtrY = e.clientY;
@@ -2293,8 +2363,7 @@ function initSpaceSim() {
       }
       if (engine.input.mouseSteerEnabled) {
         if (e.button === 0) {
-          mouseLeftDown = true;
-          syncKeyboardAxes();
+          axes.setMouseDown(true);
         } else if (e.button === 2) {
           cameraDragActive = true;
           cameraDragButton = 2;
@@ -2310,6 +2379,8 @@ function initSpaceSim() {
   });
 
   window.addEventListener('pointermove', (e) => {
+    if (!settingsEl.hidden || starMap?.isOpen() || talentsDialog?.open || arenaDialog?.open) return;
+    if (viewportPointerId !== null && e.pointerId !== viewportPointerId) return;
     const dx = e.clientX - lastPtrX;
     const dy = e.clientY - lastPtrY;
     lastPtrX = e.clientX;
@@ -2329,7 +2400,7 @@ function initSpaceSim() {
       if (cameraDragActive) {
         cameraDragDist += Math.abs(dx) + Math.abs(dy);
         engine.cockpit.handleOrbitPointer(dx, dy, true);
-      } else if (engine.input.mouseSteerEnabled && !isTouchDevice) {
+      } else if (engine.input.mouseSteerEnabled && !isTouchDevice && e.pointerType !== 'touch' && viewport.contains(e.target)) {
         const rect = viewport.getBoundingClientRect();
         engine.input.mouseX = clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
         engine.input.mouseY = clamp(((e.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
@@ -2346,32 +2417,31 @@ function initSpaceSim() {
     }
   });
 
-  window.addEventListener('pointerup', (e) => {
+  function endViewportDrag(e) {
+    if (e.pointerId !== viewportPointerId) return;
+    viewportPointerId = null;
     if (hangarDragActive) {
       hangarDragActive = false;
       engine.handleHangarDrag(0, 0, false);
     }
-    if (e.button === 0 && mouseLeftDown) {
-      mouseLeftDown = false;
-      syncKeyboardAxes();
-    }
+    axes.setMouseDown(false);
     if (cameraDragActive) {
       const wasClick = cameraDragDist <= 5;
       const btn = cameraDragButton;
       cameraDragActive = false;
       engine.cockpit.handleOrbitPointer(0, 0, false);
-      if (wasClick && engine.phase === 'playing') {
+      if (e.type === 'pointerup' && wasClick && engine.phase === 'playing' && !engine.photoMode.active) {
         if (btn === 2) {
           engine.fireSecondaryMissile();
         } else if (btn === 0 && !engine.input.mouseSteerEnabled) {
-          engine.input.firePrimary = true;
-          setTimeout(() => {
-            if (!keys.has('Space')) engine.input.firePrimary = false;
-          }, 120);
+          pulsePrimary(120);
         }
       }
     }
-  });
+  }
+  window.addEventListener('pointerup', endViewportDrag);
+  window.addEventListener('pointercancel', endViewportDrag);
+  viewport.addEventListener('lostpointercapture', endViewportDrag);
 
   viewport.addEventListener('wheel', (e) => {
     if (e.target instanceof Element && e.target.closest('dialog, .space-modal, .space-panel')) return;
@@ -2398,43 +2468,40 @@ function initSpaceSim() {
   // ── MOBILE TOUCH VIRTUAL JOYSTICK & ACTION BUTTONS ────────────────────
   const stickZone = root.querySelector('[data-touch-stick="left"]');
   const stickKnob = root.querySelector('[data-stick-knob="left"]');
-  let stickPtrId = null;
-
   if (stickZone && stickKnob) {
-    stickZone.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      engine.audio.unlock();
-      stickPtrId = e.pointerId;
-      try { stickZone.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
-      engine.input.throttleDelta = 0.65;
-    });
-    stickZone.addEventListener('pointermove', (e) => {
+    const moveStick = (e) => {
       if (e.pointerId !== stickPtrId) return;
-      const rect = stickZone.getBoundingClientRect();
+      const rect = stickKnob.parentElement.getBoundingClientRect();
       const cx = rect.left + rect.width * 0.5;
       const cy = rect.top + rect.height * 0.5;
       const maxR = 40;
       const dx = clamp(e.clientX - cx, -maxR, maxR);
       const dy = clamp(e.clientY - cy, -maxR, maxR);
       stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-      engine.input.mouseX = dx / maxR;
-      engine.input.mouseY = dy / maxR;
+      axes.steer(dx / maxR, dy / maxR);
+    };
+    stickZone.addEventListener('pointerdown', (e) => {
+      if (stickPtrId !== null) return;
+      e.preventDefault();
+      engine.audio.unlock();
+      stickPtrId = e.pointerId;
+      try { stickZone.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
+      moveStick(e);
     });
+    stickZone.addEventListener('pointermove', moveStick);
     const releaseStick = (e) => {
       if (e.pointerId !== stickPtrId) return;
       stickPtrId = null;
       stickKnob.style.transform = 'translate(0, 0)';
-      engine.input.mouseX = 0;
-      engine.input.mouseY = 0;
-      engine.input.throttleDelta = 0;
+      axes.steer(0, 0);
     };
     stickZone.addEventListener('pointerup', releaseStick);
     stickZone.addEventListener('pointercancel', releaseStick);
+    stickZone.addEventListener('lostpointercapture', releaseStick);
   }
 
   // Vertical Touch Throttle Slider beside left STEER joystick
   if (throttleRail) {
-    let thrPtrId = null;
     const applyThrottleTouch = (clientY) => {
       const track = throttleRail.querySelector('.space-throttle-track');
       if (!track) return;
@@ -2445,6 +2512,7 @@ function initSpaceSim() {
       if (throttleThumb) throttleThumb.style.bottom = `calc(${Math.round(ratio * 100)}% - 10px)`;
     };
     throttleRail.addEventListener('pointerdown', (e) => {
+      if (thrPtrId !== null) return;
       e.preventDefault();
       engine.audio.unlock();
       thrPtrId = e.pointerId;
@@ -2461,23 +2529,28 @@ function initSpaceSim() {
     };
     throttleRail.addEventListener('pointerup', endThr);
     throttleRail.addEventListener('pointercancel', endThr);
+    throttleRail.addEventListener('lostpointercapture', endThr);
   }
 
   for (const btn of root.querySelectorAll('[data-touch-action]')) {
     const action = btn.dataset.touchAction;
     if (action === 'fire' || action === 'boost') {
       btn.addEventListener('pointerdown', (e) => {
+        if (actionPointers.has(action)) return;
         e.preventDefault();
         engine.audio.unlock();
-        if (action === 'fire') engine.input.firePrimary = true;
-        if (action === 'boost') engine.input.boost = true;
+        actionPointers.set(action, e.pointerId);
+        try { btn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+        axes.hold(action, true);
       });
-      const release = () => {
-        if (action === 'fire') engine.input.firePrimary = false;
-        if (action === 'boost') engine.input.boost = false;
+      const release = (e) => {
+        if (actionPointers.get(action) !== e.pointerId) return;
+        actionPointers.delete(action);
+        axes.hold(action, false);
       };
       btn.addEventListener('pointerup', release);
       btn.addEventListener('pointercancel', release);
+      btn.addEventListener('lostpointercapture', release);
     } else {
       btn.addEventListener('click', () => {
         engine.audio.unlock();
@@ -2530,8 +2603,16 @@ function initSpaceSim() {
   };
 }
 
+function launch() {
+  try {
+    initSpaceSim();
+  } catch (error) {
+    showLaunchFailure(error);
+  }
+}
+
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initSpaceSim, { once: true });
+  document.addEventListener('DOMContentLoaded', launch, { once: true });
 } else {
-  initSpaceSim();
+  launch();
 }

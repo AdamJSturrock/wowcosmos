@@ -476,7 +476,7 @@ test('Compare Mode supports True 1:1 / Fitted scale, In-Game / Natural heights, 
   assert.match(pageHtml, /data-compare-scale="true"/, 'Compare toolbar must include True 1:1 toggle');
   assert.match(pageHtml, /data-compare-hsrc="natural"/, 'Compare toolbar must include Natural mesh scale toggle');
   assert.match(pageHtml, /data-compare-ruler-toggle/, 'Compare toolbar must include 3D Ruler toggle');
-  assert.match(pageJs, /url\.searchParams\.set\('compare'/, 'Compare model must persist to ?compare= URL parameter');
+  assert.match(pageJs, /writeComparison\(url\.searchParams, state\)/, 'Location and shared links use the same comparison settings');
   assert.match(pageJs, /focusGroup' in HTMLElement\.prototype/, 'Compare toolbar must guard roving-tabindex fallback behind focusGroup feature detection');
   assert.match(cssSrc, /\.models-compare-actions \.models-chip-btn\[aria-pressed="true"\]/, 'Toggled toolbar state must be styled from aria-pressed');
 });

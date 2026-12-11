@@ -94,7 +94,7 @@ export function buildEmbedQueryParams(opts = {}) {
   }
 
   if (opts.style && opts.style !== 'classic') params.set('style', opts.style);
-  if (opts.lighting && opts.lighting !== 'gold') params.set('lighting', opts.lighting);
+  if (opts.lighting) params.set('lighting', opts.lighting);
 
   const yaw = cleanNum(opts.yaw, -180, 180, 1);
   const pitch = cleanNum(opts.pitch, -75, 75, 1);
@@ -156,17 +156,43 @@ export function buildIframeSnippet(opts = {}, {
   return `<iframe\n  src="${src}"\n  width="${preset.width}"\n  height="${preset.height}"\n  style="border:0;border-radius:12px;"\n  title="${safeTitle}"\n  loading="lazy"\n  allow="fullscreen; accelerometer"\n  allowfullscreen\n></iframe>`;
 }
 
-function wireCopyButton(button, getText) {
+export async function copyModelText(text, button) {
+  if (!text) return false;
+  const doc = button.ownerDocument;
+  try {
+    const clipboard = doc.defaultView?.navigator?.clipboard;
+    if (clipboard?.writeText) {
+      await clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* A denied Clipboard API can still allow a user-initiated copy. */ }
+  const field = doc.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;opacity:0;pointer-events:none';
+  // A modal makes fields mounted outside it inert.
+  (button.closest('dialog, [popover]') || doc.body).append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    return Boolean(doc.execCommand?.('copy'));
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    button.focus({ preventScroll: true });
+  }
+}
+
+export function wireCopyButton(button, getText) {
   if (!button) return;
-  const original = button.textContent;
+  const original = [...button.childNodes];
+  let timer;
   button.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(getText());
-      button.textContent = 'Copied!';
-      setTimeout(() => {
-        button.textContent = original;
-      }, 1700);
-    } catch {}
+    const copied = await copyModelText(getText(), button);
+    button.textContent = copied ? 'Copied!' : 'Copy failed';
+    clearTimeout(timer);
+    timer = setTimeout(() => button.replaceChildren(...original), 1700);
   });
 }
 

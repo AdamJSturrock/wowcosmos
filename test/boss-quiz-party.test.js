@@ -26,6 +26,45 @@ function getReq(path) {
   return new Request(`https://wowcosmos.com${path}`, { method: 'GET' });
 }
 
+test('a missing Battle Pets catalog keeps the party in the lobby and allows a retry', async (t) => {
+  const engine = new PartyRoomEngine('PET99');
+  const host = engine.createRoom({ hostName: 'Host', variant: 'battle-pet', totalRounds: 5 });
+  const start = { action: 'start', hostToken: host.hostToken };
+  const entries = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`pet-${i}`, { name: `Critter ${i}` }]));
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({ entries }));
+  fetchMock.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }));
+  const failed = await engine.handleAction(start);
+  assert.equal(failed.status, 503);
+  assert.equal(engine.status, 'lobby');
+  assert.equal(engine.matchNumber, 0);
+  const retried = await engine.handleAction(start);
+  assert.equal(retried.ok, true);
+  assert.equal(retried.room.round.target.variant, 'battle-pet');
+  assert.equal(engine.matchNumber, 1);
+});
+
+test('party answer recovery is idempotent and cannot submit a delayed vote to a rematch', async () => {
+  const engine = new PartyRoomEngine('ACK99');
+  const now = Date.now();
+  const host = engine.createRoom({ hostName: 'Host', totalRounds: 5 }, now);
+  engine.joinRoom({ name: 'Guest' }, now);
+  const started = await engine.handleAction({ action: 'start', hostToken: host.hostToken }, now);
+  const vote = {
+    action: 'answer', playerId: host.playerId, token: host.token,
+    matchNumber: started.room.matchNumber, roundIndex: 0, choiceId: started.room.round.choices[0].id,
+  };
+  const stale = await engine.handleAction({ ...vote, matchNumber: vote.matchNumber - 1 }, now + 10);
+  assert.equal(stale.status, 409);
+  assert.equal(engine.roundAnswers.size, 0);
+  const first = await engine.handleAction(vote, now + 100, { includeSnapshot: false });
+  assert.equal(first.accepted, true);
+  const retry = await engine.handleAction(vote, now + 1300);
+  assert.equal(retry.alreadyAnswered, true);
+  assert.equal(retry.room.round.yourChoiceId, vote.choiceId);
+  assert.equal(engine.roundAnswers.size, 1);
+  assert.equal(engine.roundAnswers.get(host.playerId).elapsedMs, 100);
+});
+
 test('Party Mode never reads or writes LEADERBOARD KV across full create -> 100-player join -> play -> podium -> rematch lifecycle', async () => {
   resetLocalPartyState();
   let kvCalls = 0;

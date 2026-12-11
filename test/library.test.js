@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
-import { booksById, libraryBooks, libraryBookForPath, libraryCategories, placeBooks, placesForBook, renderLibraryIndex } from '../scripts/library-catalog.js';
+import { booksById, bookTopics, libraryBooks, libraryBookForPath, libraryCategories, placeBooks, placesForBook, renderLibraryIndex } from '../scripts/library-catalog.js';
+import { getShelves } from '../src/library-page.js';
 import { renderDigitalStorePage } from '../scripts/digital-store-page.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
 import { coverGeometry } from '../scripts/library-cover-sources.js';
@@ -36,6 +37,15 @@ test('each shelf edition has a unique route and ISBN editions have tagged Amazon
     }
   }
   assert.equal(libraryBookForPath('/library/unknown-title/'), undefined);
+});
+
+test('all books stay searchable when grouped by an optional topic', () => {
+  for (const topic of ['characters', 'factions', 'eras', 'collections']) {
+    const books = libraryBooks.map(({ id }) => ({ id, facets: { [topic]: bookTopics[id]?.[topic] || [] } }));
+    const shelves = getShelves(books, topic);
+    assert.deepEqual(new Set([...shelves.values()].flat()), new Set(books), topic);
+    assert.deepEqual(shelves.get('Other books'), books.filter(book => !book.facets[topic].length));
+  }
 });
 
 test('place-to-book references resolve to catalogue pages and real atlas destinations', () => {

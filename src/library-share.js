@@ -13,7 +13,7 @@ if (share) {
   const pathLocale = localeFromPath(location.pathname);
   const docLocale = document.documentElement.lang;
   const locale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(docLocale) ? docLocale : 'en');
-  const localeReady = locale !== 'en' ? loadLocale(locale, ['core']) : Promise.resolve();
+  if (locale !== 'en') loadLocale(locale, ['core']);
 
   const button = share.querySelector('button');
   const status = share.querySelector('[role="status"]');
@@ -23,7 +23,7 @@ if (share) {
   share.hidden = false;
 
   button.addEventListener('click', async () => {
-    await localeReady;
+    // Web Share and clipboard writes need the activation from this click.
     status.textContent = '';
     selection.hidden = true;
     if (typeof navigator.share === 'function') {

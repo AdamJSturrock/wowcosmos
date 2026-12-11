@@ -12,6 +12,7 @@ import { atlasRootPath, modelsEmbedDocsPath, modelsEmbedPath, modelsPath, tourPa
 import { expansions } from '../src/expansion-timeline.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
+import { bossRowKey, visibleShardCount } from '../src/model-catalog-counts.js';
 import { getShowcaseLore } from '../src/model-lore.js';
 import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
 import { formatTemplate } from './catalogue-page.js';
@@ -229,10 +230,11 @@ function renderEmbedPlinthOptgroups() {
   return `<optgroup label="Simple Circle Finishes">${simpleOpts}</optgroup>${themedGroups}`;
 }
 
-const boss3DCount = Object.keys(boss3DManifest).length;
+const catalogBosses = new Map(Object.entries(boss3DManifest).map(([id, entry]) => [bossRowKey(entry, id), entry]));
+const boss3DCount = catalogBosses.size;
 const showcaseEntries = Object.entries(showcase3DManifest);
 const catalogShards = catalogShardsMod?.catalogShardsManifest || {};
-const shardCountFor = (id) => Number(catalogShards[id]?.count) || 0;
+const shardCountFor = (id) => visibleShardCount(catalogShards[id]);
 const showcaseHeroCount = showcaseEntries.filter(([, entry]) => entry.category === 'hero').length;
 const showcaseWeaponCount = showcaseEntries.filter(([, entry]) => entry.category === 'weapon').length;
 const showcaseArtifactCount = shardCountFor('artifacts');
@@ -242,13 +244,9 @@ const showcaseWorldBossCount = showcaseEntries.filter(([, entry]) => entry.categ
 const showcaseRareCount = shardCountFor('rares');
 const showcaseStarshipCount = showcaseEntries.filter(([, entry]) => entry.category === 'starship').length;
 const showcaseMonumentCount = showcaseEntries.filter(([, entry]) => entry.category === 'monument').length;
-const baseUnique3DModels = new Set([
-  ...Object.values(boss3DManifest).map(entry => entry.file),
-  ...Object.values(showcase3DManifest).map(entry => entry.file),
-]).size;
-const shardTotalEntries = Number(catalogShardsMod?.CATALOG_SHARD_TOTAL_ENTRIES) || 0;
-const totalUnique3DModels = baseUnique3DModels + shardTotalEntries;
-const raidBossCount = Object.values(boss3DManifest).filter(entry => {
+const shardTotalEntries = Object.keys(catalogShards).reduce((sum, id) => sum + shardCountFor(id), 0);
+const totalCatalogEntries = boss3DCount + showcaseEntries.length + shardTotalEntries;
+const raidBossCount = [...catalogBosses.values()].filter(entry => {
   const inst = instanceCatalog.find(i => i.id === entry.instanceId);
   return inst?.kind === 'raid';
 }).length;
@@ -315,13 +313,13 @@ export function renderModelsPage(origin = productionOrigin, locale = DEFAULT_LOC
   const title = formatTemplate(
     'models.title',
     '3D Model Viewer · {count} WoW Bosses, Heroes, Weapons & Mounts · WoWCosmos',
-    { count: totalUnique3DModels },
+    { count: totalCatalogEntries },
     locale,
   );
   const description = formatTemplate(
     'models.description',
     'Explore {count} animated World of Warcraft 3D models in full screen: {bosses} raid and dungeon bosses, iconic heroes, legendary weapons, mounts, Draenei starships, and monuments inside authentic Warcraft chambers with side-by-side scale compare and 360-degree video export.',
-    { count: totalUnique3DModels, bosses: boss3DCount },
+    { count: totalCatalogEntries, bosses: boss3DCount },
     locale,
   );
   const keywords = formatTemplate(
@@ -356,7 +354,7 @@ export function renderModelsPage(origin = productionOrigin, locale = DEFAULT_LOC
   };
 
   const categoryTabs = [
-    { key: 'all', label: tr('All', locale), count: totalUnique3DModels },
+    { key: 'all', label: tr('All', locale), count: totalCatalogEntries },
     { key: 'hero', label: tr('Heroes', locale), count: showcaseHeroCount },
     { key: 'weapon', label: tr('Weapons', locale), count: showcaseWeaponCount },
     ...(showcaseArtifactCount > 0 ? [{ key: 'artifact', label: tr('Artifacts', locale), count: showcaseArtifactCount }] : []),
@@ -429,12 +427,15 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     data-embed-docs-path="${escape(locEmbedDocs)}"
     data-production-origin="${escape(productionOrigin)}"
     data-label-copied="${escape(tr('Link Copied', locale))}"
+    data-label-manual-copy="${escape(tr('Link selected. Use your device’s copy command.', locale))}"
     data-label-copy="${escape(tr('Copy Link', locale))}"
     data-label-discord-copied="${escape(tr('Copied for Discord!', locale))}"
     data-label-minimize-info="${escape(tr('Minimize model info', locale))}"
     data-label-expand-info="${escape(tr('Expand model info', locale))}"
     data-label-loading="${escape(tr('Loading 3D model...', locale))}"
     data-label-error="${escape(tr('Could not load this 3D model. Check your connection or try another model.', locale))}"
+    data-label-webgl-error="${escape(tr('3D viewing needs WebGL. Enable hardware acceleration or try another browser.', locale))}"
+    data-label-retry-catalog="${escape(tr('Some models could not load. Retry', locale))}"
     data-label-no-results="${escape(tr('No matching 3D models found.', locale))}"
     data-label-load-more="${escape(tr('Show More Models', locale))}"
     data-label-animations="${escape(tr('animations', locale))}"
@@ -467,7 +468,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <div class="models-catalog-title-group">
           <span class="models-kicker">${escape(tr('Interactive 3D Studio', locale))}</span>
           <div class="models-catalog-counts">
-            <strong data-catalog-count>${totalUnique3DModels}</strong>
+            <strong data-catalog-count>${totalCatalogEntries}</strong>
             <span>${escape(tr('3D Models', locale))}</span>
           </div>
         </div>
@@ -496,7 +497,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             type="search"
             class="models-search-input"
             data-models-search
-            placeholder="${escape(formatTemplate('models.searchPlaceholder', 'Search {count} bosses, heroes, weapons, mounts...', { count: totalUnique3DModels }, locale))}"
+            placeholder="${escape(formatTemplate('models.searchPlaceholder', 'Search {count} bosses, heroes, weapons, mounts...', { count: totalCatalogEntries }, locale))}"
             autocomplete="off"
             spellcheck="false"
           >
@@ -651,7 +652,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <span class="models-badge models-badge--cat" data-model-badge>${escape(tr('Hero', locale))}</span>
               <span class="models-badge models-badge--sub" data-model-exp>Wrath of the Lich King</span>
             </div>
-            <p class="models-hud-subtitle" data-model-subtitle>${escape(formatTemplate('models.defaultSubtitle', '{raids} Raids · {dungeons} Dungeons · {count} 3D Models', { raids: raidInstances.length, dungeons: dungeonInstances.length, count: totalUnique3DModels }, locale))}</p>
+            <p class="models-hud-subtitle" data-model-subtitle>${escape(formatTemplate('models.defaultSubtitle', '{raids} Raids · {dungeons} Dungeons · {count} 3D Models', { raids: raidInstances.length, dungeons: dungeonInstances.length, count: totalCatalogEntries }, locale))}</p>
             <div class="models-era-strip" data-model-eras hidden role="group" aria-label="${escape(tr('Character era evolution', locale))}"></div>
             <div class="models-variants" data-model-variants hidden role="group" aria-label="${escape(tr('Model variants', locale))}"></div>
             <div class="models-hud-actions">

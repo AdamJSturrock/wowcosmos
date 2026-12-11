@@ -719,6 +719,7 @@ export function createEarthControls({
     }
     if (typeof next.supports3D === 'boolean') {
       setAriaDisabled(toggle3DBtn, !next.supports3D);
+      setAriaDisabled(compassBtn, !next.supports3D);
       if (basemapBtn && typeof next.supportsBasemap !== 'boolean') {
         setAriaDisabled(basemapBtn, !next.supports3D);
       }

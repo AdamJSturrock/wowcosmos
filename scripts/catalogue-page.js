@@ -1,6 +1,6 @@
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localizePath, t, tr } from '../src/i18n.js';
-import { storePath } from '../src/library-paths.js';
+import { atlasRootPath, storePath } from '../src/library-paths.js';
 import { renderSiteHeader } from './site-nav.js';
 
 export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT_LOCALE) {
@@ -39,7 +39,7 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
   ${renderSiteHeader({ page, basePath, locale })}
   <main>${body}</main>
   <footer class="library-footer">
-    <nav aria-label="${escape(tr('Site information', locale))}"><a href="${escape(localizePath('/', locale))}">${escape(tr('WoWCosmos atlas', locale))}</a> · <a href="${escape(localizePath(storePath, locale))}">${escape(tr('Store', locale))}</a> · <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a> · <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a> · <a href="${escape(`${localizePath('/privacy/', locale)}#analytics`)}">${escape(tr('Analytics & Privacy', locale))}</a> · <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${escape(tr('Report an issue', locale))}</button></nav>
+    <nav aria-label="${escape(tr('Site information', locale))}"><a href="${escape(localizePath(atlasRootPath, locale))}">${escape(tr('WoWCosmos atlas', locale))}</a> · <a href="${escape(localizePath(storePath, locale))}">${escape(tr('Store', locale))}</a> · <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a> · <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a> · <a href="${escape(`${localizePath('/privacy/', locale)}#analytics`)}">${escape(tr('Analytics & Privacy', locale))}</a> · <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${escape(tr('Report an issue', locale))}</button></nav>
     <p>${escape(tr('Warcraft and its artwork belong to Blizzard Entertainment and their respective rights holders.', locale))}</p>
     <p>${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))} ${escape(tr('WoWCosmos also participates in the Awin affiliate network.', locale))}</p>
   </footer>

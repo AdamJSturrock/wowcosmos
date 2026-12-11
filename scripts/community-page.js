@@ -435,15 +435,15 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     <div class="library-content community-content">
       <div class="community-tabs">
         <div class="community-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="${escape(tr('Community directory sections', locale))}">
-          <button type="button" role="tab" id="tab-creators" data-tab-id="creators" aria-selected="true" focusgroupstart>
+          <button type="button" role="tab" id="tab-creators" data-tab-id="creators" aria-controls="panel-creators" aria-selected="true" focusgroupstart>
             <span>${escape(tr('Creators & Influencers', locale))}</span>
             <span class="tab-count">${sortedCreators.length}</span>
           </button>
-          <button type="button" role="tab" id="tab-sites" data-tab-id="sites" aria-selected="false">
+          <button type="button" role="tab" id="tab-sites" data-tab-id="sites" aria-controls="panel-sites" aria-selected="false">
             <span>${escape(tr('Community & Fan Sites', locale))}</span>
             <span class="tab-count">${sortedSites.length}</span>
           </button>
-          <button type="button" role="tab" id="tab-maps" data-tab-id="maps" aria-selected="false">
+          <button type="button" role="tab" id="tab-maps" data-tab-id="maps" aria-controls="panel-maps" aria-selected="false">
             <span>${escape(tr('Interactive Maps', locale))}</span>
             <span class="tab-count">${interactiveMaps.length}</span>
           </button>

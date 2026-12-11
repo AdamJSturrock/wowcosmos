@@ -10,6 +10,7 @@ import {
   shardIdsForCategory,
 } from '../src/catalog-shards-manifest.js';
 import { renderModelsPage } from '../scripts/models-page.js';
+import { showcaseRowKey, visibleShardCount } from '../src/model-catalog-counts.js';
 
 test('Phase 5 showcase expansion includes missing era variants, Elemental Lords, Legendary Weapons, Relics & Airships', () => {
   const required = [
@@ -69,6 +70,9 @@ test('sharded catalog index resolves shard IDs by slug prefix and category clean
     if (!existsSync(localFp)) continue;
     const json = JSON.parse(readFileSync(localFp, 'utf8'));
     assert.equal(json.count, meta.count, `Shard ${id} count mismatch`);
+    const showcased = new Set(Object.values(showcase3DManifest).map(showcaseRowKey));
+    const newRows = Object.values(json.entries).filter(entry => !showcased.has(showcaseRowKey(entry)));
+    assert.equal(visibleShardCount(meta), newRows.length, `Shard ${id} changed the visible model count`);
     for (const [slug, entry] of Object.entries(json.entries)) {
       assert.ok(slug.startsWith(meta.prefix), `Shard ${id} slug ${slug} missing prefix ${meta.prefix}`);
       assert.match(entry.file, /^catalog\/(cdi|artifacts)\/[^/]+\.glb$/);

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFinderIndex, findAtlasEntries } from '../src/finder-index.js';
+import { createFinder } from '../src/finder.js';
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
 import { skyRecords } from '../src/worlds-sky-catalog.js';
 import { sightings } from '../src/celestial-sightings-data.js';
@@ -38,4 +39,79 @@ test('Finder cannot surface the hidden sighting or ship entries', () => {
   assert.ok(find('The Fel Hammer').some(entry => entry.path.endsWith('/the-fel-hammer')));
   assert.ok(find('Exodar').some(entry => entry.path.endsWith('/the-exodar')));
   assert.ok(find('ship', 'travel').some(entry => entry.action === 'route'));
+});
+
+test('Finder defers optional downloads, preserves keyboard focus and ignores outdated searches', async t => {
+  const original = { window: globalThis.window, document: globalThis.document };
+  t.after(() => Object.assign(globalThis, original));
+  const element = () => Object.assign(new EventTarget(), {
+    children: [], dataset: {}, style: { removeProperty() {} },
+    append(...nodes) { this.children.push(...nodes); },
+    replaceChildren(...nodes) { this.children = nodes; },
+    setAttribute() {},
+    focus() { document.activeElement = this; },
+    click() { this.dispatchEvent(new Event('click')); },
+  });
+  const launcher = element();
+  const search = element();
+  const filters = element();
+  const status = element();
+  const list = Object.assign(element(), {
+    parentElement: element(),
+    querySelectorAll() { return this.children.map(row => row.children[0]); },
+    contains(node) { return this.querySelectorAll().includes(node); },
+  });
+  const selectors = {
+    input: search, '.finder-filters': filters, '.finder-status': status, '.finder-results': list,
+    '.finder-more': element(), '.finder-browse': element(),
+    '.finder-record': Object.assign(element(), { querySelector: element }),
+  };
+  const dialog = Object.assign(element(), {
+    querySelector: selector => selectors[selector],
+    showModal() { this.open = true; },
+    close() { this.open = false; this.dispatchEvent(new Event('close')); },
+  });
+  globalThis.window = new EventTarget();
+  globalThis.document = Object.assign(new EventTarget(), {
+    querySelectorAll: () => [launcher], createElement: element,
+  });
+  const requests = [];
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const enter = value => {
+    search.value = value;
+    search.dispatchEvent(new Event('input'));
+  };
+  createFinder(dialog, {
+    getExpansion: () => 'midnight', getSceneEntries: () => [],
+    searchDiscovery: () => [],
+    onOpenDiscovery: () => new Promise(resolve => requests.push(resolve)),
+  });
+  launcher.click();
+  enter('a');
+  await flush();
+  assert.equal(requests.length, 0);
+  enter('Northrend');
+  const first = list.querySelectorAll()[0];
+  first.focus();
+  await flush();
+  requests[0]({});
+  await flush();
+  assert.equal(document.activeElement, list.querySelectorAll()[0]);
+  assert.equal(document.activeElement.dataset.resultKey, first.dataset.resultKey);
+  const searchResource = () => {
+    dialog.close();
+    launcher.click();
+    filters.children.find(button => button.dataset.category === 'discover').click();
+    enter('missing');
+  };
+  searchResource();
+  await flush();
+  searchResource();
+  await flush();
+  requests[1](null);
+  await flush();
+  assert.equal(status.textContent, 'Searching resources…');
+  requests[2](null);
+  await flush();
+  assert.match(status.textContent, /Reopen Finder/);
 });

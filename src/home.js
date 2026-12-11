@@ -70,16 +70,21 @@ if (motionToggle) {
     motionToggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
     if (labelEl) labelEl.textContent = paused ? resumeText : pauseText;
     syncCardVideos(paused, immediate);
-    try { sessionStorage.setItem(MOTION_KEY, paused ? '1' : '0'); } catch {}
   };
 
-  let initialPaused = false;
-  try { initialPaused = sessionStorage.getItem(MOTION_KEY) === '1'; } catch {}
-  if (reducedMotion.matches) initialPaused = true;
-  applyPaused(initialPaused, false);
+  let userPaused = false;
+  try { userPaused = sessionStorage.getItem(MOTION_KEY) === '1'; } catch {}
+  const syncMotion = () => {
+    applyPaused(reducedMotion.matches || userPaused);
+    motionToggle.hidden = reducedMotion.matches;
+  };
+  syncMotion();
+  reducedMotion.addEventListener('change', syncMotion);
 
   motionToggle.addEventListener('click', () => {
-    applyPaused(root.dataset.motionPaused !== 'true', true);
+    userPaused = !userPaused;
+    try { sessionStorage.setItem(MOTION_KEY, userPaused ? '1' : '0'); } catch {}
+    applyPaused(userPaused, true);
   });
 } else {
   scheduleCardVideos();
@@ -174,10 +179,12 @@ if (tourHud && tourPills.length && tourTitle && tourMeta && tourPlayBtn && tourA
   const playIcon = '<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>';
   const pauseIcon = '<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 4h3.5v12H5V4Zm6.5 0H15v12h-3.5V4Z"/></svg>';
 
+  const playLabel = tourPlayBtn.getAttribute('aria-label');
+  const pauseLabel = tourPlayBtn.dataset.pauseLabel;
   const syncPlayState = (playing) => {
     tourHud.dataset.playing = playing ? 'true' : 'false';
     tourPlayBtn.innerHTML = playing ? pauseIcon : playIcon;
-    tourPlayBtn.setAttribute('aria-label', playing ? 'Pause audio preview' : 'Play audio preview');
+    tourPlayBtn.setAttribute('aria-label', playing ? pauseLabel : playLabel);
   };
 
   const selectTour = (pill, autoPlay = false) => {
@@ -194,7 +201,7 @@ if (tourHud && tourPills.length && tourTitle && tourMeta && tourPlayBtn && tourA
       const finishSwap = () => {
         tourArt.classList.remove('is-swapping');
       };
-      tourArt.addEventListener('load', finishSwap, { once: true });
+      tourArt.onload = tourArt.onerror = finishSwap;
       tourArt.src = nextSrc;
       tourArt.alt = nextAlt;
       if (tourArt.complete) finishSwap();
@@ -338,15 +345,13 @@ if (continuityBar) {
           const pill = document.createElement('span');
           pill.className = 'home-continuity-stat';
           pill.innerHTML = `${brandIcon('trophy', { size: 14 })} `;
-          pill.append(totalPoints
-            ? `${earnedPoints} / ${totalPoints} pts`
-            : `${earnedPoints} pts`);
+          pill.append(`${earnedPoints}${totalPoints ? ' / ' + totalPoints : ''} ${continuityBar.dataset.points}`);
           stats.append(pill);
         }
         if (foundShips.length > 0) {
           const pill = document.createElement('span');
           pill.className = 'home-continuity-stat';
-          pill.textContent = `✦ ${foundShips.length} / ${totalShips} Starships`;
+          pill.textContent = `✦ ${foundShips.length} / ${totalShips} ${continuityBar.dataset.ships}`;
           stats.append(pill);
         }
         if (stats.childElementCount) lead.append(stats);
@@ -362,7 +367,7 @@ if (continuityBar) {
             autoplay: '1',
           });
           link.href = `${atlasHref}?${params.toString()}`;
-          link.textContent = `${continueLabel} ${resumeTour.title} (Ch. ${resumeChapter}/${resumeTour.stops.length}) →`;
+          link.textContent = `${continueLabel} ${resumeTour.title} (${resumeChapter}/${resumeTour.stops.length}) →`;
           actions.append(link);
         } else {
           const link = document.createElement('a');

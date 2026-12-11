@@ -1,4 +1,5 @@
 import { g2aAwinUrl, g2aCtaLabel, g2aStoreForRegion, STORE_REGIONS } from './library-paths.js';
+import { syncCatalogueFilters } from './catalogue-filters.js';
 
 const catalog = document.querySelector('#store-catalog');
 if (catalog) {
@@ -54,9 +55,15 @@ if (catalog) {
     sort: 'featured',
   };
 
-  // Collapse filter disclosure by default on narrow viewports so products appear immediately
-  if (disclosure && window.matchMedia('(max-width: 960px)').matches) {
-    disclosure.open = false;
+  // The desktop layout hides the disclosure button, so the filters must be open.
+  if (disclosure) {
+    const narrow = window.matchMedia('(max-width: 960px)');
+    let mobileOpen = false;
+    disclosure.open = !narrow.matches;
+    narrow.addEventListener('change', () => {
+      if (!narrow.matches) mobileOpen = disclosure.open;
+      disclosure.open = !narrow.matches || mobileOpen;
+    });
   }
 
   function detectInitialRegion() {
@@ -208,7 +215,18 @@ if (catalog) {
     grid.append(frag);
   }
 
-  function render() {
+  function syncUrl() {
+    syncCatalogueFilters({
+      dept: state.dept === 'all' ? '' : state.dept,
+      collection: state.collection === 'all' ? '' : state.collection,
+      q: state.query.trim(),
+      retailer: [...state.retailers].join(','),
+      subcat: [...state.subcats].join(','),
+      sort: state.sort === 'featured' ? '' : state.sort,
+    });
+  }
+
+  function render({ sync = true } = {}) {
     const terms = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let visible = 0;
 
@@ -235,6 +253,7 @@ if (catalog) {
       emptyEl.hidden = visible > 0;
     }
     renderActiveChips();
+    if (sync) syncUrl();
   }
 
   function resetAll() {
@@ -247,40 +266,38 @@ if (catalog) {
     render();
   }
 
-  // Hydrate initial filter state from URL query params if present
-  const params = new URLSearchParams(window.location.search);
-  const paramDept = params.get('dept');
-  if (paramDept && ['library', 'merchandise', 'digital'].includes(paramDept)) {
-    state.dept = paramDept;
-  }
-  const paramCollection = params.get('collection');
-  if (paramCollection && quickPickBtns.some(b => b.dataset.quickPick === paramCollection)) {
-    state.collection = paramCollection;
-  }
-  const paramQuery = params.get('q');
-  if (paramQuery) {
-    state.query = paramQuery;
-  }
-  const paramRetailer = params.get('retailer');
-  if (paramRetailer) {
-    for (const r of paramRetailer.split(',')) {
-      if (retailerChecks.some(c => c.value === r)) state.retailers.add(r);
+  function setDepartment(dept) {
+    state.dept = dept;
+    if (dept === 'all') return;
+    for (const check of subcatChecks) {
+      const group = check.closest('[data-subcat-dept]')?.dataset.subcatDept;
+      if (group && group !== dept) state.subcats.delete(check.value);
     }
+  }
+
+  function readUrl() {
+    const params = new URLSearchParams(location.search);
+    const checkedValues = (name, checks) => new Set((params.get(name) || '').split(',')
+      .filter(value => checks.some(check => check.value === value)));
+    state.retailers = checkedValues('retailer', retailerChecks);
+    state.subcats = checkedValues('subcat', subcatChecks);
+    setDepartment(deptRadios.find(radio => radio.value === params.get('dept'))?.value || 'all');
+    state.collection = quickPickBtns.find(btn => btn.dataset.quickPick === params.get('collection'))?.dataset.quickPick || 'all';
+    state.query = params.get('q') || '';
+    const sort = Array.from(sortSelect?.options || []).find(option => option.value === params.get('sort'))?.value || 'featured';
+    if (state.sort !== sort) {
+      state.sort = sort;
+      sortCards();
+    }
+    syncControlsFromState();
+    render({ sync: false });
   }
 
   // Bind events
   for (const radio of deptRadios) {
     radio.addEventListener('change', () => {
       if (!radio.checked) return;
-      state.dept = radio.value;
-      // Drop subcategories that belong to other departments when switching department
-      if (state.dept !== 'all') {
-        for (const s of [...state.subcats]) {
-          const check = subcatChecks.find(c => c.value === s);
-          const groupDept = check?.closest('[data-subcat-dept]')?.dataset.subcatDept;
-          if (groupDept && groupDept !== state.dept) state.subcats.delete(s);
-        }
-      }
+      setDepartment(radio.value);
       syncControlsFromState();
       render();
     });
@@ -288,14 +305,7 @@ if (catalog) {
 
   for (const tab of deptTabs) {
     tab.addEventListener('click', () => {
-      state.dept = tab.dataset.deptTab || 'all';
-      if (state.dept !== 'all') {
-        for (const s of [...state.subcats]) {
-          const check = subcatChecks.find(c => c.value === s);
-          const groupDept = check?.closest('[data-subcat-dept]')?.dataset.subcatDept;
-          if (groupDept && groupDept !== state.dept) state.subcats.delete(s);
-        }
-      }
+      setDepartment(tab.dataset.deptTab || 'all');
       syncControlsFromState();
       render();
     });
@@ -334,6 +344,7 @@ if (catalog) {
   sortSelect?.addEventListener('change', () => {
     state.sort = sortSelect.value;
     sortCards();
+    syncUrl();
   });
 
   if (regionSelect) {
@@ -350,6 +361,6 @@ if (catalog) {
   resetBtn?.addEventListener('click', resetAll);
   emptyResetBtn?.addEventListener('click', resetAll);
 
-  syncControlsFromState();
-  render();
+  window.addEventListener('popstate', readUrl);
+  readUrl();
 }

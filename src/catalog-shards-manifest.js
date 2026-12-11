@@ -11,6 +11,7 @@ export const catalogShardsManifest = {
     "label": "World Bosses",
     "file": "catalog/world-bosses.json",
     "count": 76,
+    "catalogCount": 71,
     "variantCount": 106,
     "generatedAt": "2026-12-06T21:41:15.022Z"
   },
@@ -21,6 +22,7 @@ export const catalogShardsManifest = {
     "label": "Legion Artifacts",
     "file": "catalog/artifacts.json",
     "count": 36,
+    "catalogCount": 36,
     "variantCount": 918,
     "generatedAt": "2026-12-07T08:33:04.529Z"
   },
@@ -31,6 +33,7 @@ export const catalogShardsManifest = {
     "label": "Mounts",
     "file": "catalog/mounts.json",
     "count": 1702,
+    "catalogCount": 1694,
     "variantCount": 1702,
     "generatedAt": "2026-12-06T21:58:40.184Z"
   },
@@ -41,6 +44,7 @@ export const catalogShardsManifest = {
     "label": "Battle Pets",
     "file": "catalog/pets.json",
     "count": 2982,
+    "catalogCount": 2982,
     "variantCount": 2982,
     "generatedAt": "2026-12-06T22:07:05.421Z"
   },
@@ -51,6 +55,7 @@ export const catalogShardsManifest = {
     "label": "Rare Mobs",
     "file": "catalog/rares.json",
     "count": 321,
+    "catalogCount": 321,
     "variantCount": 321,
     "generatedAt": "2026-12-06T21:44:13.760Z"
   }

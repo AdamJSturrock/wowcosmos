@@ -28,3 +28,23 @@ export function tourSearch(search = '', tourId = null, stopId = null) {
   const query = params.toString();
   return query ? `?${query}` : '';
 }
+
+export function tourExitUrl(route, search) {
+  // During popstate the URL already belongs to the destination, not the tour.
+  if (!new URLSearchParams(search).has('tour')) return null;
+  return atlasUrl(route, tourSearch(search));
+}
+
+export function streetViewSearch(search, nodeId = null, livePosition = null) {
+  const params = new URLSearchParams(search);
+  if (!nodeId && !livePosition && !params.has('sv') && !params.has('sv3d')) return search;
+  if (livePosition || !nodeId || params.get('sv') !== nodeId) {
+    for (const key of ['yaw', 'pitch', 'fov']) params.delete(key);
+  }
+  params.delete('sv');
+  params.delete('sv3d');
+  if (livePosition) params.set('sv3d', livePosition);
+  else if (nodeId) params.set('sv', nodeId);
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}

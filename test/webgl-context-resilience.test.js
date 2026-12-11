@@ -33,7 +33,8 @@ function createMockWebGLCanvas(tracker) {
     createShader: () => ({}),
     shaderSource: () => {},
     compileShader: () => {},
-    getShaderParameter: () => true,
+    getShaderParameter: () => !tracker.rejectShaders,
+    getShaderInfoLog: () => 'shader unsupported',
     attachShader: () => {},
     linkProgram: () => {},
     getProgramParameter: () => true,
@@ -72,18 +73,24 @@ function createMockWebGLCanvas(tracker) {
   const canvas = {
     width: 0,
     height: 0,
+    cloneNode: () => createMockWebGLCanvas(tracker),
+    replaceWith: replacement => { tracker.replacement = replacement; },
     getContext: type => {
       if (type === 'webgl') {
+        if (tracker.noWebGL) return null;
         tracker.webglContexts++;
         return gl;
       }
       if (type === '2d') {
         return {
           clearRect: () => {},
-          drawImage: () => { tracker.blits++; },
+          drawImage: image => { tracker.blits++; tracker.lastBlit = image; },
           createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
           putImageData: () => {},
-          getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+          getImageData: (x, y, w, h) => {
+            tracker.readbacks?.push([w, h]);
+            return { data: new Uint8ClampedArray(w * h * 4) };
+          },
         };
       }
       return null;
@@ -173,6 +180,60 @@ test('sphere surface intercepts webglcontextlost, restores cleanly, and releases
 
     surface.dispose();
     assert.equal(canvas.stats().loseCalls, 1);
+  });
+});
+
+test('terrain shader failure leaves the painted globe usable until context restoration', () => {
+  const tracker = { webglContexts: 0, texturesCreated: 0, blits: 0 };
+  withMockDom(tracker, () => {
+    const canvas = createMockWebGLCanvas(tracker);
+    let failures = 0;
+    const surface = createSurface(canvas, { onTerrainUnavailable: () => { failures++; } });
+    assert.equal(surface.supportsTerrain, true);
+    tracker.rejectShaders = true;
+    const draw = () => surface.draw(64, 64, [32, 32], 30, { yaw: 0, pitch: 0, scale: 2 },
+      -1, 0, undefined, null, false, 0, null, 0, null, null, null, { tilt: 0.5 });
+    draw();
+    draw();
+    assert.equal(surface.supportsTerrain, false);
+    assert.equal(failures, 1);
+    assert.equal(canvas.stats().drawCalls, 2);
+    canvas.triggerLost();
+    tracker.rejectShaders = false;
+    canvas.triggerRestored();
+    assert.equal(surface.supportsTerrain, true);
+  });
+});
+
+test('software previews reuse downscaled pixels across alternating Worlds cards', () => {
+  const tracker = { noWebGL: true, readbacks: [], blits: 0 };
+  withMockDom(tracker, () => {
+    const renderer = createSpherePreviewRenderer();
+    const card = createMockWebGLCanvas(tracker);
+    const a = { width: 2048, height: 1280 };
+    const b = { width: 16, height: 16 };
+    const draw = image => renderer.drawTo(card, [image], [16, 16, [8, 8], 7, { yaw: 0, pitch: 0, scale: 1 }, -1]);
+    draw(a);
+    draw(b);
+    assert.deepEqual(tracker.readbacks.slice(-2), [[1024, 640], [16, 16]]);
+    const count = tracker.readbacks.length;
+    draw(a);
+    draw(b);
+    assert.equal(tracker.readbacks.length, count);
+    renderer.dispose();
+  });
+});
+
+test('world previews copy the replacement 2D canvas when the globe shader fails', () => {
+  const tracker = { webglContexts: 0, texturesCreated: 0, blits: 0, rejectShaders: true };
+  withMockDom(tracker, () => {
+    const renderer = createSpherePreviewRenderer();
+    const card = createMockWebGLCanvas(tracker);
+    renderer.drawTo(card, [{ width: 8, height: 8 }], [16, 16, [8, 8], 7, { yaw: 0, pitch: 0, scale: 1 }, -1]);
+    assert.equal(card.width, 16);
+    assert.ok(tracker.replacement);
+    assert.equal(tracker.lastBlit, tracker.replacement);
+    renderer.dispose();
   });
 });
 

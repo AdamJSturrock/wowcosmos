@@ -398,6 +398,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           data-tours-href="${escape(locTours)}"
           data-welcome="${escape(tr('Welcome Back, Explorer', locale))}"
           data-continue="${escape(tr('Continue', locale))}"
+          data-ships="${escape(tr('Starships', locale))}"
+          data-points="${escape(tr('Points', locale))}"
           data-dismiss="${escape(tr('Dismiss', locale))}"
         ></div>
 
@@ -457,7 +459,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                   <a class="tour-hud-link" data-tour-link href="${escape(tourPath(firstTour.id, locale))}">${escape(tr('Open Full Tour', locale))} <span aria-hidden="true">→</span></a>
                 </div>
                 <div class="tour-player-row">
-                  <button type="button" class="tour-play-btn" data-tour-play aria-label="${escape(tr('Play audio preview', locale))}">
+                  <button type="button" class="tour-play-btn" data-tour-play aria-label="${escape(tr('Play audio preview', locale))}" data-pause-label="${escape(tr('Pause', locale))}">
                     <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
                   </button>
                   <div class="tour-player-info">

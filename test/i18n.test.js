@@ -6,6 +6,7 @@ import {
   LOCALES,
   NON_DEFAULT_LOCALES,
   getPolicyTranslation,
+  languagePagePath,
   loadAllLocales,
   localeFromPath,
   localeMeta,
@@ -24,6 +25,7 @@ import { renderDigitalStorePage, renderStoreHubPage } from '../scripts/digital-s
 import { merchandise, renderMerchandisePage } from '../scripts/merchandise-page.js';
 import { renderNotFoundPage } from '../scripts/not-found-page.js';
 import { renderCommunityPage } from '../scripts/community-page.js';
+import { renderAddonPage } from '../scripts/addon-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { productionOrigin, renderSocialPage } from '../scripts/social-pages.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
@@ -56,12 +58,52 @@ test('locale path helpers default to English unprefixed and prefix fr/es/de/it c
   assert.equal(localizePath('/fr/library/', 'de'), '/de/library/');
 });
 
+test('language changes preserve public filters, invitations, model choices and section anchors', () => {
+  const cases = [
+    ['/gallery/', '/fr/gallery/?q=arthas&type=map&utm_source=nav', '/de/gallery/?q=arthas&type=map'],
+    ['/library/', '/it/library?group=author&shelf=Christie+Golden#bookshelves', '/de/library/?group=author&shelf=Christie+Golden#bookshelves'],
+    ['/videos/', '/videos/?creator=nobbel87&group=creator', '/de/videos/?creator=nobbel87&group=creator'],
+    ['/models/', '/fr/models/the-lich-king/?variant=2&compare=frostmourne', '/de/models/the-lich-king/?variant=2&compare=frostmourne'],
+    ['/boss-quiz/party/', '/boss-quiz/party/?code=ABCDE&token=private&playerId=123', '/de/boss-quiz/party/?code=ABCDE'],
+    ['/boss-quiz/party/', '/boss-quiz/party/?code=unexpected-long-token', '/de/boss-quiz/party/'],
+    ['/boss-quiz/', '/boss-quiz/?variant=battle-pet&challenge=xyz', '/de/boss-quiz/?variant=battle-pet&challenge=xyz'],
+    ['/wowguesser/', '/wowguesser/?challenge=xyz&code=ABCDE', '/de/wowguesser/?challenge=xyz'],
+    ['/privacy/', '/es/privacy/#analytics', '/de/privacy/#analytics'],
+    ['/', '/fr/not-found/?q=foo', '/de/'],
+  ];
+  for (const [base, source, expected] of cases) {
+    assert.equal(languagePagePath(base, 'de', new URL(source, productionOrigin)), expected, source);
+  }
+});
+
+test('atlas, addon and directory links reach the intended page in every language', () => {
+  for (const locale of LOCALES) {
+    const atlas = renderSocialPage(template, undefined, productionOrigin, locale);
+    const play = localizePath('/wowguesser/', locale);
+    assert.equal(atlas.split(`href="${play}"`).length - 1, 2, 'atlas footer and More menu');
+    const addon = renderAddonPage(productionOrigin, locale);
+    assert.ok(addon.includes(`class="addon-btn addon-btn--secondary" href="${localizePath('/boss-quiz/', locale)}"`));
+    const community = renderCommunityPage(productionOrigin, locale);
+    const path = localizePath('/atlas/', locale);
+    assert.ok(community.includes(`class="card-link" href="${path}"`));
+    assert.ok(community.split('<footer class="library-footer">')[1].includes(`href="${path}"`));
+  }
+});
+
 test('atlasUrl and atlasRoute preserve and strip locale prefixes without breaking English', () => {
   assert.equal(atlasUrl('#classic/kalimdor', '', 'en'), '/classic/kalimdor/');
   assert.equal(atlasUrl('#classic/kalimdor', '', 'fr'), '/fr/classic/kalimdor/');
   assert.equal(atlasUrl('#classic/kalimdor', '', 'de'), '/de/classic/kalimdor/');
   assert.equal(atlasRoute('/fr/classic/kalimdor/', '', null), '#classic/kalimdor');
   assert.equal(atlasRoute('/it/classic/eastern-kingdoms/', '', null), '#classic/eastern-kingdoms');
+});
+
+test('a second request for an in-flight bundle waits for the translated text', async () => {
+  const fresh = await import('../src/i18n.js?concurrent-bundles');
+  const first = fresh.loadLocale('fr', ['core']);
+  await fresh.loadLocale('fr', ['core']);
+  assert.notEqual(fresh.t('home.title', undefined, 'fr'), 'home.title');
+  await first;
 });
 
 test('all four non-English locales load core, lore, catalogue, and policy translations', () => {

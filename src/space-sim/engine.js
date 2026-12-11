@@ -1339,7 +1339,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         if (gltf) playerModelCache.set(ship.id, gltf);
       }
 
-      if (!gltf?.scene || selectedShip.id !== targetShipId) return;
+      if (disposed || !gltf?.scene || selectedShip.id !== targetShipId) return;
 
       // Normalize GLB inside a clean local pivot wrapper BEFORE parenting to playerVisualHolder:
       // 1. Use cloneSkinnedScene() so SkinnedMesh skeletons stay bound to cloned bones (NEVER stuck at world origin!).
@@ -1941,8 +1941,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     const bodyInfo = bodyId ? getBodyById(bodyId) : null;
     const resolvedSystemId = systemId || bodyInfo?.systemId || 'azeroth-system';
 
-    if (shipId) {
-      await selectShip(shipId);
+    // Selection installs a flyable fallback synchronously. A slow model CDN
+    // must not keep the orbital handoff screen covering the game.
+    if (shipId && getShipById(shipId).id !== selectedShip.id) {
+      selectShip(shipId).catch(callbacks.onLaunchFailure);
     }
 
     if (cameraMode === 'first' || cameraMode === 'third') {
@@ -3182,10 +3184,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   }
 
   // Initial boot sequence (gracefully yields if launchFromOrbit / immediate launch was invoked!)
-  async function boot() {
+  function boot() {
+    if (disposed) return;
     callbacks.onLoadProgress?.(25, 'Synthesizing Cosmic Nebulae & Starfields...');
     if (!externalLaunchRequested) {
-      await selectShip(PLAYABLE_SHIPS[0].id);
+      selectShip(PLAYABLE_SHIPS[0].id).catch(callbacks.onLaunchFailure);
     }
     callbacks.onLoadProgress?.(65, 'Charting Azeroth, Twin Moons & Orbital Spires...');
     if (!externalLaunchRequested) {
@@ -3194,11 +3197,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     callbacks.onLoadProgress?.(100, 'Astrolabe Locked — Ready for Launch');
     rafId = requestAnimationFrame(tick);
     setTimeout(() => {
-      if (phase === 'loading' && !externalLaunchRequested) setPhase('menu');
+      if (!disposed && phase === 'loading' && !externalLaunchRequested) setPhase('menu');
     }, 320);
   }
 
-  boot();
+  // Let the UI finish wiring callbacks before loadSystem announces a change.
+  Promise.resolve().then(boot).catch(callbacks.onLaunchFailure);
 
   return {
     THREE,

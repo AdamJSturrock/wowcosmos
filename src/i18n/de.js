@@ -1405,6 +1405,7 @@ export default {
     "Transparent": "Transparent",
     "Heroes": "Helden",
     "Starships": "Raumschiffe",
+    "Points": "Punkte",
     "Ships & Vehicles": "Schiffe & Fahrzeuge",
     "Vehicle": "Fahrzeug",
     "Monuments": "Monumente",

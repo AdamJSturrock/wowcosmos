@@ -33,4 +33,16 @@ WoW does not need to be installed on your machine: the extraction scripts can re
 4. Run `npm test` and `npm run build`. For map or UI changes, check the affected view in your browser.
 5. Open a pull request with the change, its sources, and screenshots for visual changes.
 
+### Interactive browser checks
+
+With `npm start` running, use a second terminal for the optional Playwright checks.
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium firefox webkit
+node scripts/browser-smoke.mjs
+```
+
+Pass an engine name to run one browser, for example `node scripts/browser-smoke.mjs webkit`. Set `ATLAS_URL` to test another local port. The checks cover navigation, small screens, search, a stalled preview, and fallback controls without WebGL. Use the separate real-GPU checks for the accelerated map.
+
 Include only artwork you have permission to share. The [license](LICENSE) applies to atlas source code, with separate rights for imagery and marks.

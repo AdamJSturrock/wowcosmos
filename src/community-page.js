@@ -1,4 +1,5 @@
 import { isSupportedLocale, loadLocale, localeFromPath, setLocale, t, tr } from './i18n.js';
+import { syncCatalogueFilters } from './catalogue-filters.js';
 
 const pathLocale = localeFromPath(location.pathname);
 const docLocale = document.documentElement.lang;
@@ -34,23 +35,23 @@ const siteGrid = document.querySelector('#sites-grid');
 const siteEmpty = document.querySelector('#sites-empty');
 const siteButtons = [...document.querySelectorAll('[data-site-filter]')];
 
-const supportsMoveBefore = Object.hasOwn(Element.prototype, 'moveBefore');
-
 function reorderNodes(container, orderedNodes) {
-  const move = supportsMoveBefore
+  const move = typeof container.moveBefore === 'function'
     ? node => container.moveBefore(node, null)
     : node => container.append(node);
   for (const node of orderedNodes) move(node);
 }
 
-function reorderWithTransition(container, update) {
-  if (typeof container.startViewTransition === 'function') {
-    container.startViewTransition(update);
-  } else if (typeof document.startViewTransition === 'function') {
-    document.startViewTransition(update);
-  } else {
-    update();
-  }
+const latestUpdates = new WeakMap();
+
+function reorderWithTransition(container, update, animate) {
+  // An input event can arrive before a pending sort transition invokes its callback.
+  latestUpdates.set(container, update);
+  const owner = typeof container.startViewTransition === 'function' ? container : document;
+  if (!animate || typeof owner.startViewTransition !== 'function') return update();
+  owner.startViewTransition(() => {
+    if (latestUpdates.get(container) === update) update();
+  });
 }
 
 let activeTab = 'creators';
@@ -119,8 +120,9 @@ tablist?.addEventListener('keydown', event => {
 
 for (const btn of jumpButtons) {
   btn.addEventListener('click', event => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    selectTab(btn.dataset.jumpTab, { focus: false, scrollIntoView: true, sync: true });
+    selectTab(btn.dataset.jumpTab, { focus: true, scrollIntoView: true, sync: true });
     tablist?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
@@ -184,8 +186,7 @@ function updateCreators({ animate = false } = {}) {
     reorderNodes(creatorGrid, [...matched, ...unmatched].map(i => i.node));
   };
 
-  if (animate) reorderWithTransition(creatorGrid, applyDom);
-  else applyDom();
+  reorderWithTransition(creatorGrid, applyDom, animate);
 
   if (creatorEmpty) creatorEmpty.hidden = matched.length > 0;
   if (creatorStatus) {
@@ -251,8 +252,7 @@ function updateSites({ animate = false } = {}) {
     reorderNodes(siteGrid, [...matched, ...unmatched].map(i => i.node));
   };
 
-  if (animate) reorderWithTransition(siteGrid, applyDom);
-  else applyDom();
+  reorderWithTransition(siteGrid, applyDom, animate);
 
   if (siteEmpty) siteEmpty.hidden = matched.length > 0;
   if (siteStatus) {
@@ -266,9 +266,12 @@ function updateSites({ animate = false } = {}) {
   }
 }
 
+function linkedTab() {
+  return tabs.find(tab => location.hash === '#panel-' + tab.dataset.tabId)?.dataset.tabId;
+}
+
 function syncUrl() {
-  const url = new URL(location.href);
-  const params = {
+  syncCatalogueFilters({
     tab: activeTab === 'creators' ? '' : activeTab,
     role: activeRole === 'all' ? '' : activeRole,
     sort: creatorSort?.value === 'score' ? '' : (creatorSort?.value || ''),
@@ -276,17 +279,12 @@ function syncUrl() {
     category: activeSiteCategory === 'all' ? '' : activeSiteCategory,
     siteSort: siteSort?.value === 'popularity' ? '' : (siteSort?.value || ''),
     sq: (siteSearch?.value || '').trim(),
-  };
-  for (const [key, value] of Object.entries(params)) {
-    if (value) url.searchParams.set(key, value);
-    else url.searchParams.delete(key);
-  }
-  if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }, { hash: linkedTab() ? '#panel-' + activeTab : location.hash });
 }
 
 function readUrl() {
   const params = new URLSearchParams(location.search);
-  const tabParam = params.get('tab');
+  const tabParam = linkedTab() || params.get('tab');
   const roleParam = params.get('role');
   const sortParam = params.get('sort');
   const catParam = params.get('category');
@@ -344,4 +342,8 @@ siteSearch?.addEventListener('input', () => {
 });
 
 window.addEventListener('popstate', readUrl);
+window.addEventListener('hashchange', () => {
+  const requested = linkedTab();
+  if (requested && requested !== activeTab) selectTab(requested);
+});
 readUrl();

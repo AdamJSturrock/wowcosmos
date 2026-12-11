@@ -20,9 +20,46 @@ import {
   utcDateKey,
 } from '../src/wowguesser-scoring.js';
 import { playPath, playSocialImagePath, renderPlayPage } from '../scripts/play-page.js';
+import { InteractiveMapCanvas } from '../src/wowguesser.js';
 
 const productionOrigin = 'https://wowcosmos.com';
 await loadAllLocales(['core']);
+
+test('a delayed continent image or cancelled tap cannot move a guess to the wrong chart', async (t) => {
+  const images = [];
+  const pins = [];
+  const handlers = {};
+  const canvas = {
+    getContext: () => null,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 360, height: 240 }),
+    addEventListener: (name, handler) => { handlers[name] = handler; },
+  };
+  globalThis.window = { devicePixelRatio: 1 };
+  globalThis.Image = class { constructor() { images.push(this); } };
+  t.after(() => {
+    delete globalThis.Image;
+    delete globalThis.window;
+  });
+  const map = new InteractiveMapCanvas(canvas, { onPinPlaced: (region) => pins.push(region) });
+  const tap = (end) => {
+    const event = { button: 0, pointerId: 1, clientX: 180, clientY: 120 };
+    handlers.pointerdown(event);
+    handlers[end]({ ...event, type: end });
+  };
+  const first = map.setRegion('kalimdor');
+  const second = map.setRegion('northrend');
+  tap('pointerup');
+  assert.equal(pins.length, 0);
+  images[1].onload();
+  assert.equal(await second, true);
+  images[0].onload();
+  assert.equal(await first, false);
+  assert.match(map.image.src, /adventure-northrend\.webp$/);
+  tap('pointercancel');
+  tap('lostpointercapture');
+  tap('pointerup');
+  assert.deepEqual(pins, ['northrend']);
+});
 
 // Representative multi-continent catalog for deterministic selection & AI tests
 const SAMPLE_NODES = [

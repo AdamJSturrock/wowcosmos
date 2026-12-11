@@ -730,6 +730,11 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   function surfaceLifecycleOptions() {
     return {
       onContextLost: scheduleContextRecoveryCheck,
+      onTerrainUnavailable: () => {
+        onArtFailure(label('3D terrain is unavailable. You can still explore the painted map.'));
+        lastFrame = -Infinity;
+        schedule();
+      },
       onContextRestored: () => {
         lastFrame = -Infinity;
         schedule();
@@ -809,9 +814,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       surface = undefined;
     }
     surface = createSurface(canvas, surfaceLifecycleOptions());
-    if (!canvas.isConnected) {
-      canvas = element.querySelector('.globe-surface:not(.globe-surface--planar):not(.argus-crust)') || canvas;
-    }
+    canvas = surface.canvas;
     if (lastMainTextureArgs) surface.texture(...lastMainTextureArgs);
     if (cityFade?.layer) surface.city?.(cityFade.layer);
     return surface;
@@ -1120,7 +1123,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   const standaloneZone = () => state.catalog.zoneById.get(state.zone)?.standaloneChart;
 
   const activeTilt = () => effectiveTiltForScale(view.tilt || 0, view.scale);
-  const has3DPose = () => !flatTransform && !isArgus() && (Math.abs(activeTilt()) > 0.001 || Math.abs(view.bearing || 0) > 0.001);
+  const canOrbit = () => !flatTransform && !isArgus() && surface?.supportsTerrain !== false;
+  const has3DPose = () => canOrbit() && (Math.abs(activeTilt()) > 0.001 || Math.abs(view.bearing || 0) > 0.001);
   const project = (x, y, detail = false) => {
     if (flatTransform) return flatSurface?.project(x, y, ...flatTransform) || [0, 0, -1];
     if (has3DPose()) {
@@ -1392,6 +1396,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     flatTransform = plane ? [flatFocus, center, flatPixels(region), flatPose] : undefined;
     if (!plane && !brokenWorld) {
       ensureMainSurface();
+      // The software renderer uses the unrotated painted map. Keep hit testing,
+      // labels and controls on that same projection after a GPU fallback.
+      if (!surface.supportsTerrain) {
+        view.tilt = view.bearing = 0;
+        basemap = 'artwork';
+      }
     } else if (brokenWorld && argus) {
       ensureArgusSurface();
     }
@@ -1969,12 +1979,12 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       }
     }
     if (frameListeners.size) {
-      const can3D = !plane && !brokenWorld && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour;
+      const can3D = canOrbit() && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour;
       const hasPlaneBasemap = Boolean(
         (region?.id && (CASC_REGION_ART_SUBRECTS[region.id] || region.id === 'shadowlands'))
         || (state.zone && CASC_REGION_ART_SUBRECTS[state.zone])
       );
-      const canBasemap = (!plane || hasPlaneBasemap) && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour;
+      const canBasemap = (plane ? hasPlaneBasemap : brokenWorld || canOrbit()) && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour;
       const pose = {
         tilt: view.tilt || 0,
         bearing: view.bearing || 0,
@@ -3237,7 +3247,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     }
 
     const base = centeredView(site[0], site[1], targetScale);
-    const supports3DPose = !surface || typeof surface.sampleElevation === 'function';
+    const supports3DPose = canOrbit();
     const targetTilt = supports3DPose
       ? Math.max(0.18, Math.min(MAX_TILT_RAD, cam.tiltRad ?? DEFAULT_3D_TILT_RAD))
       : 0;
@@ -3353,7 +3363,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       if (monumentFocus.plane) {
         flatPose.yaw = normalizeYaw(flatPose.yaw - dx * 0.0045);
         flatPose.pitch = Math.max(-1.24, Math.min(-0.18, flatPose.pitch + dy * 0.0045));
-      } else if (!surface || typeof surface.sampleElevation === 'function') {
+      } else if (canOrbit()) {
         view.bearing = normalizeYaw((view.bearing || 0) - dx * 0.0065);
         view.tilt = Math.max(0.16, Math.min(MAX_TILT_RAD, (view.tilt || DEFAULT_3D_TILT_RAD) - dy * 0.0055));
       }
@@ -3602,7 +3612,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     if (event.target.closest('button')) return;
     const rightOrModOrbit = !state.layoutEditing && event.pointerType !== 'touch' &&
       (event.button === 2 || (event.button === 0 && (event.shiftKey || event.ctrlKey)));
-    if (rightOrModOrbit && !flatTransform && !isArgus()) {
+    if (rightOrModOrbit && canOrbit()) {
       cameraMotion = null;
       orbitDrag = {
         pointer: event.pointerId,
@@ -3761,7 +3771,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       const dAngle = normalizeYaw(newAngle - oldAngle);
       dragged = true;
       markInteracting(140);
-      if (!flatTransform && !isArgus() && Math.abs(dAngle) > 0.004 && Math.abs(dAngle) < 0.35) {
+      if (canOrbit() && Math.abs(dAngle) > 0.004 && Math.abs(dAngle) < 0.35) {
         view.bearing = normalizeYaw((view.bearing || 0) - dAngle);
       }
       zoom(newDistance / oldDistance, (x + other[0]) / 2, (y + other[1]) / 2);
@@ -3861,7 +3871,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   });
   function setTilt(targetTilt, animate = true) {
     const clamped = Math.max(0, Math.min(MAX_TILT_RAD, Number(targetTilt) || 0));
-    if (flatTransform || isArgus()) return false;
+    if (!canOrbit()) return false;
     if (!animate || reducedMotion.matches) {
       cameraMotion = null;
       view.tilt = clamped;
@@ -3882,7 +3892,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   // Google-Earth-style basemap switch: painted artwork vs in-game minimap squares.
   function setBasemap(mode) {
-    basemap = mode === 'minimap' ? 'minimap' : 'artwork';
+    basemap = mode === 'minimap' && (flatTransform || isArgus() || canOrbit()) ? 'minimap' : 'artwork';
     overlayKey = null;
     lastFrame = -Infinity;
     schedule();
@@ -3896,7 +3906,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       setTilt(0, true);
       return false;
     }
-    if (flatTransform || isArgus()) return false;
+    if (!canOrbit()) return false;
     const targetScale = view.scale < 1.85 ? 1.95 : view.scale;
     if (reducedMotion.matches) {
       cameraMotion = null;
@@ -3919,7 +3929,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   function setBearing(targetBearing, animate = true) {
     const next = normalizeYaw(Number(targetBearing) || 0);
-    if (flatTransform || isArgus()) return false;
+    if (!canOrbit()) return false;
     if (!animate || reducedMotion.matches) {
       cameraMotion = null;
       view.bearing = next;
@@ -3939,7 +3949,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   function orbitBy(dBearing = 0, dTilt = 0) {
-    if (flatTransform || isArgus()) return;
+    if (!canOrbit()) return;
     cameraMotion = null;
     if (Number.isFinite(dBearing) && dBearing !== 0) {
       view.bearing = normalizeYaw((view.bearing || 0) + dBearing);
@@ -3996,8 +4006,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       scale: view.scale,
       projection: plane ? 'plane' : brokenWorld ? 'argus' : 'sphere',
       worldId: region?.world || 'azeroth',
-      can3D: !plane && !brokenWorld && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
-      canBasemap: (!plane || hasPlaneBasemap) && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
+      can3D: canOrbit() && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
+      canBasemap: (plane ? hasPlaneBasemap : brokenWorld || canOrbit()) && !state.layoutEditing && !state.cinematic && !state.audioTour?.tour,
       width: size[0] || element.clientWidth || 0,
       height: size[1] || element.clientHeight || 0,
       center: [...center],
@@ -4378,7 +4388,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   function diveToWorldUv(u, v, onArrive, node = null) {
     const [wx, wy] = resolveStreetViewChartPoint(u, v, node);
-    if (flatTransform || isArgus() || reducedMotion.matches) {
+    if (!canOrbit() || reducedMotion.matches) {
       onArrive?.();
       return;
     }

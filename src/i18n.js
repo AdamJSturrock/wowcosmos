@@ -84,6 +84,54 @@ export function localizePath(path = '/', locale = activeLocale) {
   return normalized === '/' ? `/${locale}/` : `/${locale}${normalized}`;
 }
 
+// Public state that each page knows how to restore after a language change.
+// Do not forward unrelated parameters, session credentials, or tracking data.
+const languagePageParams = {
+  '/library/': ['q', 'category', 'group', 'sort', 'shelf'],
+  '/videos/': ['q', 'creator', 'topic', 'group'],
+  '/gallery/': ['q', 'source', 'type'],
+  '/tours/': ['q', 'category'],
+  '/community/': ['tab', 'role', 'sort', 'q', 'category', 'siteSort', 'sq'],
+  '/store/': ['q', 'dept', 'collection', 'retailer', 'subcat', 'sort'],
+  '/boss-quiz/': ['variant', 'challenge'],
+  '/boss-quiz/party/': ['code', 'party'],
+  '/wowguesser/': ['challenge'],
+  '/models/': ['model', 'boss', 'variant', 'tint', 'wield', 'bg', 'plinth', 'style', 'lighting',
+    'camera', 'yaw', 'pitch', 'zoom', 'panX', 'panY', 'compare', 'cscale', 'chsrc', 'cvariant', 'ctint', 'cwield', 'splash'],
+};
+
+export function languagePagePath(basePath, locale, current) {
+  const base = stripLocalePrefix(basePath);
+  const path = stripLocalePrefix(current.pathname).replace(/\/?$/, '/');
+  // Model details use the same server-rendered header as the model index.
+  const detail = base === '/models/' && /^\/models\/[a-z0-9-]+\/$/i.test(path);
+  if (base !== path && !detail) return localizePath(base, locale);
+  const query = new URLSearchParams();
+  const source = new URLSearchParams(current.search);
+  for (const key of languagePageParams[base] || []) {
+    const value = source.get(key);
+    if (!value) continue;
+    if (base === '/boss-quiz/party/' && !/^[a-z0-9]{4,8}$/i.test(value)) continue;
+    query.set(key, value);
+  }
+  const hash = /^#[a-zA-Z][\w-]*$/.test(current.hash) ? current.hash : '';
+  const search = query.toString();
+  return localizePath(path, locale) + (search ? '?' + search : '') + hash;
+}
+
+export function syncLanguageSwitcher(switcher) {
+  const links = [...switcher.querySelectorAll('[data-locale-link]')];
+  if (!links.length) return;
+  const base = links[0].pathname;
+  const sync = () => {
+    for (const link of links) link.href = languagePagePath(base, link.dataset.localeLink, location);
+  };
+  sync();
+  // Filters and model selection update the URL with replaceState, without popstate.
+  switcher.addEventListener('toggle', sync);
+  switcher.addEventListener('click', sync, true);
+}
+
 export function getLocale() {
   return activeLocale;
 }
@@ -102,7 +150,7 @@ export function registerLocaleData(locale, data) {
   dictionaries.set(locale, existing);
 }
 
-const loadedBundles = new Set();
+const localeBundles = new Map();
 
 export async function loadLocale(locale, bundles = ['core', 'lore', 'instances']) {
   setLocale(locale);
@@ -113,16 +161,14 @@ export async function loadLocale(locale, bundles = ['core', 'lore', 'instances']
   const tasks = [];
   for (const bundle of requested) {
     const key = `${locale}:${bundle}`;
-    if (loadedBundles.has(key)) continue;
-    loadedBundles.add(key);
-    const suffix = bundle === 'core' ? '' : `-${bundle}`;
-    tasks.push(
-      import(`./i18n/${locale}${suffix}.js`)
+    if (!localeBundles.has(key)) {
+      const suffix = bundle === 'core' ? '' : `-${bundle}`;
+      const ready = import(`./i18n/${locale}${suffix}.js`)
         .then(mod => registerLocaleData(locale, mod.default || mod))
-        .catch(() => {
-          loadedBundles.delete(key);
-        })
-    );
+        .catch(() => { localeBundles.delete(key); });
+      localeBundles.set(key, ready);
+    }
+    tasks.push(localeBundles.get(key));
   }
   await Promise.all(tasks);
 }

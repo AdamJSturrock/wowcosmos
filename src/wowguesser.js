@@ -571,7 +571,7 @@ function findZoneAtMapPos(regionId, mapPos) {
   return nearest;
 }
 
-class InteractiveMapCanvas {
+export class InteractiveMapCanvas {
   constructor(canvas, { interactive = true, onPinPlaced = null, onHoverZone = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
@@ -584,6 +584,8 @@ class InteractiveMapCanvas {
     this.difficulty = DIFFICULTIES.normal;
     this.image = null;
     this.mythicCanvas = null;
+    this.regionRequest = 0;
+    this.regionLoading = false;
 
     this.zoom = 1;
     this.panX = 0; // normalized offset in canvas space
@@ -635,6 +637,7 @@ class InteractiveMapCanvas {
     this.canvas.addEventListener('gesturechange', preventGesture, { passive: false });
 
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (this.regionLoading || e.button !== 0) return;
       try { this.canvas.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.pointers.size === 1) {
@@ -689,7 +692,8 @@ class InteractiveMapCanvas {
     });
 
     const endPointer = (e) => {
-      const wasSingleTap = this.pointers.size === 1 && !this.didDrag && this.dragOrigin;
+      if (!this.pointers.has(e.pointerId)) return;
+      const wasSingleTap = e.type === 'pointerup' && this.pointers.size === 1 && !this.didDrag && this.dragOrigin;
       this.pointers.delete(e.pointerId);
       if (this.pointers.size === 0) {
         if (wasSingleTap && this.onPinPlaced) {
@@ -707,6 +711,7 @@ class InteractiveMapCanvas {
 
     this.canvas.addEventListener('pointerup', endPointer);
     this.canvas.addEventListener('pointercancel', endPointer);
+    this.canvas.addEventListener('lostpointercapture', endPointer);
   }
 
   resize() {
@@ -726,6 +731,11 @@ class InteractiveMapCanvas {
   }
 
   async setRegion(regionId, { worldOverview = false, difficulty = DIFFICULTIES.normal, keepView = false } = {}) {
+    const request = ++this.regionRequest;
+    this.regionLoading = true;
+    this.pointers.clear();
+    this.dragOrigin = null;
+    this.onHoverZone?.(null);
     this.regionId = regionId;
     this.isWorldOverview = worldOverview;
     this.difficulty = difficulty;
@@ -735,13 +745,18 @@ class InteractiveMapCanvas {
       this.panY = 0;
     }
     const src = worldOverview ? retailWorldImage : getContinentConfig(regionId).image;
-    this.image = await loadImage(src);
+    this.render();
+    const image = await loadImage(src);
+    if (request !== this.regionRequest) return false;
+    this.regionLoading = false;
+    this.image = image;
     if (!worldOverview && !difficulty.showTerrain) {
       this.mythicCanvas = buildMythicCanvas(regionId, this.image);
     } else {
       this.mythicCanvas = null;
     }
     this.render();
+    return true;
   }
 
   _getBaseRect() {
@@ -883,6 +898,14 @@ class InteractiveMapCanvas {
     ctx.scale(dpr, dpr);
     ctx.fillStyle = '#0c0a15';
     ctx.fillRect(0, 0, w, h);
+    if (this.regionLoading) {
+      ctx.fillStyle = '#eee8f7';
+      ctx.font = '14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Loading map…', w / 2, h / 2);
+      ctx.restore();
+      return;
+    }
 
     const { ox, oy, drawW, drawH } = this._getBaseRect();
 
@@ -1419,6 +1442,7 @@ function initWoWGuesser() {
     matchSeed: 1,
     dailyNum: null,
     matchNodes: [],
+    roundSequence: 0,
     roundIndex: 0,
     rounds: [],
     runningScore: 0,
@@ -2021,6 +2045,7 @@ function initWoWGuesser() {
   }
 
   async function startRound(index) {
+    const sequence = ++state.roundSequence;
     // For Endless Streak, generate extra nodes if player survives past initial pool
     if (state.mode === 'streak' && index >= state.matchNodes.length) {
       const playableCatalog = getPlayableCatalogForPool(state.pool);
@@ -2074,10 +2099,8 @@ function initWoWGuesser() {
     setView('play');
 
     // Reset map view on current continent
-    await selectGuessContinent(state.activeRegion);
-    guessMap.resetView();
-
-    await loadPanoramaForNode(node, diff);
+    await Promise.all([selectGuessContinent(state.activeRegion), loadPanoramaForNode(node, diff)]);
+    if (sequence !== state.roundSequence || state.view !== 'play') return;
     startHeadingSync();
     startRoundTimer(diff.timerSec);
     announce(`Round ${index + 1} started. ${diff.timerSec} seconds remaining.`);
@@ -2271,7 +2294,7 @@ function initWoWGuesser() {
         }))
       : [];
 
-    await revealMap.setRegion(node.region, { difficulty: DIFFICULTIES.normal });
+    if (!await revealMap.setRegion(node.region, { difficulty: DIFFICULTIES.normal })) return;
     const framePts = [node.mapPos];
     if (revealMap.playerPin) framePts.push(revealMap.playerPin);
     for (const rp of revealMap.rivalPins) framePts.push(rp.mapPos);
@@ -2402,7 +2425,7 @@ function initWoWGuesser() {
         bullseye: r.bullseye,
         score: r.score,
       }));
-      await summaryMap.setRegion('eastern-kingdoms', { worldOverview: true, difficulty: DIFFICULTIES.normal });
+      if (!await summaryMap.setRegion('eastern-kingdoms', { worldOverview: true, difficulty: DIFFICULTIES.normal })) return;
       summaryMap.resetView();
       summaryMap.animateArc(820);
     } else {
@@ -2414,7 +2437,7 @@ function initWoWGuesser() {
         bullseye: r.bullseye,
         score: r.score,
       }));
-      await summaryMap.setRegion(viewId, { worldOverview: false, difficulty: DIFFICULTIES.normal });
+      if (!await summaryMap.setRegion(viewId, { worldOverview: false, difficulty: DIFFICULTIES.normal })) return;
       const pts = [];
       for (const a of summaryMap.summaryArcs) {
         if (a.truthPos) pts.push(a.truthPos);

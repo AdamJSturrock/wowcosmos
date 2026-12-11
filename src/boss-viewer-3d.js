@@ -677,7 +677,7 @@ export async function loadCatalogShardsIndex() {
 export async function loadCatalogShard(shardId) {
   if (!shardId) return { shardId: '', baseUrl: DEFAULT_MODEL_BASE_URL, entries: {} };
   if (!catalogShardPromises.has(shardId)) {
-    catalogShardPromises.set(shardId, (async () => {
+    const request = (async () => {
       const idx = await loadCatalogShardsIndex();
       const meta = idx.shards[shardId];
       if (!meta || !meta.file || typeof fetch !== 'function') {
@@ -697,7 +697,12 @@ export async function loadCatalogShard(shardId) {
       } catch {
         return { shardId, baseUrl: idx.baseUrl, entries: {} };
       }
-    })());
+    })();
+    catalogShardPromises.set(shardId, request);
+    // Share in-flight requests, but let a later selection retry after an outage.
+    request.then(({ entries }) => {
+      if (!Object.keys(entries).length) catalogShardPromises.delete(shardId);
+    });
   }
   return catalogShardPromises.get(shardId);
 }
@@ -4886,11 +4891,13 @@ export async function createBoss3DStage(container, options = {}) {
 
   function setCameraView({ yaw, pitch, zoom, panX, panY } = {}, { animate = false } = {}) {
     const current = getCameraView();
-    const yawNum = Number(yaw);
-    const pitchNum = Number(pitch);
-    const zoomNum = Number(zoom);
-    const panXNum = Number(panX);
-    const panYNum = Number(panY);
+    // URL parsers use null for omitted fields. Number(null) would reset the
+    // other axes and push a partial view straight into the minimum zoom.
+    const yawNum = Number(yaw ?? current.yaw);
+    const pitchNum = Number(pitch ?? current.pitch);
+    const zoomNum = Number(zoom ?? current.zoom);
+    const panXNum = Number(panX ?? current.panX);
+    const panYNum = Number(panY ?? current.panY);
 
     const safeYawDeg = Number.isFinite(yawNum) ? clamp(yawNum, -180, 180) : current.yaw;
     const safePitchDeg = Number.isFinite(pitchNum) ? clamp(pitchNum, -75, 75) : current.pitch;

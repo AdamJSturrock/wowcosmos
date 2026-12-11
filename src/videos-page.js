@@ -1,4 +1,5 @@
 import { isSupportedLocale, loadLocale, localeFromPath, setLocale, t, tr } from './i18n.js';
+import { syncCatalogueFilters } from './catalogue-filters.js';
 import { videoCollections, videoCreators } from './lore-videos.js';
 import { activateVideoFacade } from './videos-embed.js';
 
@@ -20,10 +21,22 @@ function formatTpl(key, fallback, vars) {
 const main = document.querySelector('main');
 const controls = document.querySelector('.videos-controls');
 
-// Click-to-load YouTube embeds everywhere on /videos/ (spotlight + grid cards)
+// Keep the original play button and series badge when closing a player.
+let player;
+function stopVideo() {
+  if (!player) return;
+  player.frame.replaceChildren(...player.preview);
+  delete player.frame.dataset.loaded;
+  player = undefined;
+}
+
 main?.addEventListener('click', event => {
   const button = event.target.closest('.yt-play-button');
-  if (button) activateVideoFacade(button);
+  if (!button) return;
+  stopVideo();
+  const frame = button.closest('.yt-facade');
+  const preview = [...frame.children];
+  if (activateVideoFacade(button)) player = { frame, preview };
 });
 
 if (controls) {
@@ -33,6 +46,7 @@ if (controls) {
   const creatorButtons = [...controls.querySelectorAll('[data-creator-filter]')];
   const topicButtons = [...controls.querySelectorAll('[data-topic-filter]')];
   const shelvesContainer = document.querySelector('.videos-shelves');
+  const jumps = document.querySelector('.videos-hero nav');
   const empty = document.querySelector('.videos-empty');
 
   const cards = [...shelvesContainer.querySelectorAll('[data-video-card]')].map(node => ({
@@ -43,52 +57,28 @@ if (controls) {
     search: (node.dataset.search || '').toLowerCase(),
   }));
 
-  const collectionMeta = new Map(videoCollections.map(c => [c.id, c]));
-  const creatorMeta = new Map(videoCreators.map(c => [c.id, c]));
-
   let activeCreator = 'all';
   let activeTopic = 'all';
+  let renderedGroup = 'collection';
 
   function syncUrl() {
-    const url = new URL(location.href);
-    const params = {
+    syncCatalogueFilters({
       creator: activeCreator === 'all' ? '' : activeCreator,
       topic: activeTopic === 'all' ? '' : activeTopic,
       group: groupSelect.value === 'collection' ? '' : groupSelect.value,
       q: search.value.trim(),
-    };
-    for (const [key, value] of Object.entries(params)) {
-      if (value) url.searchParams.set(key, value);
-      else url.searchParams.delete(key);
-    }
-    if (url.href !== location.href) history.replaceState(history.state, '', url);
+    });
   }
 
-  function render() {
-    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = cards.filter(card =>
-      (activeCreator === 'all' || card.creator === activeCreator) &&
-      (activeTopic === 'all' || card.topics.includes(activeTopic)) &&
-      terms.every(term => card.search.includes(term)),
-    );
-
-    const mode = groupSelect.value;
-    const order = mode === 'creator'
-      ? videoCreators.map(c => c.id)
-      : videoCollections.map(c => c.id);
-
-    const grouped = new Map();
-    for (const key of order) grouped.set(key, []);
-    for (const card of matches) {
-      const key = mode === 'creator' ? card.creator : card.collection;
-      if (!grouped.has(key)) grouped.set(key, []);
-      grouped.get(key).push(card);
-    }
-
+  function regroup(mode) {
+    if (player && shelvesContainer.contains(player.frame)) stopVideo();
+    const groups = mode === 'creator' ? videoCreators : videoCollections;
     const fragment = document.createDocumentFragment();
-    for (const [key, items] of grouped) {
+    const links = [];
+    for (const meta of groups) {
+      const key = meta.id;
+      const items = cards.filter(card => card[mode] === key);
       if (!items.length) continue;
-      const meta = mode === 'creator' ? creatorMeta.get(key) : collectionMeta.get(key);
       const section = document.createElement('section');
       section.id = key;
       section.className = 'videos-section';
@@ -98,9 +88,9 @@ if (controls) {
       head.className = 'videos-section-head';
       const h2 = document.createElement('h2');
       h2.id = `${key}-title`;
-      h2.textContent = tr(meta?.title || meta?.name || key, locale);
+      h2.textContent = tr(meta.title || meta.name, locale);
       const desc = document.createElement('p');
-      desc.textContent = tr(meta?.description || meta?.tagline || '', locale);
+      desc.textContent = tr(meta.description || meta.tagline, locale);
       head.append(h2, desc);
 
       const ul = document.createElement('ul');
@@ -108,13 +98,43 @@ if (controls) {
       ul.append(...items.map(item => item.node));
       section.append(head, ul);
       fragment.append(section);
+
+      const link = document.createElement('a');
+      link.href = `#${key}`;
+      link.textContent = h2.textContent;
+      links.push(link);
     }
 
     shelvesContainer.replaceChildren(fragment);
-    status.textContent = matches.length === 1
+    jumps.replaceChildren(...links);
+    jumps.setAttribute('aria-label', tr(mode === 'creator' ? 'Creator' : 'Video collections', locale));
+    renderedGroup = mode;
+  }
+
+  function render() {
+    // Reparenting a live iframe resets it. Keep matching cards in place while typing.
+    if (renderedGroup !== groupSelect.value) regroup(groupSelect.value);
+    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const visibleGroups = new Set();
+    let count = 0;
+    for (const card of cards) {
+      const show = (activeCreator === 'all' || card.creator === activeCreator) &&
+        (activeTopic === 'all' || card.topics.includes(activeTopic)) &&
+        terms.every(term => card.search.includes(term));
+      if (!show && player && card.node.contains(player.frame)) stopVideo();
+      card.node.hidden = !show;
+      if (show) {
+        visibleGroups.add(card[renderedGroup]);
+        count++;
+      }
+    }
+    for (const section of shelvesContainer.children) section.hidden = !visibleGroups.has(section.id);
+    for (const link of jumps.children) link.hidden = !visibleGroups.has(link.hash.slice(1));
+    jumps.hidden = count === 0;
+    status.textContent = count === 1
       ? formatTpl('videos.countOne', '1 video', { count: 1 })
-      : formatTpl('videos.count', '{count} videos', { count: matches.length });
-    empty.hidden = matches.length > 0;
+      : formatTpl('videos.count', '{count} videos', { count });
+    empty.hidden = count > 0;
 
     for (const btn of creatorButtons) btn.setAttribute('aria-pressed', String(btn.dataset.creatorFilter === activeCreator));
     for (const btn of topicButtons) btn.setAttribute('aria-pressed', String(btn.dataset.topicFilter === activeTopic));

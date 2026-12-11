@@ -374,8 +374,8 @@ function initBossQuiz() {
     'world-boss': SHOWCASE_WORLD_BOSSES,
     'battle-pet': [],
   };
-  const variantShardLoaded = new Set();
   const variantShardPromises = new Map();
+  const failedVariants = new Set();
 
   const urlParams = new URLSearchParams(window.location.search);
   const incomingChallenge = decodeBossChallengeParams(window.location.search);
@@ -429,7 +429,7 @@ function initBossQuiz() {
 
   async function ensureVariantPool(variantId) {
     const vMeta = QUIZ_VARIANTS[variantId] || QUIZ_VARIANTS['raid-boss'];
-    if (!vMeta.shardId || variantShardLoaded.has(variantId)) {
+    if (!vMeta.shardId) {
       return variantPools[variantId] || ALL_RAID_BOSSES;
     }
     if (!variantShardPromises.has(variantId)) {
@@ -437,14 +437,16 @@ function initBossQuiz() {
         try {
           const shard = await loadCatalogShard(vMeta.shardId);
           const entries = shard?.entries || {};
+          if (!Object.keys(entries).length) throw new Error('Empty quiz catalog');
           if (variantId === 'world-boss') {
             variantPools['world-boss'] = buildWorldBossPool(entries);
           } else if (variantId === 'battle-pet') {
             variantPools['battle-pet'] = buildBattlePetPool(entries);
           }
-          variantShardLoaded.add(variantId);
+          failedVariants.delete(variantId);
         } catch {
-          /* keep fallback */
+          failedVariants.add(variantId);
+          variantShardPromises.delete(variantId);
         }
         return variantPools[variantId];
       })());
@@ -589,7 +591,9 @@ function initBossQuiz() {
     if (els.variantStatus) {
       els.variantStatus.textContent = activePool.length > 0
         ? `Active Pool: ${displayTotal.toLocaleString('en-US')} ${vMeta.nounPlural} ready · ${vMeta.catchphrase}`
-        : `Loading ${vMeta.estimatedTotal.toLocaleString('en-US')} ${vMeta.nounPlural} 3D catalog...`;
+        : failedVariants.has(state.variant)
+          ? `Couldn't load ${vMeta.nounPlural}. Try again or choose another quiz.`
+          : `Loading ${vMeta.estimatedTotal.toLocaleString('en-US')} ${vMeta.nounPlural} 3D catalog...`;
     }
 
     const todayKey = utcDateKey();
@@ -880,11 +884,24 @@ function initBossQuiz() {
       els.loaderText.textContent = `Summoning ${vMeta.nounSingular}...`;
     }
 
+    const seq = ++state.loadSequence;
+    state.phase = 'loading';
     switchView('play');
     if (els.modelLoader) els.modelLoader.hidden = false;
+    if (els.lifelineBtn) els.lifelineBtn.disabled = true;
+    if (els.revealDock) els.revealDock.hidden = true;
+    els.choices?.replaceChildren();
 
     // Ensure shard pool is loaded for World Bosses / Battle Pets
     const fullPool = await ensureVariantPool(state.variant);
+    if (seq !== state.loadSequence || state.view !== 'play') return;
+    if (!fullPool.length) {
+      switchView('lobby');
+      syncLobbyUI();
+      els.variantStatus?.scrollIntoView({ block: 'center' });
+      announce(els.variantStatus?.textContent);
+      return;
+    }
 
     if (seedOverride != null) {
       state.seed = seedOverride >>> 0;
@@ -1027,7 +1044,7 @@ function initBossQuiz() {
       return;
     }
 
-    state.phase = 'mystery';
+    state.phase = 'loading';
     state.currentItem = item;
     state.lifelineUsedRound = false;
     state.currentChoices = buildQuestionChoices(item, state.difficulty, state.seed + state.roundIndex * 31, fullPool);
@@ -1056,7 +1073,7 @@ function initBossQuiz() {
     if (els.twistBadge) els.twistBadge.hidden = !diff.twistAngle;
     if (els.lifelineBtn) {
       els.lifelineBtn.hidden = !diff.allowFiftyFifty;
-      els.lifelineBtn.disabled = state.lifelineUsedMatch;
+      els.lifelineBtn.disabled = true;
     }
 
     if (els.timerSec) els.timerSec.textContent = `${diff.timerSec.toFixed(1)}s`;
@@ -1126,11 +1143,14 @@ function initBossQuiz() {
       }
     }
 
+    if (seq !== state.loadSequence || state.view !== 'play') return;
     if (!loaded3D && els.fallbackImg && item.renderUrl) {
       els.fallbackImg.src = item.renderUrl;
       els.fallbackImg.hidden = false;
     }
 
+    state.phase = 'mystery';
+    if (els.lifelineBtn) els.lifelineBtn.disabled = !diff.allowFiftyFifty || state.lifelineUsedMatch;
     if (els.modelLoader) els.modelLoader.hidden = true;
 
     qsa('.bq-choice-btn').forEach((btn) => {
@@ -1180,10 +1200,12 @@ function initBossQuiz() {
     announce('50/50 lifeline used. Two wrong answers eliminated.');
   }
 
-  async function handleAnswer(selectedId, timedOut = false) {
+  function handleAnswer(selectedId, timedOut = false) {
     if (state.phase !== 'mystery') return;
     stopTimer();
     state.phase = 'reveal';
+    if (els.lifelineBtn) els.lifelineBtn.disabled = true;
+    qsa('.bq-choice-btn').forEach((btn) => { btn.disabled = true; });
 
     const item = state.currentItem;
     const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
@@ -1222,9 +1244,9 @@ function initBossQuiz() {
       state.rivalStreaks[rv.rivalId] = rv.streakAfter;
     });
 
-    const dossierMap = await ensureDossier();
-    await ensureLibraryIndex();
-    const dossier = dossierMap?.[item.slug] || null;
+    // These extras warm up at match start. A slow request must never hold
+    // the answer or the Next button hostage. Later rounds use the new data.
+    const dossier = dossierCache?.[item.slug] || null;
     const links = linksForItem(item, dossier);
 
     const fallbackLore = state.variant === 'battle-pet'
@@ -2159,10 +2181,11 @@ function initBossQuiz() {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.target?.matches('input, textarea, select')) return;
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target?.isContentEditable || event.target?.matches('input, textarea, select')) return;
 
     const key = event.key.toLowerCase();
-    if (key === 'm' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    if (key === 'm') {
       event.preventDefault();
       toggleAudioMuted();
       return;

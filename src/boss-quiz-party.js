@@ -752,6 +752,8 @@ function initBossQuizParty() {
 
     state.ws = sock;
     setConnIndicator(true, 'Connecting...', true);
+    // A proxy can leave a WebSocket handshake pending for an entire round.
+    if (!state.pollTimer) scheduleHttpPoll(1200);
 
     sock.onopen = () => {
       if (state.ws !== sock) return;
@@ -797,7 +799,8 @@ function initBossQuizParty() {
         return;
       }
       if (msg.type === 'answer-ack') {
-        if (state.room?.round && msg.roundIndex === state.room.round.index) {
+        if (state.room?.status === 'question' && msg.roundIndex === state.room.round?.index
+            && (msg.matchNumber == null || msg.matchNumber === state.room.matchNumber)) {
           state.room.round.hasAnswered = true;
           state.room.round.yourChoiceId = String(msg.choiceId ?? state.optimisticChoiceId ?? '');
           state.room.round.answeredCount = msg.answeredCount;
@@ -812,6 +815,8 @@ function initBossQuizParty() {
         return;
       }
       if (msg.type === 'error') {
+        if (msg.roundIndex != null && (msg.roundIndex !== state.room?.round?.index
+            || msg.matchNumber !== state.room?.matchNumber || state.room?.status !== 'question')) return;
         if (state.view === 'play') {
           rollbackOptimisticAnswer(msg.error || 'Could not submit answer.');
         } else {
@@ -841,6 +846,13 @@ function initBossQuizParty() {
 
       if (ev.code === 4003) {
         handleRemovedFromRoom('You were removed from the party by the host.');
+        return;
+      }
+      if (ev.code === 4001) {
+        // Another tab took over this session. Reconnecting would evict it in turn.
+        state.wsEnabled = false;
+        setConnIndicator(true, 'Live Sync', false);
+        scheduleHttpPoll(800);
         return;
       }
 
@@ -889,13 +901,14 @@ function initBossQuizParty() {
   }
 
   async function syncRoomStateHttp() {
-    if (!state.session) return;
-    const { code, playerId, token } = state.session;
+    const session = state.session;
+    if (!session) return;
+    const { code, playerId, token } = session;
     try {
       const { status, ok, data } = await apiFetch(
         `/rooms/${encodeURIComponent(code)}/state?playerId=${encodeURIComponent(playerId)}&token=${encodeURIComponent(token)}`,
       );
-      if (!state.session || state.session.code !== code) return;
+      if (state.session !== session) return;
       if (status === 403 || status === 404) {
         handleRemovedFromRoom(data?.error || 'This party room has closed or your session expired.');
         return;
@@ -905,36 +918,42 @@ function initBossQuizParty() {
         applyRoomSnapshot(data.room, 'poll');
       }
     } catch {
-      if (!state.wsConnected) setConnIndicator(true, 'Reconnecting...', true);
+      if (state.session === session && !state.wsConnected) setConnIndicator(true, 'Reconnecting...', true);
     } finally {
-      if (state.session && !state.wsConnected) {
+      if (state.session === session && !state.wsConnected) {
         scheduleHttpPoll();
       }
     }
   }
 
   async function sendPartyAction(payload) {
-    if (!state.session) return { ok: false, data: { error: 'Not connected to a party.' } };
+    const session = state.session;
+    if (!session) return { ok: false, data: { error: 'Not connected to a party.' } };
     const body = {
       ...payload,
-      playerId: state.session.playerId,
-      token: state.session.token,
-      ...(state.session.hostToken ? { hostToken: state.session.hostToken } : {}),
+      playerId: session.playerId,
+      token: session.token,
+      ...(session.hostToken ? { hostToken: session.hostToken } : {}),
     };
 
-    // Fast path via open WebSocket for in-game answer actions; HTTP fallback always reliable
+    // send() only queues a frame. Retry once over HTTP if the server never
+    // confirms this answer. The room accepts only the first vote per player.
     if (state.wsConnected && state.ws && state.ws.readyState === WebSocket.OPEN && payload.action === 'answer') {
       try {
         state.ws.send(JSON.stringify(body));
-        return { ok: true, data: { ok: true, viaWs: true } };
+        await new Promise((resolve) => window.setTimeout(resolve, 1200));
+        if (state.session !== session || state.room?.status !== 'question' || state.room.round?.hasAnswered
+            || state.optimisticRoundKey !== `${payload.matchNumber}:${payload.roundIndex}`) {
+          return { ok: true };
+        }
       } catch { /* fallback to HTTP */ }
     }
 
-    const res = await apiFetch(`/rooms/${encodeURIComponent(state.session.code)}/action`, {
+    const res = await apiFetch(`/rooms/${encodeURIComponent(session.code)}/action`, {
       method: 'POST',
       body: JSON.stringify(body),
     });
-    if (res.ok && res.data?.room) {
+    if (state.session === session && res.ok && res.data?.room) {
       applyRoomSnapshot(res.data.room, `action:${payload.action}`);
     }
     return res;
@@ -942,6 +961,7 @@ function initBossQuizParty() {
 
   function handleRemovedFromRoom(message) {
     closeTransport();
+    showStatus(els.lobbyCopyStatus, '');
     state.session = null;
     state.room = null;
     state.loadedRoundKey = '';
@@ -1292,11 +1312,14 @@ function initBossQuizParty() {
   // ── Room Snapshot Dispatcher ────────────────────────────────────────────
 
   function applyRoomSnapshot(room, eventName = 'state') {
-    if (!room) return;
+    if (!room || room.code !== state.session?.code) return;
     if (room.status === 'closed') {
       handleRemovedFromRoom('The host closed this party room.');
       return;
     }
+    // A slow catalog lookup can timestamp a new match before the last lobby poll.
+    if (state.room && (room.matchNumber < state.room.matchNumber
+        || (room.matchNumber === state.room.matchNumber && room.serverTime < state.room.serverTime))) return;
 
     updateServerClock(room.serverTime);
     const prevPlayerCount = state.lastPlayerCount;
@@ -1338,7 +1361,7 @@ function initBossQuizParty() {
     const isHost = Boolean(room.you?.isHost);
     const s = room.settings || {};
 
-    if (els.lobbyRoomName) els.lobbyRoomName.textContent = s.roomName || `Party ${room.code}`;
+    if (els.lobbyRoomName) els.lobbyRoomName.textContent = s.roomName || 'Party';
     if (els.lobbyHostLine) {
       const roleNote = room.you?.role === 'spectator' ? ' · You are Spectating' : '';
       els.lobbyHostLine.textContent = `Hosted by ${room.hostName}${roleNote}`;
@@ -1672,6 +1695,7 @@ function initBossQuizParty() {
       }
     }
 
+    if (seq !== state.loadSeq || state.view !== 'play') return;
     state.isLoadingModel = false;
     state.loadedModelRoundKey = roundKey;
     els.modelHost?.classList.remove('is-loading');
@@ -2104,6 +2128,7 @@ function initBossQuizParty() {
 
   async function handleSubmitAnswer(choiceId) {
     const room = state.room;
+    const session = state.session;
     if (!room || room.status !== 'question' || !room.round) return;
     if (room.you?.role !== 'player') return;
     const roundKey = `${room.matchNumber}:${room.round.index}`;
@@ -2118,17 +2143,20 @@ function initBossQuizParty() {
     if (els.lockedYou) els.lockedYou.hidden = false;
     announce('Answer locked in!');
 
+    const isPending = () => state.session === session && state.room?.status === 'question'
+      && state.optimisticRoundKey === roundKey && !state.room.round?.hasAnswered;
     try {
       const res = await sendPartyAction({
         action: 'answer',
+        matchNumber: room.matchNumber,
         roundIndex: room.round.index,
         choiceId,
       });
-      if (!res?.ok) {
+      if (!res?.ok && isPending()) {
         rollbackOptimisticAnswer(res?.data?.error || 'Could not submit answer — tap again!');
       }
     } catch {
-      rollbackOptimisticAnswer('Connection hiccup — tap your choice again!');
+      if (isPending()) rollbackOptimisticAnswer('Connection hiccup — tap your choice again!');
     }
   }
 
@@ -2331,17 +2359,21 @@ function initBossQuizParty() {
   }
 
   async function confirmAndLeaveOrClose() {
+    const session = state.session;
     const isHost = Boolean(state.room?.you?.isHost);
     if (isHost) {
       const ok = window.confirm('End this party room for all raiders? Everyone currently in the room will be disconnected.');
       if (!ok) return;
     }
     const action = isHost ? 'close' : 'leave';
-    try {
-      await sendPartyAction({ action });
-    } catch { /* ignore */ }
+    const result = await sendPartyAction({ action }).catch(() => null);
+    if (state.session !== session) return;
+    if (isHost && !result?.ok && result?.status !== 404 && result?.status !== 403) {
+      const status = state.view === 'lobby' ? els.lobbyActionStatus : state.view === 'play' ? els.arenaStatus : els.podiumStatus;
+      showStatus(status, 'Could not confirm that the party ended. Check your connection and try again.', true);
+      return;
+    }
     handleRemovedFromRoom('');
-    refreshPublicRooms();
   }
 
   // ── Event Binding ───────────────────────────────────────────────────────
@@ -2457,10 +2489,12 @@ function initBossQuizParty() {
     // Lobby Copy Invite (never leak code in status if Hide Code is active!)
     els.copyInviteBtn?.addEventListener('click', async () => {
       if (!state.room?.code) return;
+      const session = state.session;
       const url = inviteUrlForCode(state.room.code);
       const ok = await copyText(url);
+      if (session !== state.session) return;
       if (ok) {
-        showStatus(els.lobbyCopyStatus, `Invite link copied! (${state.hideCode ? '•••••' : state.room.code})`, false);
+        showStatus(els.lobbyCopyStatus, 'Invite link copied!', false);
       } else {
         showStatus(
           els.lobbyCopyStatus,
@@ -2475,6 +2509,7 @@ function initBossQuizParty() {
       btn.addEventListener('click', () => {
         state.hideCode = !state.hideCode;
         saveHideCodePref(state.hideCode);
+        showStatus(els.lobbyCopyStatus, '');
         syncHideCodeUI();
         announce(state.hideCode ? 'Room code hidden for stream safety.' : 'Room code visible.');
       });
@@ -2588,7 +2623,7 @@ function initBossQuizParty() {
     // Keyboard shortcuts 1-4 & A-D during active question
     document.addEventListener('keydown', (e) => {
       if (state.view !== 'play' || state.room?.status !== 'question') return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.target?.isContentEditable) return;
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (state.room.you?.role !== 'player') return;
@@ -2700,7 +2735,6 @@ function initBossQuizParty() {
     // Hub landing + deep-link invite preview
     switchView('hub');
     selectHubTab('join');
-    refreshPublicRooms();
 
     if (urlCode) {
       if (els.joinCodeInput) els.joinCodeInput.value = urlCode;

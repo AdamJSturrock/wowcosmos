@@ -1,4 +1,5 @@
 import { isSupportedLocale, loadLocale, localeFromPath, localeMeta, setLocale, t, tr } from './i18n.js';
+import { syncCatalogueFilters } from './catalogue-filters.js';
 
 const libraryUi = {
   fr: {
@@ -7,6 +8,7 @@ const libraryUi = {
     'Standalone books': 'Livres indépendants',
     'Author unlisted': 'Auteur non précisé',
     'Date unlisted': 'Date non précisée',
+    'Other books': 'Autres livres',
   },
   es: {
     Shelf: 'Estante',
@@ -14,6 +16,7 @@ const libraryUi = {
     'Standalone books': 'Libros independientes',
     'Author unlisted': 'Autor no indicado',
     'Date unlisted': 'Fecha no indicada',
+    'Other books': 'Otros libros',
   },
   de: {
     Shelf: 'Regal',
@@ -21,6 +24,7 @@ const libraryUi = {
     'Standalone books': 'Einzelbände',
     'Author unlisted': 'Autor nicht angegeben',
     'Date unlisted': 'Datum nicht angegeben',
+    'Other books': 'Weitere Bücher',
   },
   it: {
     Shelf: 'Scaffale',
@@ -28,6 +32,7 @@ const libraryUi = {
     'Standalone books': 'Libri autonomi',
     'Author unlisted': 'Autore non indicato',
     'Date unlisted': 'Data non indicata',
+    'Other books': 'Altri libri',
   },
 };
 
@@ -46,7 +51,7 @@ function formatCount(key, fallback, vars, locale) {
   ));
 }
 
-const controls = document.querySelector('.library-controls');
+const controls = globalThis.document?.querySelector('.library-controls');
 
 const eras = [
   'Ancient Azeroth', 'War of the Ancients', 'Rise of the Horde', 'First War', 'Second War', 'After the Second War', 'Third War',
@@ -56,6 +61,19 @@ const eras = [
 ];
 const readLabels = value => value ? JSON.parse(value) : [];
 const labelsOr = (labels, fallback) => labels.length ? labels : [fallback];
+
+export function getShelves(books, group, locale = 'en') {
+  const grouped = new Map();
+  const other = uiLabel('Other books', locale);
+  for (const book of books) {
+    // Grouping must not filter out books without a documented topic.
+    for (const name of new Set(labelsOr(book.facets[group], other))) {
+      if (!grouped.has(name)) grouped.set(name, []);
+      grouped.get(name).push(book);
+    }
+  }
+  return grouped;
+}
 
 function setChoice(select, requested, fallback) {
   select.value = [...select.options].some(option => option.value === requested) ? requested : fallback;
@@ -120,17 +138,6 @@ if (controls) {
     return alphabetically;
   }
 
-  function getShelves(books, group) {
-    const grouped = new Map();
-    for (const book of books) {
-      for (const name of new Set(book.facets[group])) {
-        if (!grouped.has(name)) grouped.set(name, []);
-        grouped.get(name).push(book);
-      }
-    }
-    return grouped;
-  }
-
   function renderShelves(destination, groups) {
     const used = new Set();
     const fragment = document.createDocumentFragment();
@@ -178,19 +185,13 @@ if (controls) {
   let lastShelfOptions = [];
 
   function syncUrl() {
-    const url = new URL(location.href);
-    const values = {
+    syncCatalogueFilters({
       q: search.value.trim(),
       category: category === 'all' ? '' : category,
       group: group.value === 'category' ? '' : group.value,
       sort: sort.value === 'title' ? '' : sort.value,
       shelf: selectedShelf,
-    };
-    for (const [key, value] of Object.entries(values)) {
-      if (value) url.searchParams.set(key, value);
-      else url.searchParams.delete(key);
-    }
-    if (url.href !== location.href) history.replaceState(history.state, '', url);
+    });
   }
 
   function refreshShelfChoice(names) {
@@ -209,7 +210,7 @@ if (controls) {
   function update() {
     const terms = normalize(search.value).trim().split(/\s+/).filter(Boolean);
     const candidates = books.filter(book => (category === 'all' || book.category === category));
-    const grouped = getShelves(candidates, group.value);
+    const grouped = getShelves(candidates, group.value, locale);
     const names = [...grouped.keys()].sort(shelfOrder(group.value, sort.value, categoryOrder));
     refreshShelfChoice(names);
 

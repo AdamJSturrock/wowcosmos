@@ -1,3 +1,5 @@
+import { syncCatalogueFilters } from './catalogue-filters.js';
+
 const filterButtons = [...document.querySelectorAll('[data-tour-filter]')];
 const tourCards = [...document.querySelectorAll('[data-tour-category]')];
 const searchInput = document.querySelector('[data-tour-search]');
@@ -7,7 +9,7 @@ if (tourCards.length) {
   let activeCategory = 'all';
   const validCategories = new Set(filterButtons.map(btn => btn.dataset.tourFilter));
 
-  const applyFilters = () => {
+  const applyFilters = (sync = true) => {
     const query = (searchInput?.value || '').trim().toLowerCase();
     let visibleCount = 0;
     for (const card of tourCards) {
@@ -18,14 +20,18 @@ if (tourCards.length) {
       if (visible) visibleCount++;
     }
     if (emptyNotice) emptyNotice.hidden = visibleCount > 0;
+    if (sync) syncCatalogueFilters({
+      category: activeCategory === 'all' ? '' : activeCategory,
+      q: searchInput.value.trim(),
+    });
   };
 
-  const setCategory = (category) => {
+  const setCategory = (category, sync = true) => {
     activeCategory = validCategories.has(category) ? category : 'all';
     for (const btn of filterButtons) {
       btn.setAttribute('aria-pressed', String(btn.dataset.tourFilter === activeCategory));
     }
-    applyFilters();
+    applyFilters(sync);
   };
 
   for (const button of filterButtons) {
@@ -34,11 +40,15 @@ if (tourCards.length) {
     });
   }
 
-  searchInput?.addEventListener('input', applyFilters);
-
-  const initialCategory = new URLSearchParams(location.search).get('category');
-  if (initialCategory && validCategories.has(initialCategory)) {
-    setCategory(initialCategory);
+  if (searchInput) {
+    const readFilters = () => {
+      const params = new URLSearchParams(location.search);
+      searchInput.value = params.get('q') || '';
+      setCategory(params.get('category'), false);
+    };
+    searchInput.addEventListener('input', () => applyFilters());
+    window.addEventListener('popstate', readFilters);
+    readFilters();
   }
 
   // Hydrate heard-chapter progress badges from localStorage

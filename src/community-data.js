@@ -1326,7 +1326,7 @@ export const interactiveMaps = [
     id: 'wowcosmos-atlas',
     name: 'WoWCosmos Interactive Atlas',
     creator: 'WoWCosmos (You are here)',
-    url: '/',
+    url: '/atlas/',
     useCase: 'Best for 3D Globe & Cosmic Lore',
     scope: ['3D Globe', 'Great Dark Beyond', 'Audio Tours'],
     featured: true,

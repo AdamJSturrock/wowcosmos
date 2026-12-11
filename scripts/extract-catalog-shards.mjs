@@ -28,6 +28,8 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { initCASC, fetchCASC, getCASCStats } from './blizzard-casc-cdn.mjs';
 import { convertBossM2ToGlb } from './wow-m2-to-glb.mjs';
+import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
+import { showcaseRowKey } from '../src/model-catalog-counts.js';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1620,6 +1622,7 @@ const SHARD_DEFS = [
 
 function writeShardsIndexModule(baseUrl) {
   const shards = {};
+  const showcaseKeys = new Set(Object.values(showcase3DManifest).map(showcaseRowKey));
   let totalEntries = 0;
   const uniqueFiles = new Set();
 
@@ -1665,6 +1668,7 @@ function writeShardsIndexModule(baseUrl) {
       label: def.label,
       file: `catalog/${def.id}.json`,
       count,
+      catalogCount: entryValues.filter(entry => !showcaseKeys.has(showcaseRowKey(entry))).length,
       variantCount,
       generatedAt: json.generatedAt || new Date().toISOString(),
     };

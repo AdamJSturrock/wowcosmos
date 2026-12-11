@@ -1309,8 +1309,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const sceneKey = [edition, ...available].join('/');
     if (sceneKey !== preparedScene) {
       preparedScene = sceneKey;
-      element.removeAttribute('data-scene-ready');
-      const previews = bodies.filter(body => available.has(body.id)).map(body => Promise.resolve(paint(body, clock)).then(ready => {
+      // Layout and hit targets are usable now. The individual previews paint
+      // themselves as their images arrive, even if another request stalls.
+      element.setAttribute('data-scene-ready', '');
+      const previews = bodies.filter(body => available.has(body.id)).map(body => Promise.resolve().then(() => {
+        if (preparedScene === sceneKey) return paint(body, clock);
+      }).catch(() => false).then(ready => {
         if (ready !== false || preparedScene !== sceneKey) return;
         if (body.id === 'azeroth' || body.id === 'azmerloth') drawBody(body.globe, body.id, body.seed);
         else return drawMapFragments(body.globe, body.id);
@@ -1319,16 +1323,14 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
         if (!rift.ready) {
           const image = new Image();
           image.src = rift.image;
-          rift.ready = Promise.allSettled([image.decode(), rift.orbReady]);
+          rift.ready = Promise.allSettled([image.decode?.(), rift.orbReady]);
         }
         return rift.ready;
       });
       if (edition === 'retail') previews.push(loadDistantWorldThumbnails());
-      sceneReady = Promise.allSettled([...previews, ...moonLoads, ...invasionArt, ...titans.filter(titan => !titan.button.hidden).map(titan => titan.ready)]).then(() => {
-        if (preparedScene !== sceneKey) return;
-        element.setAttribute('data-scene-ready', '');
-        syncMotion();
-      });
+      // Cinematic transitions can still wait for the full set of artwork.
+      sceneReady = Promise.allSettled([...previews, ...moonLoads, ...invasionArt, ...titans.filter(titan => !titan.button.hidden).map(titan => titan.ready)]);
+      syncMotion();
     } else if (reducedMotion.matches && element.hasAttribute('data-scene-ready')) {
       for (const body of bodies) if (available.has(body.id)) paint(body, clock);
       for (const moon of satellites) paintSatellite(moon, clock);
@@ -1428,11 +1430,20 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
       clearTimeout(clearSuppressTimer);
       clearSuppressTimer = setTimeout(() => {
         if (!pointers.size) suppressClick = false;
-      }, 0);
+      }, 400);
     }
   };
   window.addEventListener('pointerup', finishDrag);
   window.addEventListener('pointercancel', finishDrag);
+  element.addEventListener('lostpointercapture', event => {
+    // A touch can transfer implicit capture from a child to the scene.
+    if (event.target === element) finishDrag(event);
+  });
+  window.addEventListener('blur', () => {
+    pointers.clear();
+    suppressClick = false;
+    clearTimeout(clearSuppressTimer);
+  });
   element.addEventListener('click', event => {
     if (!suppressClick || !event.detail || event.target.closest(uiControlsSelector)) return;
     suppressClick = false;
@@ -1454,7 +1465,7 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
   element.addEventListener('gesturestart', preventGesture, { passive: false });
   element.addEventListener('gesturechange', preventGesture, { passive: false });
   element.addEventListener('keydown', event => {
-    if (event.target !== element || inputBlocked()) return;
+    if (event.target !== element || inputBlocked() || event.ctrlKey || event.metaKey || event.altKey) return;
     const keys = { ArrowLeft: [-.16, 0], ArrowRight: [.16, 0], ArrowUp: [0, -.13], ArrowDown: [0, .13] };
     const turn = keys[event.key];
     if (turn) {

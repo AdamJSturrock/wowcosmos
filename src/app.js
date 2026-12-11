@@ -1,7 +1,8 @@
 import './about.js';
 import './report-issue.js';
 import { recordAtlasView, recordAudioTourEvent } from './analytics.js';
-import { atlasRoute, atlasUrl, tourSearch } from './atlas-url.js';
+import { atlasRoute, atlasUrl, streetViewSearch, tourExitUrl, tourSearch } from './atlas-url.js';
+import { waitForAtlasArtwork } from './atlas-loading.js';
 import { createFinder } from './finder.js';
 import { createMobileUx } from './mobile-ux.js';
 import { getLocale, isSupportedLocale, loadLocale, localeFromPath, localeMeta, localizePath, renderLanguageSwitcher, setLocale, stripLocalePrefix, t, tr } from './i18n.js';
@@ -56,8 +57,8 @@ import { defaultGatheringState, getCachedShard, shardForState } from './gatherin
 import { createGatheringController, loadSavedGatheringPrefs, searchWorldDiscovery } from './gathering-ui.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
-import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog } from './streetview-data.js';
-import { CASC_WORLD_REGIONS, decodeStreetView3DParam, inferAtmosphereForPoint } from './streetview-world-coords.js';
+import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog, resolveAnyStreetViewEntry } from './streetview-data.js';
+import { CASC_WORLD_REGIONS, decodeStreetView3DParam, encodeStreetView3DParam, inferAtmosphereForPoint } from './streetview-world-coords.js';
 import { createStreetViewCoverageLayer } from './streetview-coverage.js';
 import { createPegmanController, createWayfarerPegmanSvg } from './streetview-pegman.js';
 import { createStreetViewViewer } from './streetview-viewer.js';
@@ -891,17 +892,21 @@ for (const id of editableRetailPlaces) {
 }
 const storageFallback = new Map();
 function readStorage(key) {
+  // In private or quota-limited sessions a write can fail while reads succeed.
+  if (storageFallback.has(key)) return storageFallback.get(key);
   try {
     return localStorage.getItem(key);
   } catch {
-    return storageFallback.get(key) ?? null;
+    return null;
   }
 }
 function writeStorage(key, value) {
-  storageFallback.set(key, String(value));
   try {
     localStorage.setItem(key, value);
-  } catch { /* Keep session playable without storage. */ }
+    storageFallback.delete(key);
+  } catch {
+    storageFallback.set(key, String(value));
+  }
 }
 const instancesFilterPreference = 'atlas-instances-filter';
 const instancesFilterEl = document.querySelector('#instances-filter');
@@ -963,10 +968,9 @@ function syncAudioTourUrl(tourId, stopId) {
 }
 
 function clearAudioTourUrl() {
-  const cleanSearch = tourSearch(location.search, null, null);
   const resolvedRoute = activeTourRoute || shareHash() || atlasRoute();
-  const nextUrl = atlasUrl(resolvedRoute, cleanSearch);
-  if (nextUrl !== location.pathname + location.search + location.hash) {
+  const nextUrl = tourExitUrl(resolvedRoute, location.search);
+  if (nextUrl && nextUrl !== location.pathname + location.search + location.hash) {
     history.replaceState({ ...history.state, atlasRoute: resolvedRoute, audioTour: undefined }, '', nextUrl);
   }
   audioTourBasePathname = null;
@@ -1285,9 +1289,6 @@ function openLocationLore({ preserveScroll = false, tab = 'overview', skyEvent, 
 for (const button of [mapLoreButton, drawerLoreButton, inspectorLoreButton]) button.addEventListener('click', () => openLocationLore());
 
 // ── Contextual Audio Tour Action Button & Anchored Popover Menu ──────────
-if (typeof HTMLElement !== 'undefined' && !Object.hasOwn(HTMLElement.prototype, 'popover')) {
-  import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
-}
 const supportsCommandInvoker = typeof HTMLButtonElement !== 'undefined'
   && 'commandForElement' in HTMLButtonElement.prototype;
 const supportsFocusGroup = typeof HTMLElement !== 'undefined'
@@ -1570,11 +1571,21 @@ mapTourMenuList?.addEventListener('keydown', event => {
   }
 });
 
-document.addEventListener('focusin', event => {
+function dismissMapTourOutside(event) {
   if (!isMapTourMenuOpen()) return;
   if (mapTourMenu?.contains(event.target) || mapTourOpen?.contains(event.target)) return;
   closeMapTourMenu();
-});
+}
+document.addEventListener('focusin', dismissMapTourOutside);
+if (typeof mapTourMenu?.showPopover !== 'function') {
+  document.addEventListener('pointerdown', dismissMapTourOutside);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && isMapTourMenuOpen()) {
+      event.preventDefault();
+      closeMapTourMenu({ restoreFocus: true });
+    }
+  });
+}
 
 window.addEventListener('resize', () => {
   if (isMapTourMenuOpen()) positionMapTourMenu();
@@ -1902,13 +1913,13 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
       replaceAtlasPath(browserRoute);
     }
   }
+  const prevLocationKey = [state.edition, state.expansion?.id, state.region, state.zone, state.city].join('/');
+  const previousRegion = state.region;
   state.edition = edition;
   state.expansion = expansion;
   if (state.edition !== 'retail' || expansion.regions || region === 'worlds') state.layoutEditing = false;
   state.catalog = edition === 'retail' ? catalogForExpansion(retailCatalog, expansion) : editions[edition];
   state.worlds = region === 'worlds';
-  const prevLocationKey = [state.edition, state.expansion.id, state.region, state.zone, state.city].join('/');
-  const previousRegion = state.region;
   state.region = state.catalog.regionById.has(region) ? region : null;
   if (state.region === 'azmerloth' && previousRegion !== 'azmerloth' && !state.cinematic && !state.audioTour?.tour) {
     setMurlocMode(true);
@@ -1952,13 +1963,14 @@ function followPath(path, immediate = false, { tourNavigation = false, initialFl
     }
     return;
   }
+  if (state.audioTour?.tour) audioTours.stop();
   activeTourRoute = null;
   const focusWasInIndex = index.contains(document.activeElement);
   if (atlasRoute() !== path) {
-    history.pushState({ atlasRoute: path }, '', atlasUrl(path, location.search));
+    history.pushState({ atlasRoute: path }, '', atlasUrl(path, tourSearch(location.search)));
     directory.scrollTop = 0;
     if (immediate && worldHandoff) clearWorldHandoff();
-    readPath(immediate);
+    readPath(immediate, path, false, { initialFloor });
   }
   if (indexOverlay.matches) setIndex(false, focusWasInIndex);
 }
@@ -2545,6 +2557,7 @@ function stageWorldHandoff(handoff, marker, direction, spherical) {
 }
 
 function clearWorldHandoff(keepWorlds = false) {
+  clearTimeout(worldHandoff?.timer);
   worldHandoff?.animation?.cancel();
   worldHandoff = undefined;
   worldsScene.handoff();
@@ -2575,16 +2588,19 @@ function departForWorlds() {
     clearWorldHandoff(true);
     readPath(true);
   };
-  Promise.resolve(worldsScene.ready()).then(() => {
+  waitForAtlasArtwork(worldsScene.ready()).then(ready => {
     if (worldHandoff !== handoff) return;
+    if (!ready) return complete();
     const marker = worldMarker();
     if (!marker) return complete();
     const id = sphericalWorld();
     const pose = id === marker.id ? worldsScene.pose(id) : null;
     const spherical = globe.departWorld(pose, complete);
+    // A cancelled camera move must never leave both maps inert.
+    handoff.timer = setTimeout(complete, 1500);
     stageWorldHandoff(handoff, marker, 'closing', spherical);
-    if (!spherical) handoff.animation.finished.then(complete).catch(() => {});
-  });
+    if (!spherical) handoff.animation.finished.then(complete, complete);
+  }).catch(complete);
   return true;
 }
 
@@ -2738,16 +2754,23 @@ function updateMap(reset = false, fromWorlds = false, marker, cinematicCut = fal
   }
   const handoff = worldHandoff;
   const complete = () => {
-    if (worldHandoff === handoff) clearWorldHandoff();
+    if (worldHandoff !== handoff) return;
+    clearWorldHandoff();
     beginAudioTourOrbit();
   };
-  Promise.resolve(ready).then(() => requestAnimationFrame(() => {
+  waitForAtlasArtwork(ready).then(loaded => requestAnimationFrame(() => {
     if (worldHandoff !== handoff) return;
+    if (!loaded) {
+      globe.focus(point, scale, false, keepDetail, null, null, true);
+      complete();
+      return;
+    }
     const id = sphericalWorld();
     const pose = id === marker.id ? worldsScene.pose(id) : null;
+    handoff.timer = setTimeout(complete, 1500);
     stageWorldHandoff(handoff, marker, 'opening', Boolean(pose));
-    globe.focus(point, scale, true, keepDetail, pose, complete, !pose);
-    if (!pose) handoff.animation.finished.then(complete).catch(() => {});
+    globe.focus(point, scale, true, keepDetail, pose, pose ? complete : null, !pose);
+    if (!pose) handoff.animation.finished.then(complete, complete);
   }));
 }
 
@@ -3939,6 +3962,17 @@ function ensureStreetViewCatalog() {
   return streetViewCatalogPromise;
 }
 
+function syncStreetViewUrl(node = null) {
+  const spot = node?.isLive3dDrop ? encodeStreetView3DParam({
+    ...node, yawDeg: node.defaultYawDeg, worldZ: node.fixedEyeZ,
+  }) : null;
+  const search = streetViewSearch(location.search, node?.id, spot);
+  if (search === location.search) return;
+  try {
+    history.replaceState(history.state, '', location.pathname + search + location.hash);
+  } catch { /* Browsing still works when history writes are restricted. */ }
+}
+
 const streetViewCoverage = createStreetViewCoverageLayer({ container: globeElement });
 const streetViewViewer = createStreetViewViewer({
   dialog: streetViewDialog,
@@ -3953,6 +3987,8 @@ const streetViewViewer = createStreetViewViewer({
   onOpenLore: node => {
     if (!node) return;
     streetViewViewer.close();
+    // The dialog's native close event runs after this navigation.
+    syncStreetViewUrl();
     if (node.zoneId && state.catalog.zoneById.has(node.zoneId)) {
       activate('zone', node.zoneId);
     } else if (node.regionId && state.catalog.regionById.has(node.regionId)) {
@@ -3960,23 +3996,8 @@ const streetViewViewer = createStreetViewViewer({
     }
     setTimeout(() => setPlaceLore(true), 140);
   },
-  onNodeChange: node => {
-    if (!node) return;
-    try {
-      const nextUrl = new URL(location.href);
-      nextUrl.searchParams.set('sv', node.id);
-      history.replaceState(null, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
-    } catch { /* ignore history errors */ }
-  },
-  onClose: () => {
-    try {
-      const nextUrl = new URL(location.href);
-      if (nextUrl.searchParams.has('sv')) {
-        nextUrl.searchParams.delete('sv');
-        history.replaceState(null, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
-      }
-    } catch { /* ignore history errors */ }
-  },
+  onNodeChange: syncStreetViewUrl,
+  onClose: () => syncStreetViewUrl(),
 });
 
 let pegmanController = null;
@@ -4176,8 +4197,10 @@ pegmanController = createPegmanController({
   resolveAnywhereDrop: (clientX, clientY) => globe.resolveCascDropAtScreen(clientX, clientY),
   onEnterStreetView: (node, { dive = false } = {}) => {
     if (!node) return;
-    ensureStreetViewCatalog().then(() => {
-      const openNow = () => streetViewViewer.open(node);
+    const origin = location.href;
+    waitForAtlasArtwork(ensureStreetViewCatalog()).then(() => {
+      if (location.href !== origin) return;
+      const openNow = () => streetViewViewer.open(streetViewCatalog.nodeById.get(node.id) || node);
       if (dive && Array.isArray(node.worldUv)) {
         globe.diveToWorldUv(node.worldUv[0], node.worldUv[1], openNow, node);
       } else {
@@ -4213,7 +4236,7 @@ if (typeof requestIdleCallback === 'function') {
 }
 
 // Check for `?sv=<nodeId>[&yaw=&pitch=&fov=]` or `?sv3d=<regionId>,<worldX>,<worldY>[,<yaw>[,<pitch>[,<z>[,<fov>[,<mode>]]]]]` deep-link.
-{
+function restoreStreetView() {
   const params = new URLSearchParams(location.search);
   const initialSvId = params.get('sv');
   const initialSv3d = params.get('sv3d');
@@ -4259,22 +4282,27 @@ if (typeof requestIdleCallback === 'function') {
       initialPitchDeg: rawPitch !== null && Number.isFinite(Number(rawPitch)) ? Number(rawPitch) : undefined,
       initialFov: rawFov !== null && Number.isFinite(Number(rawFov)) ? Number(rawFov) : undefined,
     };
-    const findSvNode = cat => cat.nodeById?.get(initialSvId) || cat.nodes.find(n => n.id === initialSvId || n.cascPanoId === initialSvId);
-    const immediateNode = findSvNode(streetViewCatalog);
-    if (immediateNode) {
+    const immediateNode = resolveAnyStreetViewEntry(initialSvId, streetViewCatalog);
+    if (immediateNode?.hasLivePano) {
       streetViewViewer.open(immediateNode, openOpts);
       ensureStreetViewCatalog();
     } else {
-      ensureStreetViewCatalog().then(cat => {
-        const node = findSvNode(cat);
+      const origin = location.href;
+      const loading = ensureStreetViewCatalog();
+      const ready = immediateNode ? waitForAtlasArtwork(loading) : loading;
+      ready.then(() => {
+        if (location.href !== origin) return;
+        const node = resolveAnyStreetViewEntry(initialSvId, streetViewCatalog);
         if (node) streetViewViewer.open(node, openOpts);
       });
     }
+  } else {
+    streetViewViewer.close();
   }
 }
 
 window.addEventListener('keydown', event => {
-  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
   if (document.querySelector('dialog[open]') || state.worlds || state.cinematic || state.audioTour?.tour || state.flightSim) return;
   const step = event.shiftKey ? 0.26 : 0.09;
@@ -4313,6 +4341,7 @@ indexOverlay.addEventListener('change', () => {
   setIndex(!indexOverlay.matches, index.contains(document.activeElement));
 });
 window.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing) return;
   if (event.key === 'Escape' && !document.querySelector('dialog[open]') && activeMonumentFocus) {
     event.preventDefault();
     closeMonumentFocus({ restore: true });
@@ -4323,19 +4352,25 @@ window.addEventListener('keydown', event => {
 function readBrowserHistory() {
   if (cinematic.active) {
     cinematic.stop();
-    return;
+    // onStop restores the ordinary map. Deep-linked overlays still need restoring.
+    if (!new URLSearchParams(location.search).has('tour')) {
+      restoreStreetView();
+      return;
+    }
   }
   const params = new URLSearchParams(location.search);
   const tourId = params.get('tour');
   if (tourId) {
-    audioTours.startTour(tourId, params.get('stop') || null, {
+    audioTourBasePathname = location.pathname;
+    if (audioTours.startTour(tourId, params.get('stop') || null, {
       autoplay: params.get('autoplay') !== '0',
       fromDeepLink: true,
-    });
-    return;
+    })) return;
+    audioTourBasePathname = null;
   }
   if (state.audioTour?.tour) audioTours.stop();
   readPath();
+  restoreStreetView();
 }
 const PENDING_TOUR_KEY = 'wowcosmos-pending-tour';
 
@@ -4447,6 +4482,8 @@ if (pendingDeepLinkTour?.tourId) {
     requestAnimationFrame(() => {
       celestialSightings.openBook();
     });
+  } else {
+    restoreStreetView();
   }
 }
 

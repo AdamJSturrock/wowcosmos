@@ -57,6 +57,20 @@ import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from '../server/game-o
 import worker from '../server/worker.js';
 import { booksById } from '../scripts/library-catalog.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
+import { loadCatalogShard } from '../src/boss-viewer-3d.js';
+
+test('quiz catalog requests share pending work, retry failures and retain successes', async (t) => {
+  const entries = { 'pet-101': { name: 'Critter' } };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({ entries }));
+  fetchMock.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }));
+  const [first, concurrent] = await Promise.all([loadCatalogShard('pets'), loadCatalogShard('pets')]);
+  assert.deepEqual(first.entries, {});
+  assert.equal(concurrent, first);
+  assert.equal(fetchMock.mock.callCount(), 1);
+  assert.deepEqual((await loadCatalogShard('pets')).entries, entries);
+  assert.deepEqual((await loadCatalogShard('pets')).entries, entries);
+  assert.equal(fetchMock.mock.callCount(), 2);
+});
 
 test('all 4 quiz variants define custom mashup logos and complete metadata', async () => {
   assert.equal(QUIZ_VARIANT_LIST.length, 4);

@@ -2,6 +2,8 @@
 // Manages collapsible bottom info sheet, on-demand map layers drawer,
 // compact era switcher bar, clean-view HUD toggle, and canvas auto-dismiss.
 
+import { installPopoverFallback } from './popover-fallback.js';
+
 const MOBILE_QUERY = '(max-width: 780px)';
 
 export function createMobileUx({
@@ -14,9 +16,10 @@ export function createMobileUx({
   closeAtlasOverflow,
   onOpenResourcesTab,
 }) {
-  // Progressive enhancement fallback for native Popover API in older browsers.
-  if (typeof HTMLElement !== 'undefined' && !Object.hasOwn(HTMLElement.prototype, 'popover')) {
-    import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+  if (atlasOverflow && typeof atlasOverflow.showPopover !== 'function') {
+    for (const trigger of document.querySelectorAll('[popovertarget="atlas-overflow"]')) {
+      installPopoverFallback(trigger, atlasOverflow);
+    }
   }
 
   const mql = window.matchMedia(MOBILE_QUERY);
@@ -24,6 +27,9 @@ export function createMobileUx({
   const layersDot = layersToggle?.querySelector('.mobile-layers-dot');
   const layersClose = document.querySelector('[data-close-mobile-layers]');
   const mapTools = document.querySelector('#map-tools-panel');
+  const sidebarLayers = document.querySelector('#sidebar-layers-box .sidebar-layers-body');
+  const resources = document.querySelector('#resources-tab-pane');
+  const originalToolsSibling = mapTools?.nextSibling;
   const mapTitle = document.querySelector('.map-title');
   const sheetToggle = document.querySelector('[data-mobile-sheet-toggle]');
   const cleanToggle = document.querySelector('[data-toggle-mobile-clean]');
@@ -92,6 +98,7 @@ export function createMobileUx({
     eraToggle?.setAttribute('aria-expanded', String(eraOpen));
     if (eraOpen) {
       requestAnimationFrame(() => {
+        if (!eraOpen) return;
         const current = eraScroll?.querySelector('.era-node[aria-current]');
         current?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'instant' });
       });
@@ -123,9 +130,9 @@ export function createMobileUx({
     if (mapShell.dataset.worlds === 'true') {
       const worldsLabels = worldsElement?.querySelector('#worlds-labels-toggle');
       const worldsDepth = worldsElement?.querySelector('#worlds-depth-toggle');
-      const labelsOff = worldsLabels?.getAttribute('aria-pressed') === 'false';
+      const labelsOn = worldsLabels?.getAttribute('aria-pressed') === 'true';
       const flatView = worldsDepth?.getAttribute('aria-pressed') === 'false';
-      layersDot.hidden = !(labelsOff || flatView);
+      layersDot.hidden = !(labelsOn || flatView);
       return;
     }
     const labelsOff = document.querySelector('#labels-toggle')?.getAttribute('aria-pressed') === 'false';
@@ -173,6 +180,12 @@ export function createMobileUx({
   }
 
   function sync() {
+    // The mobile Layers button opens Resources. Keep the actual projection
+    // controls there, preserving their event handlers across rotations.
+    if (onOpenResourcesTab && mapTools && sidebarLayers) {
+      if (isMobile() && mapTools.parentElement !== sidebarLayers) sidebarLayers.append(mapTools);
+      if (!isMobile() && mapTools.parentElement === sidebarLayers) mapShell.insertBefore(mapTools, originalToolsSibling);
+    }
     if (!isMobile()) {
       delete mapShell.dataset.mobileSheet;
       delete mapShell.dataset.mobileLayers;
@@ -187,6 +200,8 @@ export function createMobileUx({
     if (layersOpen && mapShell.dataset.worlds === 'true' && worldsElement?.hasAttribute('data-browsing')) {
       setLayers(false);
     }
+    const controls = mapShell.dataset.worlds === 'true' ? worldsElement : onOpenResourcesTab ? resources : mapTools;
+    if (controls?.id) layersToggle?.setAttribute('aria-controls', controls.id);
     syncLayersIndicator();
     syncEraSummary();
   }
@@ -198,6 +213,7 @@ export function createMobileUx({
     }
     collapseAll();
     onOpenResourcesTab();
+    if (resources && !resources.hidden) document.querySelector('[data-tab="resources"]')?.focus({ preventScroll: true });
   });
   layersClose?.addEventListener('click', () => setLayers(false));
 
@@ -224,9 +240,14 @@ export function createMobileUx({
   cleanToggle?.addEventListener('click', () => {
     closeAtlasOverflow?.();
     setCleanMode(!cleanMode);
+    if (cleanMode) hudRestore?.focus({ preventScroll: true });
   });
 
-  hudRestore?.addEventListener('click', () => setCleanMode(false));
+  function restoreHud() {
+    setCleanMode(false);
+    document.querySelector('#atlas-more')?.focus({ preventScroll: true });
+  }
+  hudRestore?.addEventListener('click', restoreHud);
 
   mapTools?.addEventListener('click', () => requestAnimationFrame(syncLayersIndicator));
   document.querySelector('#sidebar-layers-box')?.addEventListener('click', () => requestAnimationFrame(syncLayersIndicator));
@@ -260,6 +281,7 @@ export function createMobileUx({
     surface.addEventListener('pointerdown', onCanvasPointerDown, { passive: true });
     surface.addEventListener('pointermove', onCanvasPointerMove, { passive: true });
     surface.addEventListener('pointerup', onCanvasPointerUp, { passive: true });
+    surface.addEventListener('pointercancel', onCanvasPointerUp, { passive: true });
   }
 
   document.addEventListener('pointerdown', event => {
@@ -274,18 +296,20 @@ export function createMobileUx({
   }, { passive: true });
 
   window.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !isMobile()) return;
+    if (event.defaultPrevented || event.key !== 'Escape' || !isMobile()) return;
     if (document.querySelector('dialog[open]')) return;
-    if (cleanMode) { setCleanMode(false); return; }
-    if (layersOpen || sheetOpen || eraOpen) collapseAll();
+    if (cleanMode) { restoreHud(); return; }
+    const toggle = layersOpen ? layersToggle : sheetOpen ? sheetToggle : eraOpen ? eraToggle : null;
+    if (toggle) {
+      collapseAll();
+      toggle.focus({ preventScroll: true });
+    }
   });
 
   mql.addEventListener('change', () => {
     if (!isMobile()) {
-      sheetOpen = false;
-      layersOpen = false;
-      eraOpen = false;
-      cleanMode = false;
+      collapseAll();
+      setCleanMode(false);
     }
     sync();
   });

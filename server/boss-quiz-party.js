@@ -188,7 +188,7 @@ async function fetchCatalogShardEntries(shardId, customLoader) {
 
   if (typeof customLoader === 'function') {
     const loaded = await customLoader(shardId);
-    if (loaded) {
+    if (loaded && Object.keys(loaded).length) {
       shardPoolCache.set(shardId, loaded);
       return loaded;
     }
@@ -206,7 +206,7 @@ async function fetchCatalogShardEntries(shardId, customLoader) {
     if (!res.ok) return null;
     const json = await res.json();
     const entries = json?.entries || null;
-    if (entries) shardPoolCache.set(shardId, entries);
+    if (entries && Object.keys(entries).length) shardPoolCache.set(shardId, entries);
     return entries;
   } catch {
     return null;
@@ -222,7 +222,7 @@ export async function resolveVariantPool(variant, { shardLoader } = {}) {
   }
   if (variant === 'battle-pet') {
     const entries = await fetchCatalogShardEntries('pets', shardLoader);
-    return entries ? buildBattlePetPool(entries) : ALL_RAID_BOSSES;
+    return buildBattlePetPool(entries);
   }
   if (variant === 'mixed') {
     const wbEntries = await fetchCatalogShardEntries('world-bosses', shardLoader);
@@ -963,6 +963,9 @@ export class PartyRoomEngine {
       if (this.status !== 'question') {
         return { ok: false, status: 409, error: 'Round is not accepting answers right now.' };
       }
+      if (body.matchNumber != null && body.matchNumber !== this.matchNumber) {
+        return { ok: false, status: 409, error: 'This answer was for a previous match.' };
+      }
       const roundIdx = Number(body.roundIndex);
       if (roundIdx !== this.roundIndex) {
         return { ok: false, status: 409, error: 'Stale round index.' };
@@ -1059,9 +1062,12 @@ export class PartyRoomEngine {
   }
 
   async startMatch(now = Date.now(), { includeSnapshot = true } = {}) {
+    const pool = await resolveVariantPool(this.settings.variant, { shardLoader: this.shardLoader });
+    if (!pool.length) {
+      return { ok: false, status: 503, error: 'Could not load this quiz. Try again or choose another category.' };
+    }
     this.matchNumber += 1;
     this.seed = Math.floor(Math.random() * 2147483000) + 1;
-    const pool = await resolveVariantPool(this.settings.variant, { shardLoader: this.shardLoader });
     const diff = BOSS_QUIZ_DIFFICULTIES[this.settings.difficulty] || BOSS_QUIZ_DIFFICULTIES.medium;
     const picked = selectRoundBosses(this.settings.difficulty, this.seed, this.settings.totalRounds, new Set(), pool);
 
@@ -1814,11 +1820,14 @@ export class BossQuizPartyRoom {
     await this.flushPersistence();
 
     if (!res.ok) {
-      try { ws.send(JSON.stringify({ type: 'error', error: res.error })); } catch { /* ignore */ }
+      try {
+        ws.send(JSON.stringify({ type: 'error', error: res.error, matchNumber: data.matchNumber, roundIndex: data.roundIndex }));
+      } catch { /* ignore */ }
     } else if (data.action === 'answer' && engine.status === 'question') {
       try {
         ws.send(JSON.stringify({
           type: 'answer-ack',
+          matchNumber: engine.matchNumber,
           roundIndex: res.roundIndex,
           choiceId: res.choiceId,
           answeredCount: res.answeredCount,

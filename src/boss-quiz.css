@@ -563,6 +563,7 @@ html {
 /* Raider Tag Input + Hero Tag Bar + Post-Game Claim Bar */
 .bq-callsign-wrap {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -577,12 +578,14 @@ html {
 
 .bq-tag-input-group {
   display: inline-flex;
+  min-inline-size: 0;
   align-items: center;
   gap: 6px;
 }
 
 .bq-callsign-input {
   inline-size: 176px;
+  min-inline-size: 0;
   min-block-size: 44px;
   padding: 6px 12px;
   border: 2.5px solid var(--bq-ink);
@@ -926,9 +929,10 @@ html {
 
 .bq-diff-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
   inline-size: 100%;
   margin-block-start: 4px;
 }
@@ -943,6 +947,7 @@ html {
 }
 
 .bq-diff-badge {
+  max-inline-size: 100%;
   padding: 2px 7px;
   border-radius: 5px;
   background: rgba(8, 6, 14, 0.72);
@@ -2857,7 +2862,7 @@ html {
   }
 
   .bq-hero-inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding: 14px 14px 16px;
     text-align: center;
@@ -3064,7 +3069,6 @@ html {
     max-block-size: calc(100dvh - 64px);
   }
 
-  /* Single-row ultra-clean HUD bar */
   .bq-hud {
     flex-wrap: nowrap;
     gap: 6px;
@@ -3076,12 +3080,17 @@ html {
 
   .bq-hud-left,
   .bq-hud-right {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 5px;
     min-inline-size: 0;
   }
 
+  .bq-hud-right {
+    justify-content: flex-end;
+  }
+
   .bq-hud-quit {
+    flex: none;
     min-block-size: 34px;
     padding: 4px 8px;
     font-size: 12px;
@@ -3094,7 +3103,6 @@ html {
     white-space: nowrap;
   }
 
-  /* Keep the HUD strictly one line on compact screens by hiding redundant mode/variant pills */
   .bq-hud-pill--variant,
   .bq-hud-pill--mode {
     display: none;
@@ -3347,6 +3355,11 @@ html {
     gap: 7px;
   }
 
+  .bq-reveal-lockup > * {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .bq-result-stamp {
     font-size: 18px;
     padding: 4px 11px;
@@ -3477,6 +3490,19 @@ html {
     min-block-size: 44px;
     padding: 8px 12px;
     font-size: 14px;
+  }
+}
+
+@media (max-width: 440px) {
+  .bq-mode-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bq-mode-top,
+  .bq-mode-tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
   }
 }
 

@@ -6,21 +6,37 @@ const finderUi = {
   fr: {
     All: 'Tout',
     Sky: 'Ciel',
+    'Resources & NPCs': 'Ressources et PNJ',
+    'Enter at least 2 characters.': 'Saisissez au moins 2 caractères.',
+    'Searching resources…': 'Recherche de ressources…',
+    'Some resources could not load. Reopen Finder to retry.': 'Certaines ressources sont indisponibles. Rouvrez la recherche pour réessayer.',
     result: n => (n === 1 ? '1 résultat' : `${n} résultats`),
   },
   es: {
     All: 'Todo',
     Sky: 'Cielo',
+    'Resources & NPCs': 'Recursos y PNJ',
+    'Enter at least 2 characters.': 'Escribe al menos 2 caracteres.',
+    'Searching resources…': 'Buscando recursos…',
+    'Some resources could not load. Reopen Finder to retry.': 'No se pudieron cargar algunos recursos. Vuelve a abrir el buscador para reintentarlo.',
     result: n => (n === 1 ? '1 resultado' : `${n} resultados`),
   },
   de: {
     All: 'Alle',
     Sky: 'Himmel',
+    'Resources & NPCs': 'Ressourcen & NSCs',
+    'Enter at least 2 characters.': 'Gib mindestens 2 Zeichen ein.',
+    'Searching resources…': 'Ressourcen werden gesucht…',
+    'Some resources could not load. Reopen Finder to retry.': 'Einige Ressourcen konnten nicht geladen werden. Öffne die Suche erneut.',
     result: n => (n === 1 ? '1 Ergebnis' : `${n} Ergebnisse`),
   },
   it: {
     All: 'Tutto',
     Sky: 'Cielo',
+    'Resources & NPCs': 'Risorse e PNG',
+    'Enter at least 2 characters.': 'Inserisci almeno 2 caratteri.',
+    'Searching resources…': 'Ricerca delle risorse…',
+    'Some resources could not load. Reopen Finder to retry.': 'Alcune risorse non sono disponibili. Riapri la ricerca per riprovare.',
     result: n => (n === 1 ? '1 risultato' : `${n} risultati`),
   },
 };
@@ -49,6 +65,8 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   let returnTo;
   let category = 'all';
   let limit = pageSize;
+  let session = 0;
+  let discoveryState = 'idle';
 
   const allCategories = searchDiscovery
     ? [...finderCategories, ['discover', 'Resources & NPCs']]
@@ -67,7 +85,7 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
 
   function showRecord(record, trigger) {
     const locale = getLocale();
-    returnTo = trigger;
+    returnTo = trigger?.dataset.resultKey;
     browse.hidden = true;
     detail.hidden = false;
     heading.textContent = tr(record.name, locale);
@@ -85,17 +103,36 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
         if (textNode && refs[i]) textNode.textContent = tr(refs[i].label, locale);
       });
     }
+    detail.scrollTop = 0;
     heading.focus({ preventScroll: true });
   }
+
+  function needsDiscovery() {
+    return searchDiscovery && (category === 'all' || category === 'discover') && search.value.trim().length >= 2;
+  }
+
+  function loadDiscovery() {
+    if (!onOpenDiscovery || discoveryState !== 'idle') return;
+    const started = session;
+    discoveryState = 'loading';
+    const finish = data => {
+      if (session !== started || !dialog.open) return;
+      discoveryState = !data || data.poiShard === null || data.questShard === null ? 'failed' : 'ready';
+      if (needsDiscovery()) render();
+    };
+    Promise.resolve().then(onOpenDiscovery).then(finish, () => finish(null));
+  }
+
+  const resultButton = key => key && [...list.querySelectorAll('button')].find(button => button.dataset.resultKey === key);
 
   function render() {
     const locale = getLocale();
     const current = getExpansion();
     const rawQuery = search.value;
     const baseEntries = category === 'discover' ? [] : findAtlasEntries(index, rawQuery, category, current);
-    const liveDiscovery = searchDiscovery && (category === 'all' || category === 'discover') && rawQuery.trim().length >= 2
-      ? searchDiscovery(rawQuery)
-      : [];
+    const includeDiscovery = needsDiscovery();
+    if (includeDiscovery) loadDiscovery();
+    const liveDiscovery = includeDiscovery ? searchDiscovery(rawQuery) : [];
     const entries = category === 'discover'
       ? liveDiscovery
       : liveDiscovery.length
@@ -103,13 +140,19 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
         : baseEntries;
     for (const filter of filters.children) filter.setAttribute('aria-pressed', String(filter.dataset.category === category));
     if (!entries.length) {
-      status.textContent = category === 'discover' && rawQuery.trim().length < 2
-        ? 'Type at least 2 letters to search herbs, ores, quests, NPCs, trainers & items…'
-        : tr('No matches found.', locale);
+      if (category === 'discover' && rawQuery.trim().length < 2) status.textContent = label('Enter at least 2 characters.');
+      else if (includeDiscovery && discoveryState === 'loading') status.textContent = label('Searching resources…');
+      else if (includeDiscovery && discoveryState === 'failed') status.textContent = label('Some resources could not load. Reopen Finder to retry.');
+      else status.textContent = tr('No matches found.', locale);
     }
     else if (category === 'all' && !rawQuery.trim()) status.textContent = tr('Explore the atlas', locale);
     else if (locale === 'en') status.textContent = entries.length + (entries.length === 1 ? ' result' : ' results');
     else status.textContent = finderUi[locale]?.result(entries.length) || `${entries.length}`;
+    // A slow resource search can insert rows before a focused result, even
+    // while its lore record is open. Keep that result on the current page.
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset.resultKey : null;
+    const keep = focused || (browse.hidden && returnTo);
+    if (keep) limit = Math.max(limit, entries.findIndex(entry => (entry.key ?? entry.id) === keep) + 1);
     more.hidden = entries.length <= limit;
     list.replaceChildren(...entries.slice(0, limit).map(entry => {
       const row = document.createElement('li');
@@ -118,6 +161,7 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
       const subtitle = document.createElement('small');
       const arrow = document.createElement('span');
       button.type = 'button';
+      button.dataset.resultKey = entry.key ?? entry.id;
       name.textContent = entry.name;
       subtitle.textContent = [entry.subtitle, entry.expansion !== current && entry.eraLabel].filter(Boolean).join(' · ');
       arrow.textContent = '›';
@@ -133,6 +177,7 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
       row.append(button);
       return row;
     }));
+    if (focused) (resultButton(focused) || search).focus();
   }
 
   function update() {
@@ -147,16 +192,39 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
     index ??= createFinderIndex(getSceneEntries());
     category = 'all';
     search.value = '';
+    session++;
+    discoveryState = 'idle';
     browse.hidden = false;
+    filters.scrollLeft = 0;
+    browse.scrollTop = 0;
     detail.hidden = true;
     returnTo = undefined;
-    onOpenDiscovery?.()?.then?.(() => {
-      if (dialog.open && search.value.trim().length >= 2) render();
-    });
     update();
+    fitViewport();
     dialog.showModal();
+    window.visualViewport?.addEventListener('resize', fitViewport);
+    window.visualViewport?.addEventListener('scroll', fitViewport);
     search.focus();
   }
+
+  function fitViewport() {
+    // On-screen keyboards can shrink the visual viewport while 100dvh still
+    // measures the page behind the keyboard.
+    const viewport = window.visualViewport;
+    if (!viewport || viewport.scale !== 1) {
+      dialog.style.removeProperty('--finder-height');
+      dialog.style.removeProperty('--finder-offset');
+      return;
+    }
+    dialog.style.setProperty('--finder-height', `${viewport.height}px`);
+    dialog.style.setProperty('--finder-offset', `${viewport.offsetTop}px`);
+  }
+
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    window.visualViewport?.removeEventListener('resize', fitViewport);
+    window.visualViewport?.removeEventListener('scroll', fitViewport);
+  });
 
   for (const launcher of launchers) launcher.addEventListener('click', () => open(launcher));
   search.addEventListener('input', update);
@@ -185,7 +253,7 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   back.addEventListener('click', () => {
     detail.hidden = true;
     browse.hidden = false;
-    (returnTo || search).focus();
+    (resultButton(returnTo) || search).focus();
   });
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
@@ -194,8 +262,9 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || !shortcutEnabled() || document.querySelector('dialog[open]')) return;
     const key = event.key.toLowerCase();
-    const editable = event.target.closest('input, textarea, select, [contenteditable]');
-    if ((key === 'k' && (event.metaKey || event.ctrlKey)) || (key === '/' && !editable)) {
+    if (event.altKey || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const modified = event.metaKey || event.ctrlKey;
+    if ((key === 'k' && modified && !event.shiftKey) || (key === '/' && !modified)) {
       event.preventDefault();
       open();
     }

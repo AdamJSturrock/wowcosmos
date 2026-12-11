@@ -17,6 +17,7 @@ import {
   createGamepadController,
 } from '../src/space-sim/flight-physics.js';
 import { createProgressionManager, TALENT_TREES, SHIP_UPGRADES } from '../src/space-sim/progression.js';
+import { createFlightAxes } from '../src/space-sim/controls.js';
 import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute } from '../src/space-sim/sortie.js';
 import { createMemoryKv, handleLeaderboardRequest } from '../server/leaderboard-api.js';
 import { handleSpaceMpRequest } from '../server/space-mp-room.js';
@@ -97,6 +98,51 @@ test('6DOF quaternion flight controller accelerates, boosts, rolls, and computes
     new THREE.Vector3(20, 0, 0),
   );
   assert.ok(lead.x > 18 && lead.x < 24, `Lead intercept X expected ~20.4, got ${lead.x}`);
+});
+
+test('touch steering turns a ship with mouse aim disabled and leaves the throttle alone', () => {
+  const flight = createFlightController(THREE, getShipById('the-vindicaar'));
+  flight.reset(new THREE.Vector3());
+  const input = { mouseSteerEnabled: false };
+  const axes = createFlightAxes(input);
+  const initialThrottle = flight.state.throttle;
+  axes.steer(0.8, -0.6);
+  for (let i = 0; i < 10; i++) flight.update(1 / 60, input);
+  assert.ok(flight.state.angularVelocity.x > 0);
+  assert.ok(flight.state.angularVelocity.y < 0);
+  assert.equal(flight.state.throttle, initialThrottle);
+  axes.steer(0, 0);
+  assert.equal(input.pitch, 0);
+  assert.equal(input.yaw, 0);
+});
+
+test('releasing one input preserves other held controls, and losing focus releases all', () => {
+  const input = { mouseSteerEnabled: true, mouseX: 0.4, mouseY: -0.3 };
+  const axes = createFlightAxes(input);
+  axes.keys.add('KeyW').add('KeyQ').add('ShiftLeft');
+  axes.hold('boost', true);
+  axes.hold('fire', true);
+  axes.steer(-0.5, 0.3);
+  axes.keys.delete('ShiftLeft');
+  axes.sync();
+  assert.equal(input.boost, true);
+  assert.equal(input.throttleDelta, 1);
+  assert.equal(input.yaw, 0.5);
+  axes.setMouseDown(true);
+  axes.hold('fire', false);
+  assert.equal(input.firePrimary, true);
+  axes.hold('pulse', true);
+  axes.setMouseDown(false);
+  assert.equal(input.firePrimary, true);
+  axes.hold('pulse', false);
+  assert.equal(input.firePrimary, false);
+  axes.hold('fire', true);
+  axes.reset();
+  assert.equal(axes.keys.size, 0);
+  assert.deepEqual(input, {
+    mouseSteerEnabled: true, mouseX: 0, mouseY: 0, pitch: 0, yaw: 0, roll: 0,
+    throttleDelta: 0, boost: false, brake: false, firePrimary: false,
+  });
 });
 
 test('renderSpacePage produces valid HTML referencing painted logo, native modals, photo toolbar, and space-sim entry', () => {

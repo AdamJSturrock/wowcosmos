@@ -1,6 +1,6 @@
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
-import { addonPath } from '../src/library-paths.js';
+import { addonPath, bossQuizPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 
 export const ADDON_RELEASE_VERSION = '1.1.2';
@@ -261,7 +261,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
 
       <div class="addon-hero-actions">
         <a class="addon-btn addon-btn--crimson" href="${escape(`${WTRB_GITHUB_RELEASE_BASE}/${WTRB_ZIP_FILE}`)}" download>Download Who’s That Raid Boss?! (v${escape(WTRB_RELEASE_VERSION)})</a>
-        <a class="addon-btn addon-btn--secondary" href="/boss-quiz/">Play in Browser Now →</a>
+        <a class="addon-btn addon-btn--secondary" href="${escape(localizePath(bossQuizPath, locale))}">Play in Browser Now →</a>
         <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_GITHUB_RELEASE_PAGE)}">Release on GitHub</a>
         <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_CURSEFORGE_PROJECT)}">View on CurseForge</a>
         <a class="addon-btn addon-btn--secondary" href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon/WhosThatRaidBoss">View Addon Source</a>

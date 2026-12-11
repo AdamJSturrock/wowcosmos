@@ -1,3 +1,5 @@
+import { syncCatalogueFilters } from './catalogue-filters.js';
+
 const searchInput = document.querySelector('[data-gallery-search]');
 const sourceButtons = Array.from(document.querySelectorAll('[data-gallery-source]'));
 const categoryButtons = Array.from(document.querySelectorAll('[data-gallery-category]'));
@@ -19,7 +21,6 @@ const dialogNext = dialog?.querySelector('[data-lightbox-next]');
 
 let activeSource = 'all';
 let activeCategory = 'all';
-let activeQuery = '';
 let activeCardIndex = -1;
 
 const MAX_IMG_RETRIES = 2;
@@ -62,8 +63,8 @@ function visibleCards() {
   return cards.filter(card => !card.hidden);
 }
 
-function applyFilters() {
-  const q = activeQuery.trim().toLowerCase();
+function applyFilters(query) {
+  const q = query.toLowerCase();
   let visible = 0;
   for (const card of cards) {
     const srcMatch = activeSource === 'all' || card.dataset.source === activeSource;
@@ -104,40 +105,44 @@ function applyFilters() {
   }
 }
 
-function setSource(nextSource) {
-  activeSource = nextSource;
+function updateFilters({ sync = true } = {}) {
   for (const btn of sourceButtons) {
     btn.setAttribute('aria-pressed', String(btn.dataset.gallerySource === activeSource));
   }
-  applyFilters();
-}
-
-function setCategory(nextCategory) {
-  activeCategory = nextCategory;
   for (const btn of categoryButtons) {
     btn.setAttribute('aria-pressed', String(btn.dataset.galleryCategory === activeCategory));
   }
-  applyFilters();
+  const query = searchInput?.value.trim() || '';
+  applyFilters(query);
+  if (sync) syncCatalogueFilters({
+    source: activeSource === 'all' ? '' : activeSource,
+    type: activeCategory === 'all' ? '' : activeCategory,
+    q: query,
+  });
 }
 
 for (const btn of sourceButtons) {
-  btn.addEventListener('click', () => setSource(btn.dataset.gallerySource || 'all'));
+  btn.addEventListener('click', () => {
+    activeSource = btn.dataset.gallerySource;
+    updateFilters();
+  });
 }
 
 for (const btn of categoryButtons) {
-  btn.addEventListener('click', () => setCategory(btn.dataset.galleryCategory || 'all'));
+  btn.addEventListener('click', () => {
+    activeCategory = btn.dataset.galleryCategory;
+    updateFilters();
+  });
 }
 
-searchInput?.addEventListener('input', () => {
-  activeQuery = searchInput.value || '';
-  applyFilters();
-});
+searchInput?.addEventListener('input', () => updateFilters());
 
 resetBtn?.addEventListener('click', () => {
-  activeQuery = '';
+  activeSource = 'all';
+  activeCategory = 'all';
   if (searchInput) searchInput.value = '';
-  setSource('all');
-  setCategory('all');
+  updateFilters();
+  searchInput?.focus();
 });
 
 function populateLightbox(card) {
@@ -254,25 +259,14 @@ if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElemen
   });
 }
 
-// Read URL query params (?source=wowcosmos&q=arthas) for shareable gallery filters
-const params = new URLSearchParams(window.location.search);
-const initSource = params.get('source');
-const initCategory = params.get('type');
-const initQuery = params.get('q');
-if (initSource && sourceButtons.some(b => b.dataset.gallerySource === initSource)) {
-  activeSource = initSource;
-  for (const btn of sourceButtons) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.gallerySource === activeSource));
-  }
+function readFilters() {
+  const params = new URLSearchParams(location.search);
+  const source = params.get('source');
+  const category = params.get('type');
+  activeSource = sourceButtons.some(b => b.dataset.gallerySource === source) ? source : 'all';
+  activeCategory = categoryButtons.some(b => b.dataset.galleryCategory === category) ? category : 'all';
+  if (searchInput) searchInput.value = params.get('q') || '';
+  updateFilters({ sync: false });
 }
-if (initCategory && categoryButtons.some(b => b.dataset.galleryCategory === initCategory)) {
-  activeCategory = initCategory;
-  for (const btn of categoryButtons) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.galleryCategory === activeCategory));
-  }
-}
-if (initQuery) {
-  activeQuery = initQuery;
-  if (searchInput) searchInput.value = initQuery;
-}
-applyFilters();
+window.addEventListener('popstate', readFilters);
+readFilters();

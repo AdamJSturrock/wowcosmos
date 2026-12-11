@@ -195,8 +195,9 @@ export function createReportIssueDialog(doc = document) {
     textarea.style.position = 'fixed';
     textarea.style.opacity = '0';
     textarea.style.pointerEvents = 'none';
-    document.body.append(textarea);
-    textarea.focus();
+    // Everything outside showModal() is inert, including form controls.
+    dialog.append(textarea);
+    textarea.focus({ preventScroll: true });
     textarea.select();
     let ok = false;
     try {
@@ -205,6 +206,7 @@ export function createReportIssueDialog(doc = document) {
       ok = false;
     } finally {
       textarea.remove();
+      copyBtn.focus({ preventScroll: true });
     }
     return ok;
   };

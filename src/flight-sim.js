@@ -1583,6 +1583,8 @@ export function createAzerothFlightSim({
   const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
   let active = false;
+  let launchId = 0;
+  let resetControls = () => {};
   let hangarOpen = false;
   let activeTab = 'starships';
   let shipFilter = 'all';
@@ -1928,6 +1930,10 @@ export function createAzerothFlightSim({
   async function loadHangarPreviewVehicle(vehicle) {
     if (!vehicle || !hangarOpen) return;
     if (hangarPreview.loadedId === vehicle.id && hangarPreview.modelRoot) {
+      // Selecting A again while B is pending must invalidate B's late response.
+      hangarPreview.loadToken++;
+      hangarPreview.loadingId = null;
+      if (hangarPreview.loadingEl) hangarPreview.loadingEl.hidden = true;
       applyHangarPreviewLighting(vehicle);
       startHangarPreviewLoop();
       return;
@@ -1939,11 +1945,14 @@ export function createAzerothFlightSim({
       hangarPreview.loadingEl.textContent = `Summoning ${vehicle.name}…`;
       hangarPreview.loadingEl.hidden = false;
     }
-    const ok = await ensureHangarPreviewScene();
+    const ok = await ensureHangarPreviewScene().catch(() => false);
     if (!ok || token !== hangarPreview.loadToken || !hangarOpen) {
       if (token === hangarPreview.loadToken) {
         hangarPreview.loadingId = null;
-        if (hangarPreview.loadingEl) hangarPreview.loadingEl.hidden = true;
+        if (hangarPreview.loadingEl) {
+          hangarPreview.loadingEl.textContent = '3D preview unavailable';
+          hangarPreview.loadingEl.hidden = !hangarOpen;
+        }
       }
       return;
     }
@@ -2304,6 +2313,7 @@ export function createAzerothFlightSim({
 
     listen(dialog, 'close', () => {
       hangarOpen = false;
+      hangarPreview.loadToken++;
       hangarPreview.loadingId = null;
       stopHangarPreviewLoop();
       const rv = dialog.returnValue;
@@ -2929,6 +2939,7 @@ export function createAzerothFlightSim({
     };
     listen(canvasEl, 'pointerup', endOrbit);
     listen(canvasEl, 'pointercancel', endOrbit);
+    listen(canvasEl, 'lostpointercapture', endOrbit);
     listen(canvasEl, 'dblclick', event => {
       if (!active) return;
       event.stopPropagation();
@@ -2964,6 +2975,7 @@ export function createAzerothFlightSim({
       knob.style.transform = `translate(${(dx * maxR).toFixed(1)}px, ${(dy * maxR).toFixed(1)}px)`;
     };
     listen(pad, 'pointerdown', event => {
+      if (padPointerId !== null) return;
       audio.resume();
       padPointerId = event.pointerId;
       try { pad.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
@@ -2982,6 +2994,7 @@ export function createAzerothFlightSim({
     };
     listen(pad, 'pointerup', resetPad);
     listen(pad, 'pointercancel', resetPad);
+    listen(pad, 'lostpointercapture', resetPad);
 
     // Touch throttle slider & action buttons
     const throttleRange = hudEl.querySelector('[data-touch-throttle]');
@@ -3004,9 +3017,15 @@ export function createAzerothFlightSim({
     // Keyboard controls while flying
     const STEER_OR_PITCH_KEYS = new Set(['KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyC', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
     listen(window, 'keydown', event => {
-      if (!active || hangarOpen) return;
+      if (!active || hangarOpen || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        stop();
+        return;
+      }
       if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
       const code = event.code;
+      if (event.repeat && !keys.has(code)) return;
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyC', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(code)) {
         event.preventDefault();
         audio.resume();
@@ -3049,20 +3068,27 @@ export function createAzerothFlightSim({
       } else if (code === 'KeyH') {
         event.preventDefault();
         openHangar();
-      } else if (code === 'Escape') {
-        event.preventDefault();
-        stop();
       }
     });
     listen(window, 'keyup', event => {
       keys.delete(event.code);
     });
-    listen(window, 'blur', () => {
+    resetControls = () => {
       keys.clear();
+      padPointerId = null;
+      knob.style.transform = 'translate(0px, 0px)';
+      for (const button of hudEl.querySelectorAll('[data-held]')) button.removeAttribute('data-held');
+      Object.assign(touchInput, { steerX: 0, climbY: 0, directThrottle: null, boost: false, climbBtn: false, descendBtn: false });
+      orbitOffset.dragging = false;
+      orbitOffset.pointerId = null;
       mouseAim.x = 0;
       mouseAim.y = 0;
       mouseAim.active = false;
       updateAimReticleVisual(0, 0);
+    };
+    listen(window, 'blur', resetControls);
+    listen(doc, 'visibilitychange', () => {
+      if (doc.hidden) resetControls();
     });
   }
 
@@ -5181,6 +5207,7 @@ export function createAzerothFlightSim({
 
   function openHangar() {
     if (transitionFx.mode === 'ascent' || transitionFx.mode === 'warp-handoff') return;
+    resetControls();
     if (transitionFx.mode === 'reentry') resetTransitionFx();
     ensureHangarDialog();
     if (!userPickedStart) {
@@ -5197,11 +5224,31 @@ export function createAzerothFlightSim({
     renderHangarCards();
   }
 
-  async function startFlight({ vehicle = selectedVehicle, startLocationId = selectedStartId, entryMode = 'standard', bodyId = '', systemId = '', cameraMode = '' } = {}) {
+  async function startFlight(options = {}) {
+    const attempt = ++launchId;
+    try {
+      await enterFlight(options, attempt);
+    } catch (error) {
+      if (attempt !== launchId) return;
+      console.error('Flight simulator startup failed', error);
+      const wasActive = active;
+      stop();
+      if (!wasActive) onActiveChange?.(false);
+      const status = doc.getElementById('map-status');
+      if (status) {
+        status.textContent = 'Flight couldn’t start. Check your connection and enable WebGL 2, then try again.';
+        status.hidden = false;
+      }
+    }
+  }
+
+  async function enterFlight({ vehicle = selectedVehicle, startLocationId = selectedStartId, entryMode = 'standard', bodyId = '', systemId = '', cameraMode = '' }, attempt) {
+    ++loadToken;
     selectedVehicle = vehicle || FLIGHT_STARSHIPS[0];
     selectedStartId = startLocationId || 'current';
     stopHangarPreviewLoop();
     ensureOverlay();
+    resetControls();
     resetTransitionFx();
 
     if (cameraMode === 'first' || cameraMode === 'nose') {
@@ -5233,6 +5280,7 @@ export function createAzerothFlightSim({
       const targetWorldId = preset.worldId || (normalizedBodyId && normalizedBodyId !== 'azeroth' ? normalizedBodyId : null);
       if (targetWorldId && CORE_ATLAS_FLIGHT_WORLDS.has(targetWorldId) && targetWorldId !== beforePose.worldId) {
         await onSelectWorld?.(targetWorldId);
+        if (attempt !== launchId) return;
       }
     }
 
@@ -5305,12 +5353,14 @@ export function createAzerothFlightSim({
       ascendBtnEl.classList.toggle('is-orbital-ready', Boolean(selectedVehicle.spaceCapable) && physics.altitudeFt >= 13500);
     }
 
+    const wasActive = active;
     active = true;
     overlayRoot.hidden = false;
-    onActiveChange?.(true, { vehicle: selectedVehicle, entryMode });
+    if (!wasActive) onActiveChange?.(true, { vehicle: selectedVehicle, entryMode });
 
-    audio.resume();
+    audio.setMuted(soundBtnEl?.getAttribute('aria-pressed') === 'false');
     await ensureThreeScene();
+    if (attempt !== launchId) return;
 
     if (cosmicCandidate) {
       const configured = configureCosmicWorld(normalizedBodyId, systemId);
@@ -5321,6 +5371,7 @@ export function createAzerothFlightSim({
       };
     } else {
       clearCosmicWorld();
+      if (basemapBtnEl) basemapBtnEl.hidden = currentPose.canBasemap === false;
       const locNow = globe?.getFlightLocation?.() || {};
       currentLocation = {
         zone: preset.zone || locNow.zone || '',
@@ -5330,20 +5381,12 @@ export function createAzerothFlightSim({
     }
     if (locationLineEl) locationLineEl.textContent = formatFlightLocationLine(currentLocation).toUpperCase();
 
-    if (isOrbitalReentry) {
-      beginOrbitalReentryFx(normalizedBodyId || currentPose.worldId || 'azeroth');
-      if (!rafId && active) {
-        lastFrameTs = 0;
-        rafId = requestAnimationFrame(frame);
-      }
-      await loadVehicleModel(selectedVehicle);
-    } else {
-      await loadVehicleModel(selectedVehicle);
-      if (!rafId && active) {
-        lastFrameTs = 0;
-        rafId = requestAnimationFrame(frame);
-      }
+    if (isOrbitalReentry) beginOrbitalReentryFx(normalizedBodyId || currentPose.worldId || 'azeroth');
+    if (!rafId && active) {
+      lastFrameTs = 0;
+      rafId = requestAnimationFrame(frame);
     }
+    await loadVehicleModel(selectedVehicle);
   }
 
   function launchSpaceSim({ immediate = false } = {}) {
@@ -5360,15 +5403,13 @@ export function createAzerothFlightSim({
   }
 
   function stop({ restoreView = true, keepOverlayForNavigation = false } = {}) {
+    ++launchId;
+    ++loadToken;
     if (hangarDialog?.open) hangarDialog.close('stop');
     stopHangarPreviewLoop();
     const wasActive = active;
     active = false;
-    keys.clear();
-    mouseAim.x = 0;
-    mouseAim.y = 0;
-    mouseAim.active = false;
-    updateAimReticleVisual(0, 0);
+    resetControls();
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
