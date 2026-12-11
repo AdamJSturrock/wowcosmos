@@ -67,6 +67,9 @@ export const MP_QUICK_COMMS = [
 
 const MP_API_PREFIX = '/api/space-mp';
 const WS_FALLBACK_TIMEOUT_MS = 1800;
+const RELAY_REQUEST_TIMEOUT_MS = 8000;
+const WS_HEARTBEAT_MS = 8000;
+const WS_RETRY_BASE_MS = 30000;
 const HTTP_SYNC_ACTIVE_MS = 450; // ~2.2 Hz when human pilots are present
 const HTTP_SYNC_IDLE_MS = 3000; // 0.33 Hz heartbeat when flying solo vs bots
 const HTTP_SYNC_HIDDEN_MS = 10000; // Pause rapid polling when tab is hidden
@@ -254,21 +257,16 @@ function sanitizeLocalEmote(raw) {
     .slice(0, 48);
 }
 
-function getOrCreateClientPlayerId() {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      const existing = sessionStorage.getItem('wowcosmos-space-mp-pid');
-      if (existing && /^[a-zA-Z0-9_-]{4,48}$/.test(existing)) {
-        return existing;
-      }
-      const fresh = `pilot_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      sessionStorage.setItem('wowcosmos-space-mp-pid', fresh);
-      return fresh;
-    }
-  } catch {
-    // Ignore storage restriction
-  }
+function createClientPlayerId() {
+  // Duplicated tabs inherit sessionStorage. Give each new membership its own
+  // identity, retaining it across retries and transport changes only.
+  if (globalThis.crypto?.randomUUID) return `pilot_${globalThis.crypto.randomUUID()}`;
   return `pilot_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function createSessionKey() {
+  if (!globalThis.crypto?.getRandomValues) return null;
+  return Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)), n => n.toString(16).padStart(2, '0')).join('');
 }
 
 function resolveWsUrl(roomId) {
@@ -547,7 +545,8 @@ export function createMultiplayerManager({
   onHitByPlayer,
   onEmote,
 } = {}) {
-  const localPlayerId = getOrCreateClientPlayerId();
+  let localPlayerId = null;
+  let sessionKey = null;
 
   let active = false;
   let connected = false;
@@ -567,15 +566,23 @@ export function createMultiplayerManager({
   // Transport state
   let ws = null;
   let wsHandshakeTimer = null;
+  let wsHeartbeatTimer = null;
+  let nextWsAttempt = 0;
+  let wsFailures = 0;
   let httpSyncTimer = null;
-  let httpSyncInFlight = false;
+  let syncRequest = null;
+  let syncAfterVisibilityChange = false;
+  let discoveryRequest = null;
   let lastStateSendAt = 0;
   let lastSeenEventSeq = 0;
+  let eventSince = null;
+  const eventIds = new Set();
   let lastOfflineRetryAt = 0;
   let pendingOutboxEvents = [];
 
   // Remote entities
   const remotePlayers = new Map(); // playerId -> RemoteCraft
+  const remoteMisses = new Set();
   const aceBots = new Map(); // botId -> BotCraft
   const remoteProjectiles = []; // synced plasma bolts / missiles fired by remote players & bots
 
@@ -637,7 +644,7 @@ export function createMultiplayerManager({
       matchScore,
       kills: localKills,
       deaths: localDeaths,
-      scoreboard: buildCombinedScoreboard(),
+      scoreboard: active ? buildCombinedScoreboard() : [],
     };
   }
 
@@ -822,6 +829,7 @@ export function createMultiplayerManager({
   }
 
   function removeRemotePlayer(playerId) {
+    remoteMisses.delete(playerId);
     const rp = remotePlayers.get(playerId);
     if (!rp) return;
     if (rp.visual && scene) {
@@ -833,7 +841,7 @@ export function createMultiplayerManager({
     reconcileBotBackfill();
   }
 
-  function syncRemotePlayersList(playersArr) {
+  function syncRemotePlayersList(playersArr, allowOneMiss = false) {
     if (!Array.isArray(playersArr)) return;
     const now = performance.now();
     const seen = new Set();
@@ -844,12 +852,13 @@ export function createMultiplayerManager({
         continue;
       }
       seen.add(p.id);
+      remoteMisses.delete(p.id);
       upsertRemotePlayer(p, now);
     }
     for (const id of Array.from(remotePlayers.keys())) {
-      if (!seen.has(id)) {
-        removeRemotePlayer(id);
-      }
+      if (seen.has(id)) continue;
+      if (!allowOneMiss || remoteMisses.has(id)) removeRemotePlayer(id);
+      else remoteMisses.add(id);
     }
   }
 
@@ -1043,6 +1052,11 @@ export function createMultiplayerManager({
 
   function handleServerEvent(ev) {
     if (!ev || typeof ev !== 'object') return;
+    if (ev.eventId) {
+      if (eventIds.has(ev.eventId)) return;
+      eventIds.add(ev.eventId);
+      if (eventIds.size > 256) eventIds.delete(eventIds.values().next().value);
+    }
     const type = ev.type;
 
     if (type === 'fire') {
@@ -1160,6 +1174,15 @@ export function createMultiplayerManager({
   // ── TRANSPORT LAYER (WEBSOCKET + AUTOMATIC 180MS HTTP RELAY FALLBACK) ──
 
   function stopTimersAndSocket() {
+    syncRequest?.abort();
+    syncRequest = null;
+    syncAfterVisibilityChange = false;
+    discoveryRequest?.abort();
+    discoveryRequest = null;
+    if (wsHeartbeatTimer) {
+      clearInterval(wsHeartbeatTimer);
+      wsHeartbeatTimer = null;
+    }
     if (wsHandshakeTimer) {
       clearTimeout(wsHandshakeTimer);
       wsHandshakeTimer = null;
@@ -1218,13 +1241,18 @@ export function createMultiplayerManager({
     }
     httpSyncTimer = setTimeout(() => {
       httpSyncTimer = null;
-      performHttpSync();
+      if (serverWsEnabled !== false && Date.now() >= nextWsAttempt && !documentHidden()) {
+        connectTransportForRoom(roomId);
+      } else {
+        performHttpSync();
+      }
     }, computeHttpSyncDelayMs());
   }
 
   function switchToHttpRelay() {
     if (!active) return;
     stopTimersAndSocket();
+    connected = false;
     transport = 'http-relay';
     offlineRetryFailures = 0;
     emitStateChange();
@@ -1232,12 +1260,33 @@ export function createMultiplayerManager({
     performHttpSync();
   }
 
-  async function performHttpSync() {
-    if (!active || httpSyncInFlight || !roomId) return;
-    if (typeof document !== 'undefined' && document.hidden) {
-      scheduleNextHttpSync();
-      return;
+  function rejectRoom() {
+    stopTimersAndSocket();
+    connected = false;
+    transport = 'full';
+    emitStateChange();
+  }
+
+  const documentHidden = () => typeof document !== 'undefined' && document.hidden;
+
+  function resumeSync() {
+    if (!active) return;
+    if (transport === 'websocket') {
+      sendWsJson({ type: 'ping', background: documentHidden() });
+    } else if (transport === 'http-relay' || transport === 'offline-arena') {
+      if (syncRequest) {
+        syncAfterVisibilityChange = true;
+        return;
+      }
+      clearTimeout(httpSyncTimer);
+      httpSyncTimer = null;
+      lastOfflineRetryAt = 0;
+      performHttpSync();
     }
+  }
+
+  async function performHttpSync() {
+    if (!active || syncRequest || !roomId) return;
     if (transport === 'offline-arena') {
       const now = Date.now();
       const backoffMs = computeHttpSyncDelayMs();
@@ -1248,28 +1297,40 @@ export function createMultiplayerManager({
       lastOfflineRetryAt = now;
     }
 
-    httpSyncInFlight = true;
+    const request = new AbortController();
+    syncRequest = request;
+    const timeout = setTimeout(() => request.abort(), RELAY_REQUEST_TIMEOUT_MS);
     const eventsToSend = pendingOutboxEvents.splice(0, 14);
 
     try {
       const res = await fetch(`${MP_API_PREFIX}/sync`, {
         method: 'POST',
+        signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           room: roomId,
           playerId: localPlayerId,
+          sessionKey,
           callsign: localCallsign,
           shipId: localShipId,
           state: latestLocalState,
+          background: documentHidden(),
           events: eventsToSend,
           sinceEventSeq: lastSeenEventSeq,
+          eventSince,
         }),
       });
 
+      if (request !== syncRequest) return;
+      if (res.status === 409) {
+        rejectRoom();
+        return;
+      }
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
       const data = await res.json();
+      if (request !== syncRequest) return;
       if (!data || !data.ok) {
         throw new Error(data?.error || 'Relay rejected sync');
       }
@@ -1281,89 +1342,100 @@ export function createMultiplayerManager({
 
       if (data.self) applySelfServerUpdate(data.self);
       if (Array.isArray(data.scoreboard)) serverScoreboard = data.scoreboard;
-      if (Array.isArray(data.players)) syncRemotePlayersList(data.players);
+      if (Array.isArray(data.players)) {
+        for (const ev of data.events || []) {
+          if (ev?.type === 'player-left' && !data.players.some(p => p.id === ev.playerId)) {
+            removeRemotePlayer(ev.playerId);
+          }
+        }
+        syncRemotePlayersList(data.players, data.authoritative !== true);
+      }
 
-      if (typeof data.eventSeq === 'number' && data.eventSeq > lastSeenEventSeq) {
+      if (typeof data.eventSeq === 'number') {
         lastSeenEventSeq = data.eventSeq;
       }
       if (Array.isArray(data.events)) {
         for (const ev of data.events) {
+          // The peer snapshot is newer than join/leave history in the relay.
+          if (ev?.type === 'player-left' || ev?.type === 'player-joined') continue;
           handleServerEvent(ev);
         }
       }
+      if (eventSince === null && Number.isFinite(data.serverTime)) eventSince = data.serverTime;
 
       if (!wasConnected) {
         emitStateChange();
       }
     } catch {
+      if (request !== syncRequest) return;
       // Network offline or API rate-limited — keep Ace Bot Arena running seamlessly
-      const wasConnected = connected;
+      const changed = transport !== 'offline-arena';
       connected = false;
       transport = 'offline-arena';
+      serverScoreboard = [];
+      syncRemotePlayersList([]);
       offlineRetryFailures = Math.min(offlineRetryFailures + 1, 6);
       lastOfflineRetryAt = Date.now();
-      if (wasConnected) {
-        emitStateChange();
-      }
+      if (changed) emitStateChange();
     } finally {
-      httpSyncInFlight = false;
-      scheduleNextHttpSync();
+      clearTimeout(timeout);
+      if (syncRequest === request) {
+        syncRequest = null;
+        if (syncAfterVisibilityChange) {
+          syncAfterVisibilityChange = false;
+          resumeSync();
+        } else {
+          scheduleNextHttpSync();
+        }
+      }
     }
   }
 
   function attemptWebSocketConnection(targetRoomId) {
+    if (!active || roomId !== targetRoomId) return;
     const wsUrl = resolveWsUrl(targetRoomId);
     if (typeof WebSocket === 'undefined' || !wsUrl) {
+      nextWsAttempt = Date.now() + WS_RETRY_BASE_MS;
       switchToHttpRelay();
       return;
     }
 
-    let settled = false;
+    stopTimersAndSocket();
+    let socket;
+    connected = false;
     transport = 'connecting';
     emitStateChange();
 
     const fallbackToRelay = () => {
-      if (settled || !active) return;
-      settled = true;
+      if (!active || socket !== ws) return;
+      nextWsAttempt = Date.now() + WS_RETRY_BASE_MS * 2 ** Math.min(wsFailures++, 3);
       switchToHttpRelay();
     };
+    const sendJoin = () => sendWsJson({
+      type: 'join',
+      playerId: localPlayerId,
+      sessionKey,
+      callsign: localCallsign,
+      shipId: localShipId,
+      maxHp: latestLocalState.maxHp,
+      maxShield: latestLocalState.maxShield,
+      state: latestLocalState,
+      background: documentHidden(),
+    });
 
     wsHandshakeTimer = setTimeout(fallbackToRelay, WS_FALLBACK_TIMEOUT_MS);
 
     try {
-      const socket = new WebSocket(wsUrl);
+      socket = new WebSocket(wsUrl);
       ws = socket;
 
       socket.onopen = () => {
-        if (settled || !active) {
-          try { socket.close(); } catch {}
-          return;
-        }
-        settled = true;
-        if (wsHandshakeTimer) {
-          clearTimeout(wsHandshakeTimer);
-          wsHandshakeTimer = null;
-        }
-        connected = true;
-        transport = 'websocket';
-        sendWsJson({
-          type: 'join',
-          playerId: localPlayerId,
-          callsign: localCallsign,
-          shipId: localShipId,
-          maxHp: latestLocalState.maxHp,
-          maxShield: latestLocalState.maxShield,
-          state: latestLocalState,
-        });
-        // Flush any queued events
-        while (pendingOutboxEvents.length > 0) {
-          sendWsJson(pendingOutboxEvents.shift());
-        }
-        emitStateChange();
+        if (!active || socket !== ws) return;
+        if (!sendJoin()) fallbackToRelay();
       };
 
       socket.onmessage = (event) => {
-        if (!active || typeof event.data !== 'string') return;
+        if (!active || socket !== ws || typeof event.data !== 'string') return;
         let msg;
         try {
           msg = JSON.parse(event.data);
@@ -1371,6 +1443,27 @@ export function createMultiplayerManager({
           return;
         }
         if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'error' && msg.code === 'room-full') {
+          rejectRoom();
+          return;
+        }
+        if (msg.type === 'rejoin') {
+          sendJoin();
+          return;
+        }
+        if (msg.type === 'welcome') {
+          clearTimeout(wsHandshakeTimer);
+          wsHandshakeTimer = null;
+          if (typeof msg.playerId === 'string') localPlayerId = msg.playerId;
+          if (eventSince === null && Number.isFinite(msg.serverTime)) eventSince = msg.serverTime;
+          connected = true;
+          transport = 'websocket';
+          wsFailures = 0;
+          clearInterval(wsHeartbeatTimer);
+          wsHeartbeatTimer = setInterval(resumeSync, WS_HEARTBEAT_MS);
+          for (const queued of pendingOutboxEvents.splice(0)) sendWsJson(queued);
+        }
 
         if (msg.type === 'welcome' || msg.type === 'snapshot') {
           if (msg.self) applySelfServerUpdate(msg.self);
@@ -1382,23 +1475,10 @@ export function createMultiplayerManager({
         handleServerEvent(msg);
       };
 
-      socket.onerror = () => {
-        if (!settled) {
-          fallbackToRelay();
-        }
-      };
-
-      socket.onclose = () => {
-        if (!active) return;
-        if (!settled) {
-          fallbackToRelay();
-        } else if (transport === 'websocket') {
-          // Unexpected mid-match disconnect: seamlessly drop into HTTP relay
-          connected = false;
-          switchToHttpRelay();
-        }
-      };
+      socket.onerror = fallbackToRelay;
+      socket.onclose = fallbackToRelay;
     } catch {
+      socket = ws;
       fallbackToRelay();
     }
   }
@@ -1432,23 +1512,33 @@ export function createMultiplayerManager({
   }
 
   async function connectTransportForRoom(targetRoomId) {
+    if (!active || roomId !== targetRoomId || discoveryRequest) return;
     if (serverWsEnabled === null && typeof fetch === 'function') {
+      const request = new AbortController();
+      discoveryRequest = request;
+      const timeout = setTimeout(() => request.abort(), WS_FALLBACK_TIMEOUT_MS);
       try {
-        const res = await fetch(`${MP_API_PREFIX}/rooms`, { method: 'GET' });
+        const res = await fetch(`${MP_API_PREFIX}/rooms`, { signal: request.signal });
         if (res.ok) {
           const data = await res.json();
+          if (request !== discoveryRequest) return;
           if (data && typeof data.wsEnabled === 'boolean') {
             serverWsEnabled = data.wsEnabled;
           }
         }
       } catch {
-        serverWsEnabled = false;
+        // A network failure says nothing about server transport support.
+      } finally {
+        clearTimeout(timeout);
       }
+      if (request !== discoveryRequest) return;
+      discoveryRequest = null;
     }
     if (!active || roomId !== targetRoomId) return;
     if (serverWsEnabled === true) {
       attemptWebSocketConnection(targetRoomId);
     } else {
+      nextWsAttempt = Date.now() + WS_RETRY_BASE_MS;
       switchToHttpRelay();
     }
   }
@@ -1465,11 +1555,14 @@ export function createMultiplayerManager({
     }
 
     const matchedArena = MP_ARENAS.find((a) => a.roomId === targetRoom || a.id === targetRoom);
-    roomId = matchedArena ? matchedArena.roomId : String(targetRoom || 'azeroth-system').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'azeroth-system';
+    roomId = matchedArena?.roomId || String(targetRoom || 'azeroth-system').toLowerCase().trim()
+      .replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'azeroth-system';
     systemId = targetSystem || matchedArena?.systemId || roomId;
     localCallsign = sanitizeLocalCallsign(callsign);
     localShipId = SHIP_CATALOG[shipId] ? shipId : 'the-vindicaar';
     fillBotsEnabled = Boolean(fillBots);
+    localPlayerId = createClientPlayerId();
+    sessionKey = createSessionKey();
 
     active = true;
     connected = false;
@@ -1478,6 +1571,11 @@ export function createMultiplayerManager({
     localKills = 0;
     localDeaths = 0;
     lastSeenEventSeq = 0;
+    eventSince = null;
+    eventIds.clear();
+    nextWsAttempt = 0;
+    wsFailures = 0;
+    lastOfflineRetryAt = 0;
     lastRespawnSeq = 0;
     serverScoreboard = [];
     pendingOutboxEvents = [];
@@ -1491,6 +1589,7 @@ export function createMultiplayerManager({
 
     // Spawn Ace Bot Squadron right away for instant dogfighting
     reconcileBotBackfill();
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', resumeSync);
     connectTransportForRoom(roomId);
     emitStateChange();
 
@@ -1512,6 +1611,7 @@ export function createMultiplayerManager({
           body: JSON.stringify({
             room: departingRoom,
             playerId: localPlayerId,
+            sessionKey,
             leave: true,
           }),
         }).catch(() => {});
@@ -1521,6 +1621,7 @@ export function createMultiplayerManager({
     }
 
     stopTimersAndSocket();
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', resumeSync);
 
     for (const id of Array.from(remotePlayers.keys())) {
       const rp = remotePlayers.get(id);
@@ -1530,6 +1631,7 @@ export function createMultiplayerManager({
       }
     }
     remotePlayers.clear();
+    remoteMisses.clear();
 
     for (const id of Array.from(aceBots.keys())) {
       removeAceBot(id, false);
@@ -1543,6 +1645,9 @@ export function createMultiplayerManager({
     transport = 'idle';
     roomId = null;
     systemId = null;
+    localPlayerId = null;
+    sessionKey = null;
+    matchScore = localKills = localDeaths = 0;
     serverScoreboard = [];
     pendingOutboxEvents = [];
     anchorInitialized = false;

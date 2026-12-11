@@ -199,6 +199,20 @@
   border: 0;
 }
 
+.videos-close-player {
+  display: block;
+  margin: 6px 8px 6px auto;
+  min-height: 44px;
+  border: 1px solid #7d6293;
+  border-radius: 6px;
+  padding-inline: 12px;
+  color: inherit;
+  background: #282036;
+  cursor: pointer;
+}
+
+.videos-section { scroll-margin-block-start: calc(var(--nav-height, 68px) + 12px); }
+
 .yt-play-button {
   position: relative;
   display: block;

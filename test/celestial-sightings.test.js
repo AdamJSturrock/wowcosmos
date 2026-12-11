@@ -13,7 +13,7 @@ import {
   sightingDifficulties,
 } from '../src/celestial-sightings-data.js';
 import { createSightingMarkers } from '../src/celestial-sightings-markers.js';
-import { isFallenVesselsUnlocked } from '../src/collection-book.js';
+import { createCollectionBook, isFallenVesselsUnlocked } from '../src/collection-book.js';
 import { mapFragments } from '../src/worlds-fragments.js';
 import { socialDestination } from '../src/social-catalog.js';
 import { azerothSunEntry, cometSkyEntries, titanDistantEntries, titanEntries } from '../src/celestial-catalog.js';
@@ -184,6 +184,22 @@ test('bad or wrong-tier assignments regenerate and storage denial leaves a playa
   const inMemory = createSightingsProgress({ storage: { getItem: deny, setItem: deny, removeItem: deny } });
   assert.deepEqual(inMemory.collect('battlecruiser'), { first: true, complete: false });
   assert.equal(inMemory.collect('battlecruiser'), null);
+});
+
+test('older tabs preserve new IDs and hiding locations without counting them as known discoveries', () => {
+  const storage = browserStorage();
+  const progress = createSightingsProgress({ storage });
+  const placements = { ...progress.placements, 'new-ship': 'new-location' };
+  storage.setItem(sightingsKey, JSON.stringify({ placements, found: ['new-ship'] }));
+  assert.deepEqual(progress.collect('uluu'), { first: true, complete: false });
+  assert.deepEqual(progress.found, ['uluu']);
+  const persisted = JSON.parse(storage.getItem(sightingsKey));
+  assert.equal(persisted.placements['new-ship'], 'new-location');
+  assert.deepEqual(persisted.found, ['new-ship', 'uluu']);
+  for (const { id } of sightings.filter(sighting => sighting.id !== 'uluu').slice(0, -1)) {
+    progress.collect(id);
+  }
+  assert.equal(progress.collect(sightings.at(-1).id)?.complete, true);
 });
 
 test('restarting keeps hiding places, clears other tabs and can be undone before a discovery', () => {
@@ -479,6 +495,48 @@ test('createSightingMarkers renders multiple Outland vessels simultaneously and 
   } finally {
     globalThis.document = prevDocument;
   }
+});
+
+test('restarting the Ship Hunt clears an already selected undiscovered clue', t => {
+  const previousDocument = globalThis.document;
+  t.after(() => { globalThis.document = previousDocument; });
+  class Element extends EventTarget {
+    children = [];
+    attrs = new Map();
+    selectors = new Map();
+    style = { setProperty() {} };
+    dataset = {};
+    querySelector(selector) {
+      if (!this.selectors.has(selector)) this.selectors.set(selector, new Element());
+      return this.selectors.get(selector);
+    }
+    setAttribute(key, value) { this.attrs.set(key, value); }
+    hasAttribute(key) { return this.attrs.has(key); }
+    toggleAttribute(key, force) { if (force) this.attrs.set(key, ''); else this.attrs.delete(key); }
+    append(...nodes) { this.children.push(...nodes); }
+    replaceChildren(...nodes) { this.children = nodes; }
+    hasChildNodes() { return this.children.length > 0 || Boolean(this.innerHTML); }
+    cloneNode() { return new Element(); }
+    scrollIntoView() {}
+    focus() {}
+    click() { this.dispatchEvent(new Event('click')); }
+  }
+  const body = new Element();
+  globalThis.document = { body, createElement: () => new Element(), querySelectorAll: () => [] };
+  const entries = sightings.slice(0, 2);
+  let found = [entries[0].id];
+  const book = createCollectionBook({
+    entries, getProgress: () => found, getClue: () => 'Old clue', canUndoRestart: () => false,
+    restart() { found = []; book.refresh(); },
+  });
+  const dialog = body.children[0];
+  const tile = dialog.querySelector('.collection-slots').children[1].children[0];
+  const title = dialog.querySelector('#collection-detail-title');
+  tile.click();
+  assert.equal(title.textContent, 'Undiscovered sighting');
+  dialog.querySelector('.collection-confirm-restart').click();
+  assert.equal(title.textContent, 'Clues');
+  assert.equal(tile.attrs.get('aria-pressed'), 'false');
 });
 
 test('Draenei Ship Hunt modal brands hero and toast with ship-hunt-logo.webp and modern dialog practices', async () => {

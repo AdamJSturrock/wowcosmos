@@ -20,18 +20,25 @@ if (share) {
   const selection = share.querySelector('input');
   const url = document.querySelector('link[rel="canonical"]').href;
   const title = document.querySelector('main h1').textContent;
+  let nativeShareOpen = false;
   share.hidden = false;
 
   button.addEventListener('click', async () => {
+    if (nativeShareOpen) return;
     // Web Share and clipboard writes need the activation from this click.
     status.textContent = '';
     selection.hidden = true;
     if (typeof navigator.share === 'function') {
+      nativeShareOpen = true;
+      button.setAttribute('aria-disabled', 'true');
       try {
         await navigator.share({ title, url });
         return;
       } catch (error) {
-        if (error.name === 'AbortError') return;
+        if (error.name === 'AbortError' || error.name === 'InvalidStateError') return;
+      } finally {
+        nativeShareOpen = false;
+        button.removeAttribute('aria-disabled');
       }
     }
     try {

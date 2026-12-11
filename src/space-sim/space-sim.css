@@ -38,7 +38,6 @@ body.space-body {
   font-family: var(--space-sans);
   -webkit-font-smoothing: antialiased;
   user-select: none;
-  touch-action: none;
 }
 
 .space-sim-root {
@@ -56,6 +55,7 @@ body.space-body {
   width: 100%;
   height: 100%;
   z-index: 1;
+  touch-action: pinch-zoom;
 }
 
 .space-viewport canvas {
@@ -1752,6 +1752,7 @@ body.space-body {
   width: 112px;
   height: 118px;
   pointer-events: auto;
+  touch-action: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1782,6 +1783,7 @@ body.space-body {
   width: 44px;
   height: 118px;
   pointer-events: auto;
+  touch-action: none;
   display: flex;
   flex-direction: column;
   align-items: center;

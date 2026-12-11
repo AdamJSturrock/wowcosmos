@@ -176,7 +176,7 @@ export function createPegmanController({
   }
 
   function resolveButtonEl(fallbackEvent) {
-    if (fallbackEvent?.currentTarget instanceof HTMLElement) {
+    if (typeof HTMLElement !== 'undefined' && fallbackEvent?.currentTarget instanceof HTMLElement) {
       activeButtonEl = fallbackEvent.currentTarget;
     } else if (!activeButtonEl && typeof document !== 'undefined') {
       activeButtonEl = document.querySelector('[data-streetview-pegman], #streetview-pegman-btn, #streetview-toggle');
@@ -560,6 +560,9 @@ export function createPegmanController({
       startLoop();
       renderCoverage();
     } else {
+      activePointerId = null;
+      globeDownPos = null;
+      if (globeElement?.style) globeElement.style.cursor = '';
       stopLoop();
       hideHovercard();
       showTouchSheet(null);
@@ -603,7 +606,7 @@ export function createPegmanController({
       ghostEl.classList.add('sv-pegman-diving');
       const el = ghostEl;
       setTimeout(() => {
-        el.hidden = true;
+        if (mode === 'idle') el.hidden = true;
         el.classList.remove('sv-pegman-diving');
       }, 210);
     }
@@ -645,10 +648,9 @@ export function createPegmanController({
 
     // Quick click on the Pegman button (no drag distance) → toggle Click-to-Pick-Up on desktop,
     // or clean Tap-to-Drop coverage mode on mobile/touch!
-    if (!didMovePastThreshold) {
+    if (!didMovePastThreshold && Math.hypot(event.clientX - dragStartClient.x, event.clientY - dragStartClient.y) <= DRAG_MOVE_THRESHOLD) {
       lastButtonGestureAt = Date.now();
       if (isTouch || isMobileViewport()) {
-        detachWindowDragListeners();
         if (ghostEl) ghostEl.hidden = true;
         if (landingPadEl) landingPadEl.hidden = true;
         setMode('coverage');
@@ -668,10 +670,15 @@ export function createPegmanController({
     }
   }
 
-  function onWindowPointerCancel() {
-    if (mode === 'dragging') {
+  function onWindowPointerCancel(event) {
+    if (mode === 'dragging' && (activePointerId === null || activePointerId === event.pointerId)) {
       exitAllModes({ animateReturn: true });
     }
+  }
+
+  function onWindowBlur() {
+    globeDownPos = null;
+    if (mode === 'dragging' || mode === 'carry') exitAllModes();
   }
 
   function onWindowKeyDown(event) {
@@ -697,6 +704,7 @@ export function createPegmanController({
     window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
     window.addEventListener('pointerup', onWindowPointerUp);
     window.addEventListener('pointercancel', onWindowPointerCancel);
+    window.addEventListener('blur', onWindowBlur);
     window.addEventListener('keydown', onWindowKeyDown, true);
     window.addEventListener('contextmenu', onWindowContextMenu);
   }
@@ -707,6 +715,7 @@ export function createPegmanController({
     window.removeEventListener('pointermove', onWindowPointerMove);
     window.removeEventListener('pointerup', onWindowPointerUp);
     window.removeEventListener('pointercancel', onWindowPointerCancel);
+    window.removeEventListener('blur', onWindowBlur);
     window.removeEventListener('keydown', onWindowKeyDown, true);
     window.removeEventListener('contextmenu', onWindowContextMenu);
   }
@@ -716,12 +725,20 @@ export function createPegmanController({
   // -------------------------------------------------------------------------
   function onGlobePointerDown(event) {
     if (mode === 'idle' || mode === 'dragging') return;
-    globeDownPos = { x: event.clientX, y: event.clientY };
+    if (globeDownPos || event.isPrimary === false || event.button > 0) {
+      globeDownPos = null;
+      return;
+    }
+    globeDownPos = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
     globeDownTime = Date.now();
     globeDownPointerType = event.pointerType || 'mouse';
   }
 
   function onGlobePointerMove(event) {
+    if (globeDownPos && globeDownPos.pointerId === event.pointerId
+        && Math.hypot(event.clientX - globeDownPos.x, event.clientY - globeDownPos.y) > DRAG_MOVE_THRESHOLD) {
+      globeDownPos = null;
+    }
     if (mode !== 'coverage') return;
     if (event.pointerType === 'touch') return;
     const project = typeof getProjector === 'function' ? getProjector() : null;
@@ -740,7 +757,7 @@ export function createPegmanController({
 
   function onGlobePointerUp(event) {
     if (mode !== 'carry' && mode !== 'coverage') return;
-    if (!globeDownPos) return;
+    if (!globeDownPos || globeDownPos.pointerId !== event.pointerId) return;
     const moved = Math.hypot(event.clientX - globeDownPos.x, event.clientY - globeDownPos.y);
     const elapsed = Date.now() - globeDownTime;
     const pType = event.pointerType || globeDownPointerType;
@@ -800,6 +817,7 @@ export function createPegmanController({
   }
 
   function onGlobePointerLeave() {
+    globeDownPos = null;
     if (mode === 'coverage') {
       hoveredNodeId = null;
       hideHovercard();
@@ -811,6 +829,7 @@ export function createPegmanController({
     globeElement.addEventListener('pointerdown', onGlobePointerDown, true);
     globeElement.addEventListener('pointermove', onGlobePointerMove, { passive: true });
     globeElement.addEventListener('pointerup', onGlobePointerUp, true);
+    globeElement.addEventListener('pointercancel', onGlobePointerLeave, true);
     globeElement.addEventListener('click', onGlobeClickCapture, true);
     globeElement.addEventListener('pointerleave', onGlobePointerLeave);
   }
@@ -824,7 +843,7 @@ export function createPegmanController({
    * desktop drag-and-drop AND click-to-pick-up, plus mobile long-press drag).
    */
   function startDragFromButton(pointerEvent) {
-    if (disposed) return;
+    if (disposed || mode === 'dragging' || pointerEvent?.isPrimary === false) return;
     if (pointerEvent?.button && pointerEvent.button !== 0) return;
 
     const btn = resolveButtonEl(pointerEvent);
@@ -863,6 +882,7 @@ export function createPegmanController({
     if (disposed) return false;
     // Ignore duplicate synthetic click fired immediately after startDragFromButton pointerup
     if (typeof force !== 'boolean' && (Date.now() - lastButtonGestureAt) < 180) {
+      syncDockButtonState(mode === 'carry' || mode === 'dragging', mode !== 'idle');
       return mode !== 'idle';
     }
     const shouldEnable = typeof force === 'boolean' ? force : mode === 'idle';
@@ -911,6 +931,7 @@ export function createPegmanController({
       globeElement.removeEventListener('pointerdown', onGlobePointerDown, true);
       globeElement.removeEventListener('pointermove', onGlobePointerMove);
       globeElement.removeEventListener('pointerup', onGlobePointerUp, true);
+      globeElement.removeEventListener('pointercancel', onGlobePointerLeave, true);
       globeElement.removeEventListener('click', onGlobeClickCapture, true);
       globeElement.removeEventListener('pointerleave', onGlobePointerLeave);
     }

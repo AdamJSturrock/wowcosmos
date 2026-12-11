@@ -58,39 +58,60 @@ if (artTrigger) {
 }
 
 const hearthBtn = document.getElementById('nf-hearth-btn');
+const hearthLabel = document.getElementById('nf-hearth-label');
 const castBox = document.getElementById('nf-cast');
 const castBar = document.getElementById('nf-cast-bar');
 const castTime = document.getElementById('nf-cast-time');
-let casting = false;
 
-if (hearthBtn && castBox && castBar && castTime) {
-  const destination = hearthBtn.dataset.homeHref || '/';
-  hearthBtn.addEventListener('click', () => {
-    if (casting) {
-      window.location.assign(destination);
-      return;
-    }
-    casting = true;
-    hearthBtn.textContent = 'Click again to teleport now';
+if (hearthBtn && hearthLabel && castBox && castBar && castTime) {
+  const originalText = hearthLabel.textContent;
+  const remainingText = castTime.textContent;
+  const locale = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
+  const skipText = {
+    de: 'Erneut klicken, um sofort zu teleportieren',
+    es: 'Haz clic de nuevo para teletransportarte ahora',
+    fr: 'Cliquez à nouveau pour vous téléporter immédiatement',
+    it: 'Fai clic di nuovo per teletrasportarti subito',
+  }[locale] || 'Click again to teleport now';
+  let frame = null;
+
+  // A pending animation can resume when Back restores this page from cache.
+  function resetCast() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    hearthLabel.textContent = originalText;
+    castBox.hidden = true;
+    castBar.value = 0;
+    castTime.textContent = remainingText;
+  }
+
+  window.addEventListener('pagehide', resetCast);
+  hearthBtn.addEventListener('click', event => {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (frame !== null) return resetCast(); // Follow the link immediately on a second click.
+    event.preventDefault();
+    hearthLabel.textContent = skipText;
     castBox.hidden = false;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const durationMs = reducedMotion ? 350 : 2200;
-    const start = performance.now();
+    let start;
 
     function step(now) {
+      start ??= now;
       const elapsed = now - start;
       const ratio = Math.min(1, elapsed / durationMs);
       castBar.value = Math.round(ratio * 100);
       const remaining = Math.max(0, (durationMs - elapsed) / 1000);
       castTime.textContent = `${remaining.toFixed(1)}s`;
       if (ratio < 1) {
-        requestAnimationFrame(step);
+        frame = requestAnimationFrame(step);
       } else {
-        window.location.assign(destination);
+        resetCast();
+        window.location.assign(hearthBtn.href);
       }
     }
 
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
   });
 }

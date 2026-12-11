@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MAX_BUCKET_ENTRIES,
+  LeaderboardStore,
   createMemoryKv,
   handleLeaderboardRequest,
   sanitizeCallsign,
@@ -9,11 +10,15 @@ import {
 import worker from '../server/worker.js';
 import {
   fetchGlobalLeaderboard,
+  getOrCreateCallsign,
   getOrCreateClientId,
+  saveCallsign,
   shareOrCopyScore,
   shareScoreText,
   submitGlobalScore,
 } from '../src/leaderboard-client.js';
+
+import { buildSocialShareLinks, createStatusReporter } from '../src/game-social-share.js';
 
 function makeGet(params = {}) {
   const qs = new URLSearchParams(params).toString();
@@ -228,7 +233,11 @@ test('dedupe/upsert keeps highest score per player+mode+difficulty+variant and c
     env,
     { now: new Date('2026-12-07T10:15:00Z') },
   )).json();
-  assert.equal(diffMode.entries.length, 2);
+  assert.equal(diffMode.entries.length, 1);
+  const allDifficulties = await (await handleLeaderboardRequest(
+    makeGet({ game: 'boss-quiz', variant: 'hero', mode: 'ranked' }), env,
+  )).json();
+  assert.equal(allDifficulties.entries.length, 2);
 
   // 55 distinct players -> trimmed cleanly to top 50
   const kv50 = createMemoryKv();
@@ -432,7 +441,9 @@ test('leaderboard-client exports getOrCreateClientId, fetchGlobalLeaderboard, su
     const reqUrl = typeof input === 'string' && input.startsWith('/')
       ? `https://wowcosmos.com${input}`
       : String(input);
-    return handleLeaderboardRequest(new Request(reqUrl, init), { LEADERBOARD: kv });
+    return handleLeaderboardRequest(new Request(reqUrl, init), { LEADERBOARD: kv }, {
+      now: new Date('2026-12-07T12:00:00.000Z'),
+    });
   };
 
   try {
@@ -452,9 +463,9 @@ test('leaderboard-client exports getOrCreateClientId, fetchGlobalLeaderboard, su
     const fetched = await fetchGlobalLeaderboard({
       game: 'wowguesser',
       mode: 'daily',
-      dateKey: '2026-12-07',
     });
     assert.equal(fetched.ok, true);
+    assert.equal(fetched.scope, 'lb:wowguesser:daily:2026-12-07');
     assert.equal(fetched.entries.length, 1);
     assert.equal(fetched.entries[0].isSelf, true);
 
@@ -514,5 +525,211 @@ test('leaderboard-client exports getOrCreateClientId, fetchGlobalLeaderboard, su
   } finally {
     if (navDesc) Object.defineProperty(globalThis, 'navigator', navDesc);
     else delete globalThis.navigator;
+  }
+});
+
+test('SQLite leaderboard preserves simultaneous scores, seeds KV, and retains filtered categories', async (t) => {
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = await import('node:sqlite'));
+  } catch (error) {
+    if (error.code !== 'ERR_UNKNOWN_BUILTIN_MODULE') throw error;
+    return t.skip('node:sqlite requires Node.js 22 or later');
+  }
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const storage = {
+    sql: {
+      exec(query, ...args) {
+        if (!args.length) {
+          db.exec(query);
+          return { toArray: () => [] };
+        }
+        const statement = db.prepare(query);
+        if (query.trimStart().startsWith('SELECT')) return { toArray: () => statement.all(...args) };
+        statement.run(...args);
+        return { toArray: () => [] };
+      },
+    },
+    transactionSync(callback) {
+      db.exec('BEGIN');
+      try {
+        const value = callback();
+        db.exec('COMMIT');
+        return value;
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+  };
+  const kv = createMemoryKv();
+  const opts = { now: new Date('2026-12-07T12:00:00.000Z') };
+  const base = { game: 'boss-quiz', mode: 'ranked', difficulty: 'easy', variant: 'raid-boss' };
+  const legacy = await handleLeaderboardRequest(makePost({
+    ...base, callsign: 'Legacy', score: 100, clientId: 'legacy-1',
+  }), { LEADERBOARD: kv }, opts);
+  assert.equal((await legacy.json()).ok, true);
+
+  const snapshot = kv._dump();
+  let seedReads = 0;
+  const store = new LeaderboardStore({ storage }, {
+    LEADERBOARD: {
+      async get(key) {
+        seedReads += 1;
+        return kv.get(key);
+      },
+    },
+  });
+  const env = {
+    LEADERBOARD_STORE: {
+      idFromName: (name) => name,
+      get(id) {
+        assert.equal(id, 'boss-quiz');
+        return { fetch: (url, init) => store.fetch(new Request(url, init)) };
+      },
+    },
+  };
+  async function submit(fields) {
+    return (await handleLeaderboardRequest(makePost({ ...base, ...fields }), env, opts)).json();
+  }
+  const concurrent = await Promise.all([
+    submit({ score: 1000, callsign: 'First', clientId: 'concurrent-1' }),
+    submit({ score: 2000, callsign: 'Second', clientId: 'concurrent-2' }),
+  ]);
+  assert.ok(concurrent.every(result => result.ok));
+  const otherScores = await Promise.all(Array.from({ length: 51 }, (_, index) => submit({
+    mode: 'endless', score: 31000 + index, clientId: `endless-${index}`,
+  })));
+  assert.ok(otherScores.every(result => result.ok));
+
+  const latest = await submit({ score: 1500, callsign: 'Third', clientId: 'concurrent-3' });
+  assert.equal(latest.ok, true);
+  assert.equal(latest.rank, 2);
+  assert.deepEqual(latest.entries.map(entry => entry.callsign), ['Second', 'Third', 'First', 'Legacy']);
+
+  const filtered = await (await handleLeaderboardRequest(makeGet(base), env, opts)).json();
+  assert.deepEqual(filtered.entries.map(entry => entry.callsign), latest.entries.map(entry => entry.callsign));
+  const combined = await (await handleLeaderboardRequest(makeGet({ game: 'boss-quiz' }), env, opts)).json();
+  assert.equal(combined.total, MAX_BUCKET_ENTRIES);
+  assert.ok(combined.entries.every(entry => entry.mode === 'endless'));
+  assert.equal(seedReads, 2, 'seed the variant and combined buckets only once');
+  assert.deepEqual(kv._dump(), snapshot, 'SQLite submissions leave legacy KV intact');
+});
+
+test('KV read errors cannot erase existing leaderboard rows', async () => {
+  const kv = createMemoryKv();
+  const base = { game: 'wowguesser', score: 100 };
+  await handleLeaderboardRequest(makePost(base), { LEADERBOARD: kv });
+  const before = kv._dump();
+  const env = { LEADERBOARD: {
+    async get() { throw new Error('KV timeout'); },
+    put: kv.put,
+  } };
+  const submit = await (await handleLeaderboardRequest(makePost({ ...base, score: 200 }), env)).json();
+  const get = await (await handleLeaderboardRequest(makeGet({ game: 'wowguesser' }), env)).json();
+  assert.equal(submit.offline, true);
+  assert.equal(get.offline, true);
+  assert.deepEqual(kv._dump(), before);
+});
+
+test('daily writes accept UTC today and yesterday and reject other dates', async () => {
+  const env = { LEADERBOARD: createMemoryKv() };
+  const opts = { now: new Date('2026-12-07T00:01:00.000Z') };
+  const base = { game: 'wowguesser', mode: 'daily', score: 100 };
+  for (const dateKey of ['2026-12-07', '2026-12-06', undefined]) {
+    assert.equal((await handleLeaderboardRequest(makePost({ ...base, dateKey }), env, opts)).status, 200);
+  }
+  for (const dateKey of ['2026-12-08', '2026-12-05', '2026-02-31']) {
+    assert.equal((await handleLeaderboardRequest(makePost({ ...base, dateKey }), env, opts)).status, 400);
+  }
+});
+
+test('request size limits count bytes and reject non-numeric score types', async () => {
+  const env = { LEADERBOARD: createMemoryKv() };
+  const oversized = makePost({ game: 'wowguesser', score: 100, callsign: '🌴'.repeat(5000) });
+  assert.equal((await handleLeaderboardRequest(oversized, env)).status, 413);
+  for (const score of [true, [], '   ']) {
+    assert.equal((await handleLeaderboardRequest(makePost({ game: 'wowguesser', score }), env)).status, 400);
+  }
+});
+
+test('leaderboard timeouts cover stalled response bodies for both methods', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url, { signal }) => ({
+    ok: true,
+    json: () => new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    }),
+  }));
+  const options = { timeoutMs: 20 };
+  const [get, post] = await Promise.all([
+    fetchGlobalLeaderboard({ ...options, game: 'wowguesser' }),
+    submitGlobalScore({ game: 'wowguesser', score: 100 }, options),
+  ]);
+  assert.equal(get.offline, true);
+  assert.equal(post.offline, true);
+});
+
+test('custom generic callsigns are kept and Unicode truncation preserves a whole emoji', async (t) => {
+  const data = new Map();
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) },
+  });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+    else delete globalThis.localStorage;
+  });
+  saveCallsign('Champion');
+  assert.deepEqual(getOrCreateCallsign(), { callsign: 'Champion', isCustom: true });
+  const expected = 'a'.repeat(23) + '🌴';
+  assert.equal(saveCallsign(expected + 'b'), expected);
+  assert.equal(sanitizeCallsign(expected + 'b'), expected);
+  assert.equal(sanitizeCallsign('one\u202Etwo\u2066three'), 'onetwothree');
+});
+
+test('native share cancellation is silent and does not copy', async (t) => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  let copied = false;
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      async share() { throw new DOMException('Cancelled', 'AbortError'); },
+      clipboard: { async writeText() { copied = true; } },
+    },
+  });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'navigator', descriptor);
+    else delete globalThis.navigator;
+  });
+  assert.equal(await shareScoreText({ text: 'Test score', preferNativeShare: true }), 'cancelled');
+  assert.equal(copied, false);
+});
+
+test('clearing a live share status invalidates a pending animation frame', () => {
+  const old = globalThis.requestAnimationFrame;
+  try {
+    const frames = [];
+    globalThis.requestAnimationFrame = (callback) => frames.push(callback);
+    const el = { textContent: '' };
+    const report = createStatusReporter(el);
+    report('Copied');
+    report('');
+    frames.forEach(frame => frame());
+    assert.equal(el.textContent, '');
+  } finally {
+    if (old) globalThis.requestAnimationFrame = old;
+    else delete globalThis.requestAnimationFrame;
+  }
+});
+
+test('social share text clips an emoji without leaving a replacement character', () => {
+  const x = buildSocialShareLinks({ text: 'a'.repeat(278) + '🌴more' }).x;
+  const bsky = buildSocialShareLinks({ text: 'a'.repeat(297) + '🌴more' }).bluesky;
+  for (const intent of [x, bsky]) {
+    const text = new URL(intent).searchParams.get('text');
+    assert.ok(!text.includes('�'));
+    assert.ok(text.length <= 298);
   }
 });

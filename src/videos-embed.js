@@ -16,6 +16,7 @@ const playSvg = '<svg viewBox="0 0 68 48" width="54" height="38" aria-hidden="tr
 export function activateVideoFacade(trigger) {
   const frame = trigger?.closest?.('.yt-facade');
   if (!frame || frame.dataset.loaded === 'true') return false;
+  const focused = trigger === document.activeElement;
   const id = frame.dataset.videoId;
   const title = frame.dataset.videoTitle || tr('Warcraft lore video', getLocale());
   if (!id) return false;
@@ -28,6 +29,7 @@ export function activateVideoFacade(trigger) {
   iframe.allowFullscreen = true;
   frame.dataset.loaded = 'true';
   frame.replaceChildren(iframe);
+  if (focused) iframe.focus({ preventScroll: true });
   if (typeof window !== 'undefined') {
     window.wowcosmosTrack?.('video_play', { video_id: id, video_title: title });
   }

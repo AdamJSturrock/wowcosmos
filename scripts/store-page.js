@@ -113,7 +113,7 @@ function bookCoverImg(book, optimizedCovers, locale, eager = false) {
     : '';
   const theme = Math.max(0, libraryCategories.indexOf(book.category));
   return `<span class="book-cover store-book-cover" data-theme="${theme}"${ratio} aria-hidden="true">
-    <span class="book-cover-fallback" aria-hidden="true"><span>${escape(book.series || book.category)}</span><strong>${escape(title)}</strong></span>
+    <span class="book-cover-fallback" aria-hidden="true"><span>${escape(book.series || book.category)}</span> <strong>${escape(title)}</strong></span>
     ${source ? `<img src="${escape(source)}"${responsive}${faceWidth && faceHeight ? ` width="${faceWidth}" height="${faceHeight}"` : ''}${crop && !optimized ? ` style="${crop}"` : ''} alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer">` : ''}
   </span>`;
 }
@@ -298,7 +298,7 @@ function renderUnifiedCard(entry, index, optimizedCovers, locale) {
     const deptLabel = trFallback('Book', locale, { de: 'Buch' });
     const loreLinksLabel = trFallback('Lore & Map Links →', locale, { de: 'Details & Orte →' });
     return `<li id="${escape(entry.id)}" class="store-card store-card--library" ${commonAttrs.join(' ')}>
-      <a class="store-card-media store-card-media--book" href="${escape(detailHref)}" aria-label="${escape(entry.title)}">
+      <a class="store-card-media store-card-media--book" href="${escape(detailHref)}" aria-label="${escape([deptLabel, audible && 'Audible', book.series || book.category, entry.title].filter(Boolean).join(' '))}">
         <span class="store-card-badges">
           <span class="store-dept-pill store-dept-pill--library">${escape(deptLabel)}</span>
           ${audible ? '<span class="store-accent-pill store-accent-pill--audible">Audible</span>' : ''}
@@ -328,7 +328,7 @@ function renderUnifiedCard(entry, index, optimizedCovers, locale) {
       `data-gear-eu="${item.euGearAvailable ? '1' : '0'}"`,
     );
     return `<li id="${escape(entry.id)}" class="store-card store-card--merch" ${commonAttrs.join(' ')}>
-      <a class="store-card-media store-card-media--merch" href="${escape(primaryHref)}" data-merch-primary-link target="_blank" rel="noopener noreferrer" aria-label="${escape(entry.title)}">
+      <a class="store-card-media store-card-media--merch" href="${escape(primaryHref)}" data-merch-primary-link target="_blank" rel="noopener noreferrer" aria-label="${escape([deptLabel, item.euGearAvailable && 'EU & US', !item.image && item.brand, entry.title].filter(Boolean).join(' · '))}">
         <span class="store-card-badges">
           <span class="store-dept-pill store-dept-pill--merch">${escape(deptLabel)}</span>
           ${item.euGearAvailable ? '<span class="store-accent-pill">EU &amp; US</span>' : ''}
@@ -353,7 +353,7 @@ function renderUnifiedCard(entry, index, optimizedCovers, locale) {
   const bnetLabel = trFallback('Official Battle.net Shop', locale, { de: 'Offizieller Battle.net Shop' });
   commonAttrs.push(`data-g2a-query="${escape(item.g2aDeQuery)}"`);
   return `<li id="${escape(entry.id)}" class="store-card store-card--digital" style="--digital-accent: ${escape(item.accent)}" ${commonAttrs.join(' ')}>
-    <a class="store-card-media store-card-media--digital" data-g2a-link href="${escape(g2aUrl)}" target="_blank" rel="sponsored noopener noreferrer" aria-label="${escape(entry.title)}">
+    <a class="store-card-media store-card-media--digital" data-g2a-link href="${escape(g2aUrl)}" target="_blank" rel="sponsored noopener noreferrer" aria-label="${escape([deptLabel, item.region, badge, item.platform, tr(item.type, locale), entry.title].filter(Boolean).join(' · '))}">
       <span class="store-card-badges">
         <span class="store-dept-pill store-dept-pill--digital">${escape(deptLabel)}</span>
         <span class="store-accent-pill">${escape(item.region)}</span>

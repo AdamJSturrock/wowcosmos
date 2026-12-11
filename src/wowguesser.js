@@ -1462,6 +1462,7 @@ function initWoWGuesser() {
     globalAllTimeEntries: [],
     globalRank: null,
     globalOffline: false,
+    globalSubmitError: '',
     globalLoading: false,
   };
 
@@ -2536,10 +2537,14 @@ function initWoWGuesser() {
     if (ui?.status) {
       if (state.globalLoading) {
         ui.status.textContent = 'Syncing global board...';
+      } else if (state.globalSubmitError) {
+        ui.status.textContent = state.globalSubmitError;
       } else if (state.globalOffline) {
-        ui.status.textContent = 'Offline · Local stats saved';
+        ui.status.textContent = 'Global leaderboard unavailable';
       } else if (Number.isFinite(state.globalRank)) {
-        ui.status.textContent = `Global Rank #${state.globalRank}`;
+        const { difficulty } = state.lastSummaryContext;
+        const modeLabel = mode === 'daily' ? 'Daily' : mode === 'streak' ? 'Streak' : 'Classic';
+        ui.status.textContent = `Global #${state.globalRank} · ${modeLabel}, ${DIFFICULTIES[difficulty]?.label || difficulty}`;
       } else {
         ui.status.textContent = '';
       }
@@ -2567,9 +2572,9 @@ function initWoWGuesser() {
 
     if (!entries.length) {
       const emptyCopy = state.globalOffline
-        ? 'Global leaderboard unavailable offline — your local record is saved.'
+        ? 'The global board could not be loaded. Try again later.'
         : 'Be the first explorer on this global board!';
-      els.summaryLeaderboardList.innerHTML = `<li class="play-lb-row"><span class="play-lb-rank">·</span><span class="play-rival-monogram" aria-hidden="true">WC</span><div class="play-lb-name"><strong>No Global Entries Yet</strong><small>${escapeHtml(emptyCopy)}</small></div><strong class="play-lb-score"></strong></li>`;
+      els.summaryLeaderboardList.innerHTML = `<li class="play-lb-row"><span class="play-lb-rank">·</span><span class="play-rival-monogram" aria-hidden="true">WC</span><div class="play-lb-name"><strong>${state.globalOffline ? 'Global leaderboard unavailable' : 'No global entries yet'}</strong><small>${escapeHtml(emptyCopy)}</small></div><strong class="play-lb-score"></strong></li>`;
       return;
     }
 
@@ -2629,23 +2634,22 @@ function initWoWGuesser() {
       rankTitle: ctx.rankTitle,
       dateKey: ctx.dateKey,
     });
+    if (ctx !== state.lastSummaryContext) return;
     state.globalLoading = false;
-    state.globalOffline = Boolean(res.offline);
+    state.globalSubmitError = res.ok ? '' : (res.offline ? 'Global score could not be posted. Try again later.' : 'Could not post score');
+    state.globalRank = res.ok ? res.rank : null;
     if (res.ok) {
-      state.globalRank = res.rank;
-      if (ctx.mode === 'daily') {
-        state.globalDailyEntries = res.entries;
-      } else {
-        state.globalAllTimeEntries = res.entries;
-      }
+      // Submission results rank this category. The tabs display all categories.
+      await refreshGlobalTab(ctx.mode === 'daily' ? 'daily' : 'alltime');
+      if (ctx !== state.lastSummaryContext) return;
       if (announceRank) {
         const msg = Number.isFinite(res.rank)
-          ? `Score posted as ${callsign} · Global Rank #${res.rank}!`
-          : `Score posted as ${callsign}!`;
+          ? `Score posted as ${callsign} · Global #${res.rank} for this category!`
+          : 'This score was outside the top 50 for this category.';
         showToast(msg);
       }
     } else if (announceRank) {
-      showToast(res.offline ? 'Leaderboard offline — saved locally' : 'Could not post score right now');
+      showToast(res.offline ? 'Global leaderboard unavailable' : 'Could not post score right now');
     }
     renderSummaryLeaderboard();
   }
@@ -2780,6 +2784,7 @@ function initWoWGuesser() {
       : bullseyes;
 
     state.globalRank = null;
+    state.globalSubmitError = '';
     state.lastSummaryContext = {
       rivalRows: rows,
       hasRivals,
@@ -3117,6 +3122,7 @@ function initWoWGuesser() {
         text: card,
         url: challengeUrl,
       });
+      if (outcome === 'cancelled') return;
       reportCopyTip(
         els.copyResultsBtn.closest('.play-copy-wrap'),
         els.copyResultsStatus,
@@ -3133,6 +3139,7 @@ function initWoWGuesser() {
         text: '',
         url,
       });
+      if (outcome === 'cancelled') return;
       reportCopyTip(
         els.copyChallengeBtn.closest('.play-copy-wrap'),
         els.copyChallengeStatus,

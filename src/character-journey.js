@@ -633,49 +633,30 @@ export function characterJourneyOverlay(state, project, width, height) {
   const movingBackward = traveling && fromStopIndex !== null && fromStopIndex > active.stopIndex;
   let travelerHead = '';
 
-  const legPaths = journey.legs.map(leg => {
-    if (movingBackward) {
-      // Moving backward (e.g. Previous chapter): keep legs up to target solid, and smoothly retract
-      // the leg leaving the previous stop back toward stopIndex so dots never draw in the wrong direction.
-      if (leg.from.index >= fromStopIndex) return '';
-      if (leg.from.index >= active.stopIndex && leg.to.index <= fromStopIndex) {
-        const isRetractingLeg = leg.from.index === active.stopIndex || (leg.from.index < fromStopIndex && leg.to.index >= fromStopIndex);
-        if (isRetractingLeg) {
-          const { points: drawn, tip } = sliceJourneyCurve(leg.points, 1 - progress);
-          const drawnD = drawn.length >= 2 ? visiblePath(subdividePath(drawn), project) : '';
-          const tipPt = tip ? showPoint(project, tip, width, height) : null;
-          if (tipPt) {
-            travelerHead = `<g class="journey-traveler-head" transform="translate(${tipPt.join(',')})" aria-hidden="true">` +
-              '<circle class="journey-head-halo" r="14"/>' +
-              '<circle class="journey-head-rim" r="7.5"/>' +
-              '<circle class="journey-head-core" r="4.6"/>' +
-              '</g>';
-          }
-          return drawnD.includes('L')
-            ? `<g class="journey-leg is-active is-drawing${leg.offworldJump ? ' is-offworld-jump' : ''}">` +
-              `<path class="journey-path-rim" d="${drawnD}"/>` +
-              `<path class="journey-path-dots" d="${drawnD}"/>` +
-              `<path class="journey-path-gleam" d="${drawnD}"/>` +
-              '</g>'
-            : '';
-        }
-        return '';
-      }
-      // Legs strictly before the target stay solidly traveled.
-      const d = visiblePath(subdividePath(leg.points), project);
-      if (!d.includes('L')) return '';
-      return `<g class="journey-leg is-traveled${leg.offworldJump ? ' is-offworld-jump' : ''}">` +
-        `<path class="journey-path-rim" d="${d}"/>` +
-        `<path class="journey-path-dots" d="${d}"/>` +
-        `<path class="journey-path-gleam" d="${d}"/>` +
-        '</g>';
+  let legs = journey.legs;
+  if (movingBackward) {
+    // The camera flies directly from the previous stop to the requested chapter,
+    // even when skipping chapters. Retract that same path from its starting end.
+    legs = legs.filter(leg => leg.to.index <= active.stopIndex)
+      .map(leg => ({ ...leg, state: 'traveled' }));
+    const from = journey.nodes.find(node => node.index === fromStopIndex);
+    const to = journey.nodes.find(node => node.index === active.stopIndex);
+    if (from && to) {
+      legs.push({
+        state: 'active',
+        points: buildLegPath(state.catalog, active.tour.id, from.stop, to.stop, from.point, to.point).reverse(),
+        offworldJump: journey.legs.some(leg => leg.offworldJump && leg.from.index >= to.index && leg.to.index <= from.index),
+      });
     }
+  }
 
+  const activeLeg = traveling && legs.some(leg => leg.state === 'active');
+  const legPaths = legs.map(leg => {
     // Never reveal future legs ahead of the current chapter.
     if (leg.state === 'upcoming') return '';
 
     if (leg.state === 'active' && traveling) {
-      const { points: drawn, tip } = sliceJourneyCurve(leg.points, progress);
+      const { points: drawn, tip } = sliceJourneyCurve(leg.points, movingBackward ? 1 - progress : progress);
       const drawnD = drawn.length >= 2 ? visiblePath(subdividePath(drawn), project) : '';
       const tipPt = tip ? showPoint(project, tip, width, height) : null;
       if (tipPt) {
@@ -717,7 +698,7 @@ export function characterJourneyOverlay(state, project, width, height) {
 
   const markers = ordered.map(node => {
     // Wait until the animated crimson trail arrives before stamping the X.
-    if (node.kind === 'current' && progress < 0.94) return '';
+    if (node.kind === 'current' && activeLeg && progress < 0.94) return '';
     const pt = showPoint(project, node.point, width, height);
     if (!pt) return '';
     const chapter = node.index + 1;

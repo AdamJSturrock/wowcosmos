@@ -24,16 +24,21 @@ function stripUrlFromText(text, url) {
     .trim();
 }
 
+function clipText(text, maxChars) {
+  // Preserve the existing UTF-16 length budget without cutting a surrogate pair.
+  return text.slice(0, maxChars).replace(/[\uD800-\uDBFF]$/, '');
+}
+
 function clampPostText(body, url, maxChars) {
   const cleanUrl = String(url || '').trim();
   const cleanBody = stripUrlFromText(body, cleanUrl);
-  if (!cleanUrl) return cleanBody.slice(0, maxChars);
+  if (!cleanUrl) return clipText(cleanBody, maxChars);
   const suffix = `\n\n${cleanUrl}`;
   const budget = Math.max(0, maxChars - suffix.length);
   if (cleanBody.length <= budget) {
     return cleanBody ? `${cleanBody}${suffix}` : cleanUrl;
   }
-  const clipped = budget > 1 ? `${cleanBody.slice(0, budget - 1).trimEnd()}…` : '';
+  const clipped = budget > 1 ? `${clipText(cleanBody, budget - 1).trimEnd()}…` : '';
   return clipped ? `${clipped}${suffix}` : cleanUrl;
 }
 
@@ -64,7 +69,7 @@ export function buildSocialShareLinks({
   const xTextBudget = Math.max(80, 280 - (cleanUrl ? 24 : 0) - xTagBudget);
   const xText = textWithoutUrl.length <= xTextBudget
     ? textWithoutUrl
-    : `${textWithoutUrl.slice(0, xTextBudget - 1).trimEnd()}…`;
+    : `${clipText(textWithoutUrl, xTextBudget - 1).trimEnd()}…`;
 
   // Bluesky has a 300-grapheme limit; include full card + optional tags + link within budget
   const bskyBodyWithTags = tagLine && (fullWithoutUrl.length + tagLine.length + (cleanUrl ? cleanUrl.length + 4 : 2) <= 296)
@@ -237,9 +242,11 @@ export async function shareImageFileNatively({ file, title = '', text = '', url 
 export function createStatusReporter(statusEl, durationMs = 3200) {
   let timerId = 0;
   let lastMessage = '';
+  let revision = 0;
   return function report(rawMessage) {
     if (!statusEl) return;
     clearTimeout(timerId);
+    const current = ++revision;
     let message = String(rawMessage || '').trim();
     if (!message) {
       statusEl.textContent = '';
@@ -251,7 +258,7 @@ export function createStatusReporter(statusEl, durationMs = 3200) {
     lastMessage = message;
     statusEl.textContent = '';
     const apply = () => {
-      statusEl.textContent = message;
+      if (current === revision) statusEl.textContent = message;
     };
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(apply);
@@ -259,7 +266,10 @@ export function createStatusReporter(statusEl, durationMs = 3200) {
       apply();
     }
     timerId = setTimeout(() => {
-      statusEl.textContent = '';
+      if (current === revision) {
+        revision += 1;
+        statusEl.textContent = '';
+      }
     }, durationMs);
   };
 }

@@ -87,7 +87,10 @@ function formatLocalProductLabel(productOrObj) {
 let live3dModulePromise = null;
 function loadLive3DModule() {
   if (!live3dModulePromise) {
-    live3dModulePromise = import('./streetview-3d-world.js');
+    live3dModulePromise = import('./streetview-3d-world.js').catch(error => {
+      live3dModulePromise = null;
+      throw error;
+    });
   }
   return live3dModulePromise;
 }
@@ -96,7 +99,10 @@ let enginePromise = null;
 
 function loadThreeEngine() {
   if (!enginePromise) {
-    enginePromise = import('./vendor/boss-3d-engine.min.js');
+    enginePromise = import('./vendor/boss-3d-engine.min.js').catch(error => {
+      enginePromise = null;
+      throw error;
+    });
   }
   return enginePromise;
 }
@@ -300,6 +306,7 @@ export function createStandalonePanoStage(container, {
   interactive = true,
   allowZoom = true,
   initialFov = 72,
+  loadEngine = loadThreeEngine,
 } = {}) {
   let THREE = null;
   let renderer = null;
@@ -341,6 +348,7 @@ export function createStandalonePanoStage(container, {
 
   // Gyroscope tracking
   let gyroEnabled = false;
+  let gyroRequest = 0;
   let gyroBaseAlpha = null;
   let gyroStartYaw = 0;
 
@@ -405,22 +413,53 @@ export function createStandalonePanoStage(container, {
       }
       const loader = new THREE.TextureLoader();
       loader.setCrossOrigin('anonymous');
+      let timedOut = false;
+      const timeout = setTimeout(() => {
+        timedOut = true;
+        reject(new Error('Panorama image request timed out'));
+      }, 15000);
       loader.load(
         url,
-        texture => resolve(texture),
+        texture => {
+          clearTimeout(timeout);
+          if (timedOut || disposed) texture.dispose?.();
+          if (!timedOut) resolve(texture);
+        },
         undefined,
-        err => reject(err || new Error('Failed to load panorama texture')),
+        err => {
+          clearTimeout(timeout);
+          reject(err || new Error('Failed to load panorama texture'));
+        },
       );
     });
   }
 
   function onContextLost(event) {
     event.preventDefault();
+    if (!disposed) onLoadStateChange?.({ status: 'context-lost', node: currentNode });
+  }
+
+  // Settling the interrupted ease lets its caller either finish loading the
+  // selected location or notice that a newer navigation has superseded it.
+  function interruptTransition() {
+    const transition = walkTransition;
+    walkTransition = null;
+    if (transition?.baseFov != null) targetFov = transition.baseFov;
+    transition?.onComplete?.();
+  }
+
+  function beginNavigation() {
+    ++loadSeq;
+    interruptTransition();
+    clearTimeout(fadeTimer);
+    fadeOverlay?.classList.remove('is-active');
+    return loadSeq;
   }
 
   function onPointerDown(event) {
     if (!interactive || disposed) return;
-    if (event.button && event.button !== 0) return;
+    if (event.defaultPrevented || (event.button && event.button !== 0)
+        || event.target?.closest?.('button, a, input, select, textarea, [role="button"]')) return;
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     try { container?.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
 
@@ -429,10 +468,11 @@ export function createStandalonePanoStage(container, {
       lastPointer = { x: event.clientX, y: event.clientY };
       velYaw = 0;
       velPitch = 0;
-      walkTransition = null;
+      interruptTransition();
       container?.classList.add('is-dragging');
     } else if (activePointers.size === 2) {
       isDragging = false;
+      velYaw = velPitch = 0;
       const pts = [...activePointers.values()];
       lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     }
@@ -469,7 +509,8 @@ export function createStandalonePanoStage(container, {
   }
 
   function onPointerUp(event) {
-    activePointers.delete(event.pointerId);
+    if (!activePointers.delete(event.pointerId)) return;
+    if (event.type !== 'pointerup') velYaw = velPitch = 0;
     if (activePointers.size < 2) {
       lastPinchDist = 0;
     }
@@ -514,7 +555,7 @@ export function createStandalonePanoStage(container, {
     if (initPromise) return initPromise;
 
     initPromise = (async () => {
-      THREE = await loadThreeEngine();
+      THREE = await loadEngine();
       if (disposed) return;
 
       renderer = new THREE.WebGLRenderer({
@@ -551,6 +592,7 @@ export function createStandalonePanoStage(container, {
         container.addEventListener('pointermove', onPointerMove);
         container.addEventListener('pointerup', onPointerUp);
         container.addEventListener('pointercancel', onPointerUp);
+        container.addEventListener('lostpointercapture', onPointerUp);
         container.addEventListener('wheel', onWheel, { passive: false });
         container.addEventListener('gesturestart', onGesture, { passive: false });
         container.addEventListener('gesturechange', onGesture, { passive: false });
@@ -626,12 +668,15 @@ export function createStandalonePanoStage(container, {
    * Load a Street View node onto the 360° sphere with progressive R2 WebP upgrades
    * (mid → full) and automatic procedural Warcraft vista fallback on offline/unbaked nodes.
    */
-  async function loadNode(node, { initialYawDeg, initialPitchDeg = 0 } = {}) {
+  async function loadNode(node, options = {}) {
     if (!node || disposed) return;
+    const seq = beginNavigation();
     await init();
-    if (disposed) return;
+    if (disposed || seq !== loadSeq) return;
+    await loadNodeTexture(node, options, seq);
+  }
 
-    const seq = ++loadSeq;
+  async function loadNodeTexture(node, { initialYawDeg, initialPitchDeg = 0 }, seq) {
     currentNode = node;
     yawDeg = wrapDeg(Number.isFinite(initialYawDeg) ? initialYawDeg : (node.defaultYawDeg ?? 0));
     pitchDeg = clamp(initialPitchDeg, -82, 82);
@@ -680,6 +725,20 @@ export function createStandalonePanoStage(container, {
         }
         return;
       } catch {
+        if (!disposed && seq === loadSeq && fullUrl && fullUrl !== midUrl) {
+          try {
+            const fullTex = await loadImageTexture(fullUrl);
+            if (disposed || seq !== loadSeq) {
+              fullTex.dispose?.();
+              return;
+            }
+            swapTexture(fullTex);
+            applyCameraLook();
+            renderer?.render(scene, camera);
+            onLoadStateChange?.({ status: 'full', node });
+            return;
+          } catch { /* A procedural vista is available when both sizes fail. */ }
+        }
         applyProceduralFallback();
         if (!disposed && seq === loadSeq) {
           onLoadStateChange?.({ status: 'fallback', node });
@@ -729,8 +788,12 @@ export function createStandalonePanoStage(container, {
    */
   async function walkToNode(nextNode, bearingDeg) {
     if (!nextNode || disposed) return;
+    if (typeof requestAnimationFrame !== 'function' || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return loadNode(nextNode, { initialYawDeg: bearingDeg });
+    }
+    const seq = beginNavigation();
     await init();
-    if (disposed) return;
+    if (disposed || seq !== loadSeq) return;
 
     const baseFov = clamp(targetFov, 42, 86);
     const zoomInFov = clamp(baseFov - 22, 30, 68);
@@ -752,16 +815,23 @@ export function createStandalonePanoStage(container, {
         targetPitch: clamp(pitchDeg * 0.4, -20, 20),
         startFov: fov,
         targetFov: zoomInFov,
+        baseFov,
         onComplete: resolve,
       };
     });
 
-    if (disposed) return;
-    await loadNode(nextNode, {
-      initialYawDeg: Number.isFinite(bearingDeg) ? wrapDeg(bearingDeg) : nextNode.defaultYawDeg,
-      initialPitchDeg: 0,
-    });
-    if (disposed) return;
+    if (disposed || seq !== loadSeq) return;
+    try {
+      await loadNodeTexture(nextNode, {
+        initialYawDeg: Number.isFinite(bearingDeg) ? wrapDeg(bearingDeg) : nextNode.defaultYawDeg,
+        initialPitchDeg: 0,
+      }, seq);
+    } finally {
+      if (seq === loadSeq) {
+        fadeTimer = setTimeout(() => fadeOverlay?.classList.remove('is-active'), 60);
+      }
+    }
+    if (disposed || seq !== loadSeq) return;
 
     fov = clamp(baseFov + 8, 36, 94);
     targetFov = baseFov;
@@ -775,13 +845,9 @@ export function createStandalonePanoStage(container, {
       targetPitch: null,
       startFov: fov,
       targetFov: baseFov,
+      baseFov,
       onComplete: null,
     };
-
-    if (fadeTimer) clearTimeout(fadeTimer);
-    fadeTimer = setTimeout(() => {
-      fadeOverlay?.classList.remove('is-active');
-    }, 60);
   }
 
   /**
@@ -824,12 +890,12 @@ export function createStandalonePanoStage(container, {
   }
 
   function setOrientation(nextYawDeg, nextPitchDeg = pitchDeg, { animate = false } = {}) {
+    interruptTransition();
     const targetY = wrapDeg(nextYawDeg);
     const targetP = clamp(nextPitchDeg, -82, 82);
     velYaw = 0;
     velPitch = 0;
     if (!animate) {
-      walkTransition = null;
       yawDeg = targetY;
       pitchDeg = targetP;
       return;
@@ -864,13 +930,14 @@ export function createStandalonePanoStage(container, {
   }
 
   function nudgeLook(deltaYawDeg, deltaPitchDeg = 0) {
-    walkTransition = null;
+    interruptTransition();
     yawDeg = wrapDeg(yawDeg + deltaYawDeg);
     pitchDeg = clamp(pitchDeg + deltaPitchDeg, -82, 82);
   }
 
   async function setGyroEnabled(enable) {
-    if (typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') {
+    const request = ++gyroRequest;
+    if (disposed || typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') {
       return false;
     }
     if (!enable) {
@@ -882,7 +949,7 @@ export function createStandalonePanoStage(container, {
     if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
       try {
         const perm = await window.DeviceOrientationEvent.requestPermission();
-        if (perm !== 'granted') return false;
+        if (disposed || request !== gyroRequest || perm !== 'granted') return false;
       } catch {
         return false;
       }
@@ -915,6 +982,8 @@ export function createStandalonePanoStage(container, {
     if (disposed) return;
     disposed = true;
     loadSeq++;
+    interruptTransition();
+    activePointers.clear();
 
     if (rafId !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafId);
@@ -936,6 +1005,7 @@ export function createStandalonePanoStage(container, {
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);
       container.removeEventListener('pointercancel', onPointerUp);
+      container.removeEventListener('lostpointercapture', onPointerUp);
       container.removeEventListener('wheel', onWheel);
       container.removeEventListener('gesturestart', onGesture);
       container.removeEventListener('gesturechange', onGesture);
@@ -997,6 +1067,8 @@ export function createStreetViewViewer({
   onOpenLore,
   onNodeChange,
   onClose,
+  createPanoStage = createStandalonePanoStage,
+  loadLive3D = loadLive3DModule,
 } = {}) {
   let dialogEl = dialog || (typeof document !== 'undefined' ? document.getElementById('streetview-dialog') : null);
   let stage = null;
@@ -1043,12 +1115,23 @@ export function createStreetViewViewer({
   let joyRight = 0;
   let touchVertical = 0;
   let gyroActive = false;
+  let gyroPending = false;
+  let domListeners = null;
   let toastTimer = null;
-  let pointerDownOnBackdrop = false;
+  let pointerDownOnBackdrop = null;
+  let navigationId = 0;
+  let localConnectId = 0;
+  let localConnectFocus = null;
+  const localConnectInert = new Map();
+  let sessionActive = false;
+  let sessionId = 0;
   let disposed = false;
 
   // Cached HUD element references
   let stageHostEl = null;
+  let stageErrorEl = null;
+  let stageErrorTextEl = null;
+  let retryStage = null;
   let chevronsLayerEl = null;
   let headerCardEl = null;
   let headerCollapseBtnEl = null;
@@ -1097,6 +1180,7 @@ export function createStreetViewViewer({
   let zoneBannerTitleEl = null;
   let zoneBannerSubEl = null;
   let teleportPanelEl = null;
+  let teleportRestoreFocus = null;
   let teleportTabsEl = null;
   let teleportSearchEl = null;
   let teleportChipsEl = null;
@@ -1109,6 +1193,16 @@ export function createStreetViewViewer({
 
   function activeStage() {
     return viewMode === 'live3d' ? liveStage : stage;
+  }
+
+  function isCurrentNavigation(id) {
+    return id === navigationId && dialogEl?.open && !disposed;
+  }
+
+  function showStageError(message, retry = null) {
+    retryStage = retry;
+    if (stageErrorEl) stageErrorEl.hidden = !message;
+    if (stageErrorTextEl) stageErrorTextEl.textContent = message;
   }
 
   function recordStreetViewAchievements(node, mode = viewMode) {
@@ -1129,11 +1223,12 @@ export function createStreetViewViewer({
   }
 
   function showToast(message) {
-    if (!toastEl) return;
+    if (!toastEl || !dialogEl?.open) return;
     toastEl.textContent = '';
+    const id = sessionId;
     // Force polite live region re-announcement on repeated copies
     requestAnimationFrame(() => {
-      if (toastEl) {
+      if (id === sessionId && toastEl && dialogEl?.open && !disposed) {
         toastEl.textContent = message;
         toastEl.classList.add('is-visible');
       }
@@ -1145,29 +1240,44 @@ export function createStreetViewViewer({
   }
 
   async function copyToClipboard(text, confirmMessage) {
+    const focus = document.activeElement;
+    const id = sessionId;
     try {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
-        showToast(confirmMessage);
+        if (id === sessionId) showToast(confirmMessage);
         return;
       }
     } catch {
       // Fallback below
     }
-    if (typeof document !== 'undefined') {
+    if (dialogEl?.open && id === sessionId) {
       const ta = document.createElement('textarea');
       ta.value = text;
+      ta.readOnly = true;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
-      document.body.appendChild(ta);
+      dialogEl.appendChild(ta);
+      ta.focus({ preventScroll: true });
       ta.select();
+      let copied = false;
       try {
-        document.execCommand('copy');
-        showToast(confirmMessage);
-      } catch {
-        showToast(text);
-      }
+        copied = Boolean(document.execCommand?.('copy'));
+      } catch { /* Clipboard permissions vary across browsers and embeds. */ }
       ta.remove();
+      focus?.focus?.({ preventScroll: true });
+      if (copied) {
+        showToast(confirmMessage);
+      } else {
+        const manualCopy = dialogEl.querySelector('[data-sv-copy-fallback]');
+        if (manualCopy) {
+          manualCopy.hidden = false;
+          const input = manualCopy.querySelector('input');
+          input.value = text;
+          input.focus({ preventScroll: true });
+          input.select();
+        }
+      }
     }
   }
 
@@ -1188,6 +1298,8 @@ export function createStreetViewViewer({
 
     if (dialogEl.dataset.svBuilt === 'true') return dialogEl;
     dialogEl.dataset.svBuilt = 'true';
+    domListeners = new AbortController();
+    const listenerOptions = { signal: domListeners.signal };
 
     const wowguesserHref = typeof location !== 'undefined'
       ? localizePath(playPath, localeFromPath(location.pathname))
@@ -1196,6 +1308,11 @@ export function createStreetViewViewer({
     dialogEl.innerHTML = `
       <div class="sv-viewport">
         <div class="sv-stage-host"></div>
+        <section class="sv-stage-error" data-sv-stage-error hidden>
+          <p data-sv-stage-error-text role="alert"></p>
+          <button type="button" class="sv-pill-btn sv-pill-btn--gold" data-sv-action="retry-stage">Retry</button>
+          <button type="button" class="sv-pill-btn" data-sv-action="browse-vistas">Browse Vistas</button>
+        </section>
         <div class="sv-chevrons-layer" aria-label="Walkable directions"></div>
 
         <div class="sv-zone-banner" data-sv-zone-banner aria-live="polite">
@@ -1265,7 +1382,7 @@ export function createStreetViewViewer({
             </svg>
             <span>Pins</span>
           </button>
-          <button type="button" class="sv-icon-btn sv-icon-btn--text" data-sv-action="teleport" title="Explore Vistas, Dungeons, Raids &amp; Raven's View (G)">
+          <button type="button" class="sv-icon-btn sv-icon-btn--text" data-sv-action="teleport" aria-expanded="false" aria-controls="sv-teleport" title="Explore Vistas, Dungeons, Raids &amp; Raven's View (G)">
             Vistas
           </button>
           <button type="button" class="sv-icon-btn" data-sv-action="north" title="Face North (N)" aria-label="Face North">
@@ -1314,7 +1431,7 @@ export function createStreetViewViewer({
               <line x1="3" y1="21" x2="10" y2="14"/>
             </svg>
           </button>
-          <button type="button" class="sv-icon-btn sv-icon-btn--close" data-sv-action="close" title="Close Street View (Esc)" aria-label="Close Street View">
+          <button type="button" class="sv-icon-btn sv-icon-btn--close" data-sv-action="close" title="Close Street View (Esc)" aria-label="Close Street View" autofocus>
             ×
           </button>
         </div>
@@ -1323,19 +1440,21 @@ export function createStreetViewViewer({
           ${POI_FILTER_PILLS.map(p => `<button type="button" class="sv-poi-filter-pill is-active" data-sv-poi-cat="${escapeHtml(p.id)}" aria-pressed="true">${escapeHtml(p.label)}</button>`).join('')}
         </div>
 
-        <section class="sv-teleport-panel" data-sv-teleport-panel aria-label="Quick teleport to iconic vistas, dungeons, raids, caves, and Raven's View" hidden>
+        <section id="sv-teleport" class="sv-teleport-panel" data-sv-teleport-panel aria-label="Quick teleport to iconic vistas, dungeons, raids, caves, and Raven's View" hidden>
           <div class="sv-teleport-header">
             <h3 class="sv-teleport-title">Explore Azeroth</h3>
             <button type="button" class="sv-teleport-close" data-sv-action="close-teleport" aria-label="Close vistas drawer">×</button>
           </div>
           <div class="sv-teleport-tabs" data-sv-teleport-tabs role="tablist" aria-label="Destination category">
-            <button type="button" class="sv-teleport-tab is-active" role="tab" data-sv-tab="world" aria-selected="true">World (67)</button>
-            <button type="button" class="sv-teleport-tab" role="tab" data-sv-tab="instances" aria-selected="false">Dungeons, Raids &amp; Caves (${STREETVIEW_INSTANCES.length})</button>
-            <button type="button" class="sv-teleport-tab" role="tab" data-sv-tab="ravens" aria-selected="false">Raven's View (${RAVENS_VIEW_PRESETS.length})</button>
+            <button type="button" id="sv-tab-world" class="sv-teleport-tab is-active" role="tab" data-sv-tab="world" aria-selected="true" aria-controls="sv-teleport-content">World (67)</button>
+            <button type="button" id="sv-tab-instances" class="sv-teleport-tab" role="tab" data-sv-tab="instances" aria-selected="false" aria-controls="sv-teleport-content" tabindex="-1">Dungeons, Raids &amp; Caves (${STREETVIEW_INSTANCES.length})</button>
+            <button type="button" id="sv-tab-ravens" class="sv-teleport-tab" role="tab" data-sv-tab="ravens" aria-selected="false" aria-controls="sv-teleport-content" tabindex="-1">Raven's View (${RAVENS_VIEW_PRESETS.length})</button>
           </div>
-          <input type="search" class="sv-teleport-search" data-sv-teleport-search placeholder="Search cities, zones, vistas…" aria-label="Search destinations">
-          <div class="sv-teleport-filters" data-sv-teleport-chips role="group" aria-label="Filter destinations"></div>
-          <div class="sv-teleport-list" data-sv-teleport-list role="list"></div>
+          <div id="sv-teleport-content" class="sv-teleport-content" role="tabpanel" aria-labelledby="sv-tab-world">
+            <input type="search" class="sv-teleport-search" data-sv-teleport-search placeholder="Search cities, zones, vistas…" aria-label="Search destinations">
+            <div class="sv-teleport-filters" data-sv-teleport-chips role="group" aria-label="Filter destinations"></div>
+            <div class="sv-teleport-list" data-sv-teleport-list role="list"></div>
+          </div>
         </section>
 
         <aside class="sv-minimap-card" data-expanded="true" aria-label="Local coverage mini-map">
@@ -1401,10 +1520,16 @@ export function createStreetViewViewer({
         </div>
         <div class="sv-key-hint" data-sv-key-hint aria-hidden="true">Click ground to walk · WASD · Space Jump · F Fly · T Time · R Weather · G Vistas · H Photo</div>
         <div class="sv-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+        <section class="sv-stage-error sv-copy-fallback" data-sv-copy-fallback aria-label="Copy manually" hidden>
+          <label>Copy this text <input type="text" readonly></label>
+          <button type="button" class="sv-pill-btn" data-sv-action="close-copy">Done</button>
+        </section>
       </div>
     `;
 
     stageHostEl = dialogEl.querySelector('.sv-stage-host');
+    stageErrorEl = dialogEl.querySelector('[data-sv-stage-error]');
+    stageErrorTextEl = dialogEl.querySelector('[data-sv-stage-error-text]');
     chevronsLayerEl = dialogEl.querySelector('.sv-chevrons-layer');
     zoneBannerEl = dialogEl.querySelector('[data-sv-zone-banner]');
     zoneBannerTitleEl = zoneBannerEl?.querySelector('.sv-zone-banner-title') || null;
@@ -1477,6 +1602,12 @@ export function createStreetViewViewer({
 
     // Action bar handlers
     dialogEl.querySelector('[data-sv-action="close"]')?.addEventListener('click', () => close());
+    dialogEl.querySelector('[data-sv-action="retry-stage"]')?.addEventListener('click', () => retryStage?.());
+    dialogEl.querySelector('[data-sv-action="browse-vistas"]')?.addEventListener('click', () => setTeleportOpen(true));
+    dialogEl.querySelector('[data-sv-action="close-copy"]')?.addEventListener('click', () => {
+      dialogEl.querySelector('[data-sv-copy-fallback]').hidden = true;
+      dialogEl.querySelector('[data-sv-action="share"]')?.focus();
+    });
     dialogEl.querySelector('[data-sv-action="north"]')?.addEventListener('click', () => activeStage()?.faceNorth());
     dialogEl.querySelector('[data-sv-action="zoom-in"]')?.addEventListener('click', () => activeStage()?.zoomBy(-10));
     dialogEl.querySelector('[data-sv-action="zoom-out"]')?.addEventListener('click', () => activeStage()?.zoomBy(10));
@@ -1566,16 +1697,24 @@ export function createStreetViewViewer({
       }
     });
     gyroBtnEl?.addEventListener('click', async () => {
+      if (gyroPending) return;
       const curStage = activeStage();
       if (!curStage?.setGyroEnabled) {
         showToast('Gyroscope unavailable');
         return;
       }
       const next = !gyroActive;
+      const navigation = navigationId;
+      gyroPending = true;
       const ok = await curStage.setGyroEnabled(next);
+      if (!isCurrentNavigation(navigation) || curStage !== activeStage()) {
+        if (ok) await curStage.setGyroEnabled(false);
+        return;
+      }
+      gyroPending = false;
       gyroActive = Boolean(ok);
       gyroBtnEl.setAttribute('aria-pressed', gyroActive ? 'true' : 'false');
-      showToast(gyroActive ? 'Gyroscope enabled' : 'Gyroscope off');
+      showToast(gyroActive ? 'Gyroscope enabled' : next ? 'Gyroscope unavailable' : 'Gyroscope off');
     });
     fullscreenBtnEl?.addEventListener('click', async () => {
       if (typeof document === 'undefined') return;
@@ -1736,7 +1875,7 @@ export function createStreetViewViewer({
       if (localFlavorMenuOpen && !localStatusWrapEl?.contains(event.target)) {
         setLocalFlavorMenuOpen(false);
       }
-    });
+    }, listenerOptions);
 
     // Quick-Teleport 3-tab drawer listeners (World / Dungeons, Raids & Caves / Raven's View)
     teleportTabsEl?.addEventListener('click', event => {
@@ -1749,6 +1888,19 @@ export function createStreetViewViewer({
         renderTeleportChips();
         renderTeleportList();
       }
+    });
+    teleportTabsEl?.addEventListener('keydown', event => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (!keys.includes(event.key)) return;
+      const tabs = [...teleportTabsEl.querySelectorAll('[data-sv-tab]')];
+      const active = tabs.indexOf(event.target?.closest?.('[data-sv-tab]'));
+      if (active < 0) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+        : (active + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      tabs[next].click();
+      tabs[next].focus({ preventScroll: true });
     });
     teleportSearchEl?.addEventListener('input', () => {
       teleportQuery = teleportSearchEl.value || '';
@@ -1766,6 +1918,8 @@ export function createStreetViewViewer({
         teleportRavensRegion = val;
       }
       renderTeleportChips();
+      [...teleportChipsEl.querySelectorAll('[data-filter-value]')]
+        .find(el => el.dataset.filterValue === val)?.focus({ preventScroll: true });
       renderTeleportList();
     });
     teleportListEl?.addEventListener('click', event => {
@@ -1878,14 +2032,16 @@ export function createStreetViewViewer({
     // Safari / older browser light-dismiss fallback for closedby="any"
     // Only closes if BOTH pointerdown and pointerup land directly on the <dialog> backdrop!
     dialogEl.addEventListener('pointerdown', event => {
-      pointerDownOnBackdrop = event.target === dialogEl;
-    });
+      pointerDownOnBackdrop = event.target === dialogEl && event.isPrimary !== false && event.button === 0
+        ? event.pointerId : null;
+    }, listenerOptions);
     dialogEl.addEventListener('pointerup', event => {
-      if (pointerDownOnBackdrop && event.target === dialogEl && dialogEl.open) {
-        dialogEl.close('backdrop');
+      if (pointerDownOnBackdrop === event.pointerId && event.target === dialogEl && dialogEl.open) {
+        close();
       }
-      pointerDownOnBackdrop = false;
-    });
+      pointerDownOnBackdrop = null;
+    }, listenerOptions);
+    dialogEl.addEventListener('pointercancel', () => { pointerDownOnBackdrop = null; }, listenerOptions);
 
     dialogEl.addEventListener('cancel', event => {
       if (localFlavorMenuOpen) {
@@ -1896,20 +2052,21 @@ export function createStreetViewViewer({
       }
       if (localConnectOpen && (stage || liveStage)) {
         event.preventDefault();
-        hideLocalConnectOverlay();
+        dismissLocalConnectOverlay();
         return;
       }
       if (teleportOpen) {
         event.preventDefault();
         setTeleportOpen(false);
       }
-    });
-    dialogEl.addEventListener('keydown', onDialogKeyDown);
-    dialogEl.addEventListener('close', handleNativeDialogClose);
+    }, listenerOptions);
+    dialogEl.addEventListener('keydown', onDialogKeyDown, listenerOptions);
+    dialogEl.addEventListener('close', handleNativeDialogClose, listenerOptions);
     if (typeof document !== 'undefined') {
-      document.addEventListener('fullscreenchange', syncFullscreenButton);
-      document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
+      document.addEventListener('fullscreenchange', syncFullscreenButton, listenerOptions);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenButton, listenerOptions);
     }
+    window.addEventListener('blur', resetTouchControls, listenerOptions);
 
     syncFullscreenButton();
     syncMinimapState();
@@ -2395,12 +2552,17 @@ export function createStreetViewViewer({
   }
 
   function setHudHidden(next) {
+    const wasHidden = hudHidden;
     hudHidden = Boolean(next);
     dialogEl?.classList.toggle('is-hud-hidden', hudHidden);
     if (hudRestoreBtnEl) hudRestoreBtnEl.hidden = !hudHidden;
     hideHudBtnEl?.setAttribute('aria-pressed', hudHidden ? 'true' : 'false');
     if (hudHidden && teleportOpen) {
       setTeleportOpen(false);
+    }
+    if (wasHidden !== hudHidden && dialogEl?.open) {
+      (hudHidden ? hudRestoreBtnEl : hideHudBtnEl)?.focus?.({ preventScroll: true });
+      if (hudHidden) resetTouchControls();
     }
     syncPoiLayerVisibility();
   }
@@ -2510,6 +2672,8 @@ export function createStreetViewViewer({
       const active = tab === teleportTab;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.tabIndex = active ? 0 : -1;
+      if (active) dialogEl.querySelector('#sv-teleport-content')?.setAttribute('aria-labelledby', btn.id);
       if (labels[tab]) btn.textContent = labels[tab];
     }
     if (teleportSearchEl) {
@@ -2724,22 +2888,28 @@ export function createStreetViewViewer({
   }
 
   function setTeleportOpen(next) {
+    const wasOpen = teleportOpen;
     teleportOpen = Boolean(next);
+    if (teleportOpen && !wasOpen) teleportRestoreFocus = document.activeElement;
     if (teleportOpen && hudHidden) {
       setHudHidden(false);
     }
     if (teleportPanelEl) {
       teleportPanelEl.hidden = !teleportOpen;
     }
-    teleportBtnEl?.setAttribute('aria-pressed', teleportOpen ? 'true' : 'false');
+    teleportBtnEl?.setAttribute('aria-expanded', teleportOpen ? 'true' : 'false');
+    syncLiveMovement();
     syncPoiLayerVisibility();
     if (teleportOpen) {
       renderTeleportTabs();
       renderTeleportChips();
       renderTeleportList();
-      requestAnimationFrame(() => {
-        teleportSearchEl?.focus?.();
-      });
+      teleportSearchEl?.focus?.({ preventScroll: true });
+    } else if (wasOpen) {
+      if (dialogEl?.open) {
+        restoreDialogFocus(teleportRestoreFocus, teleportBtnEl);
+      }
+      teleportRestoreFocus = null;
     }
   }
 
@@ -2845,10 +3015,13 @@ export function createStreetViewViewer({
       localFlavorMenuEl.hidden = !localFlavorMenuOpen;
       if (localFlavorMenuOpen && focusFirst) {
         requestAnimationFrame(() => {
-          localFlavorMenuEl?.querySelector?.('button:not([disabled])')?.focus?.({ preventScroll: true });
+          if (localFlavorMenuOpen && dialogEl?.open) {
+            localFlavorMenuEl?.querySelector?.('button:not([disabled])')?.focus?.({ preventScroll: true });
+          }
         });
       }
     }
+    syncLiveMovement();
   }
 
   function setLocalConnectProgress({ pct = null, message = '' } = {}) {
@@ -2881,7 +3054,7 @@ export function createStreetViewViewer({
     }
   }
 
-  async function renderLocalConnectActions() {
+  async function renderLocalConnectActions(id) {
     if (!localConnectActionsEl) return;
     const supported = Boolean(isLocalCascSupported());
     if (!supported) {
@@ -2899,7 +3072,7 @@ export function createStreetViewViewer({
     } catch {
       hasSaved = false;
     }
-    if (disposed || !localConnectActionsEl) return;
+    if (id !== localConnectId || disposed || !localConnectOpen || !localConnectActionsEl) return;
 
     if (hasSaved) {
       localConnectActionsEl.innerHTML = `
@@ -2921,13 +3094,15 @@ export function createStreetViewViewer({
   }
 
   async function showLocalConnectOverlay(requestOpts = null) {
-    if (!localConnectOverlayEl) return;
+    if (!localConnectOverlayEl || !dialogEl?.open) return;
+    const id = ++localConnectId;
     if (hudHidden) setHudHidden(false);
     setTeleportOpen(false);
     setLocalFlavorMenuOpen(false);
     if (requestOpts) {
       pendingLive3dRequest = requestOpts;
     }
+    if (!localConnectOpen) localConnectFocus = document.activeElement;
     localConnectOpen = true;
     setLocalConnectBusy(false);
     setLocalConnectProgress({});
@@ -2951,19 +3126,48 @@ export function createStreetViewViewer({
     }
 
     localConnectOverlayEl.hidden = false;
-    await renderLocalConnectActions();
-    requestAnimationFrame(() => {
+    for (const el of localConnectOverlayEl.parentElement.children) {
+      if (el === localConnectOverlayEl || el === toastEl) continue;
+      if (!localConnectInert.has(el)) localConnectInert.set(el, el.inert);
+      el.inert = true;
+    }
+    syncLiveMovement();
+    const closeButton = localConnectOverlayEl.querySelector('[data-sv-action="close-local-connect"]');
+    closeButton?.focus({ preventScroll: true });
+    await renderLocalConnectActions(id);
+    if (id === localConnectId && dialogEl.open && document.activeElement === closeButton) {
       const primary = localConnectOverlayEl?.querySelector?.('.sv-local-connect-btn--primary, [data-sv-action="local-nearest-pano"]');
-      primary?.focus?.({ preventScroll: true });
-    });
+      if (primary && !primary.hidden && !primary.disabled) primary.focus({ preventScroll: true });
+    }
+  }
+
+  function restoreDialogFocus(preferred, fallback) {
+    const usable = el => el?.isConnected && !el.disabled && el.getClientRects().length > 0;
+    const next = usable(preferred) ? preferred : usable(fallback)
+      ? fallback : dialogEl?.querySelector('[data-sv-action="close"]');
+    next?.focus?.({ preventScroll: true });
+  }
+
+  function syncLiveMovement() {
+    const canMove = !localConnectOpen && !teleportOpen && !localFlavorMenuOpen;
+    liveStage?.setAllowMovement?.(canMove);
+    if (!canMove) resetTouchControls();
   }
 
   function hideLocalConnectOverlay() {
+    const wasOpen = localConnectOpen;
+    ++localConnectId;
+    pendingLive3dRequest = null;
     localConnectOpen = false;
     localConnectBusy = false;
     if (localConnectOverlayEl) {
       localConnectOverlayEl.hidden = true;
     }
+    for (const [el, inert] of localConnectInert) el.inert = inert;
+    localConnectInert.clear();
+    if (wasOpen && dialogEl?.open) restoreDialogFocus(localConnectFocus, modeLiveBtnEl);
+    localConnectFocus = null;
+    syncLiveMovement();
     setLocalConnectProgress({});
     setLocalConnectError('');
     if (localConnectNoteEl) {
@@ -3007,18 +3211,22 @@ export function createStreetViewViewer({
   }
 
   async function runLocalCascConnect(kind = 'pick') {
-    if (localConnectBusy) return;
+    if (localConnectBusy || !localConnectOpen || !dialogEl?.open) return;
+    const id = localConnectId;
     setLocalConnectBusy(true);
     setLocalConnectError('');
     setLocalConnectProgress({ pct: 6, message: kind === 'reconnect' ? 'Reconnecting saved WoW folder…' : 'Waiting for folder selection…' });
 
-    const onProgress = makeLocalCascProgressHandler();
+    const progress = makeLocalCascProgressHandler();
+    const onProgress = (...args) => {
+      if (id === localConnectId && dialogEl.open) progress(...args);
+    };
     try {
       const result = kind === 'reconnect'
         ? await reconnectSavedLocalCasc({ onProgress })
         : await pickAndConnectLocalCasc({ onProgress });
 
-      if (disposed) return;
+      if (id !== localConnectId || disposed || !dialogEl.open) return;
       const status = getLocalCascStatus();
       if (!status?.connected) {
         if (result && result.cancelled) {
@@ -3041,6 +3249,7 @@ export function createStreetViewViewer({
       if (target?.node) {
         currentNode = target.node;
         updateHeader(target.node);
+        onNodeChange?.(target.node);
         await mountModeStage('live3d', target.node, {
           initialYawDeg: target.initialYawDeg,
           initialPitchDeg: target.initialPitchDeg,
@@ -3049,7 +3258,7 @@ export function createStreetViewViewer({
         });
       }
     } catch (err) {
-      if (disposed) return;
+      if (id !== localConnectId || disposed || !dialogEl.open) return;
       setLocalConnectBusy(false);
       setLocalConnectProgress({});
       const isAbort = err?.name === 'AbortError' || /abort|cancel/i.test(String(err?.message || ''));
@@ -3066,7 +3275,7 @@ export function createStreetViewViewer({
     const targetNode = pos && Number.isFinite(pos.worldX) && Number.isFinite(pos.worldY)
       ? { ...currentNode, worldX: pos.worldX, worldY: pos.worldY, worldPos: [pos.worldX, pos.worldY, pos.worldZ ?? 0] }
       : currentNode;
-    await showLocalConnectOverlay({
+    const showing = showLocalConnectOverlay({
       node: targetNode,
       initialYawDeg: orient?.yawDeg,
       initialPitchDeg: orient?.pitchDeg,
@@ -3074,6 +3283,7 @@ export function createStreetViewViewer({
       navMode: liveNavMode,
     });
     await runLocalCascConnect('pick');
+    await showing;
   }
 
   async function handleSwitchLocalProduct(productCode) {
@@ -3083,12 +3293,14 @@ export function createStreetViewViewer({
     if (activeCode === productCode) return;
 
     const nextLabel = formatLocalProductLabel(productCode);
+    const id = navigationId;
     showToast(`Switching to Local · ${nextLabel}…`);
     updateLiveStatus({ text: `Indexing ${nextLabel} CASC…`, loading: true });
 
     try {
       const switchRes = await switchLocalCascProduct(productCode, {
         onProgress: (info, fractionArg) => {
+          if (!isCurrentNavigation(id)) return;
           const baseMsg = typeof info === 'string'
             ? info
             : (info?.message || info?.text || info?.stage || `Indexing ${nextLabel}…`);
@@ -3096,7 +3308,7 @@ export function createStreetViewViewer({
           updateLiveStatus({ text: `${baseMsg}${pctSuffix}`, loading: true });
         },
       });
-      if (disposed) return;
+      if (!isCurrentNavigation(id)) return;
       if (switchRes && switchRes.ok === false) {
         throw new Error(switchRes.error || `Unable to switch to ${nextLabel}`);
       }
@@ -3107,27 +3319,28 @@ export function createStreetViewViewer({
         ? { ...currentNode, worldX: pos.worldX, worldY: pos.worldY, worldPos: [pos.worldX, pos.worldY, pos.worldZ ?? 0] }
         : currentNode;
       disposeLiveStage();
-      await mountModeStage('live3d', reloadNode, {
+      const loaded = await mountModeStage('live3d', reloadNode, {
         initialYawDeg: orient?.yawDeg,
         initialPitchDeg: orient?.pitchDeg,
         initialFov: orient?.fov,
         navMode: liveNavMode,
       });
-      showToast(`Switched to Local · ${nextLabel}`);
+      if (loaded && viewMode === 'live3d') showToast(`Switched to Local · ${nextLabel}`);
     } catch (err) {
-      if (disposed) return;
+      if (!isCurrentNavigation(id)) return;
       showToast(err?.message || `Unable to switch to ${nextLabel}`);
       syncLocalCascStatusPill();
     }
   }
 
   async function handleDisconnectLocalCasc() {
+    const id = navigationId;
     try {
       await disconnectLocalCasc();
     } catch {
       // Ignore disconnect errors
     }
-    if (disposed) return;
+    if (!isCurrentNavigation(id)) return;
     syncLocalCascStatusPill();
     disposeLiveStage();
 
@@ -3238,12 +3451,34 @@ export function createStreetViewViewer({
     disposeLiveStage();
   }
 
-  async function mountModeStage(targetMode, node, { initialYawDeg, initialPitchDeg, initialFov, navMode = null } = {}) {
-    if (disposed || !node || !stageHostEl) return;
+  async function mountModeStage(targetMode, node, options = {}) {
+    if (disposed || !dialogEl?.open || !node || !stageHostEl) return false;
+    const id = ++navigationId;
+    showStageError('');
+    try {
+      return await mountModeStageForNavigation(targetMode, node, options, id);
+    } catch (error) {
+      if (!isCurrentNavigation(id)) return false;
+      disposeStages();
+      if (targetMode === 'live3d' && node.hasLivePano) {
+        const loaded = await mountModeStage('pano', node, options);
+        if (loaded) showToast('Live 3D is unavailable. Showing the 360° panorama.');
+        return loaded;
+      }
+      const message = /webgl/i.test(error?.message)
+        ? 'Street View needs WebGL. Enable hardware acceleration or try another browser.'
+        : 'This view could not load. Retry or choose another vista.';
+      showStageError(message, () => mountModeStage(targetMode, node, options));
+      return false;
+    }
+  }
 
+  async function mountModeStageForNavigation(targetMode, node, {
+    initialYawDeg, initialPitchDeg, initialFov, navMode = null, walkBearing,
+  }, id) {
     if (targetMode === 'live3d' && !canStreamLive3D()) {
       await showLocalConnectOverlay({ node, initialYawDeg, initialPitchDeg, initialFov, navMode });
-      return;
+      return false;
     }
 
     hideLocalConnectOverlay();
@@ -3251,7 +3486,9 @@ export function createStreetViewViewer({
     if (navMode === 'fly' || navMode === 'walk') {
       liveNavMode = navMode;
     }
+    activeStage()?.setGyroEnabled?.(false);
     gyroActive = false;
+    gyroPending = false;
     gyroBtnEl?.setAttribute('aria-pressed', 'false');
     resetTouchControls();
     syncModeUi();
@@ -3268,11 +3505,13 @@ export function createStreetViewViewer({
         disposeLiveStage();
       }
       if (!liveStage) {
-        const mod = await loadLive3DModule();
-        if (disposed || viewMode !== 'live3d') return;
+        const mod = await loadLive3D();
+        if (!isCurrentNavigation(id)) return false;
+        let ownedStage;
         const stageOptions = {
           ...(useLocalCasc ? { cascFileProvider: fetchLocalCascFile } : {}),
           onYawChange: yawDeg => {
+            if (ownedStage !== liveStage || !dialogEl.open) return;
             if (compassNeedleEl) {
               compassNeedleEl.setAttribute('transform', `rotate(${(-yawDeg).toFixed(1)} 12 12)`);
             }
@@ -3280,6 +3519,7 @@ export function createStreetViewViewer({
             updatePoiLayer();
           },
           onPositionChange: pos => {
+            if (ownedStage !== liveStage || !dialogEl.open) return;
             liveWorldPos = pos;
             drawMinimap();
             updatePoiLayer();
@@ -3290,13 +3530,28 @@ export function createStreetViewViewer({
             }
           },
           onStatusChange: status => {
+            if (ownedStage !== liveStage || !dialogEl.open) return;
             updateLiveStatus(status);
             drawMinimap();
           },
+          onContextLost: () => {
+            if (ownedStage !== liveStage || !dialogEl.open) return;
+            const retryNode = currentNode;
+            ++navigationId;
+            disposeStages();
+            if (retryNode?.hasLivePano) {
+              mountModeStage('pano', retryNode).then(loaded => {
+                if (loaded) showToast('Live 3D stopped responding. Showing the 360° panorama.');
+              });
+            } else if (retryNode) {
+              showStageError('The 3D view stopped responding. Retry to reload it.', () => mountModeStage('live3d', retryNode));
+            }
+          },
           onMinimapUpdate: () => {
-            if (dialogEl?.open) drawMinimap();
+            if (ownedStage === liveStage && dialogEl.open) drawMinimap();
           },
           onModeChange: m => {
+            if (ownedStage !== liveStage || !dialogEl.open) return;
             liveNavMode = m;
             if (m === 'walk' && ravensViewActive && !currentNode?.isRavensView) {
               ravensViewActive = false;
@@ -3306,7 +3561,8 @@ export function createStreetViewViewer({
             syncModeUi();
           },
         };
-        liveStage = mod.createLive3DWorldStage(stageHostEl, stageOptions);
+        liveStage = ownedStage = mod.createLive3DWorldStage(stageHostEl, stageOptions);
+        syncLiveMovement();
         liveStageUsingLocalCasc = useLocalCasc;
         if (isBakeMode && typeof window !== 'undefined') {
           window.__wowStreetViewLiveStage = liveStage;
@@ -3326,7 +3582,10 @@ export function createStreetViewViewer({
         yawDeg: cascMeta.headingDeg,
         pitchDeg: cascMeta.pitchDeg,
       };
-      await liveStage.loadLocation(cascMeta);
+      const loadingStage = liveStage;
+      const loaded = await loadingStage.loadLocation(cascMeta);
+      if (!isCurrentNavigation(id) || liveStage !== loadingStage) return false;
+      if (!loaded) throw new Error('Live 3D scene unavailable');
       if (timeOfDay !== 'day') {
         liveStage?.setTimeOfDay?.(timeOfDay);
       }
@@ -3358,7 +3617,7 @@ export function createStreetViewViewer({
         }
       }
       if (!stage) {
-        stage = createStandalonePanoStage(stageHostEl, {
+        stage = createPanoStage(stageHostEl, {
           interactive: true,
           allowZoom: true,
           onYawChange: yawDeg => {
@@ -3372,13 +3631,26 @@ export function createStreetViewViewer({
           onFovChange: () => {
             updatePoiLayer();
           },
+          onLoadStateChange: ({ status }) => {
+            if (!dialogEl.open || viewMode !== 'pano') return;
+            if (status === 'context-lost') {
+              ++navigationId;
+              disposeStages();
+              showStageError('The 3D view stopped responding. Retry to reload it.', () => mountModeStage('pano', currentNode));
+            } else if (status === 'fallback') {
+              showToast('The panorama image is unavailable. Showing an illustration.');
+            }
+          },
         });
       }
       rebuildChevrons(node);
       const targetPitch = Number.isFinite(initialPitchDeg)
         ? initialPitchDeg
         : (Number.isFinite(node.defaultPitchDeg) ? node.defaultPitchDeg : (Number.isFinite(node.pitchDeg) ? node.pitchDeg : 0));
-      await stage.loadNode(node, { initialYawDeg, initialPitchDeg: targetPitch });
+      const loadingStage = stage;
+      if (Number.isFinite(walkBearing)) await loadingStage.walkToNode(node, walkBearing);
+      else await loadingStage.loadNode(node, { initialYawDeg, initialPitchDeg: targetPitch });
+      if (!isCurrentNavigation(id) || stage !== loadingStage) return false;
       if (Number.isFinite(initialPitchDeg) || Number.isFinite(initialYawDeg)) {
         const cur = stage.getOrientation();
         stage.setOrientation(
@@ -3398,22 +3670,32 @@ export function createStreetViewViewer({
       prewarmCurrentNeighbors();
       recordStreetViewAchievements(node, 'pano');
     }
+    return true;
   }
 
   async function switchViewMode(nextMode) {
-    if (!currentNode) return;
+    if (!dialogEl?.open || !currentNode || (nextMode !== 'live3d' && nextMode !== 'pano')) return;
     if (nextMode === 'live3d' && !canStreamLive3D()) {
       const prevOrient = activeStage()?.getOrientation?.();
-      await showLocalConnectOverlay({ node: currentNode, initialYawDeg: prevOrient?.yawDeg });
+      await showLocalConnectOverlay({
+        node: currentNode,
+        initialYawDeg: prevOrient?.yawDeg,
+        initialPitchDeg: prevOrient?.pitchDeg,
+        initialFov: prevOrient?.fov,
+      });
       return;
     }
-    if (nextMode === viewMode) return;
+    if (nextMode === viewMode && activeStage()) return;
     if (nextMode === 'pano' && !currentNode.hasLivePano) {
       showToast('Live 3D only at this arbitrary coordinate');
       return;
     }
     const prevOrient = activeStage()?.getOrientation?.();
-    await mountModeStage(nextMode, currentNode, { initialYawDeg: prevOrient?.yawDeg });
+    await mountModeStage(nextMode, currentNode, {
+      initialYawDeg: prevOrient?.yawDeg,
+      initialPitchDeg: prevOrient?.pitchDeg,
+      initialFov: prevOrient?.fov,
+    });
   }
 
   function updateHeader(node) {
@@ -3495,10 +3777,12 @@ export function createStreetViewViewer({
       const pt = stage.projectDirection(item.link.bearingDeg, -14, 120);
       if (!pt.visible) {
         item.btn.style.opacity = '0';
+        item.btn.style.visibility = 'hidden';
         item.btn.style.pointerEvents = 'none';
         continue;
       }
       item.btn.style.opacity = String(clamp((pt.depth - 0.12) * 2.4, 0.25, 1));
+      item.btn.style.visibility = 'visible';
       item.btn.style.pointerEvents = 'auto';
       item.btn.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
@@ -3801,26 +4085,21 @@ export function createStreetViewViewer({
   }
 
   async function walkToLinkedNode(targetNode, bearingDeg) {
-    if (!targetNode || !stage) return;
+    if (!targetNode || !stage || !dialogEl?.open) return;
     currentNode = targetNode;
     ravensViewActive = Boolean(targetNode.isRavensView);
     syncRavensViewUi();
     updateHeader(targetNode);
-    rebuildChevrons(targetNode);
-    drawMinimap();
     onNodeChange?.(targetNode);
-    await stage.walkToNode(targetNode, bearingDeg);
-    lastPoiUpdateKey = '';
-    updatePoiLayer({ force: true });
-    prewarmCurrentNeighbors();
-    recordStreetViewAchievements(targetNode, 'pano');
+    await mountModeStage('pano', targetNode, { walkBearing: bearingDeg });
   }
 
   async function jumpToNode(targetNode) {
-    if (!targetNode) return;
+    if (!targetNode || !dialogEl?.open) return;
     poiLayer?.clearSelection?.();
-    const isSpecialUnbaked = Boolean((targetNode.isInstance || targetNode.isRavensView) && !targetNode.hasLivePano);
-    if (viewMode === 'pano' && isSpecialUnbaked && !canStreamLive3D()) {
+    const needsLive3D = !targetNode.hasLivePano
+      && Boolean(targetNode.isInstance || targetNode.isRavensView || targetNode.isLive3dDrop);
+    if (needsLive3D && !canStreamLive3D()) {
       await showLocalConnectOverlay({
         node: targetNode,
         initialYawDeg: targetNode.defaultYawDeg,
@@ -3844,23 +4123,14 @@ export function createStreetViewViewer({
     onNodeChange?.(targetNode);
 
     const targetNavMode = targetNode.isRavensView ? 'fly' : (wasRavens ? 'walk' : null);
-    if (viewMode === 'live3d' || (isSpecialUnbaked && canStreamLive3D())) {
+    if ((viewMode === 'live3d' && canStreamLive3D()) || needsLive3D) {
       await mountModeStage('live3d', targetNode, {
         initialYawDeg: targetNode.defaultYawDeg,
         initialPitchDeg: targetNode.defaultPitchDeg ?? targetNode.pitchDeg,
         navMode: targetNavMode,
       });
-    } else if (stage) {
-      rebuildChevrons(targetNode);
-      drawMinimap();
-      const targetPitch = Number.isFinite(targetNode.defaultPitchDeg)
-        ? targetNode.defaultPitchDeg
-        : (Number.isFinite(targetNode.pitchDeg) ? targetNode.pitchDeg : 0);
-      await stage.loadNode(targetNode, { initialPitchDeg: targetPitch });
-      lastPoiUpdateKey = '';
-      syncPoiLayerVisibility();
-      prewarmCurrentNeighbors();
-      recordStreetViewAchievements(targetNode, 'pano');
+    } else {
+      await mountModeStage('pano', targetNode);
     }
   }
 
@@ -3882,7 +4152,7 @@ export function createStreetViewViewer({
   }
 
   function onDialogKeyDown(event) {
-    if (!dialogEl?.open) return;
+    if (!dialogEl?.open || event.defaultPrevented || event.isComposing) return;
 
     if (event.key === 'Escape' && localFlavorMenuOpen) {
       event.preventDefault();
@@ -3892,10 +4162,17 @@ export function createStreetViewViewer({
       return;
     }
 
+    const manualCopy = dialogEl.querySelector('[data-sv-copy-fallback]');
+    if (event.key === 'Escape' && manualCopy && !manualCopy.hidden) {
+      event.preventDefault();
+      dialogEl.querySelector('[data-sv-action="close-copy"]')?.click();
+      return;
+    }
+
     if (event.key === 'Escape' && localConnectOpen && (stage || liveStage)) {
       event.preventDefault();
       event.stopPropagation();
-      hideLocalConnectOverlay();
+      dismissLocalConnectOverlay();
       return;
     }
 
@@ -3907,13 +4184,11 @@ export function createStreetViewViewer({
       return;
     }
 
-    if (localConnectOpen) return;
-
-    const curStage = activeStage();
-    if (!curStage) return;
+    if (localConnectOpen || teleportOpen || localFlavorMenuOpen) return;
     const tag = event.target?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (event.target?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.repeat && /^[ghpvk]$/i.test(event.key)) return;
 
     // Cross-mode UX shortcuts (G Vistas, H Photo Mode, P World Pins, V Raven's View, K Snapshot)
     if (event.key === 'g' || event.key === 'G') {
@@ -3921,6 +4196,8 @@ export function createStreetViewViewer({
       setTeleportOpen(!teleportOpen);
       return;
     }
+    const curStage = activeStage();
+    if (!curStage) return;
     if (event.key === 'h' || event.key === 'H') {
       event.preventDefault();
       toggleHudHidden();
@@ -3984,6 +4261,7 @@ export function createStreetViewViewer({
         event.preventDefault();
         const forward = findForwardLink();
         if (forward && !event.shiftKey) {
+          if (event.repeat) return;
           const target = nodeById.get(forward.to);
           if (target) {
             walkToLinkedNode(target, forward.bearingDeg);
@@ -4021,12 +4299,17 @@ export function createStreetViewViewer({
   }
 
   function handleNativeDialogClose() {
+    if (dialogEl?.open || !sessionActive) return;
+    sessionActive = false;
+    ++navigationId;
     if (typeof document !== 'undefined' && getFullscreenElement() === dialogEl) {
       Promise.resolve(exitDocumentFullscreen()).catch(() => {});
     }
     // Strictly release WebGL context + resources whenever dialog closes!
     resetTouchControls();
+    pointerDownOnBackdrop = null;
     disposeStages();
+    showStageError('');
     poiLayer?.clearSelection?.();
     poiLayer?.setEnabled?.(false);
     if (poiFilterStripEl) poiFilterStripEl.hidden = true;
@@ -4053,7 +4336,15 @@ export function createStreetViewViewer({
     pendingLive3dRequest = null;
     hideLocalConnectOverlay();
     setHudHidden(false);
+    const manualCopy = dialogEl?.querySelector('[data-sv-copy-fallback]');
+    if (manualCopy) manualCopy.hidden = true;
     gyroActive = false;
+    gyroPending = false;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    toastEl?.classList.remove('is-visible');
     gyroBtnEl?.setAttribute('aria-pressed', 'false');
     onClose?.(currentNode);
   }
@@ -4068,6 +4359,7 @@ export function createStreetViewViewer({
       ? resolveAnyStreetViewEntry(node, allNodes)
       : node;
     if (!resolvedEntry) return;
+    if (!dlg.open) handleNativeDialogClose();
     currentNode = resolvedEntry;
     weatherMode = resolvedEntry.weather || 'auto';
     syncWeatherUi();
@@ -4085,6 +4377,8 @@ export function createStreetViewViewer({
 
     if (!dlg.open) {
       dlg.showModal();
+      sessionActive = true;
+      ++sessionId;
     }
 
     const isDesktop = typeof window !== 'undefined' ? window.innerWidth > 780 : true;
@@ -4110,8 +4404,12 @@ export function createStreetViewViewer({
 
     if (preferredMode === 'live3d' && !canStreamLive3D()) {
       if (resolvedEntry.hasLivePano) {
-        await mountModeStage('pano', resolvedEntry, { initialYawDeg, initialPitchDeg, initialFov });
+        const loading = mountModeStage('pano', resolvedEntry, { initialYawDeg, initialPitchDeg, initialFov });
+        const id = navigationId;
+        await loading;
+        if (!isCurrentNavigation(id)) return;
       } else {
+        ++navigationId;
         disposeStages();
         viewMode = 'live3d';
         syncModeUi();
@@ -4143,6 +4441,7 @@ export function createStreetViewViewer({
     if (dialogEl?.open) {
       dialogEl.close();
     }
+    handleNativeDialogClose();
   }
 
   function isOpen() {
@@ -4168,12 +4467,11 @@ export function createStreetViewViewer({
     disposeStages();
     poiLayer?.dispose?.();
     poiLayer = null;
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('fullscreenchange', syncFullscreenButton);
-      document.removeEventListener('webkitfullscreenchange', syncFullscreenButton);
+    domListeners?.abort();
+    if (domListeners && dialogEl) {
+      delete dialogEl.dataset.svBuilt;
+      dialogEl.replaceChildren();
     }
-    dialogEl?.removeEventListener('keydown', onDialogKeyDown);
-    dialogEl?.removeEventListener('close', handleNativeDialogClose);
   }
 
   return {

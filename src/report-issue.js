@@ -33,9 +33,13 @@ function supportsTopLayerExit() {
   return typeof window !== 'undefined' && Boolean(window.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay();
 }
 
+const pendingCloses = new WeakMap();
+
 async function closeDialog(dialog) {
   if (!dialog.open || dialog.hasAttribute('data-closing')) return;
   if (!supportsTopLayerExit()) {
+    const closing = Symbol();
+    pendingCloses.set(dialog, closing);
     dialog.setAttribute('data-closing', '');
     const animations = typeof dialog.getAnimations === 'function'
       ? dialog.getAnimations({ subtree: true })
@@ -46,7 +50,8 @@ async function closeDialog(dialog) {
         new Promise((r) => setTimeout(r, 400)),
       ]);
     }
-    if (!dialog.hasAttribute('data-closing')) return;
+    if (pendingCloses.get(dialog) !== closing) return;
+    pendingCloses.delete(dialog);
     dialog.removeAttribute('data-closing');
   }
   dialog.close();
@@ -58,15 +63,19 @@ function ensureStylesheet() {
   const existing = document.querySelector(
     'link[href*="/src/report-issue.css"], link[href*="/src/atlas-bundle.css"]',
   );
-  if (existing) return Promise.resolve();
   if (stylesheetPromise) return stylesheetPromise;
+  if (existing) return Promise.resolve();
 
   stylesheetPromise = new Promise((resolve) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = '/src/report-issue.css';
     link.onload = () => resolve();
-    link.onerror = () => resolve();
+    link.onerror = () => {
+      link.remove();
+      stylesheetPromise = undefined;
+      resolve();
+    };
     document.head.append(link);
   });
   return stylesheetPromise;
@@ -109,7 +118,7 @@ export function createReportIssueDialog(doc = document) {
 
       <div class="ri-copy-col">
         <p class="ri-kicker"><span class="ri-kicker-dot" aria-hidden="true"></span>Wildhammer Fact-Check Desk</p>
-        <h1 id="report-issue-title">Channel Your Inner Red Shirt Guy</h1>
+        <h2 id="report-issue-title">Channel Your Inner Red Shirt Guy</h2>
         <p class="ri-lead">Spotted a lore retcon, misplaced raid pin, broken portal, or missing 3D shoulder pad? Step up to the mic and file an issue on GitHub so we can fix it.</p>
 
         <div class="ri-quote-box" role="status" aria-live="polite">
@@ -117,7 +126,8 @@ export function createReportIssueDialog(doc = document) {
           <p class="ri-quote-text" data-ri-quote-text>${FACT_CHECKS[0]}</p>
         </div>
 
-        <div class="ri-achievement" data-ri-achievement role="status" aria-live="polite" hidden>
+        <div class="ri-status" data-ri-achievement-status role="status"></div>
+        <div class="ri-achievement" data-ri-achievement hidden>
           <img src="/src/ach-icon-scroll.webp" alt="" width="38" height="38" loading="lazy" decoding="async">
           <div>
             <span class="ri-achievement-eyebrow">Achievement Earned · 10 pts</span>
@@ -155,6 +165,8 @@ export function createReportIssueDialog(doc = document) {
           </span>
           <button type="button" class="ri-copy-btn" data-ri-copy>Copy link</button>
         </div>
+        <input class="ri-link-fallback" type="text" readonly aria-label="Page link" data-ri-link-fallback hidden>
+        <div class="ri-status" data-ri-copy-status role="status"></div>
       </div>
     </div>
   `;
@@ -167,15 +179,19 @@ export function createReportIssueDialog(doc = document) {
   const quoteMeta = dialog.querySelector('[data-ri-quote-meta]');
   const quoteText = dialog.querySelector('[data-ri-quote-text]');
   const achievement = dialog.querySelector('[data-ri-achievement]');
+  const achievementStatus = dialog.querySelector('[data-ri-achievement-status]');
   const copyBtn = dialog.querySelector('[data-ri-copy]');
+  const copyStatus = dialog.querySelector('[data-ri-copy-status]');
+  const fallbackLink = dialog.querySelector('[data-ri-link-fallback]');
 
   const cycleQuote = (wiggle = true) => {
     quoteIndex = (quoteIndex + 1) % FACT_CHECKS.length;
     pokeCount += 1;
     if (quoteMeta) quoteMeta.textContent = `Fact-Checker’s Note #${pokeCount + 1}`;
     if (quoteText) quoteText.textContent = FACT_CHECKS[quoteIndex];
-    if (achievement && pokeCount >= 3) {
+    if (achievement && pokeCount === 3) {
       achievement.hidden = false;
+      achievementStatus.textContent = 'Achievement earned. Wildhammer Fact Checker.';
     }
     if (wiggle && pokeBtn) {
       pokeBtn.dataset.poked = 'false';
@@ -215,6 +231,7 @@ export function createReportIssueDialog(doc = document) {
   copyBtn?.addEventListener('click', async () => {
     const url = typeof window !== 'undefined' ? window.location.href : '';
     if (!url) return;
+    copyStatus.textContent = '';
     let copied = false;
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
@@ -226,7 +243,15 @@ export function createReportIssueDialog(doc = document) {
     } catch {
       copied = copyTextFallback(url);
     }
+    if (!dialog.open) return;
     copyBtn.textContent = copied ? 'Copied!' : 'Copy failed';
+    fallbackLink.hidden = copied;
+    if (!copied) {
+      fallbackLink.value = url;
+      fallbackLink.focus();
+      fallbackLink.select();
+    }
+    copyStatus.textContent = copied ? 'Link copied.' : 'Copy failed. You can copy the link from the text field.';
     clearTimeout(copyResetTimer);
     copyResetTimer = setTimeout(() => {
       copyBtn.textContent = 'Copy link';
@@ -251,6 +276,9 @@ export function createReportIssueDialog(doc = document) {
   // Reset returnValue on close so stale values never leak across openings.
   dialog.addEventListener('close', () => {
     dialog.returnValue = '';
+    pendingCloses.delete(dialog);
+    dialog.removeAttribute('data-closing');
+    if (fallbackLink) fallbackLink.hidden = true;
   });
 
   // Safari fallback for closedby="any": require both pointerdown & pointerup outside the dialog box.
@@ -259,13 +287,19 @@ export function createReportIssueDialog(doc = document) {
       const r = dialog.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
-    let pressedOutside = false;
+    let press;
     dialog.addEventListener('pointerdown', (e) => {
-      pressedOutside = outside(e);
+      if (!e.isPrimary || e.button !== 0) return;
+      press = outside(e) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : undefined;
     });
     dialog.addEventListener('pointerup', (e) => {
-      if (pressedOutside && outside(e)) closeDialog(dialog);
-      pressedOutside = false;
+      if (!press || !e.isPrimary || e.pointerId !== press.id || e.button !== 0) return;
+      const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8;
+      press = undefined;
+      if (!moved && outside(e)) closeDialog(dialog);
+    });
+    dialog.addEventListener('pointercancel', (e) => {
+      if (press?.id === e.pointerId) press = undefined;
     });
   }
 
@@ -274,8 +308,9 @@ export function createReportIssueDialog(doc = document) {
 }
 
 export async function openReportIssueModal() {
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined' || !document.body) return null;
 
+  await ensureStylesheet();
   // Close any open non-report dialog (e.g. About dialog) before opening so modals never stack.
   for (const openDialog of document.querySelectorAll('dialog[open]')) {
     if (openDialog.id !== 'report-issue-dialog') {
@@ -283,7 +318,6 @@ export async function openReportIssueModal() {
     }
   }
 
-  await ensureStylesheet();
   const dialog = createReportIssueDialog(document);
   const coordEl = dialog.querySelector('[data-ri-coord]');
   if (coordEl && typeof window !== 'undefined') {
@@ -292,10 +326,9 @@ export async function openReportIssueModal() {
     coordEl.title = window.location.href;
   }
 
-  if (!dialog.open) {
-    dialog.removeAttribute('data-closing');
-    dialog.showModal();
-  }
+  pendingCloses.delete(dialog);
+  dialog.removeAttribute('data-closing');
+  if (!dialog.open) dialog.showModal();
   return dialog;
 }
 
@@ -303,6 +336,10 @@ let initialized = false;
 export function initReportIssueModal() {
   if (initialized || typeof document === 'undefined') return;
   initialized = true;
+
+  // The report buttons' aria-controls must resolve before anyone opens the dialog.
+  if (document.body) createReportIssueDialog(document);
+  else document.addEventListener('DOMContentLoaded', () => createReportIssueDialog(document), { once: true });
 
   document.addEventListener('click', (event) => {
     const trigger = event.target?.closest?.('[data-open-report-issue]');

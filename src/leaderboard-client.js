@@ -95,26 +95,33 @@ export function getOrCreateClientId() {
   return memoryClientId;
 }
 
+let memoryCallsign = null;
+
+function cleanCallsign(raw) {
+  return Array.from(String(raw ?? '').replace(/[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '')
+    .replace(/\s+/g, ' ').trim()).slice(0, 24).join('').trim();
+}
+
 /**
  * Reads the player's preferred global leaderboard callsign (shared across games).
  */
 export function getSavedCallsign(fallback = '') {
   try {
     const storage = globalThis.localStorage;
-    if (!storage) return fallback;
-    const direct = storage.getItem(CALLSIGN_KEY);
-    if (direct && direct.trim()) return direct.trim().slice(0, 24);
+    if (!storage || memoryCallsign) return memoryCallsign?.callsign || fallback;
+    const direct = cleanCallsign(storage.getItem(CALLSIGN_KEY));
+    if (direct) return direct;
     const bossQuizRaw = storage.getItem(BOSS_QUIZ_STORAGE_KEY);
     if (bossQuizRaw) {
       const parsed = JSON.parse(bossQuizRaw);
       if (parsed?.callsign && typeof parsed.callsign === 'string' && parsed.callsign.trim()) {
-        return parsed.callsign.trim().slice(0, 24);
+        return cleanCallsign(parsed.callsign) || fallback;
       }
     }
   } catch {
     // Ignore storage errors
   }
-  return fallback;
+  return memoryCallsign?.callsign || fallback;
 }
 
 /**
@@ -123,13 +130,14 @@ export function getSavedCallsign(fallback = '') {
  */
 export function getOrCreateCallsign(rng = Math.random) {
   const existing = getSavedCallsign('');
+  if (memoryCallsign) return { ...memoryCallsign };
   let isCustom = false;
   try {
     isCustom = globalThis.localStorage?.getItem(CALLSIGN_CUSTOM_KEY) === '1';
   } catch {
     isCustom = false;
   }
-  if (existing && !isGenericCallsign(existing)) {
+  if (existing && (isCustom || !isGenericCallsign(existing))) {
     return { callsign: existing, isCustom };
   }
   const generated = generateWarcraftCallsign(rng);
@@ -141,17 +149,19 @@ export function getOrCreateCallsign(rng = Math.random) {
  * Persists the player's preferred global leaderboard callsign.
  */
 export function saveCallsign(raw, { isCustom = true } = {}) {
-  const cleaned = String(raw ?? '').trim().slice(0, 24);
+  const cleaned = cleanCallsign(raw);
   if (!cleaned) return '';
+  memoryCallsign = { callsign: cleaned, isCustom };
   try {
-    globalThis.localStorage?.setItem(CALLSIGN_KEY, cleaned);
-    if (isCustom && !isGenericCallsign(cleaned)) {
-      globalThis.localStorage?.setItem(CALLSIGN_CUSTOM_KEY, '1');
-    } else if (!isCustom) {
-      globalThis.localStorage?.removeItem(CALLSIGN_CUSTOM_KEY);
+    const storage = globalThis.localStorage;
+    if (storage) {
+      storage.setItem(CALLSIGN_KEY, cleaned);
+      if (isCustom) storage.setItem(CALLSIGN_CUSTOM_KEY, '1');
+      else storage.removeItem(CALLSIGN_CUSTOM_KEY);
+      memoryCallsign = null;
     }
   } catch {
-    // Ignore storage errors
+    // Use the saved callsign for this session when storage is blocked.
   }
   return cleaned;
 }
@@ -163,10 +173,20 @@ async function fetchWithTimeout(url, init, timeoutMs = DEFAULT_TIMEOUT_MS) {
     timerId = setTimeout(() => controller.abort(), timeoutMs);
   }
   try {
-    return await fetch(url, {
+    const response = await fetch(url, {
       ...init,
       signal: controller ? controller.signal : undefined,
     });
+    if (response.ok) return { ok: true, data: await response.json() };
+    let data;
+    if (init.method === 'POST') {
+      try {
+        data = await response.json();
+      } catch (error) {
+        if (controller?.signal.aborted) throw error;
+      }
+    }
+    return { ok: false, status: response.status, data };
   } finally {
     if (timerId) clearTimeout(timerId);
   }
@@ -181,7 +201,7 @@ export async function fetchGlobalLeaderboard({
   variant = 'all',
   mode = 'all',
   difficulty = 'all',
-  dateKey = 'all',
+  dateKey,
   limit = 25,
   clientId,
   endpoint = DEFAULT_ENDPOINT,
@@ -217,14 +237,14 @@ export async function fetchGlobalLeaderboard({
     if (!res || !res.ok) {
       return {
         ok: false,
-        offline: !res || res.status === 429 || res.status === 503 || res.status === 404,
+        offline: !res || res.status === 429 || res.status >= 500 || res.status === 404,
         entries: [],
         total: 0,
         scope: '',
       };
     }
 
-    const data = await res.json();
+    const { data } = res;
     return {
       ok: Boolean(data?.ok),
       offline: Boolean(data?.offline),
@@ -269,27 +289,20 @@ export async function submitGlobalScore(
     );
 
     if (!res || !res.ok) {
-      let errMsg = '';
-      try {
-        const errData = await res.json();
-        errMsg = errData?.error || '';
-      } catch {
-        // Ignore parse failures on error responses
-      }
       return {
         ok: false,
-        offline: !res || res.status === 429 || res.status === 503 || res.status === 404,
+        offline: !res || res.status === 429 || res.status >= 500 || res.status === 404,
         rank: null,
         entries: [],
         entry: null,
         improved: false,
         total: 0,
         scope: '',
-        error: errMsg,
+        error: res?.data?.error || '',
       };
     }
 
-    const data = await res.json();
+    const { data } = res;
     return {
       ok: Boolean(data?.ok),
       offline: Boolean(data?.offline),
@@ -382,7 +395,7 @@ export async function shareScoreText({ title = '', text = '', url = '', preferNa
         return 'shared';
       } catch (err) {
         if (err && err.name === 'AbortError') {
-          return 'failed';
+          return 'cancelled';
         }
         // Fall through to clipboard copy if share failed for non-cancellation reason
       }

@@ -41,6 +41,8 @@ With `npm start` running, use a second terminal for the optional Playwright chec
 npm install --no-save playwright
 npx playwright install chromium firefox webkit
 node scripts/browser-smoke.mjs
+node scripts/browser-round2-achievements.mjs
+node scripts/browser-round2-catalogue.mjs
 ```
 
 Pass an engine name to run one browser, for example `node scripts/browser-smoke.mjs webkit`. Set `ATLAS_URL` to test another local port. The checks cover navigation, small screens, search, a stalled preview, and fallback controls without WebGL. Use the separate real-GPU checks for the accelerated map.

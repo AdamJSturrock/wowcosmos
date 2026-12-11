@@ -106,3 +106,11 @@ class_name = "BossQuizPartyDirectory"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["BossQuizPartyRoom", "BossQuizPartyDirectory"]
+
+[[durable_objects.bindings]]
+name = "LEADERBOARD_STORE"
+class_name = "LeaderboardStore"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["LeaderboardStore"]

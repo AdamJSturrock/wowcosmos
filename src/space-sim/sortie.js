@@ -583,38 +583,22 @@ function filterAndSortEntries(entries, { mode, dateKey, variant, difficulty, lim
   };
 }
 
-function mergeRemoteAndLocal(remoteEntries, localEntries, filterOpts) {
-  const merged = [...remoteEntries];
-  const localFiltered = filterAndSortEntries(localEntries, {
-    ...filterOpts,
-    limit: MAX_LOCAL_ENTRIES,
-  }).entries;
-
-  for (const local of localFiltered) {
-    const alreadyPresent = merged.some(
-      (r) =>
-        (r.isSelf && r.mode === local.mode && r.variant === local.variant && (r.dateKey === local.dateKey || filterOpts.mode !== 'daily')) ||
-        (r.callsign === local.callsign && Number(r.score) === Number(local.score) && r.variant === local.variant),
-    );
-    if (!alreadyPresent) {
-      merged.push(local);
-    }
-  }
-
-  return filterAndSortEntries(merged, filterOpts);
-}
-
-async function fetchWithTimeout(url, init, timeoutMs = DEFAULT_TIMEOUT_MS) {
+async function fetchJsonWithTimeout(url, init, timeoutMs = DEFAULT_TIMEOUT_MS) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   let timerId = 0;
   if (controller && timeoutMs > 0) {
     timerId = setTimeout(() => controller.abort(), timeoutMs);
   }
   try {
-    return await fetch(url, {
+    const response = await fetch(url, {
       ...init,
       signal: controller ? controller.signal : undefined,
     });
+    const data = await response.json().catch(error => {
+      if (controller?.signal.aborted) throw error;
+      return null;
+    });
+    return { ok: response.ok, status: response.status, data };
   } finally {
     if (timerId) clearTimeout(timerId);
   }
@@ -623,8 +607,7 @@ async function fetchWithTimeout(url, init, timeoutMs = DEFAULT_TIMEOUT_MS) {
 // ── Space Sim Global Leaderboard Client ─────────────────────────────────
 
 /**
- * Fetches space-sim leaderboard from `/api/leaderboard` and merges/falls back
- * cleanly to local cached scores if offline. Never throws.
+ * Fetches global entries, with local cached scores available as an offline fallback.
  */
 export async function fetchSpaceLeaderboard({
   mode = 'daily',
@@ -672,7 +655,7 @@ export async function fetchSpaceLeaderboard({
     const clientId = getOrCreateClientId();
     if (clientId) params.set('clientId', clientId);
 
-    const res = await fetchWithTimeout(
+    const res = await fetchJsonWithTimeout(
       `${endpoint}?${params.toString()}`,
       {
         method: 'GET',
@@ -695,7 +678,7 @@ export async function fetchSpaceLeaderboard({
       };
     }
 
-    const data = await res.json();
+    const { data } = res;
     if (!data?.ok || data?.offline) {
       const localResult = filterAndSortEntries(localScores, filterOpts);
       return {
@@ -710,13 +693,11 @@ export async function fetchSpaceLeaderboard({
     }
 
     const remoteEntries = Array.isArray(data.entries) ? data.entries : [];
-    const merged = mergeRemoteAndLocal(remoteEntries, localScores, filterOpts);
-
     return {
       ok: true,
       offline: false,
-      entries: merged.entries,
-      total: Math.max(Number(data.total) || 0, merged.total),
+      entries: remoteEntries.slice(0, resolvedLimit),
+      total: Number(data.total) || remoteEntries.length,
       scope: typeof data.scope === 'string' ? data.scope : '',
       mode: resolvedMode,
       dateKey: resolvedDateKey,
@@ -838,7 +819,7 @@ export async function submitSpaceScore({
       payload.accuracy = clamp(accuracy, 0, 100);
     }
 
-    const res = await fetchWithTimeout(
+    const res = await fetchJsonWithTimeout(
       endpoint,
       {
         method: 'POST',
@@ -852,16 +833,9 @@ export async function submitSpaceScore({
     );
 
     if (!res || !res.ok) {
-      let errorMsg = '';
-      try {
-        const errData = await res.json();
-        errorMsg = errData?.error || '';
-      } catch {
-        // Ignore parse failure
-      }
       return {
         ok: false,
-        offline: !res || res.status === 503 || res.status === 404,
+        offline: !res || res.status >= 500 || res.status === 429 || res.status === 404,
         rank: localRank,
         entries: localView.entries,
         entry: localSaved.winning,
@@ -869,11 +843,11 @@ export async function submitSpaceScore({
         total: localView.total,
         scope: 'local',
         localBest: localSaved.winning,
-        error: errorMsg,
+        error: res?.data?.error || '',
       };
     }
 
-    const data = await res.json();
+    const { data } = res;
     if (!data?.ok || data?.offline) {
       return {
         ok: false,
@@ -891,11 +865,11 @@ export async function submitSpaceScore({
     return {
       ok: true,
       offline: false,
-      rank: Number.isFinite(data.rank) ? data.rank : localRank,
-      entries: Array.isArray(data.entries) ? data.entries : localView.entries,
+      rank: Number.isFinite(data.rank) ? data.rank : null,
+      entries: Array.isArray(data.entries) ? data.entries : [],
       entry: data.entry || localSaved.winning,
       improved: Boolean(data.improved),
-      total: Number(data.total) || localView.total,
+      total: Number(data.total) || 0,
       scope: typeof data.scope === 'string' ? data.scope : '',
       localBest: localSaved.winning,
     };

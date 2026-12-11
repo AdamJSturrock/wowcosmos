@@ -250,7 +250,10 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
   const flight = { duration: 430, easing: 'cubic-bezier(.2,.72,.2,1)' };
 
   function loadTitan3DUI() {
-    if (!titanUiPromise) titanUiPromise = import('./boss-viewer-3d-ui.js');
+    if (!titanUiPromise) titanUiPromise = import('./boss-viewer-3d-ui.js').catch(error => {
+      titanUiPromise = null;
+      throw error;
+    });
     return titanUiPromise;
   }
 
@@ -301,26 +304,31 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
         return;
       }
       const lighting = spec.lighting || modelEntry.lighting || 'gold';
-      if (titanStage) {
-        titanStage.setSuspended(false);
-        titanStage.setPaused(false);
-        titanStage.applyLighting(lighting);
-        await titanStage.loadModel(modelEntry, { triggerSplash: false, lighting, keepPreviousWhileLoading: false });
-      } else {
-        titanStage = await ui.mountInlineBoss3D(titanHost, modelEntry, {
+      if (!titanStage) {
+        // Own the stage before loading its model so a failed or superseded request
+        // can release its WebGL context. Each pending mount gets an isolated host.
+        const { createBoss3DStage } = await import('./boss-viewer-3d.js');
+        if (token !== titanLoadToken) return;
+        const mount = document.createElement('div');
+        mount.className = 'celestial-titan-mount';
+        titanHost.replaceChildren(mount);
+        const stage = await createBoss3DStage(mount, {
           transparent: true,
           pedestal: false,
           turntable: true,
           lighting,
         });
-      }
-      if (token !== titanLoadToken) {
-        if (!selected?.model3d) {
-          titanStage?.dispose();
-          titanStage = null;
+        if (token !== titanLoadToken) {
+          stage.dispose();
+          return;
         }
-        return;
+        titanStage = stage;
       }
+      titanStage.setSuspended(titanStagePausedByModal);
+      titanStage.setPaused(titanStagePausedByModal);
+      titanStage.applyLighting(lighting);
+      await titanStage.loadModel(modelEntry, { triggerSplash: false, lighting, keepPreviousWhileLoading: false });
+      if (token !== titanLoadToken) return;
       titanStage.playClip('Stand', { fade: 0.2 });
       updateTitanCanvasAria(details);
       titanLoading.hidden = true;
@@ -341,22 +349,24 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
     if (!details?.model3d?.slug || typeof document === 'undefined') return;
     const overlayEl = document.querySelector('#boss-3d-overlay');
     if (!overlayEl) return;
+    const resume = () => {
+      if (selected === details && titanStage && !titanStagePausedByModal) {
+        titanStage.setSuspended(false);
+        titanStage.setPaused(false);
+        titanStage.resize?.();
+      }
+    };
     try {
       const ui = await loadTitan3DUI();
+      if (selected !== details || panel.inert || overlayEl.open) return;
       if (!titanOverlayController) {
         titanOverlayController = ui.createBoss3DOverlayController(overlayEl);
       }
       titanStage?.setPaused(true);
       titanStage?.setSuspended(true);
-      overlayEl.addEventListener('close', () => {
-        if (selected?.model3d && titanStage && !titanStagePausedByModal) {
-          titanStage.setSuspended(false);
-          titanStage.setPaused(false);
-          titanStage.resize?.();
-        }
-      }, { once: true });
+      overlayEl.addEventListener('close', resume, { once: true });
       const locale = getLocale();
-      await titanOverlayController.openShowcase(details.model3d.slug, {
+      const opened = await titanOverlayController.openShowcase(details.model3d.slug, {
         title: label(details.model3d.title || details.name, locale),
         subtitle: label(details.category || '', locale),
         kicker: label(details.trait || details.context || 'Pantheon', locale),
@@ -364,12 +374,13 @@ export function createCelestialDetail(owner, onChange = () => {}, { focus = fals
         initialBackdrop: details.model3d.backdrop || 'argus',
         triggerSplash: true,
       });
+      if (opened) return;
     } catch {
-      if (selected?.model3d && titanStage && !titanStagePausedByModal) {
-        titanStage.setSuspended(false);
-        titanStage.setPaused(false);
-      }
+      // If the overlay opened before failing, let its close event resume the stage.
+      if (overlayEl.open) return;
     }
+    overlayEl.removeEventListener('close', resume);
+    resume();
   }
 
   if (focus && typeof window !== 'undefined') {

@@ -466,6 +466,37 @@ body.sv-pegman-carrying .globe-hover-label {
   opacity: 1;
 }
 
+.sv-stage-error {
+  position: absolute;
+  z-index: 7;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  transform: translate(-50%, -50%);
+  width: min(25rem, calc(100% - 2rem));
+  padding: 1rem;
+  border: 1px solid #796887;
+  border-radius: 1rem;
+  background: #161223;
+  color: #f6eefb;
+  text-align: center;
+}
+
+.sv-stage-error[hidden] {
+  display: none;
+}
+
+.sv-stage-error p {
+  margin: 0 0 .8rem;
+}
+
+.sv-copy-fallback input {
+  display: block;
+  width: 100%;
+  margin: .55rem 0;
+  padding: .5rem;
+  font: inherit;
+}
+
 /* --- 3D Projected Ground Walking Chevrons --- */
 .sv-chevrons-layer {
   position: absolute;
@@ -1613,6 +1644,13 @@ body.sv-pegman-carrying .globe-hover-label {
 
 .sv-teleport-panel[hidden] {
   display: none !important;
+}
+
+.sv-teleport-content {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 
 .sv-teleport-header {

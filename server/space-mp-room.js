@@ -28,11 +28,13 @@ export const MAX_BODY_BYTES = 24 * 1024;
 
 const WS_STALE_MS = 12000;
 const RELAY_STALE_MS = 12000;
+const BACKGROUND_STALE_MS = 90000;
 const SNAPSHOT_THROTTLE_MS = 55; // ~18 Hz
 const EVENT_TTL_MS = 10000;
 const MAX_ROOM_EVENTS = 64;
 const MAX_EVENTS_PER_SYNC = 16;
 const EDGE_CACHE_TTL_SECONDS = 30;
+const RETIRED_TTL_MS = BACKGROUND_STALE_MS + EDGE_CACHE_TTL_SECONDS * 1000;
 const EDGE_CACHE_READ_MIN_MS = 400;
 const EDGE_CACHE_WRITE_MIN_MS = 900;
 const MAX_CUSTOM_RELAY_ROOMS = 64;
@@ -117,6 +119,21 @@ function generatePlayerId() {
   const rand = Math.random().toString(36).slice(2, 10);
   const ts = Date.now().toString(36).slice(-5);
   return `p_${ts}${rand}`;
+}
+
+async function hashSessionKey(raw) {
+  if (typeof raw !== 'string' || !/^[a-f0-9]{48}$/.test(raw)) return null;
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function allowedSession(player, sessionHash) {
+  return !player?._sessionHash || player._sessionHash === sessionHash;
+}
+
+function playerIsStale(player, now, activeMs) {
+  const limit = player.background ? BACKGROUND_STALE_MS : activeMs;
+  return now - player.lastSeen > limit;
 }
 
 export function sanitizeShipId(raw) {
@@ -452,16 +469,51 @@ export class SpaceDogfightRoom {
     this.sockets = new Map(); // WebSocket -> playerId
     this.playerSockets = new Map(); // playerId -> WebSocket
     this.lastSnapshotBroadcast = 0;
+    this.events = [];
+    this.nextEventSeq = 1;
+    this.retiredPlayers = new Map();
+    for (const ws of this.getActiveSockets()) {
+      const attachment = ws.deserializeAttachment?.();
+      const playerId = attachment?.player?.id || attachment?.playerId;
+      if (!playerId) continue;
+      const { player, roomSlug } = attachment;
+      if (roomSlug) this.roomSlug = roomSlug;
+      if (player) this.players.set(playerId, player);
+      this.sockets.set(ws, playerId);
+      this.playerSockets.set(playerId, ws);
+    }
   }
 
   async fetch(request) {
     const url = new URL(request.url);
+    const pathname = url.pathname.replace(/\/+$/, '');
     const roomParam = url.searchParams.get('room');
     if (roomParam) {
       this.roomSlug = sanitizeRoomSlug(roomParam);
     }
 
-    if (url.pathname.endsWith('/stats')) {
+    if (pathname.endsWith('/sync') && request.method === 'POST') {
+      const parsed = await readJsonBodyWithLimit(request);
+      if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+      const now = Date.now();
+      this.pruneStalePlayers(now);
+      pruneRelayHistory(this, now);
+      const sessionHash = await hashSessionKey(parsed.data.sessionKey);
+      return processRelaySync(this, parsed.data, now, {
+        sessionHash,
+        authoritative: true,
+        ownsSocket: id => this.playerSockets.has(id),
+        onEvent: event => {
+          this.broadcast(event);
+        },
+        persist: force => {
+          if (force || now - this.lastSnapshotBroadcast >= SNAPSHOT_THROTTLE_MS) this.broadcastSnapshot(now);
+          for (const ws of this.playerSockets.values()) this.saveSocketPlayer(ws);
+        },
+      });
+    }
+
+    if (pathname.endsWith('/stats')) {
       this.pruneStalePlayers(Date.now());
       return jsonResponse({
         ok: true,
@@ -483,15 +535,6 @@ export class SpaceDogfightRoom {
     }
 
     this.pruneStalePlayers(Date.now());
-    if (this.players.size >= MAX_ROOM_PLAYERS) {
-      return jsonResponse({
-        ok: false,
-        error: 'Room is at maximum capacity (16 pilots)',
-        room: this.roomSlug,
-        maxPlayers: MAX_ROOM_PLAYERS,
-      }, 409);
-    }
-
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
@@ -502,7 +545,7 @@ export class SpaceDogfightRoom {
     } else if (typeof server.accept === 'function') {
       server.accept();
       server.addEventListener('message', (event) => {
-        this.webSocketMessage(server, event.data);
+        return this.webSocketMessage(server, event.data);
       });
       server.addEventListener('close', () => {
         this.webSocketClose(server);
@@ -535,22 +578,25 @@ export class SpaceDogfightRoom {
     if (!msg || typeof msg !== 'object') return;
 
     const type = String(msg.type || '');
-    if (type === 'ping') {
-      this.sendToSocket(ws, { type: 'pong', serverTime: now });
-      return;
-    }
-
     if (type === 'join') {
-      this.handleJoin(ws, msg, now);
-      return;
+      return this.handleJoin(ws, msg, now);
     }
 
     const playerId = this.getSocketPlayerId(ws);
-    if (!playerId) return;
+    if (!playerId || this.playerSockets.get(playerId) !== ws) return;
     const player = this.players.get(playerId);
-    if (!player) return;
+    if (!player) {
+      this.sendToSocket(ws, { type: 'rejoin' });
+      return;
+    }
 
     player.lastSeen = now;
+    if (type === 'ping') {
+      player.background = msg.background === true;
+      this.saveSocketPlayer(ws);
+      this.sendToSocket(ws, { type: 'pong', serverTime: now });
+      return;
+    }
 
     if (type === 'state') {
       applyStateUpdate(player, msg, now);
@@ -573,7 +619,7 @@ export class SpaceDogfightRoom {
         color: sanitizeColor(msg.color),
         ts: now,
       };
-      this.broadcast(fireMsg, ws);
+      this.publish(fireMsg, ws);
       return;
     }
 
@@ -590,9 +636,11 @@ export class SpaceDogfightRoom {
         now,
       });
       if (!result) return;
-      this.broadcast(result.hitEvent);
+      this.publish(result.hitEvent);
+      this.saveSocketPlayer(this.playerSockets.get(target.id));
+      this.saveSocketPlayer(ws);
       if (result.killEvent) {
-        this.broadcast(result.killEvent);
+        this.publish(result.killEvent);
         this.broadcastSnapshot(now);
       }
       return;
@@ -602,7 +650,7 @@ export class SpaceDogfightRoom {
       if (!checkRateLimit(player, 'emote', now)) return;
       const text = sanitizeEmote(msg.text || msg.message);
       if (!text) return;
-      this.broadcast({
+      this.publish({
         type: 'emote',
         fromId: player.id,
         callsign: player.callsign,
@@ -618,32 +666,44 @@ export class SpaceDogfightRoom {
   }
 
   webSocketClose(ws) {
-    this.removeSocketPlayer(ws);
+    this.removeSocketPlayer(ws, { retain: true });
   }
 
   webSocketError(ws) {
-    this.removeSocketPlayer(ws);
+    this.removeSocketPlayer(ws, { retain: true });
   }
 
   getSocketPlayerId(ws) {
-    let pid = this.sockets.get(ws);
-    if (!pid && typeof ws.deserializeAttachment === 'function') {
-      const att = ws.deserializeAttachment();
-      if (att && att.playerId) {
-        pid = att.playerId;
-        this.sockets.set(ws, pid);
-        this.playerSockets.set(pid, ws);
-      }
-    }
-    return pid || null;
+    return this.sockets.get(ws) || null;
   }
 
-  handleJoin(ws, msg, now) {
+  saveSocketPlayer(ws) {
+    if (!ws) return;
+    const playerId = this.getSocketPlayerId(ws);
+    const player = this.players.get(playerId);
+    if (!player || this.playerSockets.get(playerId) !== ws) return;
+    try { ws.serializeAttachment?.({ playerId, roomSlug: this.roomSlug, player }); } catch { /* Join can be repeated after wake. */ }
+  }
+
+  publish(event, excludeWs) {
+    const entry = pushRelayEvent(this, event);
+    this.broadcast(entry, excludeWs);
+  }
+
+  async handleJoin(ws, msg, now) {
+    const sessionHash = await hashSessionKey(msg.sessionKey);
+    if (!this.sockets.has(ws)) return;
     this.pruneStalePlayers(now);
 
     const requestedId = sanitizePlayerId(msg.playerId);
     const existingId = this.getSocketPlayerId(ws);
-    const playerId = existingId || requestedId || generatePlayerId();
+    const previous = this.players.get(requestedId);
+    const previousWs = this.playerSockets.get(requestedId);
+    // A public player identifier is not a credential. Allow a live transfer
+    // only when both connections present the same private membership key.
+    const conflict = previous && (!allowedSession(previous, sessionHash)
+      || (previousWs && previousWs !== ws && !sessionHash));
+    const playerId = existingId || (!conflict && requestedId) || generatePlayerId();
 
     const isUpdate = this.players.has(playerId);
     if (!isUpdate && this.players.size >= MAX_ROOM_PLAYERS) {
@@ -678,6 +738,8 @@ export class SpaceDogfightRoom {
       player.team = sanitizeTeam(msg.team || player.team);
       player.lastSeen = now;
     }
+    if (sessionHash && !player._sessionHash) player._sessionHash = sessionHash;
+    player.background = msg.background === true;
 
     if (msg.state) {
       applyStateUpdate(player, msg.state, now);
@@ -685,12 +747,10 @@ export class SpaceDogfightRoom {
 
     this.sockets.set(ws, playerId);
     this.playerSockets.set(playerId, ws);
-    if (typeof ws.serializeAttachment === 'function') {
-      try {
-        ws.serializeAttachment({ playerId });
-      } catch {
-        // Ignore attachment failure
-      }
+    this.saveSocketPlayer(ws);
+    if (requestedId === playerId && previousWs && previousWs !== ws && !conflict) {
+      this.removeSocketPlayer(previousWs);
+      try { previousWs.close(1000, 'Reconnected'); } catch { /* Already closed. */ }
     }
 
     const playersList = [];
@@ -716,18 +776,23 @@ export class SpaceDogfightRoom {
     }, ws);
   }
 
-  removeSocketPlayer(ws) {
+  removeSocketPlayer(ws, { retain = false } = {}) {
     const playerId = this.getSocketPlayerId(ws);
     this.sockets.delete(ws);
     if (!playerId) return;
-
-    if (this.playerSockets.get(playerId) === ws) {
-      this.playerSockets.delete(playerId);
-    }
+    try { ws.serializeAttachment?.(null); } catch { /* Socket is already closed. */ }
+    if (this.playerSockets.get(playerId) !== ws) return;
+    this.playerSockets.delete(playerId);
     const removed = this.players.get(playerId);
     if (removed) {
+      if (retain && removed._sessionHash) {
+        removed.background = false;
+        removed.lastSeen = Date.now();
+        return;
+      }
       this.players.delete(playerId);
-      this.broadcast({
+      retireRelayPlayer(this, removed, Date.now());
+      this.publish({
         type: 'player-left',
         playerId,
         callsign: removed.callsign,
@@ -740,12 +805,13 @@ export class SpaceDogfightRoom {
   pruneStalePlayers(now) {
     let removedAny = false;
     for (const [id, player] of this.players.entries()) {
-      if (now - player.lastSeen > WS_STALE_MS) {
+      if (playerIsStale(player, now, WS_STALE_MS)) {
         this.players.delete(id);
         const ws = this.playerSockets.get(id);
         if (ws) {
           this.playerSockets.delete(id);
           this.sockets.delete(ws);
+          try { ws.serializeAttachment?.(null); } catch { /* Socket is already closed. */ }
           try {
             ws.close(1000, 'Inactive');
           } catch {
@@ -753,7 +819,7 @@ export class SpaceDogfightRoom {
           }
         }
         removedAny = true;
-        this.broadcast({
+        this.publish({
           type: 'player-left',
           playerId: id,
           callsign: player.callsign,
@@ -795,7 +861,7 @@ export class SpaceDogfightRoom {
     try {
       ws.send(JSON.stringify(payload));
     } catch {
-      this.removeSocketPlayer(ws);
+      this.removeSocketPlayer(ws, { retain: true });
     }
   }
 
@@ -807,7 +873,7 @@ export class SpaceDogfightRoom {
       try {
         ws.send(encoded);
       } catch {
-        this.removeSocketPlayer(ws);
+        this.removeSocketPlayer(ws, { retain: true });
       }
     }
   }
@@ -816,23 +882,27 @@ export class SpaceDogfightRoom {
 // ── ZERO-DO HTTP JSON RELAY (WORKS IN NODE SERVE.JS & CLOUDFLARE WORKERS) ─
 
 const relayRooms = new Map();
+let relayEventOrigin;
+let relayEventCounter = 0;
 
 function getOrCreateRelayRoom(roomSlug) {
   let room = relayRooms.get(roomSlug);
   if (!room) {
-    if (relayRooms.size >= MAX_CUSTOM_RELAY_ROOMS) {
+    if (!ARENA_SECTORS.includes(roomSlug) && relayRooms.size >= MAX_CUSTOM_RELAY_ROOMS) {
       const now = Date.now();
       for (const [slug, candidate] of relayRooms.entries()) {
         if (ARENA_SECTORS.includes(slug)) continue;
         pruneRelayRoom(candidate, now);
         if (candidate.players.size === 0) relayRooms.delete(slug);
       }
+      if (relayRooms.size - ARENA_SECTORS.filter(slug => relayRooms.has(slug)).length >= MAX_CUSTOM_RELAY_ROOMS) return null;
     }
     room = {
       roomSlug,
       players: new Map(),
       events: [],
       nextEventSeq: 1,
+      retiredPlayers: new Map(),
       lastCacheReadAt: 0,
       lastCacheWriteAt: 0,
     };
@@ -843,9 +913,16 @@ function getOrCreateRelayRoom(roomSlug) {
 
 function pruneRelayRoom(room, now) {
   for (const [id, player] of room.players.entries()) {
-    if (now - player.lastSeen > RELAY_STALE_MS) {
+    if (playerIsStale(player, now, RELAY_STALE_MS)) {
       room.players.delete(id);
     }
+  }
+  pruneRelayHistory(room, now);
+}
+
+function pruneRelayHistory(room, now) {
+  for (const [id, retiredAt] of room.retiredPlayers) {
+    if (now - retiredAt > RETIRED_TTL_MS) room.retiredPlayers.delete(id);
   }
   if (room.events.length > 0) {
     room.events = room.events.filter((ev) => now - (ev.ts || 0) <= EVENT_TTL_MS);
@@ -855,9 +932,16 @@ function pruneRelayRoom(room, now) {
   }
 }
 
+function retireRelayPlayer(room, player, now) {
+  room.retiredPlayers.set(player.id, now);
+  if (room.retiredPlayers.size > 128) room.retiredPlayers.delete(room.retiredPlayers.keys().next().value);
+}
+
 function pushRelayEvent(room, ev) {
   const seq = room.nextEventSeq++;
-  const entry = { ...ev, seq };
+  // Workers only permit entropy APIs while handling a request.
+  relayEventOrigin ||= globalThis.crypto?.randomUUID?.() || generatePlayerId();
+  const entry = { ...ev, seq, eventId: `${relayEventOrigin}:${++relayEventCounter}` };
   room.events.push(entry);
   if (room.events.length > MAX_ROOM_EVENTS) {
     room.events.shift();
@@ -887,10 +971,18 @@ async function mergeRelayRoomFromEdgeCache(room, now) {
     const parsed = await cached.json();
     if (!parsed || typeof parsed !== 'object') return;
 
+    if (Array.isArray(parsed.retiredPlayers)) {
+      for (const [id, retiredAt] of parsed.retiredPlayers) {
+        if (!Number.isFinite(retiredAt) || now - retiredAt > RETIRED_TTL_MS) continue;
+        if (retiredAt > (room.retiredPlayers.get(id) || 0)) room.retiredPlayers.set(id, retiredAt);
+        const local = room.players.get(id);
+        if (local && local.lastSeen <= retiredAt) room.players.delete(id);
+      }
+    }
     if (Array.isArray(parsed.players)) {
       for (const p of parsed.players) {
         if (!p || !p.id) continue;
-        if (now - (p.lastSeen || 0) > RELAY_STALE_MS) continue;
+        if (playerIsStale(p, now, RELAY_STALE_MS) || (room.retiredPlayers.get(p.id) || 0) >= p.lastSeen) continue;
         const local = room.players.get(p.id);
         if (!local || (p.lastSeen || 0) > local.lastSeen) {
           room.players.set(p.id, {
@@ -908,16 +1000,17 @@ async function mergeRelayRoomFromEdgeCache(room, now) {
     }
 
     if (Array.isArray(parsed.events)) {
-      const seenSeq = new Set(room.events.map((e) => e.seq));
+      const seenIds = new Set(room.events.map((e) => e.eventId || e.seq));
       for (const ev of parsed.events) {
         if (!ev || typeof ev.seq !== 'number') continue;
         if (now - (ev.ts || 0) > EVENT_TTL_MS) continue;
-        if (!seenSeq.has(ev.seq)) {
+        const id = ev.eventId || ev.seq;
+        if (!seenIds.has(id)) {
           room.events.push(ev);
-          seenSeq.add(ev.seq);
+          seenIds.add(id);
         }
       }
-      room.events.sort((a, b) => a.seq - b.seq);
+      room.events.sort((a, b) => a.ts - b.ts || a.seq - b.seq);
       if (room.events.length > MAX_ROOM_EVENTS) {
         room.events = room.events.slice(-MAX_ROOM_EVENTS);
       }
@@ -939,7 +1032,12 @@ function persistRelayRoomToEdgeCache(room, now, ctx, { force = false } = {}) {
   const snapshot = {
     roomSlug: room.roomSlug,
     nextEventSeq: room.nextEventSeq,
-    players: Array.from(room.players.values()).map(serializePlayer),
+    players: Array.from(room.players.values()).map(p => ({
+      ...serializePlayer(p),
+      background: p.background,
+      _sessionHash: p._sessionHash,
+    })),
+    retiredPlayers: Array.from(room.retiredPlayers.entries()).slice(-128),
     events: room.events.slice(-MAX_ROOM_EVENTS),
   };
   const response = new Response(JSON.stringify(snapshot), {
@@ -981,8 +1079,21 @@ async function readJsonBodyWithLimit(request) {
 async function handleRoomsList(env) {
   const now = Date.now();
 
-  // Refresh default sectors from free Cloudflare Edge Cache (0 KV reads)
-  if (getEdgeCache()) {
+  const wsEnabled = Boolean(env?.SPACE_ROOMS && typeof env.SPACE_ROOMS.idFromName === 'function');
+  const stats = new Map();
+  if (wsEnabled) {
+    await Promise.all(ARENA_SECTORS.map(async slug => {
+      try {
+        const stub = env.SPACE_ROOMS.get(env.SPACE_ROOMS.idFromName(slug));
+        const result = await stub.fetch(new Request(`https://wowcosmos.com/api/space-mp/stats?room=${slug}`));
+        if (result.ok) stats.set(slug, await result.json());
+      } catch {
+        // The list still works if a room object is restarting.
+      }
+    }));
+  }
+  // Refresh default sectors from Cloudflare Edge Cache (0 KV reads)
+  if (!wsEnabled && getEdgeCache()) {
     await Promise.all(
       ARENA_SECTORS.map((slug) => mergeRelayRoomFromEdgeCache(getOrCreateRelayRoom(slug), now)),
     );
@@ -997,8 +1108,9 @@ async function handleRoomsList(env) {
   for (const slug of allSlugs) {
     const room = relayRooms.get(slug);
     if (room) pruneRelayRoom(room, now);
-    const pilotCount = room ? room.players.size : 0;
-    const board = room ? buildScoreboard(room.players) : [];
+    const durableStats = stats.get(slug);
+    const pilotCount = durableStats?.pilotCount ?? room?.players.size ?? 0;
+    const board = durableStats?.scoreboard || (room ? buildScoreboard(room.players) : []);
     rooms.push({
       roomId: slug,
       sector: ARENA_SECTORS.includes(slug) ? slug : ARENA_SECTORS[0],
@@ -1012,7 +1124,7 @@ async function handleRoomsList(env) {
   return jsonResponse({
     ok: true,
     serverTime: now,
-    wsEnabled: Boolean(env?.SPACE_ROOMS && typeof env.SPACE_ROOMS.idFromName === 'function'),
+    wsEnabled,
     sectors: ARENA_SECTORS,
     rooms,
   }, 200, { 'Cache-Control': 'public, max-age=5' });
@@ -1028,27 +1140,63 @@ async function handleRelaySync(request, env, options = {}) {
   const now = Date.now();
   const roomSlug = sanitizeRoomSlug(body.room);
   const ctx = options?.ctx || null;
+  if (env?.SPACE_ROOMS && typeof env.SPACE_ROOMS.idFromName === 'function') {
+    try {
+      const stub = env.SPACE_ROOMS.get(env.SPACE_ROOMS.idFromName(roomSlug));
+      const url = new URL(request.url);
+      url.searchParams.set('room', roomSlug);
+      return await stub.fetch(new Request(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }));
+    } catch {
+      return jsonResponse({ ok: false, error: 'Room temporarily unavailable' }, 503);
+    }
+  }
   const room = getOrCreateRelayRoom(roomSlug);
+  if (!room) return jsonResponse({ ok: false, error: 'Too many active custom rooms' }, 503);
 
   await mergeRelayRoomFromEdgeCache(room, now);
   pruneRelayRoom(room, now);
+  const sessionHash = await hashSessionKey(body.sessionKey);
+  return processRelaySync(room, body, now, {
+    sessionHash,
+    persist: force => persistRelayRoomToEdgeCache(room, now, ctx, { force }),
+  });
+}
 
+function processRelaySync(room, body, now, { persist, onEvent, ownsSocket, sessionHash, authoritative = false } = {}) {
+  const { roomSlug } = room;
   const playerId = sanitizePlayerId(body.playerId) || generatePlayerId();
+  if (!allowedSession(room.players.get(playerId), sessionHash)) {
+    return jsonResponse({ ok: false, error: 'Player session does not match' }, 403);
+  }
+  const recordEvent = event => {
+    const entry = pushRelayEvent(room, event);
+    onEvent?.(entry);
+  };
   const eventsIn = Array.isArray(body.events) ? body.events.slice(0, MAX_EVENTS_PER_SYNC) : [];
 
   // Handle explicit leave cleanly
   if (body.leave === true || eventsIn.some((e) => e && e.type === 'leave')) {
     const departing = room.players.get(playerId);
+    if (ownsSocket?.(playerId)) {
+      return jsonResponse({ ok: true, room: roomSlug, playerId, left: false, serverTime: now });
+    }
+    if (departing || sessionHash) {
+      retireRelayPlayer(room, { id: playerId }, now);
+    }
     if (departing) {
       room.players.delete(playerId);
-      pushRelayEvent(room, {
+      recordEvent({
         type: 'player-left',
         playerId,
         callsign: departing.callsign,
         ts: now,
       });
-      persistRelayRoomToEdgeCache(room, now, ctx, { force: true });
     }
+    if (departing || sessionHash) persist?.(true);
     return jsonResponse({
       ok: true,
       room: roomSlug,
@@ -1060,6 +1208,10 @@ async function handleRelaySync(request, env, options = {}) {
       eventSeq: room.nextEventSeq - 1,
       scoreboard: buildScoreboard(room.players),
     });
+  }
+
+  if (sessionHash && room.retiredPlayers.has(playerId)) {
+    return jsonResponse({ ok: false, error: 'Player already left the room' }, 410);
   }
 
   let player = room.players.get(playerId);
@@ -1084,7 +1236,7 @@ async function handleRelaySync(request, env, options = {}) {
     });
     room.players.set(playerId, player);
     roomMembershipChanged = true;
-    pushRelayEvent(room, {
+    recordEvent({
       type: 'player-joined',
       playerId: player.id,
       callsign: player.callsign,
@@ -1097,6 +1249,8 @@ async function handleRelaySync(request, env, options = {}) {
     if (body.team !== undefined) player.team = sanitizeTeam(body.team);
   }
 
+  if (sessionHash) player._sessionHash = sessionHash;
+  player.background = body.background === true;
   applyStateUpdate(player, body.state, now);
 
   // Process incoming combat & radio events
@@ -1106,7 +1260,7 @@ async function handleRelaySync(request, env, options = {}) {
 
     if (evType === 'fire') {
       if (!checkRateLimit(player, 'fire', now)) continue;
-      pushRelayEvent(room, {
+      recordEvent({
         type: 'fire',
         fromId: player.id,
         callsign: player.callsign,
@@ -1129,15 +1283,15 @@ async function handleRelaySync(request, env, options = {}) {
         now,
       });
       if (!result) continue;
-      pushRelayEvent(room, result.hitEvent);
+      recordEvent(result.hitEvent);
       if (result.killEvent) {
-        pushRelayEvent(room, result.killEvent);
+        recordEvent(result.killEvent);
       }
     } else if (evType === 'emote' || evType === 'chat') {
       if (!checkRateLimit(player, 'emote', now)) continue;
       const text = sanitizeEmote(ev.text || ev.message);
       if (!text) continue;
-      pushRelayEvent(room, {
+      recordEvent({
         type: 'emote',
         fromId: player.id,
         callsign: player.callsign,
@@ -1147,10 +1301,13 @@ async function handleRelaySync(request, env, options = {}) {
     }
   }
 
-  persistRelayRoomToEdgeCache(room, now, ctx, { force: roomMembershipChanged });
+  persist?.(roomMembershipChanged);
 
   const sinceSeq = Number.isFinite(Number(body.sinceEventSeq)) ? Number(body.sinceEventSeq) : 0;
-  const recentEvents = room.events.filter((ev) => ev.seq > sinceSeq);
+  const sinceTime = Number.isFinite(body.eventSince) ? body.eventSince : null;
+  const recentEvents = sinceTime !== null
+    ? room.events.filter(ev => ev.ts >= Math.max(sinceTime, now - EVENT_TTL_MS))
+    : sinceSeq > 0 ? room.events.filter(ev => ev.seq > sinceSeq) : [];
 
   const peers = [];
   for (const p of room.players.values()) {
@@ -1160,6 +1317,7 @@ async function handleRelaySync(request, env, options = {}) {
 
   return jsonResponse({
     ok: true,
+    authoritative,
     room: roomSlug,
     playerId,
     serverTime: now,

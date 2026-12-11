@@ -1,4 +1,4 @@
-import { syncCatalogueFilters } from './catalogue-filters.js';
+import { catalogueSearchText, syncCatalogueFilters } from './catalogue-filters.js';
 
 const searchInput = document.querySelector('[data-gallery-search]');
 const sourceButtons = Array.from(document.querySelectorAll('[data-gallery-source]'));
@@ -7,6 +7,7 @@ const cards = Array.from(document.querySelectorAll('[data-gallery-card]'));
 const countEl = document.querySelector('[data-gallery-count]');
 const emptyEl = document.querySelector('[data-gallery-empty]');
 const emptyCopyEl = document.querySelector('[data-gallery-empty-copy]');
+const emptyCopy = emptyCopyEl?.textContent;
 const resetBtn = document.querySelector('[data-gallery-reset]');
 
 const dialog = document.getElementById('gallery-lightbox');
@@ -18,10 +19,13 @@ const dialogSourceLink = dialog?.querySelector('[data-lightbox-source-link]');
 const dialogTours = dialog?.querySelector('[data-lightbox-tours]');
 const dialogPrev = dialog?.querySelector('[data-lightbox-prev]');
 const dialogNext = dialog?.querySelector('[data-lightbox-next]');
+const dialogError = dialog?.querySelector('[data-lightbox-error]');
+const dialogRetry = dialog?.querySelector('[data-lightbox-retry]');
 
 let activeSource = 'all';
 let activeCategory = 'all';
-let activeCardIndex = -1;
+let activeCard;
+let opener;
 
 const MAX_IMG_RETRIES = 2;
 
@@ -64,7 +68,7 @@ function visibleCards() {
 }
 
 function applyFilters(query) {
-  const q = query.toLowerCase();
+  const terms = catalogueSearchText(query).split(/\s+/).filter(Boolean);
   let visible = 0;
   for (const card of cards) {
     const srcMatch = activeSource === 'all' || card.dataset.source === activeSource;
@@ -73,7 +77,7 @@ function applyFilters(query) {
     const catMatch = activeCategory === 'all'
       || cat === activeCategory
       || style === activeCategory;
-    const searchMatch = !q || (card.dataset.search || '').includes(q);
+    const searchMatch = terms.every(term => (card.dataset.search || '').includes(term));
     const show = srcMatch && catMatch && searchMatch;
     card.hidden = !show;
     if (show) {
@@ -93,15 +97,17 @@ function applyFilters(query) {
   }
 
   if (countEl) {
-    countEl.textContent = `${visible} of ${cards.length} artworks`;
+    countEl.textContent = countEl.dataset.countFormat.replace('{shown}', visible);
   }
   if (emptyEl) {
     emptyEl.hidden = visible > 0;
     if (visible === 0 && emptyCopyEl) {
-      emptyCopyEl.textContent = activeSource === 'community' && !q
-        ? 'No community or fan artworks have been added yet. Every submitted piece will be displayed with full artist attribution and a direct portfolio link.'
-        : 'Try clearing your search query or switching source and category filters.';
+      emptyCopyEl.textContent = activeSource === 'community' && !terms.length ? emptyCopyEl.dataset.community : emptyCopy;
     }
+  }
+  if (dialog?.open) {
+    if (activeCard?.hidden) dialog.close();
+    else syncLightboxButtons();
   }
 }
 
@@ -145,9 +151,27 @@ resetBtn?.addEventListener('click', () => {
   searchInput?.focus();
 });
 
+function syncLightboxButtons() {
+  const hasOtherCards = visibleCards().length > 1;
+  dialogPrev.disabled = dialogNext.disabled = !hasOtherCards;
+}
+
+function loadLightboxImage(card, retry = false) {
+  if (!dialogImg || !card) return;
+  const preview = card.querySelector('.gallery-card-img');
+  const base = card.dataset.src;
+  const url = new URL(preview?.naturalWidth ? preview.currentSrc || base : base, location.href);
+  if (retry) url.searchParams.set('retry', Date.now());
+  if (dialogRetry === document.activeElement) dialog.querySelector('.gallery-lightbox-close')?.focus();
+  dialogImg.hidden = false;
+  dialogError.hidden = true;
+  dialogImg.alt = card.dataset.title;
+  dialogImg.src = url.href;
+}
+
 function populateLightbox(card) {
   if (!dialog || !card) return;
-  const src = card.dataset.src || '';
+  activeCard = card;
   const title = card.dataset.title || '';
   const sourceType = card.dataset.source || 'official';
   const sourceLabel = card.dataset.sourceLabel || '';
@@ -156,10 +180,7 @@ function populateLightbox(card) {
   const toursJson = card.dataset.tours || '[]';
 
   if (dialogTitle) dialogTitle.textContent = title;
-  if (dialogImg) {
-    dialogImg.src = src;
-    dialogImg.alt = title;
-  }
+  loadLightboxImage(card);
   if (dialogBadge) {
     dialogBadge.dataset.source = sourceType;
     dialogBadge.textContent = sourceLabel;
@@ -170,7 +191,6 @@ function populateLightbox(card) {
   if (dialogSourceLink) {
     if (sourceUrl) {
       dialogSourceLink.href = sourceUrl;
-      dialogSourceLink.textContent = 'Original source ↗';
       dialogSourceLink.hidden = false;
     } else {
       dialogSourceLink.removeAttribute('href');
@@ -188,9 +208,9 @@ function populateLightbox(card) {
     if (tours.length) {
       const label = document.createElement('span');
       label.className = 'gallery-lightbox-tours-label';
-      label.textContent = 'Featured in:';
+      label.textContent = dialogTours.dataset.label;
       dialogTours.append(label);
-      for (const tour of tours.slice(0, 6)) {
+      for (const tour of tours) {
         const link = document.createElement('a');
         link.className = 'gallery-tour-pill';
         link.href = tour.href;
@@ -204,33 +224,39 @@ function populateLightbox(card) {
   }
 }
 
-function openLightboxForCard(card) {
+function openLightboxForCard(card, trigger) {
   if (!dialog || !card) return;
-  const shown = visibleCards();
-  activeCardIndex = shown.indexOf(card);
+  opener = trigger;
   populateLightbox(card);
   if (typeof dialog.showModal === 'function' && !dialog.open) {
     dialog.showModal();
+    syncLightboxButtons();
   }
 }
 
 function stepLightbox(delta) {
   const shown = visibleCards();
-  if (!shown.length) return;
-  activeCardIndex = (activeCardIndex + delta + shown.length) % shown.length;
-  populateLightbox(shown[activeCardIndex]);
+  if (shown.length < 2) return;
+  const index = shown.indexOf(activeCard);
+  populateLightbox(shown[(index + delta + shown.length) % shown.length]);
 }
 
 for (const card of cards) {
   const trigger = card.querySelector('[data-gallery-open]');
-  trigger?.addEventListener('click', () => openLightboxForCard(card));
+  trigger?.addEventListener('click', () => openLightboxForCard(card, trigger));
 }
 
 dialogPrev?.addEventListener('click', () => stepLightbox(-1));
 dialogNext?.addEventListener('click', () => stepLightbox(1));
+dialogRetry?.addEventListener('click', () => loadLightboxImage(activeCard, true));
+dialogImg?.addEventListener('error', () => {
+  if (!dialog.open) return;
+  dialogImg.hidden = true;
+  dialogError.hidden = false;
+});
 
 dialog?.addEventListener('keydown', event => {
-  if (!dialog.open) return;
+  if (!dialog.open || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.key === 'ArrowLeft') {
     event.preventDefault();
     stepLightbox(-1);
@@ -241,7 +267,12 @@ dialog?.addEventListener('keydown', event => {
 });
 
 dialog?.addEventListener('close', () => {
+  if (dialog.open) return;
   dialog.returnValue = '';
+  activeCard = null;
+  if (opener?.closest('[hidden]')) searchInput?.focus();
+  else opener?.focus({ preventScroll: true });
+  opener = null;
 });
 
 // Fallback light-dismiss for browsers without native closedby="any" support (e.g. Safari)
@@ -250,12 +281,17 @@ if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElemen
     const r = el.getBoundingClientRect();
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
-  let pressedOutside = false;
+  let pressedOutside;
   dialog.addEventListener('pointerdown', e => {
-    pressedOutside = outside(e, dialog);
+    if (e.isPrimary && e.button === 0) pressedOutside = outside(e, dialog) ? e.pointerId : undefined;
   });
   dialog.addEventListener('pointerup', e => {
-    if (pressedOutside && outside(e, dialog)) dialog.close();
+    if (pressedOutside !== e.pointerId) return;
+    pressedOutside = undefined;
+    if (outside(e, dialog)) dialog.close();
+  });
+  dialog.addEventListener('pointercancel', e => {
+    if (pressedOutside === e.pointerId) pressedOutside = undefined;
   });
 }
 

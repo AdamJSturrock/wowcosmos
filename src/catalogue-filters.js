@@ -14,3 +14,7 @@ export function syncCatalogueFilters(values, { hash } = {}) {
     if (error.name !== 'SecurityError') throw error;
   }
 }
+
+export function catalogueSearchText(value) {
+  return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}

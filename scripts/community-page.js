@@ -38,11 +38,11 @@ function socialLinksMarkup(creator, locale = DEFAULT_LOCALE) {
     items.push(`<a class="social-pill social-pill--x" href="${escape(creator.links.x)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)}">${icons.x}<span>X</span></a>`);
   }
   if (creator.links.website) {
-    const label = formatTemplate('community.creatorWebsite', '{name} website', { name: creator.name }, locale);
+    const label = `${tr('Site', locale)} · ${creator.name}`;
     items.push(`<a class="social-pill social-pill--web" href="${escape(creator.links.website)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)}">${icons.globe}<span>${escape(tr('Site', locale))}</span></a>`);
   }
   if (creator.links.videos) {
-    const label = formatTemplate('community.watchVideosOn', 'Watch {name} videos on WoWCosmos', { name: creator.name }, locale);
+    const label = `${tr('Lore Videos', locale)} · ${creator.name}`;
     items.push(`<a class="social-pill social-pill--cosmos" href="${escape(localizeInternalUrl(creator.links.videos, locale))}" aria-label="${escape(label)}">${icons.play}<span>${escape(tr('Lore Videos', locale))}</span></a>`);
   }
   return items.join('');
@@ -415,18 +415,18 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <dl class="community-stats" aria-label="${escape(tr('Directory summary', locale))}">
           <div>
             <dt>${escape(tr('Creators & Influencers', locale))}</dt>
-            <dd>${sortedCreators.length}</dd>
-            <p>${loreCreatorsNote}</p>
+            <dd class="community-stat-value">${sortedCreators.length}</dd>
+            <dd class="community-stat-note">${loreCreatorsNote}</dd>
           </div>
           <div>
             <dt>${escape(tr('Community & Fan Sites', locale))}</dt>
-            <dd>${sortedSites.length}</dd>
-            <p>${escape(tr('Ranked from Wowhead & Warcraft Logs to Warcraft Wiki', locale))}</p>
+            <dd class="community-stat-value">${sortedSites.length}</dd>
+            <dd class="community-stat-note">${escape(tr('Ranked from Wowhead & Warcraft Logs to Warcraft Wiki', locale))}</dd>
           </div>
           <div>
             <dt>${escape(tr('Interactive Maps', locale))}</dt>
-            <dd>${interactiveMaps.length}</dd>
-            <p>${escape(tr('Minimap tile explorers, M+ route planners & atlases', locale))}</p>
+            <dd class="community-stat-value">${interactiveMaps.length}</dd>
+            <dd class="community-stat-note">${escape(tr('Minimap tile explorers, M+ route planners & atlases', locale))}</dd>
           </div>
         </dl>
       </div>

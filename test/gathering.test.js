@@ -172,6 +172,7 @@ test('filtering by profession, search query, rare-only, skill cap, and isolated 
   const searchSummary = summarizeResources(forever, catalog, ['elwynn-forest'], { ...gs, query: 'peacebloom' });
   assert.equal(searchSummary.items.length, 1);
   assert.equal(searchSummary.items[0].name, 'Peacebloom');
+  assert.equal(summarizeResources(forever, catalog, [], gs).allTotal, 0);
 
   const isolated = { ...gs, categories: { herb: false, mine: false, fish: false, treasure: false, gas: false }, nodeId: 201 };
   assert.equal(isGatheringActive(isolated), true);
@@ -478,7 +479,23 @@ test('capital cities are enabled for gathering/POI rendering, toggling, navigati
   // gathering-ui.js: sync() & showQuestDossier() must use state.city || state.zone
   assert.ok(uiSrc.includes('const currentPlace = state.city || state.zone;'));
   assert.ok(uiSrc.includes('(state.city || state.zone) !== qZoneId'));
-  assert.ok(uiSrc.includes('if (state.city) {'));
+});
+
+test('quest exports use the corresponding zone map for each waypoint', () => {
+  const quest = {
+    n: 'A Long Journey',
+    z: 'source',
+    m: 11,
+    s: ['Start', 'source', 100, 200],
+    o: [{ n: 'Lookout', z: 'middle', p: [300, 400] }],
+    e: ['End', 'target', 500, 600],
+  };
+  const waypoints = formatQuestWaypoints(quest, null, zone => ({ middle: 22, target: 33 })[zone]);
+  const [, start, objective, end] = waypoints.split('\n');
+  assert.match(start, /^\/way #11 10\.0 20\.0 /);
+  assert.match(objective, /^\/way #22 30\.0 40\.0 /);
+  assert.match(end, /^\/way #33 50\.0 60\.0 /);
+  assert.equal(formatQuestWaypoints({ n: 'No waypoints' }), '');
 });
 
 test('all 4 shards enforce era purity, complete Forever resources & fishing, Gas Clouds, and restored Retail zones', () => {

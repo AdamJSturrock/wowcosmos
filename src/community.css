@@ -104,7 +104,7 @@
   text-transform: uppercase;
 }
 
-.community-stats dd {
+.community-stats .community-stat-value {
   margin: 0;
   grid-row: span 2;
   align-self: center;
@@ -112,13 +112,13 @@
   font: 700 clamp(28px, 3vw, 38px)/1 var(--heading);
 }
 
-.community-stats p {
+.community-stats .community-stat-note {
   margin: 0;
   color: var(--quiet);
   font-size: 13px;
 }
 
-.community-stats p a {
+.community-stats .community-stat-note a {
   color: var(--gold);
   text-underline-offset: 3px;
 }

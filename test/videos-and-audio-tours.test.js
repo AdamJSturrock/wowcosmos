@@ -285,6 +285,29 @@ test('character saga journey paths resolve accurate landmarks, curves, and anima
   assert.match(svgRewinding, /journey-leg is-traveled/);
   assert.match(svgRewinding, /journey-leg is-active is-drawing/);
 
+  // Skipping back more than one chapter retracts a single route. Its head
+  // starts at the chapter left by the visitor, even when a brief chapter is skipped.
+  const scaleDown = (x, y) => [x * 0.1, y * 0.1, 1];
+  const svgSkipBack = characterJourneyOverlay(
+    { catalog, region: null, audioTour: { tour: arthas, stopIndex: 2, fromStopIndex: 4, journeyProgress: 0 } },
+    scaleDown,
+    1200,
+    800,
+  );
+  assert.equal([...svgSkipBack.matchAll(/journey-leg is-active is-drawing/g)].length, 1);
+  const expectedStart = frostmourne.point.map(coordinate => (coordinate * 0.1).toFixed(1)).join(',');
+  assert.ok(svgSkipBack.includes(`class="journey-traveler-head" transform="translate(${expectedStart})"`));
+
+  // Arriving from the Maw gives this Azeroth map no leg to animate.
+  const svgFromMaw = characterJourneyOverlay(
+    { catalog, region: null, audioTour: { tour: arthas, stopIndex: 4, fromStopIndex: 9, journeyProgress: 0.2 } },
+    scaleDown,
+    1200,
+    800,
+  );
+  assert.match(svgFromMaw, /journey-x-body/);
+  assert.doesNotMatch(svgFromMaw, /is-drawing/);
+
   // Every Azeroth character saga leg has zero backward spline hooks (true centripetal Catmull-Rom).
   for (const tour of sagas) {
     for (let i = 0; i < tour.stops.length - 1; i++) {

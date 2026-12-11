@@ -1,5 +1,5 @@
 import { isSupportedLocale, loadLocale, localeFromPath, setLocale, t, tr } from './i18n.js';
-import { syncCatalogueFilters } from './catalogue-filters.js';
+import { catalogueSearchText, syncCatalogueFilters } from './catalogue-filters.js';
 import { videoCollections, videoCreators } from './lore-videos.js';
 import { activateVideoFacade } from './videos-embed.js';
 
@@ -7,7 +7,7 @@ const pathLocale = localeFromPath(location.pathname);
 const docLocale = document.documentElement.lang;
 const locale = pathLocale !== 'en' ? pathLocale : (isSupportedLocale(docLocale) ? docLocale : 'en');
 setLocale(locale);
-if (locale !== 'en') await loadLocale(locale, ['core', 'videos']);
+const localeReady = locale === 'en' ? Promise.resolve() : loadLocale(locale, ['core', 'videos']);
 
 function formatTpl(key, fallback, vars) {
   const result = locale !== 'en' ? t(key, vars, locale) : key;
@@ -23,11 +23,14 @@ const controls = document.querySelector('.videos-controls');
 
 // Keep the original play button and series badge when closing a player.
 let player;
-function stopVideo() {
+function stopVideo(restoreFocus = false) {
   if (!player) return;
-  player.frame.replaceChildren(...player.preview);
-  delete player.frame.dataset.loaded;
+  const { frame, preview, closeButton, button } = player;
+  frame.replaceChildren(...preview);
+  delete frame.dataset.loaded;
+  closeButton.remove();
   player = undefined;
+  if (restoreFocus) button.focus({ preventScroll: true });
 }
 
 main?.addEventListener('click', event => {
@@ -36,7 +39,15 @@ main?.addEventListener('click', event => {
   stopVideo();
   const frame = button.closest('.yt-facade');
   const preview = [...frame.children];
-  if (activateVideoFacade(button)) player = { frame, preview };
+  if (!activateVideoFacade(button)) return;
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'videos-close-player';
+  closeButton.textContent = controls?.dataset.closePlayer || 'Close video player';
+  closeButton.addEventListener('click', () => stopVideo(true));
+  frame.before(closeButton);
+  player = { frame, preview, closeButton, button };
+  closeButton.focus({ preventScroll: true });
 });
 
 if (controls) {
@@ -54,7 +65,7 @@ if (controls) {
     creator: node.dataset.creator,
     collection: node.dataset.collection,
     topics: JSON.parse(node.dataset.topics || '[]'),
-    search: (node.dataset.search || '').toLowerCase(),
+    search: catalogueSearchText(node.dataset.search),
   }));
 
   let activeCreator = 'all';
@@ -62,12 +73,15 @@ if (controls) {
   let renderedGroup = 'collection';
 
   function syncUrl() {
+    const section = location.hash && document.getElementById(location.hash.slice(1));
+    const invalidGroupHash = location.hash && !section
+      && [...videoCreators, ...videoCollections].some(group => `#${group.id}` === location.hash);
     syncCatalogueFilters({
       creator: activeCreator === 'all' ? '' : activeCreator,
       topic: activeTopic === 'all' ? '' : activeTopic,
       group: groupSelect.value === 'collection' ? '' : groupSelect.value,
       q: search.value.trim(),
-    });
+    }, { hash: invalidGroupHash || section?.hidden ? '' : undefined });
   }
 
   function regroup(mode) {
@@ -114,7 +128,7 @@ if (controls) {
   function render() {
     // Reparenting a live iframe resets it. Keep matching cards in place while typing.
     if (renderedGroup !== groupSelect.value) regroup(groupSelect.value);
-    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = catalogueSearchText(search.value).split(/\s+/).filter(Boolean);
     const visibleGroups = new Set();
     let count = 0;
     for (const card of cards) {
@@ -145,9 +159,10 @@ if (controls) {
     const creator = params.get('creator');
     const topic = params.get('topic');
     const group = params.get('group');
+    const fragment = location.hash.slice(1);
     activeCreator = creatorButtons.some(b => b.dataset.creatorFilter === creator) ? creator : 'all';
     activeTopic = topicButtons.some(b => b.dataset.topicFilter === topic) ? topic : 'all';
-    groupSelect.value = group === 'creator' ? 'creator' : 'collection';
+    groupSelect.value = group === 'creator' || (!group && videoCreators.some(entry => entry.id === fragment)) ? 'creator' : 'collection';
     search.value = params.get('q') || '';
     render();
   }
@@ -173,4 +188,10 @@ if (controls) {
   search.addEventListener('input', apply);
   window.addEventListener('popstate', readUrl);
   readUrl();
+  localeReady.then(() => render());
+  // A creator group is built asynchronously. The browser may have already
+  // attempted the initial fragment jump before the section existed.
+  if (location.hash && groupSelect.value === 'creator') {
+    requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' }));
+  }
 }

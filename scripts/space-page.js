@@ -84,7 +84,7 @@ export function renderSpacePage(origin = productionOrigin, locale = DEFAULT_LOCA
 <html lang="${escape(locale)}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050711">
   <title>${escape(title)}</title>
   <meta name="description" content="${escape(description)}">
@@ -135,7 +135,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     data-home-href="${escape(localizePath('/', locale))}"
   >
     <!-- Live 3D WebGL Viewport -->
-    <div class="space-viewport" data-space-viewport aria-label="${escape(tr('Great Dark Beyond 3D Cosmos Viewport', locale))}"></div>
+    <div class="space-viewport" data-space-viewport role="region" aria-label="${escape(tr('Great Dark Beyond 3D Cosmos Viewport', locale))}"></div>
 
     <!-- Screen Vignette, Low-Atmosphere Entry Glow & Damage / Warp Flash Layer -->
     <div class="space-screen-fx" data-space-fx aria-hidden="true"></div>
@@ -197,7 +197,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </div>
 
         <!-- Right Panel: Active Ship Dossier & Stats -->
-        <aside class="space-glass-panel space-ornate-panel space-dossier-panel" aria-label="${escape(tr('Selected starship telemetry', locale))}">
+        <aside class="space-glass-panel space-ornate-panel space-dossier-panel" tabindex="0" aria-label="${escape(tr('Selected starship telemetry', locale))}">
           <img class="space-panel-crest" src="/src/space-sim/ui/vindicaar-crest.webp" alt="" aria-hidden="true" width="210" height="58">
           <div class="space-ship-header">
             <div>
@@ -410,7 +410,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <div class="space-mp-head">
           <span class="space-mp-live-dot"></span>
           <strong data-mp-room-label>AZEROTH ORBIT</strong>
-          <span class="space-mp-transport" data-mp-transport>LIVE</span>
+          <span class="space-mp-transport" data-mp-transport role="status"></span>
         </div>
         <ol class="space-mp-board" data-mp-board></ol>
         <div class="space-mp-comms" data-mp-comms></div>
@@ -698,6 +698,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <button type="button" class="space-btn space-btn--gold space-btn--sm" data-sortie-submit>Submit to Global Leaderboard</button>
                 <button type="button" class="space-btn space-btn--ghost space-btn--sm" data-sortie-share>Copy Share Card</button>
               </div>
+              <p role="status" data-sortie-submit-status></p>
             </div>
 
             <div class="space-lb-wrap">

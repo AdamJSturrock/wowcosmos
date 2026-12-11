@@ -11,6 +11,7 @@ import {
 } from './boss-quiz-party.js';
 
 export { SpaceDogfightRoom, BossQuizPartyRoom, BossQuizPartyDirectory };
+export { LeaderboardStore } from './leaderboard-api.js';
 import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from './game-og.js';
 import {
   handleModelOgImageRequest,

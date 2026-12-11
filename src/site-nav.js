@@ -7,6 +7,7 @@ const masthead = document.querySelector('.site-masthead');
 const inner = masthead?.querySelector('.site-masthead-inner');
 const navMenu = document.getElementById('site-nav-menu');
 const navToggle = masthead?.querySelector('.site-menu-toggle');
+const langSwitcher = document.querySelector('[data-lang-switcher]');
 const dropdownItems = [...(masthead?.querySelectorAll('[data-nav-dropdown]') || [])].map((item) => ({
   item,
   trigger: item.querySelector('.site-nav-dropdown-trigger'),
@@ -110,7 +111,7 @@ if (masthead && inner && navMenu && navToggle) {
       navMenu.setAttribute('popover', 'auto');
       if (currentlyWide || !initialized) syncDropdownModes(false);
       if (wasOpen) {
-        try { navMenu.showPopover(); } catch {}
+        try { navMenu.showPopover({ source: navToggle }); } catch {}
       }
       navToggle.setAttribute('aria-expanded', String(wasOpen));
     }
@@ -165,6 +166,7 @@ if (masthead && inner && navMenu && navToggle) {
     });
 
     installPopoverFallback(trigger, submenu);
+    submenu.addEventListener('focusin', () => { entry.hoverPreview = false; });
     item.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !masthead.classList.contains('is-wide') || !isPopoverOpen(submenu)) return;
       event.preventDefault();
@@ -177,6 +179,7 @@ if (masthead && inner && navMenu && navToggle) {
       const open = event.newState === 'open';
       trigger.setAttribute('aria-expanded', String(open));
       if (open && masthead.classList.contains('is-wide')) {
+        if (langSwitcher?.open) langSwitcher.open = false;
         positionSubmenu(trigger, submenu);
       } else {
         entry.hoverPreview = false;
@@ -189,12 +192,13 @@ if (masthead && inner && navMenu && navToggle) {
       if (!masthead.classList.contains('is-wide')) return;
       if (!canHover?.matches || event.pointerType === 'touch') return;
       if (!isPopoverOpen(submenu)) {
+        if (langSwitcher?.open) langSwitcher.open = false;
         for (const other of dropdownItems) {
           if (other !== entry && isPopoverOpen(other.submenu)) other.submenu.hidePopover();
         }
         entry.hoverPreview = true;
         try {
-          submenu.showPopover({ source: trigger });
+          submenu.showPopover();
         } catch {
           try { submenu.showPopover(); } catch {}
         }
@@ -225,7 +229,6 @@ if (masthead && inner && navMenu && navToggle) {
 }
 
 // ── Language Switcher Dismissal (click-outside & Escape) ────────────────────
-const langSwitcher = document.querySelector('[data-lang-switcher]');
 if (langSwitcher) {
   syncLanguageSwitcher(langSwitcher);
   const dismissOutside = (event) => {
@@ -236,7 +239,7 @@ if (langSwitcher) {
   document.addEventListener('pointerdown', dismissOutside);
   document.addEventListener('focusin', dismissOutside);
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && langSwitcher.open) {
+    if (event.key === 'Escape' && !event.defaultPrevented && langSwitcher.open) {
       event.preventDefault();
       langSwitcher.open = false;
       langSwitcher.querySelector('summary')?.focus();

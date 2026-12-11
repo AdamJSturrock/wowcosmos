@@ -101,7 +101,7 @@ const languagePageParams = {
 };
 
 export function languagePagePath(basePath, locale, current) {
-  const base = stripLocalePrefix(basePath);
+  const base = stripLocalePrefix(basePath).replace(/\/?$/, '/');
   const path = stripLocalePrefix(current.pathname).replace(/\/?$/, '/');
   // Model details use the same server-rendered header as the model index.
   const detail = base === '/models/' && /^\/models\/[a-z0-9-]+\/$/i.test(path);
@@ -130,6 +130,9 @@ export function syncLanguageSwitcher(switcher) {
   // Filters and model selection update the URL with replaceState, without popstate.
   switcher.addEventListener('toggle', sync);
   switcher.addEventListener('click', sync, true);
+  switcher.addEventListener('pointerdown', sync, true);
+  switcher.addEventListener('contextmenu', sync, true);
+  switcher.addEventListener('focusin', sync);
 }
 
 export function getLocale() {
@@ -345,7 +348,7 @@ export function renderLanguageSwitcher({ basePath = '/', locale = DEFAULT_LOCALE
   }
 
   return `<details class="lang-switcher lang-switcher--${variant}" data-lang-switcher>
-    <summary class="${variant === 'atlas' ? 'atlas-header-button ' : ''}lang-switcher-toggle" aria-label="${escapeAttr(label)}: ${escapeAttr(current.nativeName)}" title="${escapeAttr(label)}">
+    <summary class="${variant === 'atlas' ? 'atlas-header-button ' : ''}lang-switcher-toggle" aria-label="${escapeAttr(`${current.short} · ${label} (${current.nativeName})`)}" title="${escapeAttr(label)}">
       ${localeFlagSvg(locale)}
       <span>${current.short}</span>
     </summary>

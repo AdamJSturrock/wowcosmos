@@ -22,6 +22,23 @@ let toastQueue = [];
 let activeToastEl = null;
 let activeDismissTimer = null;
 
+export function setGameAchievementProgress(progress) {
+  sharedBrowserProgress = progress;
+}
+
+export function presentAchievementToast(toast) {
+  if (typeof toast.showPopover === 'function') {
+    try {
+      toast.setAttribute('popover', 'manual');
+      toast.showPopover();
+      return;
+    } catch {
+      toast.removeAttribute('popover');
+    }
+  }
+  toast.classList.add(':popover-open');
+}
+
 function assetUrl(fileName) {
   try {
     return new URL(`./${fileName}`, import.meta.url).href;
@@ -67,6 +84,9 @@ function getProgressInstance(storage) {
 function playAchievementFanfare(isMeta = false) {
   if (typeof window === 'undefined') return;
   if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive === false) return;
+  try {
+    if (getDefaultStorage()?.getItem('wowcosmos-sightings-sound') === 'off') return;
+  } catch { /* Continue if the sound preference is unavailable. */ }
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
@@ -349,15 +369,6 @@ function flushToastQueue() {
 
   const toast = document.createElement('aside');
   toast.className = `wow-ach-toast${item.meta ? ' wow-ach-toast--meta' : ''}`;
-  toast.setAttribute('role', 'status');
-  toast.setAttribute('aria-live', 'polite');
-  toast.setAttribute('aria-atomic', 'true');
-  toast.setAttribute('title', 'Click to dismiss');
-
-  const supportsPopover = typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
-  if (supportsPopover) {
-    toast.setAttribute('popover', 'manual');
-  }
 
   toast.innerHTML = `
     <span class="wow-ach-toast-sheen" aria-hidden="true"></span>
@@ -384,9 +395,6 @@ function flushToastQueue() {
     toast.classList.remove('is-visible');
     toast.classList.add('is-closing');
     setTimeout(() => {
-      if (supportsPopover) {
-        try { toast.hidePopover(); } catch { /* ignore */ }
-      }
       toast.remove();
       if (activeToastEl === toast) activeToastEl = null;
       if (toastQueue.length) {
@@ -411,9 +419,8 @@ function flushToastQueue() {
 
   document.body.appendChild(toast);
   activeToastEl = toast;
-  if (supportsPopover) {
-    try { toast.showPopover(); } catch { /* ignore */ }
-  }
+  presentAchievementToast(toast);
+  announceAchievement(`${kicker}. ${title}. ${points} ${ptsUnit}.`);
 
   requestAnimationFrame(() => {
     toast.classList.add('is-visible');
@@ -438,6 +445,22 @@ export function showAchievementToast(achievementList, { silent = false, muteAudi
     toastQueue.push({ item, muteAudio: Boolean(muteAudio), durationMs });
   }
   flushToastQueue();
+}
+
+function announceAchievement(message) {
+  // A modal makes live regions outside it inert.
+  const host = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
+  let region = host.querySelector(':scope > .wow-ach-toast-live');
+  if (!region) {
+    region = document.createElement('p');
+    region.className = 'wow-ach-toast-live';
+    region.setAttribute('role', 'status');
+    region.setAttribute('aria-atomic', 'true');
+    region.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;';
+    host.append(region);
+  }
+  region.textContent = '';
+  requestAnimationFrame(() => requestAnimationFrame(() => { region.textContent = message; }));
 }
 
 /**

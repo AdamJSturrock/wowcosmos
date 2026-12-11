@@ -234,7 +234,9 @@ test('leaderboard-api caches GET reads, skips no-op KV writes, sets TTL on daily
     { now: fixedNow },
   );
   assert.equal(belowTop50.status, 200);
-  assert.equal((await belowTop50.json()).rank, null);
+  const miss = await belowTop50.json();
+  assert.equal(miss.rank, null);
+  assert.equal(miss.improved, false);
   assert.equal(putCalls, putsBeforeMiss, 'submission that does not make top 50 should do 0 KV writes');
 
   // 5. Simulated KV write quota exhaustion returns graceful 200 instead of 500
@@ -257,8 +259,17 @@ test('leaderboard-api caches GET reads, skips no-op KV writes, sets TTL on daily
   );
   assert.equal(quotaRes.status, 200);
   const quotaJson = await quotaRes.json();
-  assert.equal(quotaJson.ok, true);
-  assert.equal(quotaJson.rank, 1);
+  assert.equal(quotaJson.ok, false);
+  assert.equal(quotaJson.offline, true);
+  assert.equal(quotaJson.rank, undefined);
+  const afterQuota = await handleLeaderboardRequest(
+    new Request('https://wowcosmos.com/api/leaderboard?game=space-sim'),
+    env,
+    { now: fixedNow },
+  );
+  const { entries, total } = await afterQuota.json();
+  assert.equal(total, MAX_BUCKET_ENTRIES, 'previous scores should still be available');
+  assert.ok(entries.every(entry => entry.callsign !== 'Top Gun'), 'failed score must not enter the read cache');
 });
 
 test('casc-proxy sets 30-day immutable Cache-Control headers for binary blobs', async () => {

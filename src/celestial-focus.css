@@ -12,6 +12,7 @@
   color: #eee0c9;
   background: radial-gradient(ellipse at 50% 48%, #0a142040 5%, #050912cf 94%);
   cursor: auto;
+  container: celestial-panel / size;
 }
 .worlds-scene.has-celestial-focus > :not(.worlds-background, .celestial-focus) { transition: opacity 430ms ease; }
 .worlds-scene.has-celestial-focus:not(.is-celestial-returning) > :not(.worlds-background, .celestial-focus) { opacity: 0; }
@@ -132,6 +133,10 @@
   min-inline-size: 0;
   min-block-size: 0;
 }
+.celestial-focus .celestial-titan-mount {
+  inline-size: 100%;
+  block-size: 100%;
+}
 .celestial-focus .celestial-titan-host canvas {
   display: block;
 }
@@ -184,10 +189,12 @@
   outline: 2px solid var(--titan-accent, #efc98e);
   outline-offset: 3px;
 }
-@container celestial-visual (inline-size < 740px) {
+@container celestial-panel (inline-size < 740px) {
   .celestial-focus .celestial-visual[data-has-titan-model="true"]:not([hidden]) {
     padding: 54px 12px 136px;
   }
+}
+@container celestial-visual (inline-size < 740px) {
   .celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-stage-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
@@ -210,6 +217,24 @@
   .celestial-focus .celestial-titan-stage {
     inline-size: min(56cqw, calc(34cqh - 32px), 190px);
     width: min(56cqw, calc(34cqh - 32px), 190px);
+  }
+}
+@container celestial-panel (block-size <= 400px) {
+  .celestial-focus .celestial-visual[data-has-titan-model="true"]:not([hidden]) {
+    padding: 44px 12px 92px;
+  }
+  .celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-stage-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-surface,
+  .celestial-focus .celestial-visual[data-has-titan-model="true"] .celestial-titan-stage {
+    inline-size: min(42cqw, max(44px, calc(100cqh - 66px)), 250px);
+    width: min(42cqw, max(44px, calc(100cqh - 66px)), 250px);
+    max-block-size: none;
+  }
+  .celestial-focus .celestial-titan-hint {
+    display: none;
   }
 }
 @media (pointer: coarse) {

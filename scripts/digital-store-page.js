@@ -26,6 +26,7 @@ function digitalCard(item, locale = DEFAULT_LOCALE, index = 0) {
   const title = trFallback(item.title, locale, { de: item.titleDe });
   const description = trFallback(item.description, locale, { de: item.descriptionDe });
   const badge = item.badge ? trFallback(item.badge, locale, { de: item.badgeDe || item.badge }) : undefined;
+  const mediaLabel = [item.monogram, badge, title].filter(Boolean).join(' ');
   const defaultStore = g2aStoreForLocale(locale);
   const g2aUrl = g2aAwinUrl(item.g2aDeQuery, defaultStore);
   const searchTokens = [
@@ -57,7 +58,7 @@ function digitalCard(item, locale = DEFAULT_LOCALE, index = 0) {
     data-g2a-query="${escape(item.g2aDeQuery)}"
     data-search="${escape(searchTokens)}">
     <article class="digital-card" style="--digital-accent: ${escape(item.accent)}">
-      <a class="digital-card-media" data-g2a-link href="${escape(g2aUrl)}" target="_blank" rel="noopener noreferrer sponsored" aria-label="${escape(title)}">
+      <a class="digital-card-media" data-g2a-link href="${escape(g2aUrl)}" target="_blank" rel="noopener noreferrer sponsored" aria-label="${escape(mediaLabel)}">
         <img src="${escape(item.image)}" alt="" width="640" height="360" ${loadingAttr}${priorityAttr} decoding="async">
         <span class="digital-media-monogram" aria-hidden="true">${escape(item.monogram)}</span>
         ${badge ? `<span class="digital-media-badge">${escape(badge)}</span>` : ''}

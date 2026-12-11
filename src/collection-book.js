@@ -363,17 +363,18 @@ export function registerCollectionInspect3D(handler) {
 async function resolveStarship3DEntry(id) {
   const spec = STARSHIP_3D_SHOWCASE[id];
   if (!spec) return null;
-  if (showcase3DCache.has(spec.slug)) {
-    const cached = showcase3DCache.get(spec.slug);
-    return cached ? { ...spec, entry: cached } : null;
-  }
+  if (showcase3DCache.has(spec.slug)) return { ...spec, entry: showcase3DCache.get(spec.slug) };
   try {
     if (!ui3DModulePromise) {
-      ui3DModulePromise = import('./boss-viewer-3d-ui.js');
+      ui3DModulePromise = import('./boss-viewer-3d-ui.js').catch(error => {
+        ui3DModulePromise = null;
+        throw error;
+      });
     }
     const ui = await ui3DModulePromise;
     const entry = await ui?.getShowcase3DEntry?.(spec.slug);
-    showcase3DCache.set(spec.slug, entry || null);
+    // A missing bundled entry may become available after the remote catalog loads.
+    if (entry) showcase3DCache.set(spec.slug, entry);
     return entry ? { ...spec, entry } : null;
   } catch {
     return null;
@@ -596,7 +597,7 @@ export function createCollectionBook({
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'collection-button collection-landmark-jump collection-view-3d';
-    btn.textContent = '⬡ View 3D';
+    btn.textContent = `⬡ ${label('View 3D')}`;
     btn.addEventListener('click', () => inspectVessel3D({
       showcaseSlug: slug,
       entry,
@@ -615,7 +616,7 @@ export function createCollectionBook({
       const card = fallenGrid.querySelector(`[data-vessel="${vessel.id}"]`);
       if (!card || card.querySelector('.collection-view-3d')) continue;
       resolveStarship3DEntry(vessel.id).then(resolved => {
-        if (token !== fallen3DToken || !resolved || !card.isConnected || card.querySelector('.collection-view-3d')) return;
+        if (token !== fallen3DToken || !dialog.open || fallenGrid.hidden || !resolved || !card.isConnected || card.querySelector('.collection-view-3d')) return;
         let actions = card.querySelector('.collection-landmark-actions');
         if (!actions) {
           actions = document.createElement('div');
@@ -634,16 +635,14 @@ export function createCollectionBook({
     }
   }
 
-  function hydrateSelected3D(known, locale, existingActions) {
+  function hydrateSelected3D(known, locale) {
     const token = ++select3DToken;
     if (!known || !dialog.open || !(onInspect3D || defaultCollectionInspect3D)) return;
     if (!STARSHIP_3D_SHOWCASE[known.id]) return;
     resolveStarship3DEntry(known.id).then(resolved => {
-      if (token !== select3DToken || selected !== known.id || !resolved) return;
+      if (token !== select3DToken || !dialog.open || selected !== known.id || !resolved) return;
       if (landmarkBox.querySelector('.collection-view-3d')) return;
-      let actions = existingActions && existingActions.isConnected
-        ? existingActions
-        : landmarkBox.querySelector('.collection-landmark-actions');
+      let actions = landmarkBox.querySelector('.collection-landmark-actions');
       if (!actions) {
         actions = document.createElement('div');
         actions.className = 'collection-landmark-actions';
@@ -738,7 +737,6 @@ export function createCollectionBook({
     landmarkBox.replaceChildren();
     const landmark = known?.landmark;
     landmarkBox.hidden = !landmark;
-    let actionsEl = null;
     if (landmark) {
       const specs = document.createElement('dl');
       specs.className = 'collection-landmark-specs';
@@ -758,7 +756,7 @@ export function createCollectionBook({
       }
       landmarkBox.append(specs);
 
-      actionsEl = document.createElement('div');
+      const actionsEl = document.createElement('div');
       actionsEl.className = 'collection-landmark-actions';
       if (navigateRoute && landmark.zoneRoute) {
         const explore = document.createElement('button');
@@ -789,7 +787,7 @@ export function createCollectionBook({
       if (actionsEl.childElementCount) landmarkBox.append(actionsEl);
     }
 
-    hydrateSelected3D(known, locale, actionsEl);
+    hydrateSelected3D(known, locale);
 
     for (const [tileId, { tile }] of tiles) tile.setAttribute('aria-pressed', String(tileId === id));
   }
@@ -858,15 +856,14 @@ export function createCollectionBook({
     refresh();
     if (id && getProgress().includes(id)) select(id);
     hideToast();
-    if (!dialog.open) {
-      rules.hidden = true;
-      rulesToggle.setAttribute('aria-expanded', 'false');
-      showRestartConfirmation(false);
-      opener = trigger;
-      dialog.showModal();
-      dialog.scrollTop = 0;
-      close.focus({ preventScroll: true });
-    }
+    if (dialog.open) return;
+    rules.hidden = true;
+    rulesToggle.setAttribute('aria-expanded', 'false');
+    showRestartConfirmation(false);
+    opener = trigger;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    close.focus({ preventScroll: true });
     const collected = new Set(getProgress());
     const locale = getLocale();
     if (selected && collected.has(selected)) {
@@ -1005,7 +1002,7 @@ export function createCollectionBook({
   });
   dialog.querySelector('.collection-confirm-restart').addEventListener('click', () => {
     showRestartConfirmation(false);
-    selected = undefined;
+    select(undefined, new Set());
     restart();
     modalLive.textContent = label('Hunt restarted. No sightings recorded.');
     continueHunt.focus();

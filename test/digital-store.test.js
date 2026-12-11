@@ -114,3 +114,19 @@ test('digital store and store hub render unified Store navigation and localized 
   );
   assert.doesNotMatch(hubHtml, /—/);
 });
+
+test('digital product links start with their visible monogram and badge in reading order', () => {
+  const html = renderDigitalStorePage('https://wowcosmos.com', 'de');
+  const links = [...html.matchAll(/<a class="digital-card-media"[^>]* aria-label="([^"]+)">([\s\S]*?)<\/a>/g)];
+  assert.equal(links.length, digitalProducts.length);
+  let badged = 0;
+  for (const [, label, body] of links) {
+    const monogram = body.match(/<span class="digital-media-monogram"[^>]*>([^<]+)<\/span>/)?.[1];
+    const badge = body.match(/<span class="digital-media-badge">([^<]+)<\/span>/)?.[1];
+    assert.ok(monogram, label);
+    const visibleText = badge ? `${monogram} ${badge}` : monogram;
+    assert.ok(label.startsWith(visibleText + ' '), label);
+    if (badge) badged++;
+  }
+  assert.ok(badged > 0);
+});

@@ -7,6 +7,7 @@ import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { galleryPath, tourPath, toursPath } from '../src/library-paths.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
+import { catalogueSearchText } from '../src/catalogue-filters.js';
 
 const SOURCE_BADGE_LABELS = {
   wowcosmos: 'WoWCosmos Concept Art',
@@ -22,14 +23,16 @@ const STYLE_LABELS = {
 };
 
 function renderArtworkCard(item, index, locale) {
-  const sourceLabel = SOURCE_BADGE_LABELS[item.sourceType] || item.credit || 'Artwork';
-  const styleLabel = STYLE_LABELS[item.style] || '';
+  const title = tr(item.title, locale);
+  const sourceLabel = tr(SOURCE_BADGE_LABELS[item.sourceType] || item.credit || 'Artwork', locale);
+  const styleLabel = tr(STYLE_LABELS[item.style] || '', locale);
   const localizedTours = item.tours.map(tour => ({
     id: tour.id,
-    title: tour.title,
+    title: tr(tour.title, locale),
     href: localizePath(tourPath(tour.id, locale), locale),
   }));
-  const searchTokens = [
+  const searchTokens = catalogueSearchText([
+    title,
     item.title,
     item.credit,
     sourceLabel,
@@ -38,7 +41,9 @@ function renderArtworkCard(item, index, locale) {
     item.sourceType,
     ...item.tags,
     ...item.tours.map(t => t.title),
-  ].join(' ').toLowerCase();
+    ...localizedTours.map(t => t.title),
+    ...item.tags.map(tag => tr(tag, locale)),
+  ].join(' '));
 
   // Apply content-visibility: auto strictly below the initial fold (cards 13+)
   const cardClass = index >= 12 ? 'gallery-card gallery-card-deferred' : 'gallery-card';
@@ -56,7 +61,7 @@ function renderArtworkCard(item, index, locale) {
     data-gallery-card
     data-id="${escape(item.id)}"
     data-src="${escape(item.src)}"
-    data-title="${escape(item.title)}"
+    data-title="${escape(title)}"
     data-source="${escape(item.sourceType)}"
     data-source-label="${escape(sourceLabel)}"
     data-credit="${escape(item.credit)}"
@@ -65,18 +70,18 @@ function renderArtworkCard(item, index, locale) {
     data-style="${escape(item.style)}"
     data-tours="${escape(JSON.stringify(localizedTours))}"
     data-search="${escape(searchTokens)}">
-    <button type="button" class="gallery-card-trigger" data-gallery-open aria-label="${escape(`Inspect ${item.title}`)}">
-      <img class="gallery-card-img" src="${escape(item.src)}" alt="${escape(item.title)}" width="640" height="400" loading="${imgLoading}"${fetchPriorityAttr} decoding="async">
+    <button type="button" class="gallery-card-trigger" data-gallery-open aria-haspopup="dialog" aria-label="${escape([sourceLabel, styleLabel, title].filter(Boolean).join(' · '))}">
+      <img class="gallery-card-img" src="${escape(item.src)}" alt="" width="640" height="400" loading="${imgLoading}"${fetchPriorityAttr} decoding="async">
       <span class="gallery-card-badges">
         <span class="gallery-badge" data-source="${escape(item.sourceType)}">${escape(sourceLabel)}</span>
         ${styleLabel ? `<span class="gallery-badge gallery-style-pill">${escape(styleLabel)}</span>` : ''}
       </span>
     </button>
     <div class="gallery-card-body">
-      <h2 class="gallery-card-title">${escape(item.title)}</h2>
+      <h2 class="gallery-card-title">${escape(title)}</h2>
       <div class="gallery-card-credit-row">
         ${creditHtml}
-        ${localizedTours.length > 2 ? `<span>+${localizedTours.length - 2} tours</span>` : ''}
+        ${localizedTours.length > 2 ? `<span>${escape(formatTemplate('gallery.moreTours', '+{count} tours', { count: localizedTours.length - 2 }, locale))}</span>` : ''}
       </div>
       ${tourPillsHtml ? `<div class="gallery-card-tours">${tourPillsHtml}</div>` : ''}
     </div>
@@ -200,7 +205,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           </svg>
           <input type="search" class="gallery-search-input" data-gallery-search aria-label="${escape(tr('Search artwork by character, zone, tour, or artist', locale))}" placeholder="${escape(tr('Search characters, zones, tours, or credits (e.g. Arthas, Jaina, Blizzard, CGI)…', locale))}">
         </div>
-        <p class="gallery-count" data-gallery-count aria-live="polite">${items.length} of ${items.length} artworks</p>
+        <p class="gallery-count" data-gallery-count data-count-format="${escape(formatTemplate('gallery.count', '{shown} of {total} artworks', { total: items.length }, locale))}" aria-live="polite">${escape(formatTemplate('gallery.count', '{shown} of {total} artworks', { shown: items.length, total: items.length }, locale))}</p>
       </div>
       <div class="gallery-filter-group" role="group" aria-label="${escape(tr('Filter by artwork source', locale))}">
         <span class="gallery-filter-label">${escape(tr('Source', locale))}</span>
@@ -218,7 +223,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
     <div class="gallery-empty" data-gallery-empty hidden>
       <h2>${escape(tr('No matching artwork found', locale))}</h2>
-      <p data-gallery-empty-copy>${escape(tr('Try clearing your search query or switching source and category filters.', locale))}</p>
+      <p data-gallery-empty-copy data-community="${escape(tr('No community artworks yet.', locale))}">${escape(tr('Try clearing your search query or switching source and category filters.', locale))}</p>
       <button type="button" class="gallery-reset-btn" data-gallery-reset>${escape(tr('Show all artwork', locale))}</button>
     </div>
 
@@ -230,7 +235,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
   <dialog id="gallery-lightbox" class="gallery-lightbox" closedby="any" aria-labelledby="gallery-lightbox-title">
     <div class="gallery-lightbox-head">
-      <h1 id="gallery-lightbox-title" class="gallery-lightbox-title"></h1>
+      <h2 id="gallery-lightbox-title" class="gallery-lightbox-title" aria-live="polite"></h2>
       <form method="dialog" class="gallery-lightbox-close-form">
         <button type="button" class="gallery-lightbox-nav" data-lightbox-prev aria-label="${escape(tr('Previous artwork', locale))}">‹</button>
         <button type="button" class="gallery-lightbox-nav" data-lightbox-next aria-label="${escape(tr('Next artwork', locale))}">›</button>
@@ -239,14 +244,18 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     </div>
     <div class="gallery-lightbox-media">
       <img class="gallery-lightbox-img" data-lightbox-img alt="" decoding="async">
+      <div data-lightbox-error hidden>
+        <p role="status">${escape(tr('Artwork failed to load.', locale))}</p>
+        <button type="button" class="gallery-lightbox-nav" data-lightbox-retry>${escape(tr('Try again', locale))}</button>
+      </div>
     </div>
     <div class="gallery-lightbox-foot">
       <div class="gallery-lightbox-credit-block">
         <span class="gallery-badge" data-lightbox-badge></span>
         <span data-lightbox-credit></span>
-        <a class="gallery-source-link" data-lightbox-source-link target="_blank" rel="noopener noreferrer" hidden></a>
+        <a class="gallery-source-link" data-lightbox-source-link target="_blank" rel="noopener noreferrer" hidden>${escape(tr('Original source', locale))} ↗</a>
       </div>
-      <div class="gallery-lightbox-tours" data-lightbox-tours hidden></div>
+      <div class="gallery-lightbox-tours" data-lightbox-tours data-label="${escape(tr('Featured tours', locale))}" hidden></div>
     </div>
   </dialog>`;
 

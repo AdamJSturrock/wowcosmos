@@ -40,6 +40,7 @@ function merchCard(item, locale = DEFAULT_LOCALE) {
   const imageLabel = formatTemplate('merch.fromBrand', '{title} from {brand}', { title, brand: item.brand }, locale);
   const searchTokens = [title, item.title, item.brand, description, item.category].join(' ').toLowerCase();
   const primaryHref = gear ? gear.url : item.sourceUrl;
+  const gearRegions = item.euGearAvailable ? (item.usGearAvailable ? 'EU & US' : 'EU') : '';
 
   return `<li id="${escape(item.id)}" class="merch-card"
     data-merch-card
@@ -56,7 +57,7 @@ function merchCard(item, locale = DEFAULT_LOCALE) {
       ${item.image ? `<img src="${escape(item.image)}" alt="" width="400" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span>${escape(item.brand)}</span>`}
     </a>
     <div class="merch-card-copy">
-      <p class="merch-brand">${escape(item.brand)}${item.euGearAvailable ? ' · <span class="merch-eu-tag">EU &amp; US</span>' : ''}</p>
+      <p class="merch-brand">${escape(item.brand)}${gearRegions ? ` · <span class="merch-eu-tag">${escape(gearRegions)}</span>` : ''}</p>
       <h3>${escape(title)}</h3>
       <p>${escape(description)}</p>
       <div class="merch-actions">

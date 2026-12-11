@@ -68,12 +68,14 @@ if (link && dialog?.showModal) {
     status.textContent = label('Loading preview…', locale);
 
     const frame = document.createElement('iframe');
+    let disposed = false;
     frame.className = 'library-preview-content';
     frame.title = label(google ? 'Google Books preview' : 'Publisher’s book preview', locale);
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     const timer = setTimeout(unavailable, 14000);
 
     function complete(message = '') {
+      if (disposed || !dialog.open) return;
       clearTimeout(timer);
       viewer.removeAttribute('aria-busy');
       status.textContent = message;
@@ -90,8 +92,12 @@ if (link && dialog?.showModal) {
     frame.src = source.href;
     viewer.replaceChildren(frame);
     dispose = () => {
+      disposed = true;
       clearTimeout(timer);
       frame.remove();
+      viewer.removeAttribute('aria-busy');
+      status.textContent = '';
+      dispose = undefined;
     };
   });
 

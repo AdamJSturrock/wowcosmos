@@ -282,7 +282,7 @@
   box-shadow: 0 0 8px var(--ri-crimson-bright);
 }
 
-.ri-copy-col h1 {
+#report-issue-title {
   margin: 0 36px 0 0;
   font: 700 clamp(24px, 3vw, 31px)/1.12 var(--ri-heading);
   letter-spacing: -0.015em;
@@ -486,6 +486,25 @@
   color: var(--ri-gold-bright);
 }
 
+.ri-status {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}
+
+.ri-link-fallback {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--ri-edge);
+  border-radius: 7px;
+  background: var(--ri-bg-deep);
+  color: var(--ri-text);
+}
+
 @media (max-width: 760px) {
   .ri-shell {
     grid-template-columns: minmax(0, 1fr);
@@ -504,7 +523,7 @@
     padding-top: 0;
   }
 
-  .ri-copy-col h1 {
+  #report-issue-title {
     margin-right: 0;
   }
 

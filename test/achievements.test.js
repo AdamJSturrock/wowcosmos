@@ -10,7 +10,7 @@ import {
 } from '../src/achievements-data.js';
 import { achievementsTranslations } from '../src/achievements-i18n.js';
 import { achievementsKey, createAchievementsProgress } from '../src/achievements.js';
-import { showAchievementToast, unlockGameAchievement } from '../src/achievement-toast.js';
+import { presentAchievementToast, setGameAchievementProgress, showAchievementToast, unlockGameAchievement } from '../src/achievement-toast.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { sightings } from '../src/celestial-sightings-data.js';
 import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
@@ -106,6 +106,23 @@ test('lore reading achievements unlock by count and by themed lore sets', () => 
   assert.equal(progress.hasReadLore('karesh'), true);
 });
 
+test('visiting one half of a split zone does not register a visit to the other half', () => {
+  const storage = memoryStorage();
+  const progress = createAchievementsProgress({ storage });
+  progress.recordVisit('northern-barrens');
+  progress.recordVisit('dalaran-northrend');
+  progress.recordLoreRead('stormwind');
+  assert.equal(progress.hasVisited('the-barrens'), true);
+  assert.equal(progress.hasVisited('southern-barrens'), false);
+  assert.equal(progress.hasVisited('dalaran-broken-isles'), false);
+  assert.equal(progress.hasReadLore('stormwind-city'), true);
+  assert.equal(progress.getSummary().visitedCount, 2);
+  assert.equal(createAchievementsProgress({ storage }).hasVisited('southern-barrens'), false);
+  progress.recordVisit('southern-barrens');
+  assert.equal(progress.hasVisited('southern-barrens'), true);
+  assert.equal(progress.getSummary().visitedCount, 3);
+});
+
 test('audio tour achievements unlock per stop, per tour, and meta-achievement', () => {
   const storage = memoryStorage();
   const progress = createAchievementsProgress({ storage, now: () => 3000 });
@@ -176,6 +193,44 @@ test('progress persists language-independently, handles storage failure, and sup
   const sessionOnly = createAchievementsProgress({ storage: brokenStorage });
   sessionOnly.recordVisit('durotar');
   assert.equal(sessionOnly.hasVisited('durotar'), true);
+});
+
+test('starship achievements retain their dates and do not block undo after reset and reload', () => {
+  const storage = memoryStorage();
+  const first = createAchievementsProgress({ storage, now: () => 1000 });
+  first.recordGameEvent('streetview-first-walk');
+  first.syncSightings(['uluu']);
+  assert.equal(first.reset(), true);
+  assert.equal(first.evaluate('starships-first-contact').earnedAt, 1000);
+  assert.equal(first.hasProgress, false);
+
+  let writes = 0;
+  const set = storage.setItem;
+  storage.setItem = (...args) => { writes++; set(...args); };
+  const found = ['uluu', 'vindicaar'];
+  const second = createAchievementsProgress({ storage, now: () => 2000, initialSightings: found });
+  assert.equal(writes, 1);
+  assert.deepEqual(second.syncSightings(found), []);
+  assert.deepEqual(second.syncSightings(found, { silent: true }), []);
+  assert.equal(writes, 1);
+  assert.equal(second.evaluate('starships-first-contact').earnedAt, 1000);
+  assert.equal(second.evaluate('starships-vindicaar').earnedAt, 2000);
+  assert.equal(second.canUndoReset, true);
+  assert.equal(second.undoReset(), true);
+  assert.equal(second.evaluate('starships-vindicaar').earnedAt, 2000);
+  assert.equal(second.evaluate('streetview-first-walk').earnedAt, 1000);
+});
+
+test('older tabs preserve achievement IDs they do not recognize without counting them', () => {
+  const storage = memoryStorage();
+  const progress = createAchievementsProgress({ storage });
+  storage.setItem(achievementsKey, JSON.stringify({ unlocked: { 'new-achievement': 123 } }));
+  progress.recordVisit('durotar');
+  assert.equal(progress.getSummary().earnedCount, 0);
+  assert.equal(JSON.parse(storage.getItem(achievementsKey)).unlocked['new-achievement'], 123);
+  assert.equal(progress.reset(), true);
+  assert.equal(JSON.parse(storage.getItem(achievementsKey)).unlocked['new-achievement'], 123);
+  assert.equal(progress.canUndoReset, true);
 });
 
 test('Dungeons & Raids achievements cover all 213 instances, separate revamped eras, and unlock metas', () => {
@@ -370,6 +425,33 @@ test('unlockGameAchievement helper persists events/metrics and returns only newl
   });
   assert.deepEqual(byMetric.map(a => a.id), ['streetview-five-vistas']);
   assert.doesNotThrow(() => showAchievementToast(byMetric));
+});
+
+test('games on the same page share the Atlas progress tracker when storage is unavailable', () => {
+  const deny = () => { throw new Error('storage denied'); };
+  const progress = createAchievementsProgress({ storage: { getItem: deny, setItem: deny } });
+  setGameAchievementProgress(progress);
+  try {
+    const result = unlockGameAchievement('streetview-first-walk', { silent: true });
+    assert.deepEqual(result.map(a => a.id), ['streetview-first-walk']);
+    assert.equal(progress.evaluate('streetview-first-walk').complete, true);
+  } finally {
+    setGameAchievementProgress(null);
+  }
+});
+
+test('toast remains visible when the Popover API is absent or the call fails', () => {
+  for (const showPopover of [undefined, () => { throw new Error('not supported'); }]) {
+    const toast = {
+      classList: new Set(),
+      setAttribute(name, value) { this[name] = value; },
+      removeAttribute(name) { delete this[name]; },
+      showPopover,
+    };
+    presentAchievementToast(toast);
+    assert.ok(toast.classList.has(':popover-open'));
+    assert.equal(toast.popover, undefined);
+  }
 });
 
 test('Safari WebKit popover and dialog grid containers explicitly reset height/block-size to auto', async () => {

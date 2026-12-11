@@ -96,6 +96,11 @@ export function addWorldsBrowser(scene, onViewChange) {
     if (!data || data.key === rendered) return;
     rendered = data.key;
     const openGroups = new Set(groups.filter(({ section }) => section.open).map(({ group }) => group));
+    const focused = document.activeElement;
+    const restoreFocus = browser.contains(focused);
+    const focusedRow = focused?.dataset.browseObject;
+    const focusedGroup = groups.find(({ section }) => section.querySelector('summary') === focused)?.group;
+    const focusedTool = [...tools.children].indexOf(focused);
     rows = [];
     groups = [];
     sections.replaceChildren();
@@ -131,11 +136,21 @@ export function addWorldsBrowser(scene, onViewChange) {
       return button;
     }));
     tools.hidden = !data.tools.length;
+    if (restoreFocus) {
+      const target = rows.find(button => button.dataset.browseObject === focusedRow)
+        || groups.find(({ group }) => group === focusedGroup)?.section.querySelector('summary')
+        || tools.children[focusedTool]
+        || title;
+      if (target.dataset.browseObject) target.closest('details').open = true;
+      target.focus({ preventScroll: true });
+    }
   }
 
   function sync() {
     const enabled = screen.matches && !cinematic;
     const browsing = enabled && mode === 'browse';
+    const focused = document.activeElement;
+    const lostFocus = (!enabled && picker.contains(focused)) || (!browsing && browser.contains(focused));
     picker.hidden = !enabled;
     browser.hidden = !browsing;
     for (const button of viewButtons) button.setAttribute('aria-pressed', String(button.dataset.view === mode));
@@ -143,6 +158,7 @@ export function addWorldsBrowser(scene, onViewChange) {
     const changed = browsing !== scene.hasAttribute('data-browsing');
     scene.toggleAttribute('data-browsing', browsing);
     scene.tabIndex = browsing ? -1 : 0;
+    if (lostFocus) scene.focus({ preventScroll: true });
     if (changed) onViewChange();
   }
 

@@ -1,7 +1,7 @@
 // Multi-player Global Leaderboard API for WoWCosmos Games
 // Supports "Who's That Raid Boss?!" (boss-quiz), "WoWGuesser" (wowguesser),
 // and "Great Dark Beyond" Space Sim (space-sim).
-// Backed by Cloudflare Workers KV (`env.LEADERBOARD`) with graceful offline fallback.
+// Backed by a SQLite Durable Object with legacy KV seeding and a local KV fallback.
 
 export const LEADERBOARD_API_PATH = '/api/leaderboard';
 export const MAX_BUCKET_ENTRIES = 50;
@@ -24,6 +24,12 @@ const QUERY_MODES = new Set(['daily', 'ranked', 'endless', 'classic', 'streak', 
 const QUERY_DIFFICULTIES = new Set(['easy', 'medium', 'hard', 'insane', 'normal', 'standard', 'heroic', 'mythic', 'all']);
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+function isDateKey(value) {
+  if (!DATE_KEY_RE.test(value)) return false;
+  const ms = Date.parse(value + 'T00:00:00Z');
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value;
+}
+
 const SLUG_RE = /^[a-z0-9-]+$/;
 
 const JSON_HEADERS = {
@@ -53,12 +59,12 @@ export function sanitizeText(raw, { maxLen = 24, fallback = '' } = {}) {
   str = str.replace(/<style\b[\s\S]*?<\/style>/gi, ' ');
   str = str.replace(/<[^>]*>/g, '');
   str = str.replace(/[<>]/g, '');
-  // Strip ASCII & C1 control characters
-  str = str.replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
+  // Strip control characters including controls that change surrounding text direction.
+  str = str.replace(/[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '');
   // Collapse whitespace
   str = str.replace(/\s+/g, ' ').trim();
   if (str.length > maxLen) {
-    str = str.slice(0, maxLen).trim();
+    str = Array.from(str).slice(0, maxLen).join('').trim();
   }
   return str || fallback;
 }
@@ -116,9 +122,9 @@ export function sortLeaderboardEntries(entries) {
   return [...entries].sort(compareLeaderboardEntries);
 }
 
-export function buildGetBucketKey({ game, variant = 'all', mode = 'all', dateKey = 'all' }, now = new Date()) {
+export function buildGetBucketKey({ game, variant = 'all', mode = 'all', dateKey }, now = new Date()) {
   const isDaily = mode === 'daily' && dateKey !== 'all';
-  const resolvedDate = DATE_KEY_RE.test(dateKey) ? dateKey : currentUtcDateKey(now);
+  const resolvedDate = isDateKey(dateKey) ? dateKey : currentUtcDateKey(now);
 
   if (game === 'boss-quiz') {
     if (isDaily) {
@@ -294,86 +300,47 @@ async function readBucket(kv, key, { useCache = false, ctx = null } = {}) {
     }
   }
 
-  try {
-    const raw = useCache ? await kv.get(key, { cacheTtl: 60 }) : await kv.get(key);
-    if (!raw) {
-      if (useCache) storeBucketInCaches(kv, key, [], '[]', ctx);
-      return [];
-    }
-    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    const entries = Array.isArray(parsed) ? parsed : [];
-    if (useCache) {
-      const json = typeof raw === 'string' ? raw : JSON.stringify(entries);
-      storeBucketInCaches(kv, key, entries, json, ctx);
-    }
-    return entries;
-  } catch {
-    return [];
+  const raw = useCache ? await kv.get(key, { cacheTtl: 60 }) : await kv.get(key);
+  const entries = raw == null ? [] : (typeof raw === 'string' ? JSON.parse(raw) : raw);
+  if (!Array.isArray(entries)) throw new Error('Invalid leaderboard bucket');
+  if (useCache) storeBucketInCaches(kv, key, entries, JSON.stringify(entries), ctx);
+  return entries;
+}
+
+function chooseScore(existing, entry) {
+  if (!existing || compareLeaderboardEntries(entry, existing) < 0) {
+    return { winningEntry: entry, improved: true };
   }
+  if (entry.callsign && entry.callsign !== existing.callsign) {
+    return { winningEntry: { ...existing, callsign: entry.callsign }, improved: false };
+  }
+  return { winningEntry: existing, improved: false };
+}
+
+function matchesCategory(entry, { variant, mode, difficulty }) {
+  return (variant === 'all' || entry.variant === variant)
+    && (mode === 'all' || entry.mode === mode)
+    && (difficulty === 'all' || entry.difficulty === difficulty);
 }
 
 async function upsertIntoBucket(kv, key, newEntry, { ctx = null } = {}) {
-  const current = await readBucket(kv, key, { useCache: false });
+  const current = await readBucket(kv, key);
   const prevJson = JSON.stringify(current);
-  const list = current.map(item => ({ ...item }));
   const targetKey = entryDedupeKey(newEntry);
-  const existingIndex = list.findIndex(item => entryDedupeKey(item) === targetKey);
+  const existing = current.find(item => entryDedupeKey(item) === targetKey);
+  const result = chooseScore(existing, newEntry);
 
-  let winningEntry = newEntry;
-  let improved = true;
-
-  if (existingIndex >= 0) {
-    const existing = list[existingIndex];
-    if (newEntry.score > existing.score) {
-      list[existingIndex] = newEntry;
-    } else if (newEntry.score === existing.score && compareLeaderboardEntries(newEntry, existing) < 0) {
-      list[existingIndex] = newEntry;
-    } else {
-      // Keep the player's higher score, while allowing them to update their callsign
-      if (newEntry.callsign && newEntry.callsign !== existing.callsign) {
-        const updated = { ...existing, callsign: newEntry.callsign };
-        list[existingIndex] = updated;
-        winningEntry = updated;
-      } else {
-        winningEntry = existing;
-      }
-      improved = false;
-    }
-  } else {
-    list.push(newEntry);
-  }
-
-  const sorted = sortLeaderboardEntries(list).slice(0, MAX_BUCKET_ENTRIES);
+  // Preserve insertion order for entries that fully tie.
+  const sorted = sortLeaderboardEntries(current.map(item => item === existing ? result.winningEntry : item)
+    .concat(existing ? [] : [result.winningEntry])).slice(0, MAX_BUCKET_ENTRIES);
   const nextJson = JSON.stringify(sorted);
-
-  // Skip no-op KV writes (e.g. score didn't make top 50, or player didn't improve/rename)
-  // to stay comfortably inside Cloudflare KV Free tier (1,000 writes/day) even under viral load.
-  let written = false;
   if (nextJson !== prevJson) {
-    try {
-      const putOpts = key.includes(':daily:') ? { expirationTtl: DAILY_KEY_TTL_SEC } : undefined;
-      if (putOpts) {
-        await kv.put(key, nextJson, putOpts);
-      } else {
-        await kv.put(key, nextJson);
-      }
-      written = true;
-    } catch {
-      // Graceful quota-safe fallback: never crash with 500 if daily KV write limit is reached
-      written = false;
-    }
+    if (key.includes(':daily:')) await kv.put(key, nextJson, { expirationTtl: DAILY_KEY_TTL_SEC });
+    else await kv.put(key, nextJson);
   }
 
   storeBucketInCaches(kv, key, sorted, nextJson, ctx);
-
-  const rankIndex = sorted.findIndex(item => entryDedupeKey(item) === targetKey);
-  return {
-    entries: sorted,
-    winningEntry,
-    improved,
-    written,
-    rank: rankIndex >= 0 ? rankIndex + 1 : null,
-  };
+  return { entries: sorted.filter(item => matchesCategory(item, newEntry)), ...result };
 }
 
 function clampNumber(val, min, max, decimals = 0) {
@@ -439,7 +406,7 @@ function validatePostPayload(body, now = new Date()) {
   }
 
   const scoreCap = resolveScoreCap(game, mode);
-  if (body.score === undefined || body.score === null || body.score === '') {
+  if (typeof body.score !== 'number' && (typeof body.score !== 'string' || !body.score.trim())) {
     return { error: 'Score is required.' };
   }
   const rawScore = Number(body.score);
@@ -466,7 +433,12 @@ function validatePostPayload(body, now = new Date()) {
   const rankTitle = sanitizeText(body.rankTitle, { maxLen: 48, fallback: '' });
 
   const rawDateKey = String(body.dateKey ?? '').trim();
-  const dateKey = DATE_KEY_RE.test(rawDateKey) ? rawDateKey : currentUtcDateKey(now);
+  const today = currentUtcDateKey(now);
+  const yesterday = currentUtcDateKey(new Date(now.getTime() - 86400000));
+  if (mode === 'daily' && rawDateKey && rawDateKey !== today && rawDateKey !== yesterday) {
+    return { error: 'Daily scores must be from today or yesterday (UTC).' };
+  }
+  const dateKey = isDateKey(rawDateKey) ? rawDateKey : today;
 
   const clientId = sanitizeClientId(body.clientId);
   const identitySeed = clientId ? `cid:${clientId}` : `cs:${callsign.toLowerCase()}`;
@@ -517,8 +489,9 @@ export async function handleLeaderboardRequest(request, env, options = {}) {
   }
 
   const kv = env?.LEADERBOARD;
-  if (!kv || typeof kv.get !== 'function' || typeof kv.put !== 'function') {
-    return jsonResponse({ ok: false, offline: true, entries: [], total: 0, scope: 'offline' }, 200);
+  const store = env?.LEADERBOARD_STORE;
+  if (!store && (!kv || typeof kv.get !== 'function' || typeof kv.put !== 'function')) {
+    return offlineResponse();
   }
 
   if (method === 'GET') {
@@ -540,7 +513,7 @@ export async function handleLeaderboardRequest(request, env, options = {}) {
     const difficulty = QUERY_DIFFICULTIES.has(rawDifficulty) ? rawDifficulty : 'all';
 
     const rawDateKey = (url.searchParams.get('dateKey') || (mode === 'daily' ? currentUtcDateKey(now) : 'all')).trim();
-    const dateKey = rawDateKey === 'all' || DATE_KEY_RE.test(rawDateKey)
+    const dateKey = rawDateKey === 'all' || isDateKey(rawDateKey)
       ? rawDateKey
       : (mode === 'daily' ? currentUtcDateKey(now) : 'all');
 
@@ -553,36 +526,40 @@ export async function handleLeaderboardRequest(request, env, options = {}) {
     const requesterPlayerId = clientId ? hashPlayerIdentity(`cid:${clientId}`) : '';
 
     const scope = buildGetBucketKey({ game, variant, mode, dateKey }, now);
-    const bucketEntries = await readBucket(kv, scope, { useCache: true, ctx: options.ctx || null });
-
-    const filtered = bucketEntries.filter((entry) => {
-      if (variant !== 'all' && entry.variant !== variant) return false;
-      if (mode !== 'all' && entry.mode !== mode) return false;
-      if (difficulty !== 'all' && entry.difficulty !== difficulty) return false;
-      if (dateKey !== 'all' && mode === 'daily' && entry.dateKey !== dateKey) return false;
-      return true;
-    });
-
-    const sorted = sortLeaderboardEntries(filtered);
-    const sliced = sorted.slice(0, limit).map(e => toPublicEntry(e, requesterPlayerId));
-
-    return jsonResponse({
-      ok: true,
-      entries: sliced,
-      total: sorted.length,
-      scope,
-    }, 200);
+    const query = { variant, mode, difficulty };
+    if (store) return forwardToStore(store, game, { scope, query, requesterPlayerId, limit, nowMs: now.getTime() });
+    try {
+      const bucketEntries = await readBucket(kv, scope, { useCache: true, ctx: options.ctx || null });
+      return leaderboardResponse(scope, bucketEntries.filter(entry => matchesCategory(entry, query)), requesterPlayerId, limit);
+    } catch {
+      return offlineResponse();
+    }
   }
 
-  // POST /api/leaderboard
+  // Read only up to the byte limit, including when Content-Length is unavailable.
+  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) {
+    return jsonResponse({ ok: false, error: 'Payload too large.' }, 413);
+  }
   let rawBody;
   try {
-    rawBody = await request.text();
+    const reader = request.body?.getReader();
+    if (!reader) return jsonResponse({ ok: false, error: 'Invalid JSON payload.' }, 400);
+    const decoder = new TextDecoder();
+    let length = 0;
+    rawBody = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > MAX_BODY_BYTES) {
+        reader.cancel().catch(() => {});
+        return jsonResponse({ ok: false, error: 'Payload too large.' }, 413);
+      }
+      rawBody += decoder.decode(value, { stream: true });
+    }
+    rawBody += decoder.decode();
   } catch {
     return jsonResponse({ ok: false, error: 'Could not read request body.' }, 400);
-  }
-  if (rawBody.length > MAX_BODY_BYTES) {
-    return jsonResponse({ ok: false, error: 'Payload too large.' }, 413);
   }
 
   let parsedBody;
@@ -597,30 +574,187 @@ export async function handleLeaderboardRequest(request, env, options = {}) {
     return jsonResponse({ ok: false, error: validated.error }, 400);
   }
 
-  const { entry, playerId } = validated;
-  const buckets = buildWriteBucketKeys(entry);
+  const { entry } = validated;
+  if (store) return forwardToStore(store, entry.game, { entry, nowMs: now.getTime() });
 
-  let primaryResult = null;
-  for (const bucketKey of buckets.all) {
-    const res = await upsertIntoBucket(kv, bucketKey, entry, { ctx: options.ctx || null });
-    if (bucketKey === buckets.primary) {
-      primaryResult = res;
+  const buckets = buildWriteBucketKeys(entry);
+  try {
+    return await serializeKvWrite(kv, async () => {
+      let primaryResult;
+      for (const scope of buckets.all) {
+        const result = await upsertIntoBucket(kv, scope, entry, { ctx: options.ctx || null });
+        if (scope === buckets.primary) primaryResult = result;
+      }
+      return submissionResponse(buckets.primary, entry, primaryResult);
+    });
+  } catch {
+    return offlineResponse();
+  }
+}
+
+function offlineResponse() {
+  return jsonResponse({ ok: false, offline: true, entries: [], total: 0, scope: 'offline' });
+}
+
+function leaderboardResponse(scope, entries, playerId, limit) {
+  return jsonResponse({
+    ok: true,
+    entries: entries.slice(0, limit).map(entry => toPublicEntry(entry, playerId)),
+    total: entries.length,
+    scope,
+  });
+}
+
+function submissionResponse(scope, entry, { entries, winningEntry, improved }) {
+  const rankIndex = entries.findIndex(item => entryDedupeKey(item) === entryDedupeKey(entry));
+  return jsonResponse({
+    ok: true,
+    entry: toPublicEntry(winningEntry, entry.playerId),
+    improved: improved && rankIndex >= 0,
+    rank: rankIndex >= 0 ? rankIndex + 1 : null,
+    entries: entries.slice(0, DEFAULT_LIMIT).map(item => toPublicEntry(item, entry.playerId)),
+    total: entries.length,
+    scope,
+  });
+}
+
+const kvWriteQueue = new WeakMap();
+async function serializeKvWrite(kv, task) {
+  const pending = (kvWriteQueue.get(kv) || Promise.resolve()).then(task, task);
+  kvWriteQueue.set(kv, pending);
+  try {
+    return await pending;
+  } finally {
+    if (kvWriteQueue.get(kv) === pending) kvWriteQueue.delete(kv);
+  }
+}
+
+async function forwardToStore(store, game, input) {
+  try {
+    const response = await store.get(store.idFromName(game)).fetch('https://leaderboard.internal/', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    return response.ok ? response : offlineResponse();
+  } catch {
+    return offlineResponse();
+  }
+}
+
+const ENTRY_ORDER = 'score DESC, accuracy DESC, best_streak DESC, submitted_at ASC, rowid ASC';
+const HOUR_MS = 3600000;
+
+// One object per game serializes migration and scoring. All boards updated by a
+// submission commit inside one SQLite transaction, including the combined board.
+export class LeaderboardStore {
+  constructor(state, env) {
+    this.state = state;
+    this.sql = state.storage.sql;
+    this.kv = env.LEADERBOARD;
+    this.tail = Promise.resolve();
+    this.lastPurgeHour = -1;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS buckets (name TEXT PRIMARY KEY, expires_at INTEGER);
+      CREATE TABLE IF NOT EXISTS entries (
+        bucket TEXT NOT NULL, id TEXT NOT NULL, mode TEXT NOT NULL, difficulty TEXT NOT NULL,
+        variant TEXT NOT NULL, partition_variant TEXT NOT NULL,
+        score REAL NOT NULL, accuracy REAL NOT NULL, best_streak INTEGER NOT NULL,
+        submitted_at TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (bucket, id)
+      );
+      CREATE INDEX IF NOT EXISTS entry_categories
+        ON entries(bucket, mode, difficulty, partition_variant);
+      CREATE INDEX IF NOT EXISTS entry_order
+        ON entries(bucket, score DESC, accuracy DESC, best_streak DESC, submitted_at);
+    `);
+  }
+
+  async fetch(request) {
+    try {
+      const input = await request.json();
+      const run = this.tail.then(() => this.handle(input));
+      this.tail = run.catch(() => {});
+      return await run;
+    } catch {
+      return offlineResponse();
     }
   }
 
-  const publicEntries = (primaryResult?.entries || [])
-    .slice(0, DEFAULT_LIMIT)
-    .map(e => toPublicEntry(e, playerId));
+  async handle({ scope, query, requesterPlayerId, limit, entry, nowMs }) {
+    const scopes = entry ? buildWriteBucketKeys(entry) : { all: [scope] };
+    const hour = Math.floor(nowMs / HOUR_MS);
+    if (hour !== this.lastPurgeHour) {
+      this.state.storage.transactionSync(() => {
+        this.sql.exec('DELETE FROM entries WHERE bucket IN (SELECT name FROM buckets WHERE expires_at <= ?)', nowMs);
+        this.sql.exec('DELETE FROM buckets WHERE expires_at <= ?', nowMs);
+      });
+      this.lastPurgeHour = hour;
+    }
+    for (const key of scopes.all) await this.seedBucket(key, nowMs);
+    if (!entry) {
+      return leaderboardResponse(scope, this.readCategory(scope, query), requesterPlayerId, limit);
+    }
 
-  return jsonResponse({
-    ok: true,
-    entry: toPublicEntry(primaryResult?.winningEntry || entry, playerId),
-    improved: primaryResult?.improved ?? true,
-    rank: primaryResult?.rank ?? null,
-    entries: publicEntries,
-    total: primaryResult?.entries?.length || 0,
-    scope: buckets.primary,
-  }, 200);
+    const result = this.state.storage.transactionSync(() => {
+      let primary;
+      for (const key of scopes.all) {
+        const id = entryDedupeKey(entry);
+        const row = this.sql.exec('SELECT payload FROM entries WHERE bucket = ? AND id = ?', key, id).toArray()[0];
+        const existing = row ? JSON.parse(row.payload) : null;
+        const chosen = chooseScore(existing, entry);
+        if (chosen.winningEntry !== existing) this.putEntry(key, chosen.winningEntry);
+        if (key === scopes.primary) primary = chosen;
+      }
+      return { ...primary, entries: this.readCategory(scopes.primary, entry) };
+    });
+    return submissionResponse(scopes.primary, entry, result);
+  }
+
+  async seedBucket(key, nowMs) {
+    if (this.sql.exec('SELECT 1 FROM buckets WHERE name = ?', key).toArray().length) return;
+    const date = key.includes(':daily:') ? key.slice(-10) : null;
+    const start = date ? Date.parse(date + 'T00:00:00Z') : null;
+    const expiresAt = start == null ? null : start + DAILY_KEY_TTL_SEC * 1000;
+    if (start != null && (start > nowMs || expiresAt <= nowMs)) return;
+    const legacy = this.kv ? await readBucket(this.kv, key) : [];
+    this.state.storage.transactionSync(() => {
+      this.sql.exec('INSERT INTO buckets (name, expires_at) VALUES (?, ?)', key, expiresAt);
+      for (const entry of legacy) this.putEntry(key, entry);
+    });
+  }
+
+  putEntry(bucket, entry) {
+    // Boss Quiz has a finite set of variants. For other games, clients can
+    // supply arbitrary variant slugs, so cap each mode/difficulty across variants.
+    const partitionVariant = entry.game === 'boss-quiz' ? entry.variant : '';
+    this.sql.exec(`
+      INSERT INTO entries (bucket, id, mode, difficulty, variant, partition_variant,
+        score, accuracy, best_streak, submitted_at, payload)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (bucket, id) DO UPDATE SET score = excluded.score, accuracy = excluded.accuracy,
+        best_streak = excluded.best_streak, submitted_at = excluded.submitted_at, payload = excluded.payload
+    `, bucket, entryDedupeKey(entry), entry.mode, entry.difficulty, entry.variant, partitionVariant,
+    entry.score, entry.accuracy, entry.bestStreak, entry.submittedAt, JSON.stringify(entry));
+    this.sql.exec(`
+      DELETE FROM entries WHERE rowid IN (
+        SELECT rowid FROM entries WHERE bucket = ? AND mode = ? AND difficulty = ? AND partition_variant = ?
+        ORDER BY ${ENTRY_ORDER} LIMIT -1 OFFSET ?
+      )
+    `, bucket, entry.mode, entry.difficulty, partitionVariant, MAX_BUCKET_ENTRIES);
+  }
+
+  readCategory(bucket, query) {
+    const clauses = ['bucket = ?'];
+    const values = [bucket];
+    for (const column of ['variant', 'mode', 'difficulty']) {
+      if (query[column] === 'all') continue;
+      clauses.push(`${column} = ?`);
+      values.push(query[column]);
+    }
+    return this.sql.exec(`
+      SELECT payload FROM entries WHERE ${clauses.join(' AND ')}
+      ORDER BY ${ENTRY_ORDER} LIMIT ?
+    `, ...values, MAX_BUCKET_ENTRIES).toArray().map(row => JSON.parse(row.payload));
+  }
 }
 
 /**

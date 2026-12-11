@@ -7,6 +7,8 @@ if (controls) {
   const regionSelect = controls.querySelector('#digital-region');
   const status = controls.querySelector('#digital-status');
   const empty = document.querySelector('#digital-empty');
+  const jumps = document.querySelector('.digital-hero nav');
+  const jumpLinks = jumps?.querySelectorAll('a[href^="#"]') || [];
   const categoryButtons = [...controls.querySelectorAll('[data-digital-category]')];
   const sections = [...document.querySelectorAll('[data-digital-section]')];
   const pageLang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
@@ -15,7 +17,7 @@ if (controls) {
   const cards = [...document.querySelectorAll('[data-digital-card]')].map(node => ({
     node,
     category: node.dataset.category || '',
-    region: node.dataset.region || '',
+    regions: (node.dataset.region || '').toLowerCase().split(/[^a-z]+/),
     g2aQuery: node.dataset.g2aQuery || '',
     search: (node.dataset.search || '').toLowerCase(),
     g2aLinks: [...node.querySelectorAll('[data-g2a-link]')],
@@ -28,7 +30,7 @@ if (controls) {
     const fallback = controls.dataset.defaultG2aStore || 'uk';
     try {
       const saved = localStorage.getItem(G2A_STORAGE_KEY);
-      if (saved && G2A_STORES[saved]) return saved;
+      if (saved && Object.hasOwn(G2A_STORES, saved)) return saved;
     } catch { /* ignore storage errors */ }
     if (fallback === 'uk') {
       const lang = (navigator.language || '').toLowerCase();
@@ -54,40 +56,41 @@ if (controls) {
     }
   }
 
-  function matchesRegion(cardRegion, selected) {
-    if (selected === 'all') return true;
-    if (selected === 'eu') return cardRegion.includes('eu') || cardRegion.includes('global') || cardRegion.includes('de');
-    if (selected === 'us') return cardRegion.includes('us') || cardRegion.includes('global') || cardRegion.includes('americas');
-    return true;
-  }
+  const regionAliases = {
+    eu: ['eu', 'de', 'europe', 'global', 'worldwide'],
+    us: ['us', 'americas', 'global', 'worldwide'],
+  };
 
   function render() {
     const terms = (search?.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const region = regionSelect?.value || 'all';
+    const allowedRegions = regionAliases[regionSelect?.value];
     let visible = 0;
+    const visibleShelves = new Set();
 
     for (const card of cards) {
       const okCat = activeCategory === 'all' || card.category === activeCategory;
-      const okReg = matchesRegion(card.region, region);
+      const okReg = !allowedRegions || allowedRegions.some(region => card.regions.includes(region));
       const okSearch = terms.every(term => card.search.includes(term));
       const show = okCat && okReg && okSearch;
       card.node.hidden = !show;
-      if (show) visible++;
+      if (show) {
+        visible++;
+        visibleShelves.add(card.category);
+      }
     }
 
-    for (const section of sections) {
-      const hasVisible = [...section.querySelectorAll('[data-digital-card]')].some(el => !el.hidden);
-      section.hidden = !hasVisible;
+    for (const section of sections) section.hidden = !visibleShelves.has(section.id);
+    if (jumps) {
+      for (const link of jumpLinks) link.hidden = !visibleShelves.has(link.hash.slice(1));
+      jumps.hidden = visible === 0;
     }
 
     if (status) {
-      if (pageLang === 'de') {
-        status.textContent = `${visible} ${visible === 1 ? 'digitales Produkt' : 'digitale Produkte'}`;
-      } else if (pageLang === 'es') {
-        status.textContent = `${visible} ${visible === 1 ? 'producto digital' : 'productos digitales'}`;
-      } else {
-        status.textContent = `${visible} ${visible === 1 ? 'digital item' : 'digital items'}`;
-      }
+      const labels = {
+        de: ['digitales Produkt', 'digitale Produkte'], es: ['producto digital', 'productos digitales'],
+        fr: ['produit numérique', 'produits numériques'], it: ['articolo digitale', 'articoli digitali'],
+      }[pageLang] || ['digital item', 'digital items'];
+      status.textContent = `${visible} ${labels[visible === 1 ? 0 : 1]}`;
     }
     if (empty) empty.hidden = visible > 0;
 

@@ -18,7 +18,7 @@ import {
 } from '../src/space-sim/flight-physics.js';
 import { createProgressionManager, TALENT_TREES, SHIP_UPGRADES } from '../src/space-sim/progression.js';
 import { createFlightAxes } from '../src/space-sim/controls.js';
-import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute } from '../src/space-sim/sortie.js';
+import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute, fetchSpaceLeaderboard, submitSpaceScore } from '../src/space-sim/sortie.js';
 import { createMemoryKv, handleLeaderboardRequest } from '../server/leaderboard-api.js';
 import { handleSpaceMpRequest } from '../server/space-mp-room.js';
 import { SYSTEM_MUSIC_TRACKS, INTRO_VOICEOVER, BODY_VOICEOVERS } from '../src/space-sim/audio.js';
@@ -114,6 +114,26 @@ test('touch steering turns a ship with mouse aim disabled and leaves the throttl
   axes.steer(0, 0);
   assert.equal(input.pitch, 0);
   assert.equal(input.yaw, 0);
+});
+
+test('space leaderboard keeps an offline score out of live standings and times out during the response body', { timeout: 2000 }, async t => {
+  let respond = (_url, { signal }) => ({
+    ok: true,
+    status: 200,
+    json: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+  });
+  t.mock.method(globalThis, 'fetch', async (...args) => respond(...args));
+  const run = { callsign: 'Relay Test', dateKey: '2026-12-07', score: 1900, timeoutMs: 10 };
+  const offline = await submitSpaceScore(run);
+  assert.equal(offline.ok, false);
+  assert.equal(offline.offline, true);
+  assert.equal(offline.rank, 1);
+  respond = () => Response.json({ ok: true, rank: null, entries: [] });
+  const live = await fetchSpaceLeaderboard({ dateKey: run.dateKey });
+  assert.deepEqual(live.entries, []);
+  const posted = await submitSpaceScore(run);
+  assert.equal(posted.ok, true);
+  assert.equal(posted.rank, null);
 });
 
 test('releasing one input preserves other held controls, and losing focus releases all', () => {
@@ -226,7 +246,8 @@ test('pilot progression handles XP level-ups, 3-tree talent prerequisites, respe
 });
 
 test('Daily Cosmic Sortie, canonical Atlas deep-links for all 61 bodies, KV space-sim leaderboard & MP room sync', async () => {
-  const sortie = getDailySortie(new Date('2026-12-07T12:00:00Z'));
+  const now = new Date('2026-12-07T12:00:00Z');
+  const sortie = getDailySortie(now);
   assert.ok(sortie.systemId && sortie.targetBodyId && sortie.parTimeSec >= 120);
   const scored = calculateSortieScore({ elapsedSec: 95, parTimeSec: 135, kills: 8, bossDefeated: true, scanned: 1, relics: 2, hullPct: 0.9 });
   assert.ok(scored.total > 5000 && scored.rankTitle);
@@ -257,10 +278,11 @@ test('Daily Cosmic Sortie, canonical Atlas deep-links for all 61 bodies, KV spac
         callsign: 'Exarch Romuul',
         score: scored.total,
         rankTitle: scored.rankTitle,
-        dateKey: '2026-12-07',
+        dateKey: sortie.dateKey,
       }),
     }),
     { LEADERBOARD: kv },
+    { now },
   );
   const postJson = await postRes.json();
   assert.equal(postJson.ok, true);

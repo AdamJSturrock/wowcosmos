@@ -72,9 +72,10 @@ test('gallery page renders search, source/category filters, native modal lightbo
   assert.match(galleryJs, /classList\.toggle\('gallery-card-deferred', visible >= 12\)/);
   assert.match(galleryJs, /retryCardImage/);
 
-  // Native <dialog> lightbox compliance (no role="dialog", no aria-modal, closedby="any", <h1> title)
+  // Native dialog semantics with a heading below the page's main title.
   assert.match(html, /<dialog id="gallery-lightbox"[^>]*closedby="any"[^>]*aria-labelledby="gallery-lightbox-title">/);
-  assert.match(html, /<h1 id="gallery-lightbox-title"/);
+  assert.match(html, /<h2 id="gallery-lightbox-title"[^>]*aria-live="polite"/);
+  assert.match(html, /data-lightbox-error hidden/);
   assert.doesNotMatch(html, /<dialog[^>]*role="dialog"/);
   assert.doesNotMatch(html, /<dialog[^>]*aria-modal/);
 

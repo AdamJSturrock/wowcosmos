@@ -1,5 +1,6 @@
 import { achievementById, achievementCategories } from './achievements-data.js';
 import { achFormat, achLabel } from './achievements-i18n.js';
+import { presentAchievementToast, setGameAchievementProgress } from './achievement-toast.js';
 import { brandIcon } from './brand-icons.js';
 import { sightings } from './celestial-sightings-data.js';
 import { escape } from './cartography.js';
@@ -44,12 +45,14 @@ function shieldBadgeMarkup(points, earned = true) {
 }
 
 function formatEarnedDate(ts) {
-  if (!ts) return '';
+  if (ts == null) return '';
+  const date = new Date(ts);
+  if (!Number.isFinite(date.getTime())) return '';
   try {
     const bcp47 = localeMeta(getLocale()).bcp47;
-    return new Intl.DateTimeFormat(bcp47, { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(ts));
+    return new Intl.DateTimeFormat(bcp47, { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
   } catch {
-    return new Date(ts).toISOString().slice(0, 10);
+    return date.toISOString().slice(0, 10);
   }
 }
 
@@ -80,6 +83,7 @@ export function createAchievementsUI({
   openCollectionBook,
   getSoundEnabled = () => false,
 }) {
+  setGameAchievementProgress(progress);
   const L = text => achLabel(text, getLocale());
   const launchers = [...document.querySelectorAll('.achievements-launch')];
 
@@ -144,7 +148,7 @@ export function createAchievementsUI({
       <button type="button" class="ach-button ach-reset" aria-controls="ach-reset-confirm" aria-expanded="false" hidden>${escape(L('Reset progress'))}</button>
       <button type="button" class="ach-button ach-undo" hidden>${escape(L('Undo reset'))}</button>
       <div id="ach-reset-confirm" class="ach-reset-confirm" role="group" aria-label="${escape(L('Confirm reset'))}" hidden>
-        <p>${escape(L('Clear visited places, lore read, and audio tour progress? (Draenei ship sightings are managed in Collections.)'))}</p>
+        <p>${escape(L('Clear visited places, lore, audio tours, and game achievement progress? Ship sightings stay in Collections.'))}</p>
         <button type="button" class="ach-button ach-cancel-reset">${escape(L('Keep progress'))}</button>
         <button type="button" class="ach-button ach-confirm-reset">${escape(L('Reset progress'))}</button>
       </div>
@@ -154,7 +158,7 @@ export function createAchievementsUI({
     if (!dialog.open || dialog.hasAttribute('data-closing')) return;
     if (!supportsTopLayerExit()) {
       dialog.setAttribute('data-closing', '');
-      const animations = dialog.getAnimations({ subtree: true });
+      const animations = dialog.getAnimations?.({ subtree: true }) || [];
       if (animations.length > 0) {
         await Promise.race([
           Promise.allSettled(animations.map(a => a.finished)),
@@ -230,8 +234,6 @@ export function createAchievementsUI({
   let activeToastEl = null;
   let activeToastTimer = null;
 
-  const supportsPopover = typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
-
   function announce(message) {
     if (typeof document.ariaNotify === 'function') {
       try {
@@ -253,7 +255,6 @@ export function createAchievementsUI({
     const item = toastQueue.shift();
     const toast = document.createElement('aside');
     toast.className = `ach-toast${item.meta ? ' ach-toast--meta' : ''}`;
-    if (supportsPopover) toast.setAttribute('popover', 'manual');
     const title = L(item.title);
     const kicker = L('Achievement Earned');
     toast.innerHTML = `
@@ -288,9 +289,6 @@ export function createAchievementsUI({
         ]);
       }
 
-      if (supportsPopover) {
-        try { toast.hidePopover(); } catch { /* ignore */ }
-      }
       toast.remove();
       if (activeToastEl === toast) activeToastEl = null;
       if (toastQueue.length) setTimeout(showNextToast, 260);
@@ -299,7 +297,8 @@ export function createAchievementsUI({
     const scheduleDismiss = (ms = 5600) => {
       clearTimeout(activeToastTimer);
       activeToastTimer = setTimeout(() => {
-        if (!toast.matches(':hover, :focus-within')) dismiss();
+        const hovered = window.matchMedia('(hover: hover)').matches && toast.matches(':hover');
+        if (!hovered && !toast.matches(':focus-within')) dismiss();
       }, ms);
     };
 
@@ -312,11 +311,9 @@ export function createAchievementsUI({
 
     toastRegion.append(toast);
     activeToastEl = toast;
-    if (supportsPopover) {
-      try { toast.showPopover(); } catch { /* ignore */ }
-    }
+    presentAchievementToast(toast);
     playCue(Boolean(item.meta));
-    announce(`${kicker}: ${title}. ${item.points} ${L('pts')}. Actions available.`);
+    announce(`${kicker}. ${title}. ${item.points} ${L('pts')}.`);
     scheduleDismiss(5800);
   }
 
@@ -353,11 +350,12 @@ export function createAchievementsUI({
     const expanded = expandedId === item.id;
     const pct = item.target > 0 ? Math.round((item.current / item.target) * 100) : 0;
     const hasCriteria = Boolean(item.criteriaStatus?.length);
+    const earnedDate = formatEarnedDate(item.earnedAt);
     const title = L(item.title);
     const desc = L(item.description);
     return `
       <article class="ach-card${item.complete ? ' is-earned' : ''}${item.meta ? ' is-meta' : ''}${expanded ? ' is-expanded' : ''}" data-ach-id="${escape(item.id)}">
-        <div class="ach-card-main" ${hasCriteria ? `role="button" tabindex="0" aria-expanded="${expanded}" data-ach-toggle="${escape(item.id)}"` : ''}>
+        <div class="ach-card-main" ${hasCriteria ? `role="button" tabindex="0" aria-expanded="${expanded}" data-ach-toggle="${escape(item.id)}"` : 'tabindex="-1"'}>
           <div class="ach-card-icon">
             <div class="ach-icon-frame${item.complete ? ' ach-icon-frame--earned' : ''}">${iconMarkup(item.icon, 52)}</div>
           </div>
@@ -369,7 +367,7 @@ export function createAchievementsUI({
             <p class="ach-card-desc">${escape(desc)}</p>
             <div class="ach-card-progress-row">
               ${item.complete
-                ? `<span class="ach-earned-date"><span class="ach-earned-check" aria-hidden="true">✓</span> ${escape(achFormat('earnedOn', d => `Earned ${d}`, formatEarnedDate(item.earnedAt)))}</span>`
+                ? `<span class="ach-earned-date"><span class="ach-earned-check" aria-hidden="true">✓</span> ${escape(earnedDate ? achFormat('earnedOn', d => `Earned ${d}`, earnedDate) : L('Earned'))}</span>`
                 : `<div class="ach-mini-bar"><span style="width:${pct}%"></span></div>
                    <span class="ach-count">${escape(achFormat('progressLabel', (c, m) => `${c} / ${m}`, item.current, item.target))}</span>`}
               ${hasCriteria ? `<span class="ach-expand-hint" aria-hidden="true">${expanded ? '▴' : '▾'}</span>` : ''}
@@ -458,9 +456,18 @@ export function createAchievementsUI({
       </div>`;
   }
 
-  function renderContent() {
-    const summary = progress.getSummary();
+  function renderContent({ keepFocus = true } = {}) {
+    const focused = dialog.contains(document.activeElement) ? document.activeElement : null;
+    const card = focused?.closest('[data-ach-id]');
+    const selector = (el, attr) => el.hasAttribute(attr) ? `[${attr}="${CSS.escape(el.getAttribute(attr))}"]` : '';
+    const keyAttrs = ['data-ach-tab', 'data-ach-open-cat', 'data-ach-toggle', 'data-ach-jump', 'data-ach-route', 'data-ach-tour', 'data-ach-stop'];
+    const focusSelector = focused && (
+      focused.matches('.ach-open-collection') ? '.ach-open-collection' :
+        (card ? selector(card, 'data-ach-id') + ' ' : '') +
+        (keyAttrs.map(attr => selector(focused, attr)).join('') || (card ? '.ach-card-main' : ''))
+    );
     const all = progress.evaluateAll();
+    const summary = progress.getSummary(all);
 
     crestPoints.textContent = String(summary.points);
     heroMeta.textContent = `${summary.points} / ${summary.totalPoints} ${L('pts')} · ${summary.earnedCount} / ${summary.totalCount} ${L('Achievements')}`;
@@ -502,6 +509,11 @@ export function createAchievementsUI({
     resetBtn.hidden = !progress.hasProgress;
     undoBtn.hidden = !progress.canUndoReset;
     if (!progress.hasProgress) showResetConfirm(false);
+    if (keepFocus && focused && (!focused.isConnected || focused.closest('[hidden]'))) {
+      const replacement = focusSelector && dialog.querySelector(focusSelector);
+      const active = tablist.querySelector('[aria-selected="true"]');
+      (replacement || active || closeBtn).focus({ preventScroll: true });
+    }
   }
 
   function showResetConfirm(show) {
@@ -532,13 +544,13 @@ export function createAchievementsUI({
     }
   }
 
-  function selectTab(tabId, moveFocus = false) {
+  function selectTab(tabId) {
     activeTab = tabId;
-    renderContent();
+    renderContent({ keepFocus: false });
     const tab = tablist.querySelector(`[data-ach-tab="${tabId}"]`);
     if (tab) {
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      if (moveFocus) tab.focus();
+      tab.focus({ preventScroll: true });
     }
   }
 
@@ -551,24 +563,21 @@ export function createAchievementsUI({
         expandedId = def.id;
       }
     }
-    renderContent();
-    if (dialog.open) {
-      if (achievementId) {
-        const card = dialog.querySelector(`[data-ach-id="${CSS.escape(achievementId)}"]`);
-        card?.scrollIntoView({ block: 'nearest' });
-      }
-      return;
+    progress.refresh();
+    renderContent({ keepFocus: !achievementId });
+    const wasOpen = dialog.open;
+    if (!wasOpen) {
+      dialog.removeAttribute('data-closing');
+      showResetConfirm(false);
+      opener = trigger || document.activeElement;
+      dialog.showModal();
+      dialog.scrollTop = 0;
     }
-    dialog.removeAttribute('data-closing');
-    showResetConfirm(false);
-    opener = trigger || document.activeElement;
-    dialog.showModal();
-    dialog.scrollTop = 0;
-    if (achievementId) {
-      const card = dialog.querySelector(`[data-ach-id="${CSS.escape(achievementId)}"]`);
-      card?.scrollIntoView({ block: 'nearest' });
-    }
-    closeBtn.focus({ preventScroll: true });
+    const card = achievementId && panelsHost.querySelector(`[data-ach-id="${CSS.escape(achievementId)}"]`);
+    if (card) {
+      card.scrollIntoView({ block: 'nearest' });
+      card.querySelector('.ach-card-main').focus({ preventScroll: true });
+    } else if (!wasOpen) closeBtn.focus({ preventScroll: true });
   }
 
   // ── Event Wiring ───────────────────────────────────────────────────────
@@ -578,7 +587,7 @@ export function createAchievementsUI({
 
   tablist.addEventListener('click', event => {
     const btn = event.target.closest('[data-ach-tab]');
-    if (btn) selectTab(btn.dataset.achTab, false);
+    if (btn) selectTab(btn.dataset.achTab);
   });
 
   tablist.addEventListener('keydown', event => {
@@ -592,7 +601,7 @@ export function createAchievementsUI({
     else if (event.key === 'End') next = tabs.length - 1;
     if (next !== -1) {
       event.preventDefault();
-      selectTab(tabs[next].dataset.achTab, true);
+      selectTab(tabs[next].dataset.achTab);
     }
   });
 
@@ -612,7 +621,7 @@ export function createAchievementsUI({
   panelsHost.addEventListener('click', event => {
     const catTile = event.target.closest('[data-ach-open-cat]');
     if (catTile) {
-      selectTab(catTile.dataset.achOpenCat, false);
+      selectTab(catTile.dataset.achOpenCat);
       return;
     }
     const criterionBtn = event.target.closest('.ach-criterion-link');
@@ -665,16 +674,19 @@ export function createAchievementsUI({
   });
   confirmResetBtn.addEventListener('click', () => {
     showResetConfirm(false);
-    progress.reset();
+    const didReset = progress.reset();
+    if (didReset) toastQueue = toastQueue.filter(item => item.category === 'starships');
     refreshLaunchers();
-    renderContent();
-    announce(L('Achievement progress cleared.'));
+    renderContent({ keepFocus: false });
+    (undoBtn.hidden ? closeBtn : undoBtn).focus();
+    if (didReset) announce(L('Achievement progress cleared.'));
   });
   undoBtn.addEventListener('click', () => {
-    progress.undoReset();
+    const didUndo = progress.undoReset();
     refreshLaunchers();
-    renderContent();
-    announce(L('Previous achievement progress restored.'));
+    renderContent({ keepFocus: false });
+    (resetBtn.hidden ? closeBtn : resetBtn).focus();
+    if (didUndo) announce(L('Previous achievement progress restored.'));
   });
 
   dialog.addEventListener('close', () => {
@@ -684,6 +696,11 @@ export function createAchievementsUI({
   });
 
   refreshLaunchers();
+  window.addEventListener('wowcosmos:achievement-unlocked', () => {
+    progress.refresh();
+    refreshLaunchers();
+    if (dialog.open) renderContent();
+  });
   return {
     open,
     close() {

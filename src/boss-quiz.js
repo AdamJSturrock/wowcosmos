@@ -365,7 +365,7 @@ function initBossQuiz() {
   let stage3D = null;
   let stage3DFailed = false;
   const globalLbByFilter = new Map();
-  let globalLbLoading = false;
+  const globalLbRequests = new Map();
 
   // Dynamic variant pools (Raid Bosses & Heroes are instant; World Bosses & Battle Pets hydrate from R2 shards)
   const variantPools = {
@@ -675,9 +675,10 @@ function initBossQuiz() {
     renderLobbyLeaderboard();
   }
 
-  async function refreshGlobalLeaderboard(filter = state.lbFilter) {
-    if (globalLbLoading) return;
-    globalLbLoading = true;
+  async function refreshGlobalLeaderboard(filter = state.lbFilter, { force = false } = {}) {
+    if (globalLbRequests.has(filter) && !force) return;
+    const request = Symbol(filter);
+    globalLbRequests.set(filter, request);
     try {
       const isDaily = filter === 'daily';
       const variant = (filter === 'all' || isDaily) ? 'all' : filter;
@@ -689,13 +690,23 @@ function initBossQuiz() {
         dateKey: isDaily ? utcDateKey() : 'all',
         limit: 25,
       });
-      if (res?.ok && Array.isArray(res.entries)) {
+      if (res?.ok && globalLbRequests.get(filter) === request) {
         globalLbByFilter.set(filter, res.entries);
         renderLobbyLeaderboard();
       }
     } finally {
-      globalLbLoading = false;
+      if (globalLbRequests.get(filter) === request) globalLbRequests.delete(filter);
     }
+  }
+
+  function refreshBoardsAfterScore(run) {
+    const affected = ['all', run.variant];
+    if (run.mode === 'daily') affected.push('daily');
+    for (const filter of affected) {
+      globalLbByFilter.delete(filter);
+      globalLbRequests.delete(filter);
+    }
+    if (affected.includes(state.lbFilter)) refreshGlobalLeaderboard(state.lbFilter, { force: true });
   }
 
   function renderLobbyLeaderboard() {
@@ -1553,7 +1564,10 @@ function initBossQuiz() {
     if (els.summaryAccuracy) els.summaryAccuracy.textContent = `${accuracy}% (${correctCount}/${totalRounds})`;
     if (els.summaryStreak) els.summaryStreak.textContent = `🔥 ${state.bestStreak}x`;
     if (els.summarySpeed) els.summarySpeed.textContent = `${avgSpeed.toFixed(1)}s`;
-    if (els.summaryPb) els.summaryPb.hidden = !isNewPb;
+    if (els.summaryPb) {
+      els.summaryPb.hidden = !isNewPb;
+      els.summaryPb.textContent = '★ NEW PERSONAL BEST';
+    }
 
     if (els.summaryVerdict) {
       const ch = state.incomingChallenge;
@@ -1667,7 +1681,7 @@ function initBossQuiz() {
     }
     if (els.claimTagStatus) els.claimTagStatus.textContent = '';
 
-    // Submit score to Cloudflare KV global multi-player leaderboard asynchronously!
+    // Submit the score without delaying the match summary.
     submitGlobalScore({
       game: 'boss-quiz',
       callsign,
@@ -1681,18 +1695,20 @@ function initBossQuiz() {
       rankTitle: rank.title,
       dateKey: state.dateKey,
     }).then((res) => {
-      if (res?.ok && Array.isArray(res.entries) && res.entries.length) {
-        globalLbByFilter.set(state.mode === 'daily' ? 'daily' : state.variant, res.entries);
-        globalLbByFilter.delete('all');
-        renderSummaryHofRows(res.entries, true);
-        if (els.summaryPb && Number.isFinite(res.rank) && res.rank > 0) {
-          els.summaryPb.hidden = false;
-          els.summaryPb.textContent = isNewPb
-            ? `★ NEW PB · GLOBAL #${res.rank}!`
-            : `🌍 GLOBAL #${res.rank} ON LEADERBOARD!`;
-        }
-        renderLobbyLeaderboard();
+      if (lastCompletedRun?.runId !== runId) return;
+      if (res.ok) {
+        refreshBoardsAfterScore(lastCompletedRun);
+        if (res.entries.length) renderSummaryHofRows(res.entries, true);
       }
+      if (!els.summaryPb) return;
+      els.summaryPb.hidden = false;
+      const prefix = isNewPb ? '★ NEW PERSONAL BEST · ' : '';
+      const category = `${modeLabel}, ${diff.label}`;
+      els.summaryPb.textContent = !res.ok
+        ? prefix + (res.offline ? 'Global leaderboard unavailable' : 'Could not post score')
+        : res.rank == null
+          ? prefix + `Outside the top 50 for ${category}`
+          : `${prefix}Global #${res.rank} · ${category}`;
     });
 
     if (els.summaryRounds) {
@@ -1889,6 +1905,7 @@ function initBossQuiz() {
       url: shareOpts?.url,
       preferNativeShare: shareOpts?.preferNativeShare,
     });
+    if (outcome === 'cancelled') return;
     reporter(
       outcome === 'shared'
         ? '✓ Shared!'
@@ -1901,11 +1918,10 @@ function initBossQuiz() {
   // ── Event Wiring ────────────────────────────────────────────────────────
 
   const applyCallsignChange = (raw, { isCustom = true, sourceEl = null } = {}) => {
-    const cleaned = String(raw ?? '').trim().slice(0, 24);
+    const cleaned = saveCallsign(raw, { isCustom });
     if (!cleaned) return '';
     store.callsign = cleaned;
     saveStore(store);
-    saveCallsign(cleaned, { isCustom });
     syncCallsignInputs(sourceEl);
     renderLobbyLeaderboard();
     return cleaned;
@@ -1913,9 +1929,8 @@ function initBossQuiz() {
 
   els.callsignInputs.forEach((input) => {
     input.addEventListener('input', () => {
-      const cleaned = input.value.trim().slice(0, 24);
-      if (cleaned) {
-        applyCallsignChange(cleaned, { isCustom: true, sourceEl: input });
+      if (input.value.trim()) {
+        applyCallsignChange(input.value, { isCustom: true, sourceEl: input });
       }
     });
     input.addEventListener('blur', () => {
@@ -1942,7 +1957,7 @@ function initBossQuiz() {
   els.claimTagForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const input = els.summaryCallsignInput;
-    const raw = input ? input.value.trim().slice(0, 24) : '';
+    const raw = input ? input.value.trim() : '';
     if (!raw) {
       input?.setAttribute('aria-invalid', 'true');
       input?.focus();
@@ -1982,16 +1997,22 @@ function initBossQuiz() {
           rankTitle: run.rankTitle,
           dateKey: run.dateKey,
         });
-        if (res?.ok && Array.isArray(res.entries) && res.entries.length) {
-          globalLbByFilter.set(run.mode === 'daily' ? 'daily' : run.variant, res.entries);
-          globalLbByFilter.delete('all');
-          run.renderSummaryHofRows(res.entries, true);
-          renderLobbyLeaderboard();
+        if (lastCompletedRun !== run) return;
+        if (!res.ok) {
+          reportClaimTagStatus('Scorecard updated. Could not update the global leaderboard.');
+          return;
         }
+        refreshBoardsAfterScore(run);
+        if (res.entries.length) run.renderSummaryHofRows(res.entries, true);
+        if (res.rank == null) {
+          reportClaimTagStatus('Scorecard updated. This score is outside the top 50 for this category.');
+          return;
+        }
+        reportClaimTagStatus(`✓ Updated to "${updated}" on the leaderboard and scorecard!`);
       } else {
         syncSummaryShareHub();
+        reportClaimTagStatus(`✓ Scorecard updated to "${updated}"!`);
       }
-      reportClaimTagStatus(`✓ Updated to "${updated}" on the leaderboard & scorecard!`);
     } finally {
       if (els.claimTagSubmitBtn) els.claimTagSubmitBtn.disabled = false;
     }

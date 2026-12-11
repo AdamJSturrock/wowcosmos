@@ -345,7 +345,9 @@ function initSpaceSim() {
 
   let activeDossierBody = null;
   let lastSortieOutcome = null;
+  const sortieSubmitStatus = root.querySelector('[data-sortie-submit-status]');
   let activeLbScope = 'daily';
+  let leaderboardRequest = 0;
   const locale = root.dataset.locale || 'en';
 
   const hudShieldVal = root.querySelector('[data-hud-shield-val]');
@@ -841,6 +843,7 @@ function initSpaceSim() {
       },
       onSortieComplete(outcome) {
         lastSortieOutcome = outcome;
+        if (sortieSubmitStatus) sortieSubmitStatus.textContent = '';
         openArenaDialog('sortie');
       },
       onHudUpdate(data) {
@@ -1124,11 +1127,20 @@ function initSpaceSim() {
         mpPanelEl.hidden = false;
         if (mpKillfeedEl) mpKillfeedEl.hidden = false;
         if (mpRoomLabelEl) mpRoomLabelEl.textContent = `${mp.roomId.toUpperCase()} · ${mp.pilotCount} PILOTS`;
-        if (mpTransportEl) mpTransportEl.textContent = mp.transport === 'ws' ? 'WS LIVE' : mp.transport === 'http' ? 'ONLINE' : 'ARENA';
+        if (mpTransportEl) {
+          const status = {
+            websocket: 'Online',
+            'http-relay': mp.connected ? 'Online' : 'Connecting…',
+            connecting: 'Connecting…',
+            'offline-arena': 'Offline',
+            full: 'Arena full',
+          }[mp.transport] || '';
+          if (mpTransportEl.textContent !== status) mpTransportEl.textContent = status;
+        }
         if (mpBoardEl && Array.isArray(mp.scoreboard)) {
           mpBoardEl.innerHTML = mp.scoreboard.slice(0, 6).map((row) => `
-            <li class="${row.isSelf ? 'is-self' : ''}">
-              <span class="space-mp-name">${row.callsign}${row.isBot ? ' <small>ACE</small>' : ''}</span>
+            <li class="${row.isLocal ? 'is-self' : ''}">
+              <span class="space-mp-name">${escapeHtml(row.callsign)}${row.isBot ? ' <small>ACE</small>' : ''}</span>
               <span class="space-mp-kd">${row.kills}K · ${row.score}</span>
             </li>
           `).join('');
@@ -1887,21 +1899,26 @@ function initSpaceSim() {
   }
 
   async function renderLeaderboardList(scope = activeLbScope) {
+    const request = ++leaderboardRequest;
     activeLbScope = scope;
     for (const b of root.querySelectorAll('[data-lb-scope]')) {
       b.setAttribute('aria-pressed', b.dataset.lbScope === scope ? 'true' : 'false');
     }
     if (!lbListEl) return;
-    lbListEl.innerHTML = '<li class="space-lb-empty">Contacting Astrolabe Relay...</li>';
+    lbListEl.innerHTML = '<li class="space-lb-empty">Loading leaderboard…</li>';
     const data = await fetchSpaceLeaderboard({ mode: scope === 'daily' ? 'daily' : 'all', limit: 12 });
+    if (request !== leaderboardRequest) return;
     if (!data.entries || data.entries.length === 0) {
-      lbListEl.innerHTML = '<li class="space-lb-empty">No sortie runs recorded yet — launch today’s Daily Sortie to claim #1!</li>';
+      lbListEl.innerHTML = data.offline
+        ? '<li class="space-lb-empty">Global leaderboard unavailable.</li>'
+        : '<li class="space-lb-empty">No scores yet.</li>';
       return;
     }
-    lbListEl.innerHTML = data.entries.map((e, i) => `
+    const notice = data.offline ? '<li class="space-lb-empty">Global leaderboard unavailable. Showing your local scores.</li>' : '';
+    lbListEl.innerHTML = notice + data.entries.map((e, i) => `
       <li class="space-lb-row${e.isSelf ? ' is-self' : ''}">
         <span class="space-lb-rank">#${i + 1}</span>
-        <span class="space-lb-callsign">${e.callsign}${e.rankTitle ? ` <small>${e.rankTitle}</small>` : ''}</span>
+        <span class="space-lb-callsign">${escapeHtml(e.callsign)}${e.rankTitle ? ` <small>${escapeHtml(e.rankTitle)}</small>` : ''}</span>
         <span class="space-lb-score">${Number(e.score || 0).toLocaleString()} PTS</span>
       </li>
     `).join('');
@@ -1917,8 +1934,8 @@ function initSpaceSim() {
     const roomCounts = new Map();
     try {
       const roomsData = await engine.multiplayer.fetchRooms();
-      for (const r of roomsData?.rooms || []) {
-        roomCounts.set(r.roomId, r.pilots || 0);
+      for (const r of roomsData) {
+        roomCounts.set(r.roomId, r.pilotCount || 0);
       }
     } catch {
       // Offline graceful fallback
@@ -1949,7 +1966,7 @@ function initSpaceSim() {
           if (hangarCockpitPreview) setHangarCockpitPreviewState(false);
           engine.joinMultiplayer({ roomId, systemId: arena.systemId, callsign, fillBots });
           unlockSpaceAchievement('space-arena-pilot');
-          showBanner('ONLINE DOGFIGHT DEPLOYED', `${arena.name} · Room ${roomId.toUpperCase()}`, 3200);
+          showBanner(arena.name, `Room ${roomId.toUpperCase()}`, 3200);
         });
         mpArenaListEl.appendChild(card);
       }
@@ -2020,21 +2037,40 @@ function initSpaceSim() {
     if (engine.phase !== 'playing') engine.startImmediate();
     engine.spawnCapitalBoss();
   });
-  root.querySelector('[data-sortie-submit]')?.addEventListener('click', async () => {
+  root.querySelector('[data-sortie-submit]')?.addEventListener('click', async (event) => {
     if (!lastSortieOutcome) return;
+    const button = event.currentTarget;
+    const outcome = lastSortieOutcome;
     const callsign = setPlayerCallsign(sortieCallsignInput?.value || 'Vindicaar Ace');
-    const res = await submitSpaceScore({
-      callsign,
-      shipId: lastSortieOutcome.shipId,
-      score: lastSortieOutcome.result.total,
-      elapsedSec: lastSortieOutcome.elapsedSec,
-      kills: lastSortieOutcome.kills,
-      rankTitle: lastSortieOutcome.result.rankTitle,
-      mode: 'daily',
-      dateKey: lastSortieOutcome.sortie.dateKey,
-    });
-    showBanner('SCORE SUBMITTED', res.rank ? `Global Rank #${res.rank} · ${callsign}` : `Recorded for ${callsign}`, 3000);
-    renderLeaderboardList('daily');
+    button.disabled = true;
+    if (sortieSubmitStatus) sortieSubmitStatus.textContent = 'Submitting score…';
+    try {
+      const res = await submitSpaceScore({
+        callsign,
+        shipId: outcome.shipId,
+        score: outcome.result.total,
+        elapsedSec: outcome.elapsedSec,
+        kills: outcome.kills,
+        rankTitle: outcome.result.rankTitle,
+        mode: 'daily',
+        dateKey: outcome.sortie.dateKey,
+      });
+      if (outcome !== lastSortieOutcome || !sortieSubmitStatus) return;
+      if (res.ok && !res.offline) {
+        sortieSubmitStatus.textContent = res.rank ? `Daily rank #${res.rank}` : 'Score submitted.';
+        if (activeLbScope === 'daily') void renderLeaderboardList('daily');
+      } else if (res.offline) {
+        sortieSubmitStatus.textContent = 'Global leaderboard unavailable. Try again later.';
+      } else {
+        sortieSubmitStatus.textContent = 'The leaderboard couldn’t accept this score.';
+      }
+    } catch {
+      if (outcome === lastSortieOutcome && sortieSubmitStatus) {
+        sortieSubmitStatus.textContent = 'Couldn’t submit the score. Try again.';
+      }
+    } finally {
+      button.disabled = false;
+    }
   });
   root.querySelector('[data-sortie-share]')?.addEventListener('click', async () => {
     if (!lastSortieOutcome) return;

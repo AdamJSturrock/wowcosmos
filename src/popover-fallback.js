@@ -32,10 +32,11 @@ export function installPopoverFallback(trigger, popover) {
       change(false);
     }, true);
     document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !open()) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || !open()) return;
+      const inside = popover.contains(document.activeElement);
       event.preventDefault();
       change(false);
-      opener?.focus({ preventScroll: true });
+      if (inside) opener?.focus({ preventScroll: true });
     });
   }
   if (triggers.has(trigger)) return;

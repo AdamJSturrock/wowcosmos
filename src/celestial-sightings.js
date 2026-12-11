@@ -51,16 +51,22 @@ function storedProgress(storage, key = sightingsKey) {
   try {
     const saved = JSON.parse(storedValue(storage, key));
     if (!saved || typeof saved !== 'object') return null;
-    const known = ids => Array.isArray(ids) ? ids.filter(id => byId.has(id)) : [];
-    const found = known(saved?.found);
+    const ids = list => Array.isArray(list) ? list.filter(id => typeof id === 'string' && id) : [];
+    const found = ids(saved.found);
     const revision = Number.isSafeInteger(saved?.revision) && saved.revision >= 0 ? saved.revision : 0;
-    const previous = known(saved?.previous);
-    const locations = ships.map(({ id }) => saved?.placements?.[id]);
+    const previous = ids(saved.previous);
+    const savedPlacements = saved.placements && typeof saved.placements === 'object' && !Array.isArray(saved.placements)
+      ? saved.placements
+      : {};
+    const locations = ships.map(({ id }) => savedPlacements[id]);
+    const unknownPlacements = Object.fromEntries(Object.entries(savedPlacements).filter(([id, anchor]) => (
+      !byId.has(id) && typeof anchor === 'string' && anchor
+    )));
     const validTier = (anchor, index) => tierAnchorSets[ships[index].difficulty]?.has(anchor);
     const placements = new Set(locations).size === ships.length && locations.every(validTier)
-      ? Object.fromEntries(ships.map(({ id }, index) => [id, locations[index]]))
+      ? { ...unknownPlacements, ...Object.fromEntries(ships.map(({ id }, index) => [id, locations[index]])) }
       : undefined;
-    return { found, placements, revision, previous };
+    return { found, placements, unknownPlacements, revision, previous };
   } catch {
     return null;
   }
@@ -87,7 +93,7 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
   for (const oldKey of retiredSightingsKeys) removeValue(storage, oldKey);
   const existing = storedProgress(storage);
   const saved = existing || { found: [], revision: 0, previous: [] };
-  let placements = saved.placements || shuffleAnchors(random);
+  let placements = saved.placements || { ...saved.unknownPlacements, ...shuffleAnchors(random) };
   const found = new Set(saved.found);
   let { revision, previous } = saved;
 
@@ -99,7 +105,7 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
   function refresh() {
     const current = storedProgress(storage);
     if (!current || current.revision < revision) return;
-    if (current.placements) placements = current.placements;
+    placements = current.placements || { ...placements, ...current.unknownPlacements };
     if (current.revision > revision) {
       revision = current.revision;
       found.clear();
@@ -118,7 +124,7 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
 
   return {
     get placements() { return placements; },
-    get found() { return [...found]; },
+    get found() { return [...found].filter(id => byId.has(id)); },
     get clue() {
       const next = nextSighting();
       return next ? clueForSighting(next, placements) : null;
@@ -148,11 +154,11 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
       if (!byId.has(id)) return null;
       refresh();
       if (found.has(id)) return null;
-      const first = found.size === 0;
+      const first = ![...found].some(existingId => byId.has(existingId));
       found.add(id);
       previous = [];
       persist();
-      return { first, complete: found.size === byId.size };
+      return { first, complete: [...byId.keys()].every(knownId => found.has(knownId)) };
     },
   };
 }

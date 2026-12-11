@@ -443,7 +443,7 @@ export function summarizeResources(shard, catalog, zoneIds, gs) {
     return { catCounts, items: [], visibleTotal: 0, allTotal: 0, hasGas: false };
   }
 
-  const keys = zoneIds && zoneIds.length ? zoneIds : Object.keys(shard.zones);
+  const keys = zoneIds ?? Object.keys(shard.zones);
   for (const zid of keys) {
     const z = shard.zones[zid];
     if (!z?.nodes?.length) continue;
@@ -454,9 +454,6 @@ export function summarizeResources(shard, catalog, zoneIds, gs) {
       if (!meta) continue;
       allTotal++;
       if (catCounts[meta.cat] != null) catCounts[meta.cat]++;
-      if (gs && !matchesNodeFilter(nid, meta, { ...gs, nodeId: null, query: '' })) {
-        // Still include in category counts above; check if passes active filters for item list
-      }
       const prev = nodeCounts.get(nid);
       if (prev) {
         prev.count++;
@@ -727,26 +724,43 @@ export function formatTomTomRoute(nodes, title = '', maxStops = 24, { preserveOr
   }).join('\n');
 }
 
-export function formatQuestWaypoints(quest, fallbackMapId = null) {
+export function gatheringMapId(shardId, zoneId) {
+  return getCachedPoiShard(shardId)?.zones?.[zoneId]?.mapId
+    || getCachedShard(shardId)?.zones?.[zoneId]?.mapId
+    || null;
+}
+
+function questPointMapId(quest, zoneId, fallbackMapId, mapIdForZone) {
+  const primaryZone = quest.z || quest.s?.[1];
+  if (!zoneId || zoneId === primaryZone || !primaryZone) {
+    return quest.m || fallbackMapId || mapIdForZone(zoneId);
+  }
+  return mapIdForZone(zoneId);
+}
+
+export function formatQuestWaypoints(quest, fallbackMapId = null, mapIdForZone = () => null) {
   if (!quest) return '';
   const lines = [`-- WoWCosmos Quest: ${quest.n || 'Quest'}${quest.l ? ` (Lvl ${quest.l})` : ''}`];
-  const prefix = (quest.m || fallbackMapId) ? `/way #${quest.m || fallbackMapId}` : '/way';
+  const prefix = zoneId => {
+    const mapId = questPointMapId(quest, zoneId, fallbackMapId, mapIdForZone);
+    return mapId ? `/way #${mapId}` : '/way';
+  };
   const fmtPt = (x1000, y1000) => `${(x1000 / 10).toFixed(1)} ${(y1000 / 10).toFixed(1)}`;
   if (Array.isArray(quest.s) && quest.s.length >= 4) {
-    lines.push(`${prefix} ${fmtPt(quest.s[2], quest.s[3])} [!] Start: ${quest.s[0]}`);
+    lines.push(`${prefix(quest.s[1])} ${fmtPt(quest.s[2], quest.s[3])} [!] Start: ${quest.s[0]}`);
   }
   if (Array.isArray(quest.o)) {
     for (const obj of quest.o) {
       if (!Array.isArray(obj?.p) || obj.p.length < 2) continue;
       const label = obj.src && obj.src !== obj.n ? `${obj.n} (${obj.src})` : obj.n;
-      lines.push(`${prefix} ${fmtPt(obj.p[0], obj.p[1])} [Obj] ${label}`);
+      lines.push(`${prefix(obj.z)} ${fmtPt(obj.p[0], obj.p[1])} [Obj] ${label}`);
     }
   }
   const end = Array.isArray(quest.e) && quest.e.length >= 4 ? quest.e : quest.s;
   if (Array.isArray(end) && end.length >= 4) {
-    lines.push(`${prefix} ${fmtPt(end[2], end[3])} [?] Turn-in: ${end[0]}`);
+    lines.push(`${prefix(end[1])} ${fmtPt(end[2], end[3])} [?] Turn-in: ${end[0]}`);
   }
-  return lines.join('\n');
+  return lines.length > 1 ? lines.join('\n') : '';
 }
 
 /**
@@ -1726,6 +1740,8 @@ export function createGatheringCanvasRenderer(canvas) {
   function drawActiveQuestOverlay(quest, questId, mapCatalog, rectOpts, project, width, height, hoveredHitKey, selectedNodeKey) {
     if (!quest) return 0;
     let drawn = 0;
+    const shardId = shardForState(rectOpts.edition, rectOpts.expansion).id;
+    const mapIdForZone = zoneId => gatheringMapId(shardId, zoneId);
 
     const projectQuestPt = (zoneId, x1000, y1000) => {
       if (!zoneId || x1000 == null || y1000 == null) return null;
@@ -1903,7 +1919,7 @@ export function createGatheringCanvasRenderer(canvas) {
         objective: obj,
         zoneId: pt.zoneId,
         zoneName: pt.zoneName,
-        mapId: quest.m || null,
+        mapId: questPointMapId(quest, pt.zoneId, null, mapIdForZone),
         ux: pt.ux,
         uy: pt.uy,
         x: pt.sx,
@@ -1976,7 +1992,7 @@ export function createGatheringCanvasRenderer(canvas) {
         npcId: rawNpc[5] ?? null,
         zoneId: pt.zoneId,
         zoneName: pt.zoneName,
-        mapId: quest.m || null,
+        mapId: questPointMapId(quest, pt.zoneId, null, mapIdForZone),
         ux: pt.ux,
         uy: pt.uy,
         x: pt.sx,

@@ -72,10 +72,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <p class="nf-coord" id="nf-coord" hidden>${escape(tr('Last charted coordinate:', locale))} <code id="nf-path"></code></p>
 
           <div class="nf-actions">
-            <button type="button" class="library-button nf-hearth-btn" id="nf-hearth-btn" data-home-href="${escape(homeHref)}">
+            <a class="library-button nf-hearth-btn" id="nf-hearth-btn" href="${escape(homeHref)}" data-home-href="${escape(homeHref)}">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 5 7l-1 9 8 6 8-6-1-9-7-5Z"/><path d="M9.5 11.5c0-1.6 1.1-2.8 2.5-2.8s2.5 1.2 2.5 2.8c0 2.1-2.5 3.7-2.5 3.7s-2.5-1.6-2.5-3.7Z"/></svg>
-              ${escape(tr('Cast Hearthstone', locale))}
-            </button>
+              <span id="nf-hearth-label">${escape(tr('Cast Hearthstone', locale))}</span>
+            </a>
             <a class="nf-secondary-btn" href="${escape(atlasHref)}">${escape(tr('Explore the Atlas', locale))}</a>
             <button type="button" class="nf-ghost-btn" id="nf-roll-btn">${escape(tr('/roll 100 for excuse', locale))}</button>
           </div>

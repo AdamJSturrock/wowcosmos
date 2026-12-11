@@ -33,8 +33,8 @@ export const achievementsTranslations = {
     'Undo reset': 'Annuler',
     'Keep progress': 'Conserver',
     'Confirm reset': 'Confirmer la réinitialisation',
-    'Clear visited places, lore read, and audio tour progress? (Draenei ship sightings are managed in Collections.)':
-      'Effacer les lieux visités, les textes lus et la progression des visites audio ? (Les vaisseaux draeneï sont gérés dans Collections.)',
+    'Clear visited places, lore, audio tours, and game achievement progress? Ship sightings stay in Collections.':
+      'Effacer les lieux visités, les textes lus, les visites audio et la progression des hauts faits en jeu ? Les vaisseaux repérés restent dans Collections.',
     'Achievement progress cleared.': 'Progression des hauts faits réinitialisée.',
     'Previous achievement progress restored.': 'Progression précédente restaurée.',
     'Visited': 'Visité',
@@ -256,8 +256,8 @@ export const achievementsTranslations = {
     'Undo reset': 'Deshacer',
     'Keep progress': 'Mantener',
     'Confirm reset': 'Confirmar reinicio',
-    'Clear visited places, lore read, and audio tour progress? (Draenei ship sightings are managed in Collections.)':
-      '¿Borrar lugares visitados, historia leída y progreso de rutas de audio? (Los avistamientos draenei se gestionan en Colecciones.)',
+    'Clear visited places, lore, audio tours, and game achievement progress? Ship sightings stay in Collections.':
+      '¿Borrar los lugares visitados, las historias leídas, las rutas de audio y el progreso de logros de juego? Los avistamientos se conservan en Colecciones.',
     'Achievement progress cleared.': 'Progreso de logros reiniciado.',
     'Previous achievement progress restored.': 'Progreso anterior restaurado.',
     'Visited': 'Visitado',
@@ -479,8 +479,8 @@ export const achievementsTranslations = {
     'Undo reset': 'Rückgängig',
     'Keep progress': 'Behalten',
     'Confirm reset': 'Zurücksetzen bestätigen',
-    'Clear visited places, lore read, and audio tour progress? (Draenei ship sightings are managed in Collections.)':
-      'Besuchte Orte, gelesene Geschichte und Audiotour-Fortschritt löschen? (Draenei-Sichtungen werden in Sammlungen verwaltet.)',
+    'Clear visited places, lore, audio tours, and game achievement progress? Ship sightings stay in Collections.':
+      'Besuchte Orte, gelesene Geschichten, Audiotouren und Fortschritt bei Spielerfolgen löschen? Schiffssichtungen bleiben in der Sammlung.',
     'Achievement progress cleared.': 'Erfolgsfortschritt zurückgesetzt.',
     'Previous achievement progress restored.': 'Vorheriger Fortschritt wiederhergestellt.',
     'Visited': 'Besucht',
@@ -702,8 +702,8 @@ export const achievementsTranslations = {
     'Undo reset': 'Annulla',
     'Keep progress': 'Mantieni',
     'Confirm reset': 'Conferma ripristino',
-    'Clear visited places, lore read, and audio tour progress? (Draenei ship sightings are managed in Collections.)':
-      'Cancellare luoghi visitati, storie lette e progresso dei tour audio? (Gli avvistamenti draenei sono gestiti nelle Collezioni.)',
+    'Clear visited places, lore, audio tours, and game achievement progress? Ship sightings stay in Collections.':
+      'Cancellare i luoghi visitati, le storie lette, i tour audio e i progressi delle imprese di gioco? Gli avvistamenti restano nelle Collezioni.',
     'Achievement progress cleared.': 'Progresso delle imprese azzerato.',
     'Previous achievement progress restored.': 'Progresso precedente ripristinato.',
     'Visited': 'Visitato',

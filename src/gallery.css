@@ -531,6 +531,10 @@ dialog::backdrop {
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
 }
 
+.gallery-lightbox [hidden] { display: none; }
+.gallery-lightbox [data-lightbox-error] { text-align: center; }
+.gallery-lightbox [data-lightbox-retry] { width: auto; padding-inline: 12px; }
+
 .gallery-lightbox-foot {
   display: flex;
   flex-wrap: wrap;

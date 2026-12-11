@@ -1672,6 +1672,7 @@ export function createLive3DWorldStage(container, {
   onYawChange,
   onPositionChange,
   onStatusChange,
+  onContextLost,
   onModeChange,
   onMinimapUpdate,
   allowMovement = true,
@@ -1820,6 +1821,7 @@ export function createLive3DWorldStage(container, {
   let virtualRight = 0;
   let virtualUp = 0;
   let gyroEnabled = false;
+  let gyroRequest = 0;
   let gyroBaseAlpha = null;
   let gyroStartYaw = 0;
   let gyroTargetYaw = null;
@@ -4716,7 +4718,7 @@ export function createLive3DWorldStage(container, {
         canvas.style.width = '100%';
         canvas.style.height = '100%';
         canvas.style.display = 'block';
-        canvas.addEventListener('webglcontextlost', e => e.preventDefault(), false);
+        canvas.addEventListener('webglcontextlost', handleContextLost, false);
         container.appendChild(canvas);
 
         scene = new THREE.Scene();
@@ -4775,12 +4777,14 @@ export function createLive3DWorldStage(container, {
         container.addEventListener('pointermove', onPointerMove);
         container.addEventListener('pointerup', onPointerUp);
         container.addEventListener('pointercancel', onPointerUp);
+        container.addEventListener('lostpointercapture', onPointerUp);
         container.addEventListener('pointerleave', onPointerLeave);
         container.addEventListener('wheel', onWheel, { passive: false });
         container.addEventListener('gesturestart', onGesture, { passive: false });
         container.addEventListener('gesturechange', onGesture, { passive: false });
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
+        window.addEventListener('blur', clearMovementInput);
 
         lastFrameTime = performance.now();
         rafId = requestAnimationFrame(tick);
@@ -4893,15 +4897,15 @@ export function createLive3DWorldStage(container, {
 
   async function loadLocation(meta) {
     if (!meta) return false;
+    const myGen = ++loadGen;
     const preAtmoKey = meta.atmosphere || inferAtmosphereForPoint(meta.regionId, meta.worldX, meta.worldY, meta.zoneId);
     baseAtmoKey = ATMOSPHERE_PRESETS[preAtmoKey] ? preAtmoKey : 'elwynn';
     if (meta.timeOfDay && VALID_TIME_MODES.has(meta.timeOfDay)) {
       timeOfDay = meta.timeOfDay;
     }
     const ok = await ensureInitialized();
-    if (!ok || disposed) return false;
+    if (!ok || disposed || myGen !== loadGen) return false;
 
-    const myGen = ++loadGen;
     clearWorldSession();
     sessionAbort = new AbortController();
     const signal = sessionAbort.signal;
@@ -4972,7 +4976,8 @@ export function createLive3DWorldStage(container, {
     let wdt = wdtCache.get(wdtFid);
     if (!wdt) {
       const wdtBytes = await fetcher.fetch(wdtFid, { priority: 0, signal, cacheBytes: true });
-      if (!wdtBytes || signal.aborted || myGen !== loadGen || disposed) {
+      if (signal.aborted || myGen !== loadGen || disposed) return false;
+      if (!wdtBytes) {
         emitStatus('Could not reach CASC map data — try 360° Pano mode', false);
         return false;
       }
@@ -5144,7 +5149,8 @@ export function createLive3DWorldStage(container, {
   }
 
   function onPointerDown(event) {
-    if (disposed || (event.button && event.button !== 0)) return;
+    if (disposed || event.defaultPrevented || (event.button && event.button !== 0)
+      || event.target?.closest?.('button, a, input, select, textarea, [role="button"]')) return;
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     try { container?.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
 
@@ -5158,6 +5164,8 @@ export function createLive3DWorldStage(container, {
       container?.classList.add('is-dragging');
     } else if (activePointers.size === 2) {
       isDragging = false;
+      didDragMove = true;
+      velYaw = velPitch = 0;
       const pts = [...activePointers.values()];
       lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     }
@@ -5198,18 +5206,28 @@ export function createLive3DWorldStage(container, {
   }
 
   function onPointerUp(event) {
-    if (disposed) return;
+    if (disposed || !activePointers.has(event.pointerId)) return;
     const wasSingle = activePointers.size === 1;
     activePointers.delete(event.pointerId);
     try { container?.releasePointerCapture?.(event.pointerId); } catch { /* ignore */ }
+    if (event.type !== 'pointerup') {
+      didDragMove = true;
+      velYaw = velPitch = 0;
+    }
+    if (activePointers.size < 2) lastPinchDist = 0;
     if (activePointers.size === 0) {
       isDragging = false;
       container?.classList.remove('is-dragging');
-      if (movementEnabled && wasSingle && !didDragMove && navMode === 'walk') {
+      if (movementEnabled && wasSingle && !didDragMove && navMode === 'walk'
+          && Math.hypot(event.clientX - pointerDownPos.x, event.clientY - pointerDownPos.y) <= 6) {
         lastHoverRaycastAt = 0;
         updateGroundHoverCursor(event.clientX, event.clientY);
         if (hoveredGroundHit?.point) startWalkGlideTo(hoveredGroundHit.point);
       }
+    } else if (activePointers.size === 1) {
+      const [pt] = activePointers.values();
+      lastPointer = { ...pt };
+      isDragging = true;
     }
   }
 
@@ -5229,6 +5247,11 @@ export function createLive3DWorldStage(container, {
   function onGesture(event) {
     if (disposed) return;
     event.preventDefault();
+  }
+
+  function handleContextLost(event) {
+    event.preventDefault();
+    if (!disposed) onContextLost?.();
   }
 
   function triggerJump() {
@@ -5267,7 +5290,8 @@ export function createLive3DWorldStage(container, {
   }
 
   async function setGyroEnabled(enable) {
-    if (typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') {
+    const request = ++gyroRequest;
+    if (disposed || typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') {
       return false;
     }
     if (!enable) {
@@ -5281,7 +5305,7 @@ export function createLive3DWorldStage(container, {
     if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
       try {
         const perm = await window.DeviceOrientationEvent.requestPermission();
-        if (perm !== 'granted') return false;
+        if (disposed || request !== gyroRequest || perm !== 'granted') return false;
       } catch {
         return false;
       }
@@ -5696,14 +5720,17 @@ export function createLive3DWorldStage(container, {
   }
 
   function onKeyDown(event) {
-    if (disposed || !movementEnabled) return;
+    if (disposed || !movementEnabled || event.defaultPrevented || event.isComposing
+        || event.metaKey || event.ctrlKey || event.altKey || event.target?.isContentEditable
+        || container?.closest?.('dialog:not([open])')) return;
     const tag = event.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const code = event.code;
     if (code === 'KeyF') {
-      setNavMode(navMode === 'walk' ? 'fly' : 'walk');
+      if (!event.repeat) setNavMode(navMode === 'walk' ? 'fly' : 'walk');
       return;
     }
+    if (code === 'Space' && event.target?.closest?.('button, a, summary, [role="button"]')) return;
     if (code === 'Space' && navMode === 'walk') {
       event.preventDefault();
       if (!event.repeat) triggerJump();
@@ -5711,6 +5738,7 @@ export function createLive3DWorldStage(container, {
       return;
     }
     if (/^(KeyW|KeyA|KeyS|KeyD|KeyQ|KeyE|KeyC|Space|ShiftLeft|ShiftRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(code)) {
+      if (!code.startsWith('Shift')) event.preventDefault();
       keysDown.add(code);
       walkGlide = null;
     }
@@ -5718,6 +5746,17 @@ export function createLive3DWorldStage(container, {
 
   function onKeyUp(event) {
     keysDown.delete(event.code);
+  }
+
+  function clearMovementInput() {
+    keysDown.clear();
+    activePointers.clear();
+    isDragging = false;
+    container?.classList.remove('is-dragging');
+    velYaw = velPitch = 0;
+    lastPinchDist = 0;
+    walkGlide = null;
+    setVirtualMove(0, 0, 0);
   }
 
   function setNavMode(nextMode) {
@@ -6114,6 +6153,7 @@ export function createLive3DWorldStage(container, {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    clearMovementInput();
     if (rafId) cancelAnimationFrame(rafId);
     clearWorldSession();
 
@@ -6122,6 +6162,7 @@ export function createLive3DWorldStage(container, {
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);
       container.removeEventListener('pointercancel', onPointerUp);
+      container.removeEventListener('lostpointercapture', onPointerUp);
       container.removeEventListener('pointerleave', onPointerLeave);
       container.removeEventListener('wheel', onWheel);
       container.removeEventListener('gesturestart', onGesture);
@@ -6131,6 +6172,7 @@ export function createLive3DWorldStage(container, {
     if (typeof window !== 'undefined') {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', clearMovementInput);
       if (gyroEnabled) {
         window.removeEventListener('deviceorientation', onDeviceOrientation);
         gyroEnabled = false;
@@ -6161,6 +6203,7 @@ export function createLive3DWorldStage(container, {
     }
 
     if (renderer) {
+      renderer.domElement?.removeEventListener('webglcontextlost', handleContextLost, false);
       const gl = renderer.getContext?.();
       renderer.dispose?.();
       gl?.getExtension?.('WEBGL_lose_context')?.loseContext?.();
@@ -6196,7 +6239,10 @@ export function createLive3DWorldStage(container, {
     setAllowZoom(enabled) { zoomEnabled = Boolean(enabled); },
     setAllowMovement(enabled) {
       movementEnabled = Boolean(enabled);
-      if (!movementEnabled && groundCursorMesh) groundCursorMesh.visible = false;
+      if (!movementEnabled) {
+        clearMovementInput();
+        if (groundCursorMesh) groundCursorMesh.visible = false;
+      }
     },
     faceNorth() {
       yawDeg = 0;

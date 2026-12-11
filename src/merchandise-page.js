@@ -5,8 +5,10 @@ if (controls) {
   const search = controls.querySelector('#merch-search');
   const regionSelect = controls.querySelector('#merch-region');
   const status = controls.querySelector('#merch-status');
-  const notice = document.querySelector('#merch-notice');
   const empty = document.querySelector('#merch-empty');
+  const jumps = document.querySelector('.merch-hero nav');
+  const jumpLinks = jumps?.querySelectorAll('a[href^="#"]') || [];
+  const pageLang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
   const categoryButtons = [...controls.querySelectorAll('[data-merch-category]')];
   const brandButtons = [...controls.querySelectorAll('[data-merch-brand]')];
   const sections = [...document.querySelectorAll('[data-merch-section]')];
@@ -15,13 +17,11 @@ if (controls) {
     category: node.dataset.category || '',
     brand: node.dataset.brand || '',
     search: (node.dataset.search || '').toLowerCase(),
-    amazonQuery: node.dataset.amazonQuery || '',
     gearHandle: node.dataset.gearHandle || '',
     gearUs: node.dataset.gearUs === '1',
     gearEu: node.dataset.gearEu === '1',
     primaryLink: node.querySelector('[data-merch-primary-link]'),
     gearLink: node.querySelector('[data-gear-link]'),
-    amazonLink: node.querySelector('[data-amazon-link]'),
   }));
 
   let activeCategory = 'all';
@@ -32,7 +32,7 @@ if (controls) {
     const fallback = controls.dataset.defaultRegion || 'uk';
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && STORE_REGIONS[saved]) return saved;
+      if (saved && Object.hasOwn(STORE_REGIONS, saved)) return saved;
     } catch { /* ignore storage errors */ }
     if (fallback === 'uk') {
       const lang = (navigator.language || '').toLowerCase();
@@ -59,15 +59,12 @@ if (controls) {
         if (card.primaryLink) card.primaryLink.href = gearUrl;
       }
     }
-
-    if (notice) {
-      notice.textContent = `As an Amazon Associate we earn from qualifying purchases. Showing ${region.gearName} links for ${region.label}; Amazon links route automatically to your local store. Check each retailer for live pricing and availability.`;
-    }
   }
 
   function render() {
     const terms = (search?.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
     let visibleTotal = 0;
+    const visibleShelves = new Set();
 
     for (const card of cards) {
       const okCat = activeCategory === 'all' || card.category === activeCategory;
@@ -75,16 +72,24 @@ if (controls) {
       const okQuery = terms.every(term => card.search.includes(term));
       const show = okCat && okBrand && okQuery;
       card.node.hidden = !show;
-      if (show) visibleTotal++;
+      if (show) {
+        visibleTotal++;
+        visibleShelves.add(card.category);
+      }
     }
 
-    for (const section of sections) {
-      const hasVisible = [...section.querySelectorAll('[data-merch-card]')].some(el => !el.hidden);
-      section.hidden = !hasVisible;
+    for (const section of sections) section.hidden = !visibleShelves.has(section.id);
+    if (jumps) {
+      for (const link of jumpLinks) link.hidden = !visibleShelves.has(link.hash.slice(1));
+      jumps.hidden = visibleTotal === 0;
     }
 
     if (status) {
-      status.textContent = `${visibleTotal} ${visibleTotal === 1 ? 'product' : 'products'}`;
+      const labels = {
+        de: ['Produkt', 'Produkte'], es: ['producto', 'productos'],
+        fr: ['produit', 'produits'], it: ['prodotto', 'prodotti'],
+      }[pageLang] || ['product', 'products'];
+      status.textContent = `${visibleTotal} ${labels[visibleTotal === 1 ? 0 : 1]}`;
     }
     if (empty) empty.hidden = visibleTotal > 0;
 

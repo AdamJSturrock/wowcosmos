@@ -156,9 +156,9 @@ function bookTile(book, optimizedCovers, locale = DEFAULT_LOCALE) {
     book.edition.isbn13, book.edition.isbn10, yearFor(book),
     ...characters, ...factions, ...eras, ...collections,
   ].filter(Boolean))].join(' ');
-  const attrs = { search, title, published: book.edition.published, series,
-    authors: JSON.stringify(book.authors), character: JSON.stringify(characters), faction: JSON.stringify(factions),
-    era: JSON.stringify(eras), collection: JSON.stringify(collections) };
+  const attrs = { search, title, published: book.edition.published, series: book.series,
+    authors: JSON.stringify(book.authors), character: JSON.stringify(topic.characters || []), faction: JSON.stringify(topic.factions || []),
+    era: JSON.stringify(topic.eras || []), collection: JSON.stringify(topic.collections || []) };
   return `<li class="library-book" data-book ${Object.entries(attrs).map(([key, value]) => `data-${key}="${escape(value)}"`).join(' ')}>
     <a href="${escape(localizePath(bookPath(book.id), locale))}">
       <span class="book-stand${book.cover?.panels ? ' book-stand--paired' : ''}">${book.cover?.panels ? pairedCovers(book.cover.panels, false, locale) : cover(book, optimizedCovers, 'shelf', locale)}</span>
@@ -295,7 +295,7 @@ function publisherPrice(price, locale = DEFAULT_LOCALE) {
 
 function browseShelf(group, shelf, locale = DEFAULT_LOCALE, translateLabel = true) {
   const label = translateLabel ? tr(shelf, locale) : shelf;
-  const query = new URLSearchParams({ group, shelf: label });
+  const query = new URLSearchParams({ group, shelf });
   return `<a href="${escape(localizePath(libraryPath, locale) + '?' + query + '#bookshelves')}" rel="nofollow">${escape(label)}</a>`;
 }
 

@@ -1,5 +1,7 @@
 export default {
   "templates": {
+    "gallery.count": "{shown} von {total} Werken",
+    "gallery.moreTours": "+{count} Touren",
     "site.title.home": "WoWCosmos · Ein Atlas zu World of Warcraft",
     "site.description.home": "Erkunde Azeroth und den Kosmos von Warcraft in einem interaktiven Fan-Atlas voller Welten, Reiche, Kontinente und Zonen.",
     "site.title.page": "{title} · WoWCosmos",
@@ -106,6 +108,17 @@ export default {
     "videos.playAria": "{title} abspielen"
   },
   "strings": {
+    "Close video player": "Videoplayer schließen",
+    "No community artworks yet.": "Noch keine Werke aus der Community.",
+    "Artwork failed to load.": "Das Bild konnte nicht geladen werden.",
+    "Try again": "Erneut versuchen",
+    "Original source": "Originalquelle",
+    "Featured tours": "Zugehörige Touren",
+    "WoWCosmos Concept Art": "WoWCosmos-Konzeptkunst",
+    "Official Blizzard Art": "Offizielle Blizzard-Kunst",
+    "CGI Cinematic": "CGI-Sequenz",
+    "Master Painting": "Gemälde",
+    "Title Card": "Titelbild",
     "Language": "Sprache",
     "Atlas": "Atlas",
     "Library": "Bibliothek",

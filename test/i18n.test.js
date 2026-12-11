@@ -62,6 +62,7 @@ test('language changes preserve public filters, invitations, model choices and s
   const cases = [
     ['/gallery/', '/fr/gallery/?q=arthas&type=map&utm_source=nav', '/de/gallery/?q=arthas&type=map'],
     ['/library/', '/it/library?group=author&shelf=Christie+Golden#bookshelves', '/de/library/?group=author&shelf=Christie+Golden#bookshelves'],
+    ['/library', '/fr/library?group=era&shelf=War+of+the+Ancients', '/de/library/?group=era&shelf=War+of+the+Ancients'],
     ['/videos/', '/videos/?creator=nobbel87&group=creator', '/de/videos/?creator=nobbel87&group=creator'],
     ['/models/', '/fr/models/the-lich-king/?variant=2&compare=frostmourne', '/de/models/the-lich-king/?variant=2&compare=frostmourne'],
     ['/boss-quiz/party/', '/boss-quiz/party/?code=ABCDE&token=private&playerId=123', '/de/boss-quiz/party/?code=ABCDE'],

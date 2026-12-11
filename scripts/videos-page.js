@@ -250,7 +250,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </header>
     <div class="library-content videos-content">
-      <section class="videos-controls" aria-label="${escape(tr('Filter lore videos', locale))}">
+      <section class="videos-controls" data-close-player="${escape(tr('Close video player', locale))}" aria-label="${escape(tr('Filter lore videos', locale))}">
         <div class="videos-controls-top">
           <div class="library-search">
             <label for="videos-search">${escape(tr('Search videos, creators, zones, or books', locale))}</label>

@@ -89,33 +89,29 @@ if (controls) {
   const bcp47 = localeMeta(locale).bcp47;
   const comparison = new Intl.Collator(bcp47, { numeric: true, sensitivity: 'base' });
   const alphabetically = comparison.compare;
-  const eraOrder = new Map();
-  eras.forEach((name, index) => {
-    eraOrder.set(name, index);
-    if (locale !== 'en') eraOrder.set(tr(name, locale), index);
-  });
+  const eraOrder = new Map(eras.map((name, index) => [name, index]));
   const normalize = value => value.toLocaleLowerCase(bcp47).normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/g, '').replace(/(\d)[-\u2010-\u2015](?=[0-9x])/g, '$1');
-  const dateUnlisted = uiLabel('Date unlisted', locale);
-  const standaloneLabel = uiLabel('Standalone books', locale);
-  const authorUnlisted = uiLabel('Author unlisted', locale);
+  const dateUnlisted = 'Date unlisted';
+  const standaloneLabel = 'Standalone books';
+  const authorUnlisted = 'Author unlisted';
+  const shelfLabel = value => uiLabel(value, locale);
 
   function readBook(tile, category, categoryLabel) {
     const { title, published, series, search, authors, collection, character, faction, era } = tile.dataset;
     const bookTitle = tr(title, locale);
-    const mapFacet = list => list.map(item => tr(item, locale));
     const facets = {
       category: [categoryLabel],
-      series: [series && series !== 'undefined' ? tr(series, locale) : standaloneLabel],
+      series: [series && series !== 'undefined' ? series : standaloneLabel],
       author: labelsOr(readLabels(authors), authorUnlisted),
-      collection: mapFacet(readLabels(collection)),
+      collection: readLabels(collection),
       year: [published ? published.slice(0, 4) : dateUnlisted],
-      character: mapFacet(readLabels(character)),
-      faction: mapFacet(readLabels(faction)),
-      era: mapFacet(readLabels(era)),
+      character: readLabels(character),
+      faction: readLabels(faction),
+      era: readLabels(era),
     };
     return {
       tile, category, title: bookTitle, published, facets,
-      searchable: normalize([search, bookTitle, ...Object.values(facets).flat()].join(' ')),
+      searchable: normalize([search, bookTitle, ...Object.values(facets).flat().flatMap(value => [value, shelfLabel(value)])].join(' ')),
     };
   }
 
@@ -135,7 +131,7 @@ if (controls) {
       return (a, b) => (a === dateUnlisted) - (b === dateUnlisted) ||
         (order === 'oldest' ? 1 : -1) * alphabetically(a, b);
     }
-    return alphabetically;
+    return (a, b) => alphabetically(shelfLabel(a), shelfLabel(b));
   }
 
   function renderShelves(destination, groups) {
@@ -147,7 +143,7 @@ if (controls) {
       const list = document.createElement('ul');
       shelf.className = 'library-shelf';
       heading.id = `shelf-${index}`;
-      heading.textContent = name;
+      heading.textContent = shelfLabel(name);
       shelf.setAttribute('aria-labelledby', heading.id);
       shelf.dataset.category = books[0].category;
       list.append(...books.map(({ tile }) => {
@@ -198,19 +194,21 @@ if (controls) {
     const unchanged = group.value === lastShelfGroup && names.length === lastShelfOptions.length &&
       names.every((name, i) => name === lastShelfOptions[i]);
     if (!unchanged) {
-      shelfChoice.replaceChildren(new Option(uiLabel('All shelves', locale), ''), ...names.map(name => new Option(name, name)));
+      shelfChoice.replaceChildren(new Option(uiLabel('All shelves', locale), ''), ...names.map(name => new Option(shelfLabel(name), name)));
       lastShelfGroup = group.value;
       lastShelfOptions = names;
     }
     shelfControl.hidden = group.value === 'category' || names.length < 2;
-    setChoice(shelfChoice, selectedShelf, '');
+    // Older links stored the translated label instead of the shared shelf key.
+    const oldKey = names.find(name => shelfLabel(name) === selectedShelf);
+    setChoice(shelfChoice, names.includes(selectedShelf) ? selectedShelf : oldKey, '');
     selectedShelf = shelfChoice.value;
   }
 
   function update() {
     const terms = normalize(search.value).trim().split(/\s+/).filter(Boolean);
     const candidates = books.filter(book => (category === 'all' || book.category === category));
-    const grouped = getShelves(candidates, group.value, locale);
+    const grouped = getShelves(candidates, group.value);
     const names = [...grouped.keys()].sort(shelfOrder(group.value, sort.value, categoryOrder));
     refreshShelfChoice(names);
 

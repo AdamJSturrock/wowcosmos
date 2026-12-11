@@ -540,7 +540,7 @@ function updateLanguageSwitchers(routeHash) {
     const codeSpan = summary?.querySelector('span');
     const nav = desktop.querySelector('.lang-switcher-menu');
     if (summary) {
-      summary.setAttribute('aria-label', `${langLabel}: ${current.nativeName}`);
+      summary.setAttribute('aria-label', `${current.short} · ${langLabel} (${current.nativeName})`);
       summary.title = langLabel;
     }
     if (codeSpan) codeSpan.textContent = current.short;
