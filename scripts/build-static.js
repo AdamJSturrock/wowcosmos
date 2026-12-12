@@ -1,7 +1,8 @@
 import { rmSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
-import { archivePaths } from '../src/archives-catalog.js';
+import { archiveAliases } from '../src/archives-aliases.js';
+import { archivePaths, archiveWorkPath } from '../src/archives-catalog.js';
 import { renderArchiveRoute } from './archive-routes.js';
 import { libraryBooks, libraryIndexPath, renderLibraryIndex } from './library-catalog.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
@@ -365,7 +366,12 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     optimizedCovers.add(book.id);
   }
 }));
-await writeFile(new URL('_redirects', output), renderCoverFallbackRedirects(libraryBooks, optimizedCovers));
+const archiveRedirects = LOCALES.flatMap(locale => [...archiveAliases].flatMap(([id, target]) => {
+  const source = archiveWorkPath(id, locale);
+  const destination = localizePath(target, locale);
+  return [source, source.slice(0, -1)].map(path => `${path} ${destination} 301\n`);
+})).join('');
+await writeFile(new URL('_redirects', output), archiveRedirects + renderCoverFallbackRedirects(libraryBooks, optimizedCovers));
 for (const locale of LOCALES) {
   const homeDir = new URL(localizePath('/', locale).slice(1), output);
   if (locale !== 'en') await mkdir(homeDir, { recursive: true });

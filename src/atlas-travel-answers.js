@@ -103,9 +103,15 @@ export const atlasTravelAnswers = new Map([
         question: 'Where do you exchange crests in Silvermoon City?',
         answer: 'Speak to Vaskarn next to Cuzolth. In Midnight Season 2, complete Vaskarn’s Equipment Seminar and Upgrade Practicum to unlock crest exchanges.',
       },
+      {
+        question: 'Where is the Traveling Raven for Talebound rewards?',
+        answer: 'In Retail, find the Traveling Raven outside the bank near the Silvermoon City Trading Post, around 49.5, 65.5. It shows the rewards unlocked by your Talebound achievements.',
+        waypoint: '/way #2393 49.5 65.5 Traveling Raven',
+      },
     ],
     links: [
       { label: 'Eversong Woods map', href: '/midnight/quelthalas/eversong-woods/' },
+      { label: 'Talebound changes and rewards', href: '/news/talebound-december-11-hotfix/' },
     ],
   }],
   ['/forever/kalimdor/winterspring/', {

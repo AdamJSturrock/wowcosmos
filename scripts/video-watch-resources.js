@@ -119,14 +119,16 @@ function atlasEntry(video, placeId) {
     || entries.find(entry => entry.edition === 'retail') || entries[0];
 }
 
-export function renderWatchAtlas(video, locale = DEFAULT_LOCALE) {
+export function renderWatchAtlas(video, locale = DEFAULT_LOCALE, archivePlaces = []) {
   const places = [...new Set(video.places || [])]
     .sort((a, b) => Number(broadPlaces.has(a)) - Number(broadPlaces.has(b)))
     .map(id => atlasEntry(video, id)).filter(Boolean).slice(0, 3);
-  if (!places.length) return '';
+  const archiveEntries = archivePlaces.map(({ id }) => atlasEntry(video, id)).filter(Boolean);
+  const entries = new Map([...archiveEntries, ...places].map(place => [place.placeId, place]));
+  if (!entries.size) return '';
   return `<section class="watch-section watch-resource-section watch-atlas" id="watch-atlas" aria-labelledby="watch-atlas-title">
     <h2 id="watch-atlas-title">${escape(watchText('atlasPlaces', locale))}</h2>
-    <ul class="watch-resource-grid watch-atlas-grid">${places.map(place => {
+    <ul class="watch-resource-grid watch-atlas-grid">${[...entries.values()].map(place => {
       const kind = instanceById.get(place.placeId)?.kind;
     const type = kind === 'raid' ? tr('Raid', locale) : kind === 'dungeon' ? tr('Dungeon', locale) : '';
     const spot = place.art || place.backdrop;

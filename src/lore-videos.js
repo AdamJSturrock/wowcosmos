@@ -973,7 +973,7 @@ export const loreVideos = [
     topics: ["official","timeline"],
     summary: "Ten thousand years ago, Emperor Shaohao seeks the Waterspeakers' counsel and beholds a terrifying vision of the Great Sundering.",
     places: ["pandaria","vale-of-eternal-blossoms"],
-    books: ["exploring-azeroth-pandaria"],
+    books: ["exploring-azeroth-pandaria","pearl-of-pandaria"],
   },
   {
     id: "afpRzcAAZVM",
@@ -1033,7 +1033,7 @@ export const loreVideos = [
     topics: ["official","timeline"],
     summary: "As the world breaks apart around them, Emperor Shaohao makes the ultimate sacrifice to shroud Pandaria in protective mists.",
     places: ["pandaria","kun-lai-summit","vale-of-eternal-blossoms"],
-    books: ["exploring-azeroth-pandaria","chronicle-volume-1"],
+    books: ["exploring-azeroth-pandaria","chronicle-volume-1","pearl-of-pandaria"],
   },
   {
     id: "IgY1YrAHYBI",

@@ -2,6 +2,7 @@ import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { videosPath, videoWatchPath } from '../src/library-paths.js';
 import { creatorById, youtubePlayerUrl, youtubeThumbUrl, youtubeWatchUrl } from '../src/lore-videos.js';
+import { archiveContextForPath, renderArchiveExhibitLink } from './archive-destination-context.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { watchDetails, watchText } from './video-watch-details.js';
 import { transcriptFor } from './video-watch-transcripts.js';
@@ -71,7 +72,9 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, opt
     ? renderExternalTranscript(youtubeUrl, hasChapters ? 'h3' : 'h2', locale)
     : '';
   const books = renderWatchBooks(video, locale, optimizedCovers);
-  const atlas = renderWatchAtlas(video, locale);
+  const { work: archiveWork, exhibit } = archiveContextForPath(basePath);
+  const atlas = renderWatchAtlas(video, locale, archiveWork?.places);
+  const exhibitLink = renderArchiveExhibitLink(exhibit, locale);
   const watchNext = renderWatchNext(video, locale);
   const tours = renderWatchTours(video, locale);
   const characters = renderWatchCharacters(video, locale);
@@ -150,6 +153,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
             <a class="video-youtube-link" href="${escape(youtubeUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(watchAria)}">YouTube <span aria-hidden="true">↗</span></a>
           </div>
           <p class="video-watch-description">${escape(description)}</p>
+          ${exhibitLink ? `<p class="video-watch-description">${exhibitLink}</p>` : ''}
           ${hasChapters ? '' : externalTranscript}
           ${sectionNav}
         </div>

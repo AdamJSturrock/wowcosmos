@@ -10,6 +10,9 @@ import { formatTemplate } from './catalogue-page.js';
 import { searchCopy } from '../src/search-copy.js';
 import * as archiveCatalog from '../src/archives-catalog.js';
 import { archiveText } from '../src/archives-copy.js';
+import { bookPath } from '../src/library-paths.js';
+import { mergeBookLinks } from '../src/library-links.js';
+import { placeBookIndex } from './library-catalog.js';
 import { atlasArchiveShelf } from '../src/atlas-archives.js';
 import { atlasTravelLabels } from '../src/atlas-travel-locales.js';
 import { canonicalSocialEntries, socialDestination, socialDestinationForPath, socialEntries, socialPath } from '../src/social-catalog.js';
@@ -358,7 +361,14 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
 
   const childDirectoryHtml = renderChildDirectoryHtml(basePath, entry, isHome, locale);
   const archiveShelf = atlasArchiveShelf(archiveCatalog, lore.id, { edition: loreEntry.edition, expansion: loreEntry.expansion, locale });
-  const atlasSeoContent = `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${archiveShelf}${childDirectoryHtml}</article>`;
+  const books = mergeBookLinks(placeBookIndex, lore.id).filter(book => {
+    const href = `href="${bookPath(book.id, locale)}"`;
+    return !loreHtml.includes(href) && !archiveShelf.includes(href);
+  });
+  const reading = books.length ? `<section><h3>${escapeHtml(tr('On the bookshelf', locale))}</h3>
+    <ul>${books.map(book => `<li><a href="${escapeHtml(bookPath(book.id, locale))}">${escapeHtml(tr(book.title, locale))}</a>
+      <p>${escapeHtml(tr(book.note, locale))}</p></li>`).join('')}</ul></section>` : '';
+  const atlasSeoContent = `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${archiveShelf}${reading}${childDirectoryHtml}</article>`;
 
   const desktopSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'atlas' });
   const mobileSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'overflow' });

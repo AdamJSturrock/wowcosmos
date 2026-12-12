@@ -17,7 +17,7 @@ export default {
     "Related audio tours": "Passende Audiotouren",
     "Machinima & fan films": "Machinima und Fanfilme",
     "Raid trailers, comedy and stories made by Warcraft players.": "Raid-Trailer, Komödien und Geschichten von Warcraft-Spielern.",
-    "Browse all fan films": "Alle Fanfilme ansehen",
+    "Browse the Machinima library": "Zur Machinima-Bibliothek",
     "On this page": "Auf dieser Seite",
     "Chapters": "Kapitel",
     "Lore notes": "Hintergründe zur Lore",
