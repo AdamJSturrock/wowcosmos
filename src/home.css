@@ -200,9 +200,80 @@ img { max-width: 100%; }
   text-wrap: balance;
 }
 
-.home-addon-link {
-  margin: 0 0 clamp(14px, 2vw, 26px);
+.home-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(7px, 1.3vw, 13px);
+  width: min(100%, 580px);
+  margin: 20px auto 0;
+  padding: 5px 5px 5px clamp(10px, 1.7vw, 17px);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #100c1beb;
+  color: var(--text);
 }
+
+.home-search:focus-within { border-color: var(--focus); }
+.home-search > svg { color: var(--gold); }
+
+.home-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.home-search input::placeholder { color: var(--muted); }
+
+.home-search button {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: clamp(8px, 1.6vw, 18px);
+  border: 1px solid #f4dba8;
+  border-radius: 8px;
+  background: var(--gold);
+  color: #201525;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.home-search button:hover { background: var(--gold-bright); }
+
+.home-player-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  margin: 10px auto clamp(22px, 3vw, 38px);
+}
+
+.home-player-tools a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--subtle-edge);
+  border-radius: 7px;
+  background: #151022dd;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.home-player-tools a:is(:hover, :focus-visible) {
+  border-color: var(--focus);
+  color: var(--gold-bright);
+}
+
+.home-addon-link { margin: clamp(10px, 1.6vw, 18px) 0 0; }
 
 .home-addon-link a {
   display: inline-flex;
@@ -1396,6 +1467,7 @@ img { max-width: 100%; }
   .home-eyebrow::after {
     width: 16px;
   }
+  .home-player-tools a { min-height: 44px; }
   .world-triptych {
     grid-template-columns: 1fr;
     max-width: 440px;
@@ -1702,7 +1774,7 @@ img { max-width: 100%; }
   justify-content: space-between;
   gap: 12px 18px;
   max-width: 1180px;
-  margin: clamp(18px, 2.6vw, 26px) auto 0;
+  margin: 0 auto clamp(18px, 2.6vw, 26px);
   padding: 13px 18px;
   border-radius: 12px;
   border: 1px solid #efc98e66;

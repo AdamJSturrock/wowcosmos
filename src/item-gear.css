@@ -29,7 +29,7 @@
 .gear-compare-header p { margin-bottom: 0; }
 .gear-compare-form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(8rem, .7fr) auto;
   align-items: start;
   gap: .85rem;
   padding: 1rem;

@@ -42,6 +42,30 @@ export function instanceFloorSearch(search, floor) {
   return query ? `?${query}` : '';
 }
 
+function validInstanceBossId(value) {
+  return typeof value === 'string' && value.length <= 72
+    && /^(?:[1-9]\d{0,8}|classic-[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(value);
+}
+
+export function instanceBossFromSearch(search) {
+  const [value, duplicate] = new URLSearchParams(search).getAll('boss');
+  return duplicate === undefined && validInstanceBossId(value) ? value : null;
+}
+
+export function instanceBossSearch(search, bossId) {
+  const params = new URLSearchParams(search);
+  const value = String(bossId ?? '');
+  if (validInstanceBossId(value)) {
+    if (params.get('boss') === value && params.getAll('boss').length === 1) return search;
+    params.set('boss', value);
+  } else {
+    if (!params.has('boss')) return search;
+    params.delete('boss');
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 export function questIdFromSearch(search) {
   const [value, duplicate] = new URLSearchParams(search).getAll('quest');
   return duplicate === undefined && /^[1-9]\d{0,8}$/.test(value ?? '') ? Number(value) : null;

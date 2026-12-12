@@ -1,6 +1,7 @@
-import { searchCopy, searchFormat, searchTypeLabel } from './search-copy.js';
+import { searchCopy, searchEditionLabel, searchFormat, searchTypeLabel } from './search-copy.js';
 import {
-  cleanQuery, foldSearchText, orderResults, pageSize, readSearchState, searchHref, searchSite, searchTypes,
+  cleanQuery, foldSearchText, groupSearchResults, orderResults, pageSize, preferredSearchEdition,
+  readSearchState, rememberSearchEdition, searchHref, searchResultEditions, searchSite, searchTypes,
 } from './site-search.js';
 
 const locale = document.documentElement.lang;
@@ -18,16 +19,23 @@ const correction = document.querySelector('.search-correction');
 const controls = document.querySelector('.search-controls');
 const typeSelect = controls.querySelector('[name=type]');
 const sortSelect = controls.querySelector('[name=sort]');
+const editionSelect = controls.querySelector('[name=edition]');
 const facets = document.querySelector('.search-facets');
 const facetOptions = facets.querySelector('.search-facet-options');
 const list = document.querySelector('.search-result-list');
 const message = document.querySelector('.search-message');
+const recovery = document.querySelector('.search-recovery');
+const recoveryLinks = [...recovery.querySelectorAll('a')].map(link => ({
+  link, href: link.getAttribute('href'), type: link.dataset.searchRecovery,
+}));
 const pagination = document.querySelector('.search-pagination');
 const path = new URL(form.action).pathname;
 
 const icons = {
   atlas: 'M12 2v4m0 12v4M2 12h4m12 0h4m-3-4-7 3-3 7 7-3 3-7Z',
   guide: 'M4 5h5l3 2 3-2h5v13h-5l-3 2-3-2H4V5Zm8 2v13',
+  quest: 'M7 4h11v13l-6 3-6-3V5a1 1 0 0 1 1-1Zm5 4v4m0 3h.01',
+  achievement: 'M7 3h10v4h3v2a3 3 0 0 1-4 3m-8 0a3 3 0 0 1-4-3V7h3m0-4v7a5 5 0 0 0 10 0V3m-5 12v5m-4 0h8',
   model: 'm12 3 8 4.5v9L12 21l-8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9',
   gallery: 'M3 5h18v14H3V5Zm0 12 5-5 3 3 4-5 6 6M8 9h.01',
   video: 'M4 5h16v14H4V5Zm6 3.5 5.5 3.5-5.5 3.5v-7Z',
@@ -57,7 +65,7 @@ function motif(type) {
   return icon;
 }
 
-function resultRow(entry) {
+function resultRow({ entry, variants }) {
   const item = element('li', 'search-result');
   const link = element('a', 'search-result-link');
   link.href = entry.url;
@@ -80,6 +88,9 @@ function resultRow(entry) {
   const meta = element('span', 'search-result-meta');
   const typeLabel = searchTypeLabel(entry.type, locale);
   meta.append(element('span', 'search-result-type', typeLabel));
+  for (const edition of searchResultEditions(entry)) {
+    meta.append(element('span', 'search-result-edition', searchEditionLabel(edition)));
+  }
   if (entry.context && entry.context !== entry.title &&
       entry.context.toLocaleLowerCase(locale) !== typeLabel.toLocaleLowerCase(locale)) {
     const context = element('span', 'search-result-context', entry.context);
@@ -100,10 +111,25 @@ function resultRow(entry) {
   arrow.setAttribute('aria-hidden', 'true');
   link.append(art, detail, arrow);
   item.append(link);
+  if (variants.length) {
+    const alternatives = element('div', 'search-variants');
+    alternatives.append(element('span', '', copy.otherEras));
+    for (const variant of variants) {
+      const era = variant.context || searchEditionLabel(variant.edition);
+      const eraLink = element('a', 'search-variant-link', era);
+      eraLink.href = variant.url;
+      eraLink.setAttribute('aria-label', `${variant.title} (${era})`);
+      alternatives.append(eraLink);
+    }
+    item.append(alternatives);
+  }
   return item;
 }
 
-let state = readSearchState(new URLSearchParams(location.search));
+let state = readSearchState(new URLSearchParams(location.search), preferredSearchEdition());
+if (state.query && state.edition && !new URLSearchParams(location.search).has('edition')) {
+  history.replaceState(null, '', searchHref(path, state));
+}
 let lastSearch = { query: '', results: [], correction: '' };
 let sequence = 0;
 const filterButtons = new Map();
@@ -157,11 +183,24 @@ function renderMessage(body, actionLabel, action) {
   message.hidden = false;
 }
 
-function renderFilters(results) {
+function renderRecovery(query) {
+  const achievementQuery = /^(?:aotc|ahead of the curve)(?: |$)/u.test(foldSearchText(query));
+  for (const { link, href, type } of recoveryLinks) {
+    const queryPath = link.dataset.queryPath;
+    link.href = achievementQuery && type === 'achievement' ? `${href}category/dungeons-raids/`
+      : queryPath ? `${queryPath}?${new URLSearchParams({ q: query })}` : href;
+    if (achievementQuery && type === 'achievement') recovery.prepend(link);
+    else recovery.append(link);
+  }
+  recovery.hidden = false;
+}
+
+function renderFilters(available, matches) {
+  const groups = groupSearchResults(available);
   const counts = new Map();
-  for (const record of results) counts.set(record.type, (counts.get(record.type) ?? 0) + 1);
+  for (const { entry } of groups) counts.set(entry.type, (counts.get(entry.type) ?? 0) + 1);
   for (const [type, { button, count }] of filterButtons) {
-    const quantity = type ? counts.get(type) ?? 0 : results.length;
+    const quantity = type ? counts.get(type) ?? 0 : groups.length;
     const visible = !type || quantity > 0 || type === state.type;
     count.textContent = formatNumber.format(quantity);
     button.hidden = !visible;
@@ -170,6 +209,12 @@ function renderFilters(results) {
     option.hidden = !visible;
   }
   typeSelect.value = state.type;
+  const editions = new Set(matches.flatMap(searchResultEditions));
+  editionSelect.parentElement.hidden = !editions.size && !state.edition;
+  for (const option of editionSelect.options) {
+    option.disabled = Boolean(option.value && !editions.has(option.value) && option.value !== state.edition);
+  }
+  editionSelect.value = state.edition ?? '';
   sortSelect.value = state.sort;
 }
 
@@ -213,6 +258,7 @@ async function render(focusResults = false) {
 
   correction.hidden = true;
   message.hidden = true;
+  recovery.hidden = true;
   pagination.hidden = true;
   list.replaceChildren();
 
@@ -236,6 +282,7 @@ async function render(focusResults = false) {
       if (request !== sequence) return;
       heading.textContent = copy.unavailable;
       renderMessage('', copy.retry, () => void render(true));
+      renderRecovery(query);
       if (focusResults) heading.focus();
       return;
     }
@@ -247,28 +294,38 @@ async function render(focusResults = false) {
     correction.hidden = false;
   }
 
-  const filtered = state.type ? results.filter(entry => entry.type === state.type) : results;
+  const available = state.edition ? results.filter(entry => searchResultEditions(entry).includes(state.edition)) : results;
+  const filtered = state.type ? available.filter(entry => entry.type === state.type) : available;
   controls.hidden = !results.length;
-  facets.hidden = !results.length;
-  if (results.length) renderFilters(results);
+  facets.hidden = !available.length;
+  if (results.length) renderFilters(available, results);
 
   if (!filtered.length) {
     heading.textContent = searchFormat(copy.noResults, { query });
-    renderMessage(state.type && results.length ? '' : copy.noResultsHelp,
-      state.type && results.length ? copy.clearFilter : '', () => navigate({ type: '', page: 1 }, true));
+    if (state.type && available.length) {
+      renderMessage('', copy.clearFilter, () => navigate({ type: '', page: 1 }, true));
+    } else if (state.edition && results.length) {
+      renderMessage('', copy.clearEdition, () => {
+        rememberSearchEdition('');
+        navigate({ edition: '', page: 1 }, true);
+      });
+    } else {
+      renderMessage(copy.noResultsHelp);
+    }
+    renderRecovery(query);
     if (focusResults) heading.focus();
     return;
   }
 
-  heading.textContent = searchFormat(filtered.length === 1 ? copy.oneResult : copy.results, {
-    count: formatNumber.format(filtered.length), query,
+  const groups = groupSearchResults(orderResults(filtered, state.sort, locale));
+  heading.textContent = searchFormat(groups.length === 1 ? copy.oneResult : copy.results, {
+    count: formatNumber.format(groups.length), query,
   });
-  const totalPages = Math.ceil(filtered.length / pageSize);
+  const totalPages = Math.ceil(groups.length / pageSize);
   const currentPage = Math.min(state.page, totalPages);
   if (currentPage !== state.page) changeState({ ...state, page: currentPage }, 'replaceState');
-  const sorted = orderResults(filtered, state.sort, locale);
   const start = (currentPage - 1) * pageSize;
-  list.replaceChildren(...sorted.slice(start, start + pageSize).map(resultRow));
+  list.replaceChildren(...groups.slice(start, start + pageSize).map(resultRow));
   renderPagination(currentPage, totalPages);
   if (focusResults) heading.focus();
 }
@@ -286,6 +343,10 @@ form.addEventListener('submit', event => {
   navigate({ query: cleanQuery(input.value), type: '', page: 1 }, true);
 });
 typeSelect.addEventListener('change', () => navigate({ type: typeSelect.value, page: 1 }));
+editionSelect.addEventListener('change', () => {
+  rememberSearchEdition(editionSelect.value);
+  navigate({ edition: editionSelect.value, type: '', page: 1 });
+});
 sortSelect.addEventListener('change', () => navigate({ sort: sortSelect.value, page: 1 }));
 document.querySelectorAll('[data-search-example]').forEach(link => {
   link.addEventListener('click', event => {

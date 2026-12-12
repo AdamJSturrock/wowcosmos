@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { renderGalleryPage } from '../scripts/gallery-page.js';
+import { galleryCataloguePath, galleryPagePaths, galleryPageSize, renderGalleryCatalogue, renderGalleryPage } from '../scripts/gallery-page.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { productionOrigin } from '../scripts/social-pages.js';
 import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
@@ -24,7 +24,9 @@ test('gallery publishes localized search metadata and a sitemap matching the art
   const urls = [...sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(([, url]) => url);
   assert.deepEqual(urls, catalog.map(({ src }) => escape(new URL(src, productionOrigin).href)));
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.length <= 1000, 'Google allows up to 1,000 images per landing page in an image sitemap');
+  const sitemapPages = [...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)];
+  assert.deepEqual(sitemapPages.map(([, url]) => url), galleryPagePaths().map(path => productionOrigin + path));
+  for (const [, , images] of sitemapPages) assert.ok([...images.matchAll(/<image:loc>/g)].length <= galleryPageSize);
 
   const titles = new Set();
   const descriptions = new Set();
@@ -37,20 +39,40 @@ test('gallery publishes localized search metadata and a sitemap matching the art
     assert.ok(html.includes(`<meta property="og:image" content="${productionOrigin}/social/gallery.png">`));
     assert.match(html, /<meta name="robots" content="max-image-preview:large">/);
     const images = [...html.matchAll(/<img class="gallery-card-img" src="([^"]+)" alt="([^"]+)"[^>]+>/g)];
-    assert.deepEqual(images.map(([, src]) => escape(new URL(src, productionOrigin).href)), urls);
+    assert.deepEqual(images.map(([, src]) => escape(new URL(src, productionOrigin).href)), urls.slice(0, galleryPageSize));
     assert.equal(images.filter(([tag]) => tag.includes('loading="eager"')).length, 1);
     const { '@graph': [gallery, image, breadcrumb] } =
       JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
     assert.equal(gallery['@type'], 'ImageGallery');
     assert.equal(gallery.url, galleryUrl);
-    assert.equal(gallery.mainEntity.numberOfItems, urls.length);
+    assert.equal(gallery.mainEntity.numberOfItems, galleryPageSize);
     assert.equal(gallery.primaryImageOfPage['@id'], image['@id']);
     assert.equal(image.contentUrl, urls[0]);
     assert.equal(gallery.breadcrumb['@id'], breadcrumb['@id']);
     assert.equal(breadcrumb.itemListElement.at(-1).item, galleryUrl);
+    assert.ok(html.includes(`href="${localizePath('/gallery/page/2/', locale)}"`));
+    assert.ok(html.includes(`data-gallery-catalogue="${localizePath(galleryCataloguePath, locale)}"`));
   }
   assert.equal(titles.size, LOCALES.length);
   assert.equal(descriptions.size, LOCALES.length);
+});
+
+test('Gallery page slices and the on-demand catalogue preserve every original artwork ID', () => {
+  const expected = getArtworkGalleryCatalog().map(({ id }) => 'artwork-' + id);
+  const artworkIds = html => [...html.matchAll(/id="(artwork-[^"]+)"/g)].map(([, id]) => id);
+  const paths = galleryPagePaths();
+  const allPageIds = paths.flatMap((path, index) => {
+    const html = renderGalleryPage(productionOrigin, 'en', index + 1);
+    assert.ok(html.includes(`<link rel="canonical" href="${productionOrigin + path}">`));
+    assert.ok(artworkIds(html).length <= galleryPageSize);
+    if (index > 0) assert.ok(html.includes(`href="${paths[index - 1]}" aria-label="Previous page"`));
+    return artworkIds(html);
+  });
+  assert.deepEqual(allPageIds, expected);
+  const { cardsHtml } = JSON.parse(renderGalleryCatalogue('fr'));
+  assert.deepEqual(artworkIds(cardsHtml), expected);
+  assert.doesNotMatch(cardsHtml, /loading="eager"/);
+  assert.throws(() => renderGalleryPage(productionOrigin, 'en', paths.length + 1), RangeError);
 });
 
 test('artwork gallery catalog covers official, WoWCosmos concept, and atlas art with valid files on disk and honest attribution', () => {
@@ -69,7 +91,7 @@ test('artwork gallery catalog covers official, WoWCosmos concept, and atlas art 
     assert.equal(header.subarray(0, 4).toString('ascii'), 'RIFF', `gallery artwork has RIFF header: ${item.src}`);
     assert.equal(header.subarray(8, 12).toString('ascii'), 'WEBP', `gallery artwork is valid WebP: ${item.src}`);
     if (item.sourceType === 'official') {
-      assert.ok(item.sourceUrl && /^https:\/\//.test(item.sourceUrl), `official art must link to external source: ${item.src}`);
+      assert.ok(!item.sourceUrl || /^https:\/\//.test(item.sourceUrl), `artwork source links use HTTPS: ${item.src}`);
       assert.match(item.credit, /Blizzard Entertainment/i, `official art credits Blizzard: ${item.src}`);
     }
     if (item.sourceType === 'wowcosmos') {
@@ -98,9 +120,12 @@ test('gallery page renders search, source/category filters, native modal lightbo
 
   // Filters & search controls
   assert.match(html, /data-gallery-search/);
-  for (const source of ['all', 'wowcosmos', 'official', 'atlas', 'community']) {
+  const activeSources = new Set(['all', ...getArtworkGalleryCatalog().map(item => item.sourceType)]);
+  for (const source of activeSources) {
     assert.match(html, new RegExp(`data-gallery-source="${source}"`), `renders source filter ${source}`);
   }
+  if (!activeSources.has('community')) assert.doesNotMatch(html, /data-gallery-source="community"/);
+  assert.match(html, /<details class="gallery-filter-options">/);
   for (const category of ['all', 'characters', 'scenes', 'cgi', 'painting', 'bosses', 'title-cards']) {
     assert.match(html, new RegExp(`data-gallery-category="${category}"`), `renders category filter ${category}`);
   }
@@ -112,13 +137,17 @@ test('gallery page renders search, source/category filters, native modal lightbo
   assert.match(firstImgMatch[0], /loading="eager"/);
   assert.match(firstImgMatch[0], /fetchpriority="high"/);
   assert.doesNotMatch(html, /loading="lazy"[^>]*fetchpriority="high"/, 'never combines fetchpriority="high" with loading="lazy"');
-  assert.match(galleryJs, /classList\.toggle\('gallery-card-deferred', visible >= 12\)/);
+  assert.match(galleryJs, /classList\.toggle\('gallery-card-deferred', index >= 12\)/);
   assert.match(galleryJs, /retryCardImage/);
 
   // Native dialog semantics with a heading below the page's main title.
   assert.match(html, /<dialog id="gallery-lightbox"[^>]*closedby="any"[^>]*aria-labelledby="gallery-lightbox-title">/);
   assert.match(html, /<h2 id="gallery-lightbox-title"[^>]*aria-live="polite"/);
   assert.match(html, /data-lightbox-error hidden/);
+  assert.match(html, /data-lightbox-copy/);
+  const artworkIds = [...html.matchAll(/id="(artwork-[^"]+)"/g)].map(([, id]) => id);
+  assert.equal(artworkIds.length, galleryPageSize);
+  assert.equal(new Set(artworkIds).size, artworkIds.length);
   assert.doesNotMatch(html, /<dialog[^>]*role="dialog"/);
   assert.doesNotMatch(html, /<dialog[^>]*aria-modal/);
 

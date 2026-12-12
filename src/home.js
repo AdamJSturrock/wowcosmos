@@ -373,7 +373,7 @@ if (continuityBar) {
           const link = document.createElement('a');
           link.className = 'home-continuity-cta';
           link.href = atlasHref;
-          link.textContent = `${continueLabel} →`;
+          link.textContent = `${continuityBar.dataset.openAtlas || 'Open Atlas'} →`;
           actions.append(link);
         }
 

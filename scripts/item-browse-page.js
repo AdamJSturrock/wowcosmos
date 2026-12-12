@@ -47,6 +47,9 @@ export function renderItemBrowsePage(path, origin) {
     <span>Page ${page} of ${pagination.length}</span>
     ${next ? `<a href="${next}" rel="next">Next →</a>` : ''}
   </nav>`;
+  const letterNavigation = `<nav class="item-browse-letters" aria-label="Browse item names by first letter">
+    ${[...letterLinks].map(([letter, href]) => `<a href="${href}">${escape(letter)}</a>`).join('')}
+  </nav>`;
   return renderCataloguePage({
     page: 'Items',
     basePath: path,
@@ -71,12 +74,14 @@ export function renderItemBrowsePage(path, origin) {
       </ol></nav>
       <header class="item-loot-header">
         <h1 id="item-browse-title">Retail item catalogue</h1>
-        <p>${formatCount.format(rows.length)} items</p>
+        <p>${formatCount.format(rows.length)} Retail encounter items and selected quest, mount, and gear rewards.</p>
         ${renderItemSearchForm()}
       </header>
-      <nav class="item-browse-letters" aria-label="Browse item names by first letter">
-        ${[...letterLinks].map(([letter, href]) => `<a href="${href}">${escape(letter)}</a>`).join('')}
-      </nav>
+      <div class="item-browse-index">${letterNavigation}</div>
+      <details class="item-browse-jump">
+        <summary>Jump to letter</summary>
+        ${letterNavigation}
+      </details>
       ${pager}
       <ul class="item-browse-list" aria-label="Items by name">
         ${currentRows.map(({ id, name, anchor }) => `<li id="${anchor}"><a href="${itemRecordPath(id)}">${escape(name)}</a><span>Item ${id}</span></li>`).join('')}

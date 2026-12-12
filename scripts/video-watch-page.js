@@ -1,4 +1,5 @@
 import { archiveWorkPath } from '../src/archives-catalog.js';
+import { archiveText } from '../src/archives-copy.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localizePath, tr } from '../src/i18n.js';
 import { videosPath, videoWatchPath } from '../src/library-paths.js';
@@ -45,10 +46,24 @@ function renderWatchTranscript(transcript, locale) {
   const details = [language, transcript.automatic && watchText('automaticTranscript', locale)].filter(Boolean);
   return `<details class="watch-transcript-reader" id="watch-transcript">
     <summary>${escape(watchText('transcript', locale))}${details.length ? ` <span>· ${escape(details.join(' · '))}</span>` : ''}</summary>
+    <label class="watch-transcript-search" data-transcript-controls hidden>
+      ${escape(archiveText('Find in transcript', locale))}
+      <input type="search" data-transcript-search>
+    </label>
+    <p data-transcript-status role="status" hidden>${escape(archiveText('No matching transcript lines.', locale))}</p>
     <ol lang="${escape(transcript.locale)}">
       ${transcript.lines.map(([start, text]) => `<li><a href="?t=${start}" data-video-start="${start}"><time datetime="PT${start}S">${playbackTime(start)}</time></a><p>${escape(text)}</p></li>`).join('')}
     </ol>
   </details>`;
+}
+
+function renderSeriesNavigation(episodes, chapterIndex, locale) {
+  const choices = [[episodes[chapterIndex - 1], 'Previous chapter'], [episodes[chapterIndex + 1], 'Next chapter']];
+  return `<nav class="video-watch-series" aria-label="${escape(archiveText('Watch the series', locale))}">
+    ${choices.map(([episode, label]) => episode ? `<a href="${escape(localizePath(episode.url, locale))}">
+      <span>${escape(archiveText(label, locale))}</span><strong>${escape(archiveText(episode.title, locale))}</strong>
+    </a>` : '').join('')}
+  </nav>`;
 }
 
 export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, optimizedCovers) {
@@ -75,7 +90,9 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, opt
     : '';
   const books = renderWatchBooks(video, locale, optimizedCovers);
   const { work: archiveWork, exhibit } = archiveContextForPath(basePath);
-  const seriesPath = archiveWork?.feature ? archiveWorkPath(archiveWork.id, locale) : '';
+  const chapterIndex = archiveWork?.feature ? archiveWork.episodes.findIndex(chapter => chapter.id === video.id) : -1;
+  const seriesPath = chapterIndex >= 0 ? archiveWorkPath(archiveWork.id, locale) : '';
+  const seriesNavigation = seriesPath ? renderSeriesNavigation(archiveWork.episodes, chapterIndex, locale) : '';
   const atlas = renderWatchAtlas(video, locale, seriesPath ? undefined : archiveWork?.places);
   const exhibitLink = renderArchiveExhibitLink(exhibit, locale);
   const watchNext = renderWatchNext(video, locale);
@@ -141,7 +158,7 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, opt
     locale,
     head,
     assets: '<link rel="stylesheet" href="/src/videos.css"><script type="module" src="/src/video-watch.js"></script>',
-    body: `<article class="library-content video-watch" aria-labelledby="video-title">
+    body: `<article class="library-content video-watch" aria-labelledby="video-title"${seriesPath ? ` data-watch-series="${escape(archiveWork.id)}" data-watch-chapter="${escape(video.id)}"` : ''}>
       <header class="video-watch-heading">
         <a class="library-back" href="${escape(seriesPath ? seriesPath + '#watch' : localizePath(videosPath, locale))}"><span aria-hidden="true">←</span> ${escape(tr(seriesPath ? archiveWork.title : 'Warcraft lore videos', locale))}</a>
         <h1 id="video-title">${escape(name)}</h1>
@@ -161,6 +178,7 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, opt
         </div>
         ${hasChapters ? renderChapters(validChapters, externalTranscript, locale) : ''}
       </div>
+      ${seriesNavigation}
       <div class="video-watch-resources">
         ${loreNotes.length ? `<section class="video-watch-notes" id="watch-lore-notes" aria-labelledby="watch-lore-notes-title">
           <h2 id="watch-lore-notes-title">${escape(watchText('loreNotes', locale))}</h2>

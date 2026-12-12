@@ -1255,7 +1255,7 @@ p.archive-empty { padding: 16px 0 0; font-size: 16px; }
   line-height: 1.13;
 }
 
-.archive-chapter-copy > span:last-child,
+.archive-chapter-copy > strong + span,
 .archive-feature-books a strong + span,
 .archive-listen-copy > p:not(.archive-feature-label) {
   color: var(--archive-muted);
@@ -1400,4 +1400,23 @@ p.archive-empty { padding: 16px 0 0; font-size: 16px; }
   .archive-chapter-copy .archive-feature-label { font-size: .65rem; }
   .archive-listen { grid-template-columns: minmax(0, 1fr); }
   .archive-listen-art { min-height: 0; aspect-ratio: 2.2; }
+}
+
+.archive-feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.archive-feature-actions [hidden],
+.archive-chapter-history[hidden] { display: none; }
+
+.archive-chapter-copy .archive-chapter-history {
+  color: #ffde9e;
+  font-weight: 750;
+}
+
+.archive-chapter-language {
+  color: #dac9e3;
+  font-size: .75rem;
 }

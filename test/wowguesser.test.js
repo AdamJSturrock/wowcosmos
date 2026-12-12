@@ -428,3 +428,11 @@ test('selectMatchNodes and wowguesser.js integrate cleanly with the Street View 
   }
 });
 
+
+
+test('the lobby offers first-game instructions before the expedition mode selector', () => {
+  const page = renderPlayPage(productionOrigin);
+  assert.match(page, /<details class="play-first-expedition">[\s\S]*?How to play[\s\S]*?Drag the panorama[\s\S]*?place your pin[\s\S]*?Lock in your guess/);
+  assert.ok(page.indexOf('class="play-first-expedition"') < page.indexOf('Select Expedition Mode'));
+  assert.match(renderPlayPage(productionOrigin, 'fr'), /Comment jouer/);
+});

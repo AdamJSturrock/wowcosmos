@@ -532,10 +532,11 @@ export function locationLore(entry, locale = getLocale()) {
     };
     bosses = rawBosses.map((boss, index) => {
       const floorNumber = boss.floor || 1;
-      const rawFloorName = floorNames.get(floorNumber) || '';
-      const floorBadge = rawFloorName && rawFloorName.toLowerCase() !== String(instance.name || '').toLowerCase()
-        ? `${L('Floor')} ${floorNumber} · ${T(rawFloorName)}`
-        : `${L('Floor')} ${floorNumber}`;
+      const rawFloorName = boss.area || floorNames.get(floorNumber) || '';
+      const floorBadge = boss.area ? T(boss.area)
+        : rawFloorName && rawFloorName.toLowerCase() !== String(instance.name || '').toLowerCase()
+          ? `${L('Floor')} ${floorNumber} · ${T(rawFloorName)}`
+          : `${L('Floor')} ${floorNumber}`;
       const localizedName = (locale && locale !== 'en' && boss.names?.[locale]) || T(boss.name);
       const rawSummary = (boss.summary || BOSS_EXTRA_LORE[String(boss.id)] || '').trim();
       const translatedSummary = rawSummary ? T(rawSummary) : fallbackBossSummary(boss, instance, dossier, rawFloorName, locale);
@@ -547,6 +548,7 @@ export function locationLore(entry, locale = getLocale()) {
         englishName: boss.name,
         floor: floorNumber,
         floorName: rawFloorName ? T(rawFloorName) : '',
+        area: boss.area ? T(boss.area) : '',
         floorBadge,
         hasPosition: Array.isArray(boss.pos) && boss.pos.length >= 2,
         summary: translatedSummary,

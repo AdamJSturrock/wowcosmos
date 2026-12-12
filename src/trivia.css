@@ -45,6 +45,42 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 
 .trivia-no-script { color: var(--trivia-muted); }
 
+.trivia-modes {
+  display: flex;
+  width: fit-content;
+  gap: 4px;
+  margin: 0 auto 10px;
+  padding: 3px;
+  border: 1px solid var(--trivia-line);
+  border-radius: 10px;
+  background: #130c1acf;
+}
+
+.trivia-modes button {
+  min-height: 40px;
+  padding: 5px 14px;
+  color: var(--trivia-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trivia-modes button:hover { color: var(--trivia-paper); }
+.trivia-modes button[aria-pressed="true"] {
+  color: var(--trivia-gold);
+  background: #513e5959;
+  border-color: var(--trivia-line);
+}
+
+.trivia-modes button:focus-visible {
+  outline: 2px solid var(--trivia-gold);
+  outline-offset: 2px;
+}
+
 .trivia-arena {
   position: relative;
   isolation: isolate;
@@ -709,6 +745,25 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 .trivia-results dt { color: var(--trivia-muted); font-size: .82rem; }
 .trivia-results dd { grid-row: 1; margin: 0; color: var(--trivia-gold); font: 700 clamp(1.15rem, 3vw, 1.65rem) var(--trivia-heading); }
 .trivia-complete .trivia-actions { justify-content: center; }
+
+.trivia-share-status { margin: 0; color: var(--trivia-muted); }
+.trivia-share-status:not(:empty) { margin-top: 8px; }
+.trivia-share-field, .trivia-daily-review { width: min(100%, 420px); margin-top: 15px; }
+.trivia-share-field textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px;
+  border: 1px solid var(--trivia-line);
+  border-radius: 6px;
+  background: #130c1a;
+  color: var(--trivia-paper);
+  font: inherit;
+  resize: vertical;
+}
+.trivia-daily-review h3 { margin: 0; font-size: 1rem; }
+.trivia-daily-review ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.trivia-daily-review a { color: var(--trivia-gold); }
 
 .trivia-collection {
   display: flex;

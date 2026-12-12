@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { buildDataAtlasReports } from '../scripts/data-atlas-reports.js';
-import { renderDataAtlasPage } from '../scripts/data-atlas-page.js';
+import { dataAtlasReportPaths, renderDataAtlasPage } from '../scripts/data-atlas-page.js';
 import { renderSiteHeader } from '../scripts/site-nav.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { expansions } from '../src/expansion-timeline.js';
@@ -60,7 +60,7 @@ test('the city population atlas pairs every estimate with an ordered scenario ra
 
 test('the growth chart includes the full expansion comparison before enhancement', () => {
   const report = reports.find(report => report.id === 'how-wow-grew');
-  const html = renderDataAtlasPage(origin, [report]);
+  const html = renderDataAtlasPage(origin, [report], '/data/reports/how-wow-grew/');
   assert.equal([...html.matchAll(/data-atlas-chart-row=/g)].length, report.rows.length);
   assert.ok(html.includes('Dungeon and raid entries by expansion'));
   assert.match(html, /data-atlas-value="2004">2004<\/td>/);
@@ -110,6 +110,9 @@ test('the Retail Barrens row compares both zones against the original ID set', (
   assert.equal(combined.quests, sides.reduce((sum, row) => sum + row.quests, 0));
   assert.equal(combined.classicMatches, sides.reduce((sum, row) => sum + row.classicMatches, 0));
   assert.equal(combined.otherIds + combined.classicMatches, combined.quests);
+  assert.ok(combined.historical > 0);
+  assert.ok(rows.find(row => row.label === 'The Barrens · Classic').playable > 0);
+  for (const row of rows) assert.equal(row.playable + row.historical + row.unverified, row.quests);
 });
 
 test('the reports are present in server-rendered HTML and site discovery', () => {
@@ -121,4 +124,33 @@ test('the reports are present in server-rendered HTML and site discovery', () =>
   assert.match(html, /<script[^>]+src="\/src\/data-atlas\.js"/);
   assert.ok(renderSiteHeader().includes(`href="${dataAtlasPath}"`));
   assert.ok(siteDiscovery.get('/sitemap-en.xml').render(origin).includes(`${origin}${dataAtlasPath}`));
+});
+
+
+test('featured data reports have focused canonical pages, discoverable links and existing tools', () => {
+  const hub = renderDataAtlasPage(origin, reports);
+  const sitemap = siteDiscovery.get('/sitemap-en.xml').render(origin);
+  for (const path of dataAtlasReportPaths) {
+    const html = renderDataAtlasPage(origin, reports, path);
+    assert.ok(hub.includes(`href="${path}" data-atlas-full-report`));
+    const id = path.split('/').at(-2);
+    assert.ok(hub.includes(`class="data-atlas-report data-atlas-report-preview" id="${id}"`));
+    assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`));
+    assert.ok(html.includes(`rel="canonical" href="${origin}${path}"`));
+    assert.equal([...html.matchAll(/data-atlas-report-detail/g)].length, 1);
+    assert.match(html, /data-atlas-share/);
+    assert.match(html, /data-atlas-download/);
+    assert.match(html, /data-correction-entity="report-/);
+    assert.match(html, /<th scope="row" class="data-atlas-record-name"/);
+    assert.match(html, /<details class="data-atlas-method" open>/);
+  }
+  assert.equal(renderDataAtlasPage(origin, reports, '/data/reports/unknown/'), null);
+});
+
+test('Barrens comparison shares one set of preview controls', () => {
+  const html = renderDataAtlasPage(origin, reports, '/data/reports/shattering-of-the-barrens/');
+  assert.equal([...html.matchAll(/class="data-atlas-comparison-image"/g)].length, 3);
+  for (const control of ['zoom', 'x', 'y']) {
+    assert.equal([...html.matchAll(new RegExp(`data-atlas-compare-${control}[ >]`, 'g'))].length, 1);
+  }
 });

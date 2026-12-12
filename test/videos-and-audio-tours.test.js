@@ -144,6 +144,7 @@ test('lore guides show timestamped transcripts, illustrated reading and connecti
   assert.match(featured, /href="\/fr\/library\/chronicle-volume-1\/"/);
   assert.match(featured, /\/covers\/chronicle-volume-1-256\.webp/);
   assert.match(featured, /<details class="watch-transcript-reader" id="watch-transcript">/);
+  assert.match(featured, /type="search" data-transcript-search/);
   assert.match(featured, /<ol lang="en">/);
   assert.doesNotMatch(featured, /id="watch-transcript-title"/);
   assert.match(featured, /data-video-start="4431"/);

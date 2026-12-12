@@ -72,6 +72,24 @@
 }
 
 .item-browse-letters { gap: .25rem; }
+.item-browse-jump { display: none; }
+.item-browse-jump summary {
+  min-height: 44px;
+  padding-inline: .85rem;
+  align-content: center;
+  border: 1px solid var(--item-rule);
+  border-radius: .5rem;
+  color: var(--gold);
+  cursor: pointer;
+}
+
+@media (max-width: 740px) {
+  .item-browse-index { display: none; }
+  .item-browse-jump {
+    display: block;
+    margin-block-start: 1rem;
+  }
+}
 .item-browse-letters a {
   min-width: 44px;
   padding-inline: .5rem;
@@ -106,6 +124,25 @@
 .item-record-facts dd { margin: .12rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .item-record-section { margin-block: 1.5rem; }
+.item-acquisition-steps {
+  display: grid;
+  gap: .65rem;
+  padding-inline-start: 1.35rem;
+}
+.item-acquisition .item-related-links {
+  display: grid;
+  gap: .4rem;
+}
+.item-acquisition .item-related-links li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.item-acquisition .item-loot-links a {
+  display: inline-grid;
+  min-height: 44px;
+  align-content: center;
+}
 
 .item-model-preview summary, .item-other-loot summary {
   min-height: 44px;

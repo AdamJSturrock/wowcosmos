@@ -265,7 +265,7 @@ html:has(.data-atlas) { scroll-padding-block-start: calc(var(--nav-height, 68px)
   gap: .75rem 1.25rem;
 }
 
-.data-atlas-report-header > div { flex: 1 1 22rem; min-inline-size: 0; }
+.data-atlas-report-header > div:first-child { flex: 1 1 22rem; min-inline-size: 0; }
 .data-atlas-report h3 {
   margin: 0;
   color: var(--atlas-silver);
@@ -609,5 +609,70 @@ html:has(.data-atlas) { scroll-padding-block-start: calc(var(--nav-height, 68px)
   .data-atlas-comparison > :is(a, div) {
     grid-template-columns: minmax(6rem, .85fr) minmax(0, 1fr);
     align-items: center;
+  }
+}
+
+
+.data-atlas-detail { max-inline-size: 74rem; }
+.data-atlas-detail nav a { color: var(--atlas-violet); text-underline-offset: .18em; }
+.data-atlas-detail-header { margin-block: 1.1rem 1.4rem; }
+.data-atlas-detail-header h1 {
+  max-inline-size: 22ch;
+  margin: 0;
+  font: 700 clamp(2rem, 5.6vw, 4rem)/1.13 var(--heading);
+  letter-spacing: -.035em;
+}
+.data-atlas-detail-header p { max-inline-size: 62ch; color: var(--atlas-muted); }
+.data-atlas-report-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.data-atlas-report-header .data-atlas-coverage {
+  padding-inline-start: .65rem;
+  border-inline-start: 2px solid var(--atlas-edge);
+  color: var(--atlas-gold);
+  font-size: .9rem;
+}
+.data-atlas-table-hint { display: none; }
+.data-atlas-table-region table .data-atlas-record-name {
+  border-inline-end: 1px solid var(--atlas-line);
+  background: #1c1626;
+  font-size: .89rem;
+}
+.data-atlas-correction {
+  min-block-size: 44px;
+  margin-block-start: .38rem;
+  padding: 0;
+  border: 0;
+  color: var(--atlas-violet);
+  background: transparent;
+  font: 600 .82rem/1.2 var(--body);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.data-atlas-compare-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .85rem;
+  margin: .85rem 0 0;
+  padding: .5rem .7rem;
+  border: 1px solid var(--atlas-line);
+  border-radius: 7px;
+}
+.data-atlas-compare-controls[hidden] { display: none; }
+.data-atlas-compare-controls legend { padding: 0 .28rem; font-size: .83rem; font-weight: 700; }
+.data-atlas-compare-controls label { display: grid; flex: 1 1 7rem; min-inline-size: 0; font-size: .81rem; }
+.data-atlas-compare-controls input { inline-size: 100%; min-inline-size: 0; min-block-size: 2rem; margin: 0; accent-color: #d8b1ff; }
+.data-atlas-comparison-image { display: block; overflow: hidden; }
+.data-atlas-comparison-image img {
+  transform: translate(var(--compare-x, 0%), var(--compare-y, 0%)) scale(var(--compare-scale, 1));
+}
+
+@media (max-width: 779px) {
+  .data-atlas-table-hint { display: block; margin: 0 0 .4rem; color: var(--atlas-muted); font-size: .83rem; }
+  .data-atlas [data-atlas-table] tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-inline-size: 7rem;
+    max-inline-size: 10rem;
+    overflow-wrap: anywhere;
   }
 }

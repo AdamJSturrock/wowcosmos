@@ -184,3 +184,14 @@ test('flagship raid, exploration and farming guides connect objectives to precis
   assert.match(drakes, /<th scope="col"/);
   assert.equal([...drakes.matchAll(/href="#route-/g)].length, 9);
 });
+
+test('achievement objectives can be checked locally and retain crawlable walkthrough links', () => {
+  const record = achievementRecords.find(entry => entry.slug === 'the-midnight-explorer');
+  const html = renderWowAchievementsPage(hubPath + record.slug + '/', origin);
+  const body = mainHtml(html);
+  assert.match(body, new RegExp(`data-wa-checklist="${record.id}"`));
+  assert.equal([...body.matchAll(/<input type="checkbox" data-wa-objective="[^"]+">/g)].length, record.objectives.length);
+  assert.match(body, /<div class="wa-objective-progress" data-wa-progress hidden>/);
+  assert.match(body, /<a href="#[^"]+">Explore Eversong Woods\./);
+  assert.match(html, /src="\/src\/wow-achievements.js"/);
+});

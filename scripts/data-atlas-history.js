@@ -5,6 +5,7 @@ import { instanceById, instanceCatalog } from '../src/instances-data.js';
 import { ALL_TIMELINE_EVENTS } from '../src/launch-events-data.js';
 import { shardForState } from '../src/gathering.js';
 import { atlasRootPath } from '../src/library-paths.js';
+import { questAvailabilityFor } from '../src/quest-availability.js';
 import { atlasPath, canonicalSocialEntries, eventAtlasPath } from '../src/social-catalog.js';
 import { retailTransitRoutes, routes, stops } from '../src/travel.js';
 import { zoneLevelRange } from '../src/zone-levels.js';
@@ -45,7 +46,8 @@ function buildBarrensReport() {
     id: 'shattering-of-the-barrens',
     title: 'What the Shattering did to the Barrens',
     group: 'history',
-    description: 'A single Kalimdor zone became two when patch 4.0.3a reshaped the old world. Open its three era maps to follow the split.',
+    description: 'Patch 4.0.3a split the Barrens in two and reshaped its settlements and routes.',
+    coverage: 'Three atlas maps show the Barrens before the split and both zones after it.',
     method: 'The before map uses the Wrath-era atlas. The after maps and outdoor level brackets show the Cataclysm era. Quest counts for Classic and present-day Retail are available in the companion Barrens quest report.',
     columns: [
       { key: 'label', label: 'Zone' },
@@ -90,13 +92,17 @@ function buildBarrensQuestReport(questCatalogues) {
     title: 'The Barrens quest census',
     group: 'history',
     description: 'See which quest IDs the original Barrens shares with later atlas catalogs, including the two Retail zones.',
-    method: 'The Classic Barrens supplies the comparison set. A match means the same ID is indexed in both records. Retail combines both Barrens zones and includes later game updates. Atlas coverage varies by edition.',
+    coverage: `${classicQuestIds.size} indexed Classic Barrens quest IDs form the comparison. A shared ID can be unavailable in game.`,
+    method: 'The Classic Barrens supplies the comparison set. A match means the same ID is indexed in both catalogs. The combined Retail row counts the Northern and Southern Barrens once per quest ID. The final columns count verified playable and historical IDs among each row’s indexed quests. The remaining records have unverified availability.',
     columns: [
       { key: 'label', label: 'Zone and edition' },
       { key: 'quests', label: 'Quest records', numeric: true },
       { key: 'classicMatches', label: 'Matching Classic Barrens IDs', numeric: true },
       { key: 'otherIds', label: 'Other quest IDs', numeric: true },
       { key: 'classicShare', label: 'Classic IDs matched (%)', numeric: true },
+      { key: 'playable', label: 'Verified playable', numeric: true },
+      { key: 'historical', label: 'Verified historical', numeric: true },
+      { key: 'unverified', label: 'Availability unverified', numeric: true },
     ],
     chart: {
       labelKey: 'label', valueKey: 'quests', title: 'Overlap with the Classic Barrens',
@@ -104,21 +110,27 @@ function buildBarrensQuestReport(questCatalogues) {
     },
     related: { title: 'Before and after', links: [
       { label: 'What the Shattering did to the Barrens', href: '/data/#shattering-of-the-barrens' },
+      { label: 'Lost in Battle in Classic and Forever', href: '/quests/lost-in-battle/' },
     ] },
     rows: [
       ...barrensQuestScopes.slice(0, 3).map(scope => ({
-        label: scope.label, ids: scopedQuestIds(scope), href: placeHref(scope.place, scope.era),
+        label: scope.label, edition: scope.shard, ids: scopedQuestIds(scope), href: placeHref(scope.place, scope.era),
       })),
-      { label: 'Both Barrens zones · Retail', ids: barrensQuestScopes.slice(3).flatMap(scopedQuestIds) },
+      { label: 'Both Barrens zones · Retail', edition: 'retail', ids: [...new Set(barrensQuestScopes.slice(3).flatMap(scopedQuestIds))] },
       ...barrensQuestScopes.slice(3).map(scope => ({
-        label: scope.label, ids: scopedQuestIds(scope), href: placeHref(scope.place, scope.era),
+        label: scope.label, edition: scope.shard, ids: scopedQuestIds(scope), href: placeHref(scope.place, scope.era),
       })),
-    ].map(({ label, ids, href }) => {
+    ].map(({ label, edition, ids, href }) => {
       const classicMatches = ids.filter(id => classicQuestIds.has(id)).length;
+      const availability = { playable: 0, historic: 0, unknown: 0 };
+      for (const id of ids) availability[questAvailabilityFor(edition, id).status] += 1;
       return {
         label, href, quests: ids.length, classicMatches,
         otherIds: ids.length - classicMatches,
         classicShare: classicQuestIds.size ? Math.round(1000 * classicMatches / classicQuestIds.size) / 10 : null,
+        playable: availability.playable,
+        historical: availability.historic,
+        unverified: availability.unknown,
       };
     }),
   };
@@ -243,7 +255,8 @@ function buildExpansionGrowth() {
     title: 'Raids and dungeons by expansion',
     group: 'history',
     description: 'See how each expansion’s dungeon and raid catalog compares, from the original game through Midnight.',
-    method: 'Each atlas instance entry belongs to one original expansion cycle. Remakes with their own entries count separately. The cumulative count includes earlier versions recorded in the atlas. Midnight reflects the catalog so far.',
+    coverage: 'Each included atlas instance counts once for its original expansion cycle.',
+    method: 'Remakes with their own entries count separately. The cumulative count includes earlier versions recorded in the atlas. Midnight reflects the catalog so far.',
     columns: [
       { key: 'era', label: 'Expansion' },
       { key: 'year', label: 'Release year' },
@@ -450,7 +463,8 @@ function buildTransitJourneys(arcs) {
     title: 'Example journeys',
     group: 'geography',
     description: 'Compare boarding counts for journeys within the atlas transport network, including trips that cross the Great Sea.',
-    method: 'Routes minimize the number of services boarded. Each transfer uses a shared stop name. Only faction-accessible routes listed below are used. Walks between stops, flight paths, waits and travel time are outside the routing model.',
+    coverage: 'Each leg is one boarding on a listed transport service. Travel time and walks between stops are outside this route model.',
+    method: 'Routes minimize the number of services boarded. Each transfer uses a shared stop name. Only faction-accessible routes listed below are used. The examples exclude walking transfers, flight paths and waits.',
     columns: [
       { key: 'journey', label: 'Journey' },
       { key: 'edition', label: 'Edition' },

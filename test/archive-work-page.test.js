@@ -43,6 +43,10 @@ test('Shaohao renders the complete anthology and connects its localized destinat
 test('an anthology watch page links back to the ordered films and references the archive series', () => {
   const html = renderVideoWatchPage(videoById.get(chapterIds[3]), origin, 'fr');
   assert.ok(html.includes(`href="/fr${archivePath}#watch"`));
+  assert.match(html, /data-watch-series="the-burdens-of-shaohao"/);
+  const seriesNavigation = html.match(/<nav class="video-watch-series"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? '';
+  assert.ok(seriesNavigation.includes(`href="/fr/videos/${chapterIds[2]}/"`));
+  assert.ok(seriesNavigation.includes(`href="/fr/videos/${chapterIds[4]}/"`));
   const video = structuredData(html)['@graph'].find(node => node['@type'] === 'VideoObject');
   assert.equal(video.isPartOf['@id'], origin + '/fr' + archivePath + '#work');
 });

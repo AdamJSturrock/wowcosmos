@@ -9,6 +9,42 @@ import { faqAnswers, faqCategories } from './faq-data.js';
 const title = 'World of Warcraft FAQ · WoWCosmos';
 const description = 'Find answers about World of Warcraft editions, map coordinates, questing, characters and the size of Azeroth.';
 
+const editionChoices = [
+  {
+    title: 'Free Retail trial',
+    detail: 'Try an introductory character through level 20.',
+    actions: [['Trial limits', '#can-you-play-wow-for-free'], ['First quests', '#where-do-new-retail-players-start']],
+  },
+  {
+    title: 'Retail and Midnight',
+    detail: 'Play through The War Within with game time, or buy Midnight for its campaign and level 90.',
+    actions: [['Expansion access', '#do-i-need-to-buy-midnight'], ['Dragon Isles map', '/dragonflight/dragon-isles/']],
+  },
+  {
+    title: 'WoW Classic',
+    detail: 'Choose Era for level 60, Hardcore for permanent death, or a progression realm.',
+    actions: [['Compare Classic versions', '#which-wow-classic'], ['Classic world map', '/atlas/#classic/world']],
+  },
+  {
+    title: 'WoW: Forever',
+    detail: 'Explore a reimagined level 1–60 Azeroth with an active subscription or game time.',
+    actions: [['Install Forever', '#install-wow-forever'], ['Play with friends', '#play-wow-forever-with-friends'], ['Forever atlas', '/forever/']],
+  },
+];
+
+function renderEditionChoices() {
+  return `<section class="faq-editions" id="which-wow" data-faq-shortcuts aria-labelledby="faq-editions-title">
+    <h2 id="faq-editions-title">Which WoW should I play?</h2>
+    <ul class="faq-editions-grid">
+      ${editionChoices.map(({ title, detail, actions }) => `<li class="faq-edition">
+        <h3>${escape(title)}</h3>
+        <p>${escape(detail)}</p>
+        <ul class="faq-explore">${links(actions)}</ul>
+      </li>`).join('')}
+    </ul>
+  </section>`;
+}
+
 function links(entries) {
   return entries.map(([label, href]) => `<li><a href="${escape(href)}">${escape(label)}</a></li>`).join('');
 }
@@ -36,7 +72,10 @@ function renderAnswer({ id, question, answer, terms, explore, actions, details }
       ${details ? renderAnswerDetails(details) : ''}
       ${explore?.length ? `<ul class="faq-explore" aria-label="Explore on WoWCosmos">${links(explore)}</ul>` : ''}
       ${actions?.length ? `<ul class="faq-explore" aria-label="Related actions">${links(actions)}</ul>` : ''}
-      <a class="faq-permalink" href="#${escape(id)}">Link to this answer</a>
+      <div class="faq-answer-actions">
+        <a class="faq-permalink" href="#${escape(id)}">Link to this answer</a>
+        <button type="button" class="faq-permalink" data-open-report-issue data-correction-entity="faq-${escape(id)}">Copy correction details</button>
+      </div>
     </div>
   </details>`;
 }
@@ -86,6 +125,7 @@ export function renderFaqPage(origin) {
         </div>
       </header>
       <div class="faq-content faq-width">
+        ${renderEditionChoices()}
         <nav class="faq-categories" aria-label="FAQ categories" data-faq-categories>
           <a href="#faq-questions" data-faq-category="" aria-current="true">All questions</a>
           ${faqCategories.map(({ id, name }) => `<a href="#${id}" data-faq-category="${id}">${escape(name)}</a>`).join('')}

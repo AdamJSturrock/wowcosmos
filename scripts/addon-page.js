@@ -219,7 +219,8 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
 
       <div class="addon-hero-actions">
         <a class="addon-btn addon-btn--primary" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/WoWCosmos-${ADDON_RELEASE_VERSION}.zip`)}" download>Download Core Add-on</a>
-        <a class="addon-btn addon-btn--secondary" href="#addon-downloads-heading">Get the Audio Packs</a>
+        <a class="addon-btn addon-btn--secondary" href="#addon-downloads-heading">Choose audio packs</a>
+        <a class="addon-btn addon-btn--secondary" href="#addon-install-heading">Installation by client</a>
         <a class="addon-btn addon-btn--crimson" href="#whos-that-raid-boss">New: Who’s That Raid Boss?! Addon</a>
       </div>
 
@@ -236,7 +237,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
 
     <section class="addon-section" aria-labelledby="addon-downloads-heading">
       <h2 id="addon-downloads-heading">Download Core Addon &amp; Optional Audio Packs</h2>
-      <p class="addon-section-intro">Install the core addon for maps, lore and transcripts. Add either or both audio packs to hear the narration in game.</p>
+      <p class="addon-section-intro">Start with the core add-on for maps, lore, and transcripts. Choose Chronicles &amp; Sagas for expansion and character stories, Raid &amp; Dungeon Tours for instance routes, or both.</p>
       <div class="addon-pack-grid">
         ${packCardsHtml}
       </div>
@@ -326,7 +327,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
         <li>
           <span class="addon-step-num">Step 2</span>
           <h3>Extract to AddOns</h3>
-          <p>Unzip directly into your client’s <code>_retail_/Interface/AddOns/</code> or <code>_classic_era_/Interface/AddOns/</code> folder so each addon sits in its own top-level directory.</p>
+          <p>Open the installation for the game client you launch and extract each ZIP into its <code>Interface/AddOns/</code> folder. Retail commonly uses <code>_retail_</code> and Classic Era uses <code>_classic_era_</code>. For other clients, open that client’s installation folder and use its own <code>Interface/AddOns/</code>. Keep the core and each audio pack in separate top-level folders.</p>
         </li>
         <li>
           <span class="addon-step-num">Step 3</span>

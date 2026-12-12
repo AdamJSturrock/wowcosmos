@@ -4,6 +4,7 @@ import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
 import { guideEditions, guideRoutes } from './guide-catalogue.js';
+import { instanceDirectoryPath } from './instance-directory-page.js';
 import { guideLegacyAnchors } from './guide-legacy-anchors.js';
 import { renderGuideClassChooser } from './guide-class-chooser.js';
 import { renderMopTalentPlanner, renderTalentClassLinks, talentPlannerId } from './mop-talent-planner-page.js';
@@ -24,6 +25,7 @@ const atlasResources = [
   ['Quests', questHelpPath, 'Look up quests, follow a chain in order, or find a missing NPC.'],
   achievementResource,
   ['World of Warcraft FAQ', faqPath, 'Look up editions, travel and questing.'],
+  ['Dungeon & raid maps', instanceDirectoryPath, 'Find instance maps and encounters by expansion.'],
 ];
 
 const categories = [

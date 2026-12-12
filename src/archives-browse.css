@@ -385,3 +385,81 @@
 @media (prefers-reduced-motion: reduce) {
   .archive-spotlight-media img { transition: none; }
 }
+
+.archive-collection-head-films .archive-collection-head-layout {
+  padding-block: clamp(22px, 3.4vw, 48px);
+}
+
+.archive-collection-head-films .archive-spotlight {
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+}
+
+.archive-collection-switcher { margin-top: 13px; }
+.archive-collection-switcher summary {
+  display: list-item;
+  width: fit-content;
+  padding-block: 8px;
+  color: var(--gold);
+  cursor: pointer;
+  font-weight: 700;
+}
+.archive-collection-switcher .archive-genre-nav { margin-top: 4px; }
+
+.archive-search-form-sortable .archive-search-main {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.archive-search-form-sortable label:has(#archive-sort) {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.archive-search-form-sortable #archive-sort { min-height: 48px; }
+
+.archive-catalogue.archive-catalogue-films .archive-work-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+}
+
+.archive-catalogue.archive-catalogue-films .archive-work-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.archive-catalogue-films .archive-work-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0;
+  background: #261c2c;
+}
+
+.archive-catalogue-films .archive-work-thumb .archive-art { object-position: center; }
+.archive-catalogue-films .archive-work-caption { padding: 14px; }
+.archive-catalogue-films .archive-work-card:hover .archive-work-title { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .archive-collection-head-films .archive-spotlight { display: none; }
+  .archive-search-form-sortable .archive-search-main { grid-template-columns: minmax(0, 1fr) auto; }
+  .archive-search-form-sortable .archive-search-main > label:first-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 440px) {
+  .archive-catalogue.archive-catalogue-films .archive-work-grid { grid-template-columns: 1fr; }
+}
+
+.archive-film-duration {
+  position: absolute;
+  z-index: 2;
+  inset: auto 7px 7px auto;
+  border-radius: 4px;
+  padding: 4px 6px;
+  background: #17111ae8;
+  color: #fff3de;
+  font-size: .75rem;
+  font-weight: 750;
+}

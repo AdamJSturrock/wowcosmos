@@ -3,7 +3,7 @@ import test from 'node:test';
 import { renderSearchPage } from '../scripts/search-page.js';
 import { renderSiteHeader } from '../scripts/site-nav.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
-import { itemSearchNamePaths, orderResults, prepareSearchIndex, readSearchState, searchHref, searchIndex, searchSite } from '../src/site-search.js';
+import { groupSearchResults, itemSearchNamePaths, orderResults, prepareSearchIndex, readSearchState, searchHref, searchIndex, searchSite } from '../src/site-search.js';
 
 const entries = [
   { url: '/tours/silvermoon/', type: 'tour', title: 'The City of Silvermoon', description: 'Explore Silvermoon City.', date: '2025-09-27' },
@@ -81,4 +81,43 @@ test('global search prioritizes valid item IDs and names using only the required
   assert.equal(calls.at(-1), '/src/item-loot/search-names-th.json');
   const missing = await searchSite('19921', 'de');
   assert.deepEqual(missing.results, []);
+});
+
+test('search resolves player shorthand to actual results and separates utility from related media', () => {
+  const records = [
+    { url: '/burning-crusade/azeroth/temple-of-ahn-qiraj/', title: 'Temple of Ahn’Qiraj', type: 'atlas' },
+    { url: '/guides/retail/mythic-plus/', title: 'Mythic+ dungeons', type: 'guide' },
+    { url: '/wow-achievements/example/', title: 'Ahead of the Curve: Example encounter', type: 'guide' },
+    { url: '/archives/three-sisters/', title: 'Three Sisters', type: 'archive' },
+    { url: '/atlas/retail/black-temple/', title: 'Black Temple', type: 'atlas' },
+    { url: '/faq/#mankrik', title: 'Where is Mankrik’s wife?', type: 'guide' },
+    { url: '/quests/lost-in-battle/', title: 'Where is Mankrik’s wife?', type: 'guide' },
+    { url: '/faq/#thunderfury', title: 'Thunderfury', type: 'guide' },
+    { url: '/items/id/19019/', title: 'Thunderfury, Blessed Blade of the Windseeker', type: 'item' },
+  ];
+  const catalogue = prepareSearchIndex(records);
+  for (const [query, target] of [
+    ['AQ40', records[0]], ['M+', records[1]], ['AOTC', records[2]], ['3 sisters', records[3]],
+    ['Black Temple entrance', records[4]], ['Mankrik', records[6]], ['Thunderfury', records[8]],
+  ]) {
+    assert.equal(searchIndex(catalogue, query).results[0]?.url, target.url, query);
+  }
+  assert.equal(searchIndex(catalogue, 'aotc').results[0].type, 'achievement');
+  assert.equal(searchIndex(catalogue, 'mankrik').results[0].type, 'quest');
+});
+
+test('search groups real atlas variants and persists shareable edition selection', () => {
+  const tbc = { url: '/burning-crusade/eversong/silvermoon-city/', type: 'atlas', title: 'Silvermoon City', era: 'burning-crusade', entity: 'zone:silvermoon-city' };
+  const midnight = { ...tbc, url: '/midnight/eversong/silvermoon-city/', era: 'midnight' };
+  const tour = { url: '/tours/silvermoon/', type: 'tour', title: 'Silvermoon City' };
+  const groups = groupSearchResults([tbc, tour, midnight]);
+  assert.deepEqual(groups.map(({ entry }) => entry.url), [midnight.url, tour.url]);
+  assert.deepEqual(groups[0].variants.map(({ url }) => url), [tbc.url]);
+  const classic = { ...tbc, url: '/classic/eversong/silvermoon-city/', era: 'classic', edition: 'classic' };
+  assert.equal(groupSearchResults([classic, midnight], 'classic')[0].entry.url, classic.url);
+  const stored = readSearchState(new URLSearchParams('q=Mankrik'), 'classic');
+  assert.equal(stored.edition, 'classic');
+  assert.equal(searchHref('/fr/search/', stored), '/fr/search/?q=Mankrik&edition=classic');
+  assert.equal(readSearchState(new URLSearchParams('q=Mankrik&edition=forever'), 'classic').edition, 'forever');
+  assert.equal(readSearchState(new URLSearchParams('q=Mankrik&edition=unknown')).edition, undefined);
 });

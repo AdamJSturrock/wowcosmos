@@ -20,12 +20,21 @@ const productionOrigin = 'https://wowcosmos.com';
 export { playPath };
 export const playSocialImagePath = '/social/wowguesser.png';
 
+const firstExpedition = {
+  en: ['How to play', 'Drag the panorama to look for landmarks.', 'Open the map, choose a continent, and place your pin.', 'Lock in your guess. The closer your pin is, the more points you score.'],
+  fr: ['Comment jouer', 'Faites glisser le panorama pour repérer les lieux.', 'Ouvrez la carte, choisissez un continent et placez votre repère.', 'Validez votre choix. Plus votre repère est proche, plus vous gagnez de points.'],
+  de: ['So spielst du', 'Ziehe das Panorama, um nach markanten Orten zu suchen.', 'Öffne die Karte, wähle einen Kontinent und setze deine Markierung.', 'Bestätige deinen Tipp. Je näher deine Markierung liegt, desto mehr Punkte erhältst du.'],
+  es: ['Cómo jugar', 'Arrastra el panorama para buscar lugares reconocibles.', 'Abre el mapa, elige un continente y coloca tu marcador.', 'Confirma tu respuesta. Cuanto más cerca esté el marcador, más puntos conseguirás.'],
+  it: ['Come si gioca', 'Trascina il panorama per cercare punti di riferimento.', 'Apri la mappa, scegli un continente e posiziona il segnaposto.', 'Conferma la risposta. Più il segnaposto è vicino, più punti ottieni.'],
+};
+
 export function renderPlayPage(origin = productionOrigin, locale = DEFAULT_LOCALE) {
   const canonical = new URL(localizePath(playPath, locale), origin).href;
   const homeUrl = new URL(localizePath('/', locale), origin).href;
   const ogImage = new URL(playSocialImagePath, origin).href;
   const locAtlas = localizePath(atlasRootPath, locale);
   const locPlay = localizePath(playPath, locale);
+  const [firstExpeditionTitle, ...firstExpeditionSteps] = firstExpedition[locale] ?? firstExpedition.en;
 
   const title = formatTemplate(
     'play.meta.title',
@@ -181,6 +190,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <span data-start-cta-label>${escape(tr('Start Expedition', locale))}</span>
               </button>
             </div>
+            <details class="play-first-expedition">
+              <summary>${escape(firstExpeditionTitle)}</summary>
+              <ol>${firstExpeditionSteps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
+            </details>
           </div>
         </header>
 

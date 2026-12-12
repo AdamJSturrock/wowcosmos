@@ -2,7 +2,13 @@ import { itemLootDataPath, parseLootItemId } from './item-loot.js';
 import { itemRecordPath, itemRecordRoot } from './library-paths.js';
 
 const locales = new Set(['en', 'de', 'es', 'fr', 'it']);
-export const searchTypes = ['atlas', 'guide', 'model', 'video', 'tour', 'gallery', 'library', 'archive', 'item', 'news', 'site'];
+export const searchTypes = ['atlas', 'quest', 'item', 'guide', 'achievement', 'model', 'video', 'tour', 'gallery', 'library', 'archive', 'news', 'site'];
+export const searchEditions = ['retail', 'classic', 'forever'];
+
+const editionPreferenceKey = 'wowcosmos-search-edition';
+const retailEras = new Set(['midnight', 'the-war-within', 'dragonflight', 'shadowlands', 'battle-for-azeroth',
+  'legion', 'warlords', 'mists', 'cataclysm', 'wrath', 'burning-crusade']);
+const classicEditions = new Set(['classic', 'tbc-classic', 'mop-classic', 'wrath-classic', 'cataclysm-classic']);
 export const pageSize = 12;
 export const queryLimit = 96;
 
@@ -13,6 +19,7 @@ const aliases = new Map([
   ['3 sisters', ['three sisters']],
   ['bfa', ['battle for azeroth']],
   ['bt', ['black temple']],
+  ['black temple entrance', ['black temple']],
   ['icc', ['icecrown citadel']],
   ['mc', ['molten core']],
   ['tbc', ['burning crusade']],
@@ -42,13 +49,92 @@ function localPath(value) {
   return typeof value === 'string' && /^\/(?![\/\\])[^\\\s]*$/u.test(value);
 }
 
+function routeParts(url) {
+  const parts = url.split(/[?#]/u)[0].split('/').filter(Boolean);
+  if (locales.has(parts[0])) parts.shift();
+  return parts;
+}
+
+export function searchResultType(url, type) {
+  const [section] = routeParts(url);
+  if (section === 'quests' || section === 'quest-chains') return 'quest';
+  if (section === 'wow-achievements') return 'achievement';
+  return type;
+}
+
+export function searchResultEdition(url, type) {
+  const [section, subsection, chain, variant] = routeParts(url);
+  if (type === 'achievement' || (type === 'item' && ['id', 'browse', 'loot', 'compare'].includes(subsection))) return 'retail';
+  const version = ['atlas', 'guides', 'expansions'].includes(section) ? subsection
+    : section === 'quest-chains' ? chain : section === 'quests' ? variant : section;
+  if (classicEditions.has(version)) return 'classic';
+  if (version === 'forever') return 'forever';
+  if (version === 'retail' || retailEras.has(version)) return 'retail';
+  return undefined;
+}
+
+export function preferredSearchEdition() {
+  try {
+    const edition = localStorage.getItem(editionPreferenceKey);
+    return searchEditions.includes(edition) ? edition : '';
+  } catch {
+    return '';
+  }
+}
+
+export function rememberSearchEdition(edition) {
+  try {
+    if (searchEditions.includes(edition)) localStorage.setItem(editionPreferenceKey, edition);
+    else localStorage.removeItem(editionPreferenceKey);
+  } catch {
+    // Search still works if browser storage is unavailable.
+  }
+}
+
+export function searchResultEditions(entry) {
+  return entry.editions ?? (entry.edition ? [entry.edition] : []);
+}
+
+export function groupSearchResults(results, preferredEdition) {
+  const groups = [];
+  const places = new Map();
+  for (const entry of results) {
+    const era = entry.era;
+    const group = entry.type === 'atlas' && entry.entity && era ? places.get(entry.entity) : undefined;
+    if (group && !group.eras.has(era)) {
+      group.eras.add(era);
+      const current = group.result.entry;
+      const currentPreferred = searchResultEditions(current).includes(preferredEdition);
+      const nextPreferred = searchResultEditions(entry).includes(preferredEdition);
+      if ((!currentPreferred && nextPreferred) || (currentPreferred === nextPreferred && era === 'midnight')) {
+        group.result.variants.unshift(current);
+        group.result.entry = entry;
+      } else {
+        group.result.variants.push(entry);
+      }
+      continue;
+    }
+    const result = { entry, variants: [] };
+    if (entry.type === 'atlas' && entry.entity && era && !group) {
+      places.set(entry.entity, { result, eras: new Set([era]) });
+    }
+    groups.push(result);
+  }
+  return groups;
+}
+
 export function prepareSearchIndex(records) {
   const urls = new Set();
   const recordsByTitle = new Map();
   const wordsByTitle = new Map();
   const entries = [];
-  for (const entry of records) {
-    if (!entry || !localPath(entry.url) || !searchTypes.includes(entry.type) || urls.has(entry.url)) continue;
+  for (const record of records) {
+    if (!record || !localPath(record.url) || !searchTypes.includes(record.type) || urls.has(record.url)) continue;
+    const type = searchResultType(record.url, record.type);
+    const edition = searchEditions.includes(record.edition) ? record.edition : searchResultEdition(record.url, type);
+    const knownEditions = Array.isArray(record.editions) ? record.editions.filter(value => searchEditions.includes(value)) : [];
+    const editions = knownEditions.length ? [...new Set(knownEditions)] : undefined;
+    const entry = { ...record, type, edition, editions };
     const title = foldSearchText(entry.title);
     if (!title) continue;
     urls.add(entry.url);
@@ -58,13 +144,15 @@ export function prepareSearchIndex(records) {
       if (folded.length >= 5 && !wordsByTitle.has(folded)) wordsByTitle.set(folded, word);
     }
     const hasItemId = entry.type === 'item' && entry.url.startsWith(itemRecordRoot);
-    const hasEntityPath = hasItemId || entry.type === 'atlas' || entry.type === 'guide';
+    const hasEntityPath = hasItemId || ['atlas', 'guide', 'quest', 'achievement'].includes(type);
+    const itemBaseTitle = hasItemId && entry.title.includes(',') ? foldSearchText(entry.title.split(',', 1)[0]) : '';
     const segment = entry.url.split(/[?#]/u)[0].split('/').filter(Boolean).at(-1);
     entries.push({
       entry,
       title,
       routeName: hasEntityPath ? foldSearchText(segment) : '',
       hasItemId,
+      itemBaseTitle,
       titleWords: new Set(title.split(' ')),
       context: foldSearchText(entry.context),
       keywords: foldSearchText(Array.isArray(entry.keywords) ? entry.keywords.join(' ') : entry.keywords),
@@ -224,7 +312,9 @@ function rankedResults(entries, phrases) {
       const routeScore = record.routeName === phrase ? (record.hasItemId ? 650 : 410)
         : record.routeName.startsWith(`${phrase} `) ? 120 : 0;
       const exactItem = record.hasItemId && record.title === phrase ? 42 : 0;
-      score = Math.max(score, titleScore + exactItem, routeScore);
+      const qualifiedItem = record.itemBaseTitle === phrase ? 350 : 0;
+      const questAnswer = record.entry.type === 'quest' && titleScore > 0 && matchesPrefix(record.title, phrase) ? 26 : 0;
+      score = Math.max(score, titleScore + exactItem + qualifiedItem + questAnswer, routeScore);
     }
     const { entry } = record;
     if (!score) return [];
@@ -249,22 +339,25 @@ export function searchIndex(index, query) {
   };
 }
 
-export function readSearchState(params) {
+export function readSearchState(params, preferredEdition = '') {
   const type = params.get('type');
   const sort = params.get('sort');
+  const requestedEdition = params.get('edition') ?? preferredEdition;
   const rawPage = params.get('page') ?? '';
   return {
     query: cleanQuery(params.get('q')),
     type: searchTypes.includes(type) ? type : '',
+    ...(searchEditions.includes(requestedEdition) && { edition: requestedEdition }),
     sort: sort === 'az' || sort === 'recent' ? sort : 'relevance',
     page: /^\d{1,6}$/u.test(rawPage) ? Math.max(1, Number(rawPage)) : 1,
   };
 }
 
-export function searchHref(path, { query, type, sort, page }) {
+export function searchHref(path, { query, type, edition, sort, page }) {
   const params = new URLSearchParams();
   if (query) params.set('q', query);
   if (type) params.set('type', type);
+  if (searchEditions.includes(edition)) params.set('edition', edition);
   if (sort && sort !== 'relevance') params.set('sort', sort);
   if (page > 1) params.set('page', String(page));
   return params.size ? `${path}?${params}` : path;

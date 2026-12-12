@@ -121,7 +121,7 @@ test('instance guides collapse identical mapped encounters and preserve differen
   };
   const deadmines = partByPath('/atlas/retail/deadmines-dungeon/');
   assert.equal(deadmines.itemListElement.filter(item => item.name === 'Glubtok').length, 1);
-  assert.equal(deadmines.numberOfItems, 13);
+  assert.equal(deadmines.numberOfItems, 6);
   const icecrown = partByPath('/atlas/retail/icecrown-citadel/');
   assert.equal(icecrown.itemListElement.filter(item => item.name === 'Icecrown Gunship Battle').length, 2);
 });

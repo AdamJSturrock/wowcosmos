@@ -7,6 +7,8 @@ import {
   tr,
 } from '../src/i18n.js';
 import { atlasRootPath, spacePath } from '../src/library-paths.js';
+import { STAR_SYSTEMS } from '../src/space-sim/cosmos-data.js';
+import { getSectorThreat } from '../src/space-sim/sector-threat.js';
 import { formatTemplate } from './catalogue-page.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
 
@@ -20,6 +22,8 @@ export function renderSpacePage(origin = productionOrigin, locale = DEFAULT_LOCA
   const ogImage = new URL(spaceSocialImagePath, origin).href;
   const locAtlas = localizePath(atlasRootPath, locale);
   const locSpace = localizePath(spacePath, locale);
+  const openingSector = STAR_SYSTEMS.find(({ id }) => id === 'azeroth-system');
+  const openingThreat = getSectorThreat(openingSector.threatLevel);
 
   const title = formatTemplate(
     'space.meta.title',
@@ -252,6 +256,9 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <span><kbd>M</kbd> Star Map</span>
         </div>
         <div class="space-launch-actions">
+          <button type="button" class="space-btn space-btn--ghost" data-space-first-flight aria-haspopup="dialog" aria-controls="space-first-flight-dialog">
+            <span>${escape(tr('First flight', locale))}</span>
+          </button>
           <button type="button" class="space-btn space-btn--ghost space-btn--cockpit" data-hangar-cockpit-toggle aria-pressed="false">
             <svg class="space-btn-svg-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
               <path d="M2.5 11.5C3.5 6.8 6.4 4.5 10 4.5s6.5 2.3 7.5 7l-2.2 3H4.7l-2.2-3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
@@ -589,6 +596,26 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <span class="space-photo-hint">Drag viewport to orbit · Scroll to zoom</span>
     </section>
     <p role="status" class="space-sr-only" data-toolbar-status></p>
+
+    <dialog id="space-first-flight-dialog" class="space-native-dialog space-first-flight-dialog" closedby="any" data-space-first-flight-dialog aria-labelledby="space-first-flight-title">
+      <div class="space-dialog-shell">
+        <header class="space-dialog-head">
+          <div>
+            <span class="space-kicker">${escape(tr(openingSector.name, locale))} · ${escape(tr(openingThreat.name, locale))}</span>
+            <h1 id="space-first-flight-title">${escape(tr('First flight', locale))}</h1>
+          </div>
+          <form method="dialog">
+            <button type="submit" class="space-hud-icon-btn space-dialog-close" aria-label="${escape(tr('Close first-flight instructions', locale))}" autofocus>✕</button>
+          </form>
+        </header>
+        <ol class="space-first-flight-steps">
+          <li>${escape(tr('Steer with the mouse and use W and S for thrust. On touch, use the steering stick and throttle slider.', locale))}</li>
+          <li>${escape(tr('Aim at a hostile and fire. Press T to cycle targets on desktop. When a target is locked, fire a missile with R or MSL.', locale))}</li>
+          <li>${escape(tr('Use Flares or press C when a missile is incoming. Choose Hangar in the flight toolbar when you’re ready to return.', locale))}</li>
+        </ol>
+        <button type="button" class="space-btn space-btn--gold" data-space-first-flight-launch>${escape(tr('Launch Into The Cosmos', locale))}</button>
+      </div>
+    </dialog>
 
     <!-- ── NATIVE MODAL DIALOG: PILOT TALENT TREES & UPGRADE FORGE [K] ── -->
     <dialog id="space-talents-dialog" class="space-native-dialog space-talents-dialog" closedby="any" aria-labelledby="space-talents-title" data-talents-dialog>

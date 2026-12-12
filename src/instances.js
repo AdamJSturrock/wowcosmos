@@ -264,6 +264,16 @@ export function instanceFloorFor(chart, floorNumber) {
   return floors.find(floor => floor.floor === target) || floors[0];
 }
 
+export function instanceSelectionFor(chart, requestedFloor, requestedBoss) {
+  const boss = requestedBoss == null
+    ? null
+    : chart?.instanceBosses?.find(candidate => String(candidate.id) === String(requestedBoss));
+  return {
+    floor: instanceFloorFor(chart, boss?.floor ?? requestedFloor)?.floor,
+    bossId: boss ? String(boss.id) : null,
+  };
+}
+
 export function distinctMappedBosses(bosses = []) {
   const locations = new Set();
   return bosses.filter(boss => {

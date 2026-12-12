@@ -8,12 +8,20 @@ export const taleboundStory = {
   title: 'Talebound’s December 11 hotfix',
   subtitle: 'What changed and where to claim rewards',
   shortTitle: 'Talebound’s December 11 hotfix',
+  edition: 'retail',
+  tasks: ['hotfixes', 'rewards'],
   description: 'See what changed in all four Talebound stories, how to start a Normal run, and where to find the Traveling Raven in Silvermoon City.',
   published: '2026-12-12',
   byline: 'WoWCosmos',
   imageAlt: 'Silvermoon City on the WoWCosmos Atlas',
   images: [{ path: '/social/retail--quelthalas--eversong-woods--silvermoon-city.png', width: 1200, height: 630 }],
 };
+
+const rewards = [
+  ['Cache of Champion Treasures', 'Finish any Talebound story on Normal.'],
+  ['Wood-Cursed Hearthstone', 'Finish every Storyteller tale and the Final Confrontation on any difficulty.'],
+  ['Hexed Tiny Tome', 'Find and listen to all the stories in the Storyteller’s Tales.'],
+];
 
 const tales = [
   ['Darkhaven', 'Witch’s Coven no longer resets Alexandre Dozsenc during his phase change. Guard blocks the crowd control from Wicked Dive. Move out of Massed Push.'],
@@ -57,7 +65,7 @@ export function renderTaleboundNews(date) {
       <div class="atlas-news-width atlas-news-content">
         <section id="start-a-tale" aria-labelledby="start-a-tale-title" tabindex="-1">
             <h2 id="start-a-tale-title">How to start a Normal tale</h2>
-            <p class="atlas-news-section-lead">At the WoW character screen, open the <strong>Mode</strong> menu and select <strong>World of Warcraft: Talebound</strong>. Create a Talebound character, finish Red Hollow, and choose a tale on Normal from Quillgrave. Talebound requires an active subscription.</p>
+            <p class="atlas-news-section-lead">At the WoW character screen, open the <strong>Mode</strong> menu and select <strong>World of Warcraft: Talebound</strong>. Create a Talebound character, finish Red Hollow, and choose a tale on Normal from Quillgrave. An active WoW subscription gives you access to Talebound.</p>
         </section>
         <section id="tale-changes" aria-labelledby="tale-changes-title" tabindex="-1">
             <h2 id="tale-changes-title">What changed in each tale</h2>
@@ -70,11 +78,20 @@ export function renderTaleboundNews(date) {
         </section>
         <section id="traveling-raven" aria-labelledby="traveling-raven-title" tabindex="-1">
             <h2 id="traveling-raven-title">Where to claim Talebound rewards</h2>
-            <p class="atlas-news-section-lead">Complete any tale on Normal to unlock the Cache of Champion Treasures. Switch back to regular World of Warcraft at character select, then find the Traveling Raven outside the bank near Silvermoon City’s Trading Post. Talk to it to see which achievement rewards you’ve unlocked.</p>
+            <p class="atlas-news-section-lead">After meeting a reward’s requirement, switch back to Retail at character select. The Traveling Raven is outside the bank near Silvermoon City’s Trading Post. Speak to it to check and claim your Warband’s unlocked rewards.</p>
+            <dl class="atlas-news-rewards" aria-label="Selected Talebound reward requirements">
+              ${rewards.map(([item, requirement]) => `<div><dt>${escape(item)}</dt><dd>${escape(requirement)}</dd></div>`).join('')}
+            </dl>
             <ul class="atlas-news-routes">
               <li><a href="${silvermoon}"><span><strong>Open the Silvermoon City map</strong><small>Traveling Raven near the Trading Post</small></span><span aria-hidden="true">→</span></a></li>
             </ul>
-            <p class="atlas-news-waypoint">Approximate TomTom waypoint <code>/way #2393 49.5 65.5 Traveling Raven</code></p>
+            <div class="atlas-news-waypoint" data-news-copy-group>
+              <span>Approximate TomTom waypoint</span><code>/way #2393 49.5 65.5 Traveling Raven</code>
+              <button type="button" data-news-copy aria-label="Copy Traveling Raven waypoint" hidden>Copy</button>
+              <span role="status"></span>
+            </div>
+            <a class="atlas-news-inline-link" href="/expansions/midnight/patch-12-1-7/">Echoes of the Worldcore patch overview <span aria-hidden="true">→</span></a>
+            <button class="atlas-news-correction" type="button" data-open-report-issue data-correction-entity="event-talebound-rewards" data-correction-edition="retail">Copy correction details</button>
         </section>
       </div>
     </article>`;

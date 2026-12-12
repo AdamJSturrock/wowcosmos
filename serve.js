@@ -36,14 +36,15 @@ import { renderPlayPage } from './scripts/play-page.js';
 import { renderSpacePage } from './scripts/space-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
-import { renderGalleryPage } from './scripts/gallery-page.js';
+import { galleryCataloguePath, galleryPagePaths, renderGalleryCatalogue, renderGalleryPage } from './scripts/gallery-page.js';
+import { instanceDirectoryPath, renderInstanceDirectoryPage } from './scripts/instance-directory-page.js';
 import { pageSocialCards } from './scripts/page-social-cards.js';
 import { renderTriviaPage } from './scripts/trivia-page.js';
 import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import { expansionReleasePaths, renderExpansionReleasePage } from './scripts/expansion-pages.js';
 import { renderFaqPage } from './scripts/faq-page.js';
-import { renderDataAtlasPage } from './scripts/data-atlas-page.js';
+import { dataAtlasReportPaths, renderDataAtlasPage } from './scripts/data-atlas-page.js';
 import { buildDataAtlasReports } from './scripts/data-atlas-reports.js';
 import { questHelpPaths } from './scripts/quest-help-content.js';
 import { renderQuestHelpPage } from './scripts/quest-help-page.js';
@@ -60,12 +61,12 @@ import { itemBrowsePaths, renderItemBrowsePage } from './scripts/item-browse-pag
 import { handleItemRecord } from './server/item-record.js';
 import { itemPaths, renderItemsPage } from './scripts/items-page.js';
 import { wowAchievementPaths, renderWowAchievementsPage } from './scripts/wow-achievements-page.js';
-import { itemLootShards, renderItemLootPage } from './scripts/item-loot-page.js';
+import { itemLootShards, itemSearchNameShards, renderItemLootPage } from './scripts/item-loot-page.js';
 import { renderItemComparePage } from './scripts/item-compare-page.js';
 import { newsPaths, renderAtlasNewsPage } from './scripts/atlas-news-page.js';
 import { videoById } from './src/lore-videos.js';
 import {
-  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemBrowsePath, itemComparePath, itemLootPath, itemRecordRoot, libraryPath, merchandisePath,
+  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, itemBrowsePath, itemComparePath, itemLootPath, itemRecordRoot, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   toursPath, triviaPath, videosPath,
@@ -205,6 +206,9 @@ function localCoverVariants(book) {
   return coverVariants.get(book.id);
 }
 
+const dataAtlasPages = new Set([dataAtlasPath, ...dataAtlasReportPaths]);
+const galleryPages = galleryPagePaths();
+
 async function handleRequest(request, response) {
   const localOrigin = request.headers.host
     ? `http://${request.headers.host}`
@@ -256,8 +260,8 @@ async function handleRequest(request, response) {
     return;
   }
   if (/^\/src\/item-loot\/(?:\d+|names|search-names-[a-z0-9]{2})\.json$/.test(path)) {
-    lootShards ??= itemLootShards();
-    const shard = lootShards.get(path);
+    const shards = path.startsWith('/src/item-loot/search-names-') ? itemSearchNameShards() : (lootShards ??= itemLootShards());
+    const shard = shards.get(path);
     if (shard) response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(shard);
     else response.writeHead(404).end();
     return;
@@ -468,10 +472,10 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
     } else if (basePath === '/' || basePath === '/index.html') {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderHomePage(origin, locale));
-    } else if (path === dataAtlasPath.slice(0, -1)) {
-      response.writeHead(308, { Location: dataAtlasPath + url.search }).end();
-    } else if (path === dataAtlasPath) {
-      const body = renderDataAtlasPage(origin, await buildDataAtlasReports());
+    } else if (dataAtlasPages.has(path + '/')) {
+      response.writeHead(308, { Location: path + '/' + url.search }).end();
+    } else if (dataAtlasPages.has(path)) {
+      const body = renderDataAtlasPage(origin, await buildDataAtlasReports(), path);
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
     } else if (questCatalogPaths.includes(path)) {
       const body = questCatalogShards().get(path);
@@ -525,12 +529,13 @@ async function handleRequest(request, response) {
         return;
       }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestChainsPage(origin, questChainPages.get(policyPath)));
-    } else if (path === basePath && classPaths.includes(policyPath)) {
+    } else if (path === basePath && (classPaths.includes(policyPath) || policyPath === instanceDirectoryPath)) {
       if (path !== policyPath) {
         response.writeHead(308, { Location: policyPath + url.search }).end();
         return;
       }
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderClassesPage(policyPath, origin));
+      const html = policyPath === instanceDirectoryPath ? renderInstanceDirectoryPage(origin) : renderClassesPage(policyPath, origin);
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
     } else if (path === basePath && guideRoutes.has(policyPath)) {
       if (path !== policyPath) {
         response.writeHead(308, { Location: policyPath + url.search }).end();
@@ -559,8 +564,16 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin, locale));
     } else if (video) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideoWatchPage(video, origin, locale));
-    } else if (basePath === galleryPath || basePath === galleryPath.slice(0, -1)) {
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderGalleryPage(origin, locale));
+    } else if (basePath === galleryCataloguePath) {
+      response.writeHead(200, { 'Content-Type': contentTypes.json, 'X-Robots-Tag': 'noindex' }).end(renderGalleryCatalogue(locale));
+    } else if (galleryPages.includes(policyPath)) {
+      const canonical = localizePath(policyPath, locale);
+      if (path !== canonical) {
+        response.writeHead(308, { Location: canonical + url.search }).end();
+        return;
+      }
+      const page = galleryPages.indexOf(policyPath) + 1;
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderGalleryPage(origin, locale, page));
     } else if (basePath === modelsEmbedPath || basePath === modelsEmbedPath.slice(0, -1)) {
       response.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',

@@ -1,9 +1,31 @@
+import { readArchiveSeriesChapter } from './archive-series-progress.js';
 import { compareMachinima, machinimaSortLabels } from './archives-machinima-order.js';
 import { catalogueSearchText, syncCatalogueFilters } from './catalogue-filters.js';
 
 for (const image of document.querySelectorAll('[data-archive-card-image] img')) {
   if (image.complete && !image.naturalWidth) image.remove();
   else image.addEventListener('error', () => image.remove(), { once: true });
+}
+
+const series = document.querySelector('[data-archive-series]');
+if (series) {
+  const chapters = [...series.querySelectorAll('[data-archive-chapter]')];
+  const resume = series.querySelector('[data-archive-resume]');
+  const prelude = series.querySelector('[data-archive-prelude]');
+  function updateResume() {
+    const last = readArchiveSeriesChapter(series.dataset.archiveSeries);
+    const chapter = chapters.find(link => link.dataset.archiveChapter === last);
+    for (const link of chapters) link.querySelector('[data-archive-last-opened]').hidden = link !== chapter;
+    const continuing = chapter && chapter.href !== prelude.href;
+    resume.hidden = !continuing;
+    prelude.classList.toggle('archive-button-primary', !continuing);
+    if (continuing) {
+      resume.href = chapter.href;
+      resume.querySelector('span').textContent = resume.dataset.archiveResume.replace('{chapter}', chapter.querySelector('strong').textContent);
+    }
+  }
+  updateResume();
+  window.addEventListener('pageshow', event => { if (event.persisted) updateResume(); });
 }
 
 const catalogue = document.querySelector('[data-archive-catalogue]');

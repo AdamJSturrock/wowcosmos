@@ -1,0 +1,157 @@
+.instance-directory {
+  --directory-edge: #554262;
+  --directory-panel: #1e172d;
+  --directory-muted: #d9c9e4;
+  --directory-gold: #f2ca8d;
+  color: #fff4e2;
+  background: #14101e;
+  min-height: 75vh;
+  overflow-wrap: anywhere;
+}
+
+.instance-directory [hidden] { display: none; }
+.instance-directory-wrap {
+  width: min(calc(100% - 2 * clamp(18px, 5vw, 76px)), 1280px);
+  margin-inline: auto;
+}
+
+.instance-directory-hero {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  min-height: 275px;
+  padding-block: clamp(32px, 5vw, 74px);
+  align-items: center;
+  border-block-end: 1px solid var(--directory-edge);
+  overflow: hidden;
+  background: #20172a radial-gradient(ellipse at 75% 35%, #5e4055, transparent 65%);
+}
+.instance-directory-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, #171120 2%, #171120f5 34%, #17112063 73%, #1711206b);
+}
+.instance-directory-hero img {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: min(72%, 1060px);
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
+}
+.instance-directory-intro nav {
+  display: flex;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  color: var(--directory-muted);
+  font-size: .86rem;
+}
+.instance-directory-intro nav > * + *::before {
+  margin-inline-end: 12px;
+  content: '›';
+  color: var(--directory-gold);
+}
+.instance-directory a { color: var(--directory-gold); }
+.instance-directory h1 {
+  max-width: 14ch;
+  margin: 14px 0 8px;
+  font: 750 clamp(2rem, 5.7vw, 4rem)/1.06 Cinzel, Georgia, serif;
+  letter-spacing: -.04em;
+}
+.instance-directory-intro > p {
+  max-width: 48ch;
+  margin: 12px 0 0;
+  color: #e9dceb;
+  font-size: clamp(.95rem, 2.4vw, 1.1rem);
+  line-height: 1.55;
+}
+.instance-directory-content { padding-block: clamp(23px, 4vw, 52px) clamp(32px, 6vw, 80px); }
+
+.instance-directory form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--directory-edge);
+  border-radius: 12px;
+  background: var(--directory-panel);
+}
+.instance-directory form label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #f1e3f4;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.instance-directory :is(input, select, button) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #84708f;
+  border-radius: 6px;
+  color: #fff4e2;
+  background: #151021;
+  color-scheme: dark;
+  font: inherit;
+}
+.instance-directory :is(input, select) { font-size: 1rem; }
+.instance-directory :is(a, input, select, button):focus-visible {
+  outline: 2px solid var(--directory-gold);
+  outline-offset: 3px;
+}
+.instance-directory-count {
+  margin: 14px 0 11px;
+  color: var(--directory-muted);
+  font-size: .9rem;
+}
+.instance-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.instance-directory-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid var(--directory-edge);
+  border-radius: 11px;
+  background: linear-gradient(132deg, #261c35, var(--directory-panel));
+}
+.instance-directory-card:focus-within { border-color: var(--directory-gold); }
+.instance-directory-card-era,
+.instance-directory-card h2,
+.instance-directory-card-resources { margin: 0; }
+.instance-directory-card-era,
+.instance-directory-card-resources { color: var(--directory-muted); font-size: .82rem; }
+.instance-directory-card-era > span { color: #bbd8dc; font-weight: 700; }
+.instance-directory-card[data-kind="raid"] .instance-directory-card-era > span { color: var(--directory-gold); }
+.instance-directory-card h2 {
+  font: 650 clamp(1.02rem, 1.9vw, 1.3rem)/1.2 Cinzel, Georgia, serif;
+}
+.instance-directory-card h2 a { color: #fff4e2; text-decoration: none; }
+.instance-directory-card a:hover { text-decoration: underline; }
+.instance-directory-card-guide { font-size: .82rem; align-self: start; }
+.instance-directory-empty { color: var(--directory-muted); }
+.instance-directory-empty button { color: var(--directory-gold); font-weight: 700; cursor: pointer; }
+
+@media (max-width: 820px) {
+  .instance-directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .instance-directory-hero img { width: 100%; opacity: .65; }
+  .instance-directory-hero::before { background: linear-gradient(90deg, #171120f2, #17112072); }
+  .instance-directory form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .instance-directory-search { grid-column: 1 / -1; }
+}
+@media (max-width: 460px) {
+  .instance-directory-grid { grid-template-columns: minmax(0, 1fr); }
+}

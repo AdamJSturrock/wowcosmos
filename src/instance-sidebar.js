@@ -130,7 +130,7 @@ export function renderInstanceBossJournal(container, journalInstanceId, boss, {
 
 function encounterDetails(boss, floor, {
   label, onOpenBoss, onOpenModel, canOpenModel, onLocateBoss, retailJournalInstanceId, previouslyOpen,
-  runScope, isDefeated, onMarkDefeated,
+  runScope, isDefeated, onMarkDefeated, edition,
 }) {
   const details = element('div', 'instance-sidebar-boss-details');
   details.id = 'instance-sidebar-boss-details';
@@ -149,6 +149,17 @@ function encounterDetails(boss, floor, {
   }
   if (onLocateBoss && boss.pos?.length === 2 && boss.pos.every(Number.isFinite)) {
     actions.append(action('locate-boss', label('Show on map'), () => onLocateBoss(boss, floor)));
+  }
+  if (edition) {
+    const report = element('button', 'instance-sidebar-action', label('Report an issue'));
+    report.type = 'button';
+    report.setAttribute('aria-haspopup', 'dialog');
+    report.setAttribute('aria-controls', 'report-issue-dialog');
+    report.dataset.openReportIssue = '';
+    report.dataset.instanceSidebarAction = 'report-boss';
+    report.dataset.correctionEntity = `boss-${boss.id}`;
+    report.dataset.correctionEdition = edition;
+    actions.append(report);
   }
   if (runScope) {
     const mark = element('input');
@@ -173,7 +184,7 @@ export function renderInstanceSidebar(container, options) {
   const {
     title, kind, floors, activeFloor, selectedBossId, label = text => text,
     onSelectFloor, onSelectBoss, onOpenBoss, onOpenModel, canOpenModel, onLocateBoss, onOpenStack, onStreetView,
-    retailJournalInstanceId, runScope,
+    retailJournalInstanceId, runScope, edition,
   } = options;
   const focused = document.activeElement;
   const focusedData = container.contains(focused) ? focused.dataset : null;
@@ -276,7 +287,7 @@ export function renderInstanceSidebar(container, options) {
       if (selected) {
         item.append(encounterDetails(boss, floor, {
           label, onOpenBoss, onOpenModel, canOpenModel, onLocateBoss, retailJournalInstanceId,
-          previouslyOpen, runScope, isDefeated,
+          previouslyOpen, runScope, isDefeated, edition,
           onMarkDefeated: () => {
             toggleInstanceRunBoss(runScope, boss.id);
             renderInstanceSidebar(container, options);

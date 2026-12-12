@@ -20,6 +20,7 @@ if (search) {
   const categoryLinks = [...categories.querySelectorAll('[data-faq-category]')];
   const status = document.querySelector('[data-faq-status]');
   const empty = document.querySelector('[data-faq-empty]');
+  const shortcuts = document.querySelector('[data-faq-shortcuts]');
   const groups = [...document.querySelectorAll('[data-faq-group]')].map(group => ({
     group,
     entries: [...group.querySelectorAll('[data-faq-answer]')].map(entry => ({
@@ -35,6 +36,7 @@ if (search) {
 
   function renderResults() {
     const query = faqQueryWords(input.value);
+    if (shortcuts) shortcuts.hidden = query.length > 0 || Boolean(activeCategory);
     let count = 0;
     for (const { group, entries } of groups) {
       const inCategory = !activeCategory || group.id === activeCategory;

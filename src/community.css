@@ -1075,3 +1075,14 @@
     transition: none;
   }
 }
+
+.creator-archive-picks {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.creator-archive-picks > strong {
+  color: #efc98e;
+  font-size: .8125rem;
+}

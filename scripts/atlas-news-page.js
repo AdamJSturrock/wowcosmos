@@ -13,6 +13,8 @@ const story = {
   title: 'WoW: Forever raid entrances',
   subtitle: '& December 10–11 hotfixes',
   shortTitle: 'Raid entrances and hotfixes',
+  edition: 'forever',
+  tasks: ['hotfixes', 'raid-entrances'],
   description: 'Level 60 entrance routes for Barrow Deeps, Hyjal Summit and Onyxia’s Lair, with the December 10–11 boss and consumable changes.',
   published: '2026-12-12',
   modified: '2026-12-12',
@@ -40,6 +42,8 @@ const sections = [
 
 const mountHyjal = '/forever/kalimdor/mount-hyjal/';
 const raidGuide = '/guides/forever/raids/';
+const newsEditionLabels = { retail: 'Retail', forever: 'WoW: Forever' };
+const newsTaskLabels = { hotfixes: 'Hotfixes', 'raid-entrances': 'Raid entrances', rewards: 'Rewards' };
 const professionsGuide = '/guides/forever/professions/';
 const raids = [
   {
@@ -48,8 +52,8 @@ const raids = [
     players: 10,
     bosses: 8,
     routes: [
-      ['Tainted Foothills', 'Mount Hyjal', 'Take the ramp in the northern foothills.', mountHyjal],
-      ['Lake Kel’Theril', 'Winterspring', 'Ride west from Everlook to the ruins by the lake.', '/forever/kalimdor/winterspring/'],
+      ['Tainted Foothills', 'Mount Hyjal', 'Take the ramp in the northern foothills. Meet near 70, 62.', mountHyjal, '/way 70 62 Barrow Deeps'],
+      ['Lake Kel’Theril', 'Winterspring', 'Ride west from Everlook to the ruins by the lake. Meet near 53, 40.', '/forever/kalimdor/winterspring/', '/way 53 40 Barrow Deeps'],
       ['Blackmaw Hold', 'Azshara', 'Find the portal behind Varrox Bleakhoof inside the dungeon.', '/forever/kalimdor/azshara/'],
     ],
   },
@@ -58,15 +62,14 @@ const raids = [
     name: 'Hyjal Summit',
     players: 20,
     bosses: 13,
-    waypoint: '/way 89.0 32.0 Hyjal Summit',
-    routes: [['Nordrassil · 89.0, 32.0', 'Mount Hyjal', 'Meet near the World Tree at the summit.', mountHyjal]],
+    routes: [['Nordrassil · 89.0, 32.0', 'Mount Hyjal', 'Meet near the World Tree at the summit.', mountHyjal, '/way 89.0 32.0 Hyjal Summit']],
   },
   {
     id: 'onyxias-lair',
     name: 'Onyxia’s Lair',
     players: 40,
     bosses: 1,
-    routes: [['Wyrmbog', 'Dustwallow Marsh', 'Look for the dragon-mouth cave in the south of the zone.', '/forever/kalimdor/dustwallow-marsh/']],
+    routes: [['Wyrmbog', 'Dustwallow Marsh', 'Look for the dragon-mouth cave near 56, 71 in the south of the zone.', '/forever/kalimdor/dustwallow-marsh/', '/way 56 71 Onyxia’s Lair']],
     factions: [
       ['Alliance', '#section-2-alliance-route-to-the-drakefire-amulet'],
       ['Horde', '#section-3-horde-route-to-the-drakefire-amulet'],
@@ -117,6 +120,10 @@ function formatDate(value) {
   return `<time datetime="${value}">${date}</time>`;
 }
 
+function changeAnchor(groupId, label) {
+  return `${groupId}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}`;
+}
+
 function storyImage(image, attributes = '', alt = story.imageAlt) {
   return `<img src="${image.path}" width="${image.width}" height="${image.height}" alt="${escape(alt)}" ${attributes}>`;
 }
@@ -131,7 +138,15 @@ function raidLinks(prefix = '') {
   </a></li>`).join('');
 }
 
-function renderRaid({ id, name, players, bosses, routes, waypoint, factions }) {
+function renderWaypoint(waypoint, label) {
+  return `<div class="atlas-news-waypoint" data-news-copy-group>
+    <code>${escape(waypoint)}</code>
+    <button type="button" data-news-copy aria-label="Copy waypoint for ${escape(label)}" hidden>Copy</button>
+    <span role="status"></span>
+  </div>`;
+}
+
+function renderRaid({ id, name, players, bosses, routes, factions }) {
   return `<article class="atlas-news-raid atlas-news-raid--${id}" id="${id}" tabindex="-1" aria-labelledby="${id}-title">
     ${factions ? '<img class="atlas-news-raid-art" src="/src/audio-tours/titles/raid-onyxias-lair.webp" alt="" loading="lazy" decoding="async">' : ''}
     <header class="atlas-news-raid-head">
@@ -139,24 +154,20 @@ function renderRaid({ id, name, players, bosses, routes, waypoint, factions }) {
       <p class="atlas-news-label">${players} players <span aria-hidden="true">·</span> ${bosses} ${bosses === 1 ? 'boss' : 'bosses'}</p>
     </header>
     <ul class="atlas-news-routes" aria-label="${escape(name)} entrances">
-      ${routes.map(([landmark, zone, directions, href]) => `<li><a href="${escape(href)}">
+      ${routes.map(([landmark, zone, directions, href, waypoint]) => `<li><a href="${escape(href)}">
         <span><small>${escape(zone)}</small><strong>${escape(landmark)}</strong><span>${escape(directions)}</span></span>
         <span class="atlas-news-map-action">Open map <span aria-hidden="true">→</span></span>
-      </a></li>`).join('')}
+      </a>${waypoint ? renderWaypoint(waypoint, `${name} from ${zone}`) : ''}</li>`).join('')}
     </ul>
     ${id === 'barrow-deeps' ? `<div class="atlas-news-raid-note">
       <p><strong>Opening the last three bosses.</strong> The first five drop fragments for the Brooch of the Wardens. The brooch and Watchers reputation unlock the final encounters.</p>
       <a href="#barrow-deeps-changes">Barrow Deeps hotfixes <span aria-hidden="true">→</span></a>
     </div>` : ''}
-    ${waypoint ? `<div class="atlas-news-waypoint">
-      <code id="hyjal-waypoint">${escape(waypoint)}</code>
-      <button type="button" data-news-copy aria-label="Copy Hyjal Summit waypoint" hidden>Copy</button>
-      <span id="hyjal-copy-status" role="status"></span>
-    </div>` : ''}
     ${factions ? `<div class="atlas-news-attunement">
       <p><strong>Drakefire Amulet required.</strong> Keep it in your bags.</p>
       <ul aria-label="Onyxia attunement walkthroughs">${factions.map(([label, fragment]) => `<li><a href="${raidGuide}${fragment}">${label} attunement <span aria-hidden="true">→</span></a></li>`).join('')}</ul>
     </div>` : ''}
+    <button class="atlas-news-correction" type="button" data-open-report-issue data-correction-entity="raid-${id}" data-correction-edition="forever">Copy correction details</button>
   </article>`;
 }
 
@@ -203,7 +214,12 @@ function articleBody() {
           <div class="atlas-news-encounters">
             ${encounterChanges.map(([id, raid, changes]) => `<section class="atlas-news-encounter" id="${id}-changes" tabindex="-1" aria-labelledby="${id}-changes-title">
               <header class="atlas-news-section-head"><h3 id="${id}-changes-title">${escape(raid)}</h3><a href="#${id}">Entrances <span aria-hidden="true">↑</span></a></header>
-              <dl>${changes.map(([label, detail, date]) => `<div><dt>${escape(label)}${date ? ` <time datetime="${date}">Dec ${date.slice(-2)}</time>` : ''}</dt><dd>${escape(detail)}</dd></div>`).join('')}</dl>
+              <dl>${changes.map(([label, detail, date]) => {
+                const change = changeAnchor(id, label);
+                return `<div id="${change}" data-hotfix-edition="forever"${date ? ` data-hotfix-date="${date}"` : ''}>
+                  <dt><a href="#${change}">${escape(label)}</a>${date ? ` <time datetime="${date}">Dec ${date.slice(-2)}</time>` : ''}</dt><dd>${escape(detail)}</dd>
+                </div>`;
+              }).join('')}</dl>
             </section>`).join('')}
           </div>
         </section>
@@ -213,7 +229,7 @@ function articleBody() {
           <p class="atlas-news-section-lead">Stat elixirs that lasted 30 minutes now last an hour. Four raid flasks use fewer ingredients.</p>
           <table class="atlas-news-table" aria-label="Selected consumable changes">
             <thead><tr><th scope="col">Consumable</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
-            <tbody>${consumableChanges.map(([label, before, after]) => `<tr><th scope="row">${escape(label)}</th>
+            <tbody>${consumableChanges.map(([label, before, after]) => `<tr id="${changeAnchor('forever-consumable', label)}" data-hotfix-edition="forever" data-hotfix-date="2026-12-11"><th scope="row">${escape(label)}</th>
               <td>${before.map(part => `<span>${escape(part)}</span>`).join(' ')}</td>
               <td>${after.map(part => `<span>${escape(part)}</span>`).join(' ')}</td></tr>`).join('')}</tbody>
           </table>
@@ -230,6 +246,22 @@ function articleBody() {
     </article>`;
 }
 
+function renderNewsFilters() {
+  const select = (id, label, values, labels, all) => `<label for="news-${id}">${label}
+    <select id="news-${id}" name="${id}"><option value="">${all}</option>
+      ${[...new Set(values)].map(value => `<option value="${value}">${labels[value]}</option>`).join('')}
+    </select>
+  </label>`;
+  return `<form class="atlas-news-filters" data-news-filters hidden>
+    ${select('edition', 'Edition', stories.map(entry => entry.edition), newsEditionLabels, 'All editions')}
+    ${select('task', 'Topic', stories.flatMap(entry => entry.tasks), newsTaskLabels, 'All topics')}
+  </form><p class="atlas-news-filter-status" data-news-status role="status" hidden></p>`;
+}
+
+function storyFilterAttributes(entry) {
+  return `data-news-edition="${entry.edition}" data-news-tasks="${entry.tasks.join(' ')}"`;
+}
+
 function hubBody() {
   return `<div class="atlas-news atlas-news-hub">
     <div class="atlas-news-width atlas-news-index">
@@ -237,18 +269,20 @@ function hubBody() {
         <h1>${newsTitle}</h1>
         <p class="atlas-news-lead">Raid updates, hotfixes and atlas routes.</p>
       </header>
+      <nav class="atlas-news-raid-index atlas-news-shortcuts" aria-label="Raid entrance routes"><ul>${raidLinks(story.path)}</ul></nav>
+      ${renderNewsFilters()}
       <section class="atlas-news-feature-grid" aria-label="Latest stories">
-        <article class="atlas-news-feature" aria-labelledby="atlas-news-talebound-title">
+        <article class="atlas-news-feature" aria-labelledby="atlas-news-talebound-title" ${storyFilterAttributes(taleboundStory)}>
           <a class="atlas-news-feature-image" href="${taleboundStory.path}" aria-labelledby="atlas-news-talebound-title">
             ${storyImage(taleboundStory.images[0], '', '')}
           </a>
           <div class="atlas-news-feature-copy">
-            <p class="atlas-news-label">${formatDate(taleboundStory.published)}</p>
+            <p class="atlas-news-label">${newsEditionLabels[taleboundStory.edition]} <span aria-hidden="true">·</span> ${formatDate(taleboundStory.published)}</p>
             <h2 id="atlas-news-talebound-title"><a href="${taleboundStory.path}">${escape(taleboundStory.title)} <span>${escape(taleboundStory.subtitle)}</span></a></h2>
             <p>${escape(taleboundStory.description)}</p>
           </div>
         </article>
-      <article class="atlas-news-feature" aria-labelledby="atlas-news-feature-title">
+      <article class="atlas-news-feature" aria-labelledby="atlas-news-feature-title" ${storyFilterAttributes(story)}>
         <a class="atlas-news-feature-image" href="${story.path}" aria-labelledby="atlas-news-feature-title">
           <picture>
             <source media="(max-width: 48rem)" srcset="${mobileStoryImage}">
@@ -256,7 +290,7 @@ function hubBody() {
           </picture>
         </a>
         <div class="atlas-news-feature-copy">
-          <p class="atlas-news-label">${formatDate(story.published)}</p>
+          <p class="atlas-news-label">${newsEditionLabels[story.edition]} <span aria-hidden="true">·</span> ${formatDate(story.published)}</p>
           <h2 id="atlas-news-feature-title"><a href="${story.path}">${escape(story.title)} <span>${escape(story.subtitle)}</span></a></h2>
           <p>Level 60 entrances for ${new Intl.ListFormat('en').format(raids.map(({ id, name }) => `<a href="${story.path}#${id}">${escape(name)}</a>`))}. See what changed for your next run.</p>
           <nav aria-label="Jump into the raid article"><ul>${sectionLinks(story.path)}</ul></nav>
@@ -364,7 +398,7 @@ export function renderAtlasNewsPage(path, origin) {
       schema: newsSchema(entry, origin, canonical, description),
     }) + (entry ? '<meta property="article:published_time" content="' + entry.published + '">' : ''),
     assets: `<link rel="stylesheet" href="/src/atlas-news.css">
-      ${entry ? '<script type="module" src="/src/atlas-news.js"></script>' : ''}`,
+      <script type="module" src="/src/atlas-news.js"></script>`,
     body: entry === taleboundStory ? renderTaleboundNews(formatDate(entry.published)) : entry ? articleBody() : hubBody(),
   });
 }

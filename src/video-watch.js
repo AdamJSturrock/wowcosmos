@@ -1,3 +1,9 @@
+import { saveArchiveSeriesChapter } from './archive-series-progress.js';
+import { catalogueSearchText } from './catalogue-filters.js';
+
+const series = document.querySelector('[data-watch-series]');
+if (series) saveArchiveSeriesChapter(series.dataset.watchSeries, series.dataset.watchChapter);
+
 let player = document.querySelector('.video-watch-player');
 const timestampLinks = [...document.querySelectorAll('a[data-video-start]')];
 
@@ -53,6 +59,23 @@ if (transcript) {
   function openTranscriptFromHash() {
     if (location.hash === '#watch-transcript') transcript.open = true;
   }
+  const transcriptSearch = transcript.querySelector('[data-transcript-search]');
+  const transcriptStatus = transcript.querySelector('[data-transcript-status]');
+  const lines = [...transcript.querySelectorAll('ol > li')].map(line => ({
+    line,
+    text: catalogueSearchText(line.textContent),
+  }));
+  transcriptSearch.closest('[data-transcript-controls]').hidden = false;
+  transcriptSearch.addEventListener('input', () => {
+    const query = catalogueSearchText(transcriptSearch.value);
+    let matches = 0;
+    for (const { line, text } of lines) {
+      line.hidden = !text.includes(query);
+      if (!line.hidden) matches += 1;
+    }
+    transcriptStatus.hidden = matches > 0;
+  });
+
   openTranscriptFromHash();
   window.addEventListener('hashchange', openTranscriptFromHash);
   document.querySelector('a[href="#watch-transcript"]')?.addEventListener('click', () => {

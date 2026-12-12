@@ -412,6 +412,36 @@
   text-underline-offset: 4px;
 }
 .wa-objectives a:hover { color: var(--wa-gold); }
+.wa-objective-progress,
+.wa-objective-toggle {
+  display: flex;
+  align-items: center;
+}
+.wa-objective-progress {
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .3rem;
+  color: var(--wa-muted);
+  font-size: .88rem;
+}
+.wa-objective-progress p { margin: 0; }
+.wa-objective-progress[hidden],
+.wa-objective-toggle[hidden] { display: none; }
+.wa-objective-toggle {
+  flex: none;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-inline-start: auto;
+  cursor: pointer;
+}
+.wa-objective-toggle input {
+  width: 1.08rem;
+  height: 1.08rem;
+  margin: 0;
+  accent-color: var(--wa-gold);
+}
+.wa-objectives li:has(.wa-objective-toggle input:checked) > svg { color: #a8e893; }
 .wa-requirements {
   display: flex;
   flex-wrap: wrap;

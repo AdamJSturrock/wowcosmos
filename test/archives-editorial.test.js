@@ -63,6 +63,10 @@ test('machinima catalogue renders one thumbnail per film and dated, filterable m
   const catalogues = pageEntities(schema(html)).filter(node => node['@type'] === 'ItemList');
   assert.ok(catalogues.some(list => list.itemListElement.length === films.length));
   assert.match(html, /name="creator"/);
+  assert.match(html, /class="archive-collection-switcher"/);
+  assert.match(html, /archive-catalogue-films/);
+  assert.match(html, /class="archive-spotlight" href="\/archives\//);
+  assert.ok(html.indexOf('name="sort"') < html.indexOf('<details class="archive-search-options">'), 'sort remains visible when filters are closed');
   assert.match(html, /<option value="views">Most viewed<\/option>/);
   assert.equal((html.match(/data-archive-item/g) || []).length, films.length);
   assert.equal((html.match(/<time datetime=/g) || []).length, films.length);

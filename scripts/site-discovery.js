@@ -7,6 +7,9 @@ import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { DEFAULT_LOCALE, LOCALES, localizePath, tr } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
+import { galleryPagePaths, galleryPageSize } from './gallery-page.js';
+import { instanceDirectoryPath } from './instance-directory-page.js';
+import { dataAtlasReportPaths } from './data-atlas-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { classPaths, classesPath } from './class-catalogue.js';
@@ -71,7 +74,7 @@ function canonicalPaths() {
     spacePath,
     addonPath,
     ...tourPaths,
-    galleryPath,
+    ...galleryPagePaths(),
     modelsPath,
     modelsEmbedDocsPath,
     ...libraryPaths,
@@ -134,7 +137,11 @@ function renderSitemapIndex(origin) {
 
 function renderLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, canonicalPaths(),
-    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...classPaths] : []);
+    locale === DEFAULT_LOCALE ? [
+      dataAtlasPath, ...dataAtlasReportPaths, faqPath, triviaPath, instanceDirectoryPath,
+      ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths,
+      ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...classPaths,
+    ] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
@@ -142,15 +149,18 @@ function renderModelsLocaleSitemap(origin, locale) {
 }
 
 function renderGallerySitemap(origin) {
-  const images = getArtworkGalleryCatalog().map(({ src }) =>
-    `    <image:image><image:loc>${escapeXml(new URL(src, origin).href)}</image:loc></image:image>`);
+  const artwork = getArtworkGalleryCatalog();
+  const pages = galleryPagePaths().flatMap((path, index) => [
+    '  <url>',
+    `    <loc>${escapeXml(new URL(path, origin).href)}</loc>`,
+    ...artwork.slice(index * galleryPageSize, (index + 1) * galleryPageSize).map(({ src }) =>
+      `    <image:image><image:loc>${escapeXml(new URL(src, origin).href)}</image:loc></image:image>`),
+    '  </url>',
+  ]);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
-    '  <url>',
-    `    <loc>${escapeXml(new URL(galleryPath, origin).href)}</loc>`,
-    ...images,
-    '  </url>',
+    ...pages,
     '</urlset>',
     '',
   ].join('\n');

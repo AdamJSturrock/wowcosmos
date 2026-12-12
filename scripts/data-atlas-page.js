@@ -17,12 +17,17 @@ const groups = [
   { id: 'signals', title: 'Data lab', icon: 'gyroscope', description: 'Bring your own data and explore it in your browser.' },
 ];
 
+const featuredReportIds = ['shattering-of-the-barrens', 'barrens-quest-records', 'how-wow-grew', 'transit-journeys'];
+const reportPathById = new Map(featuredReportIds.map(id => [id, `${dataAtlasPath}reports/${id}/`]));
+
+export const dataAtlasReportPaths = [...reportPathById.values()];
+
 function number(value) {
   return formatter.format(value);
 }
 
 function reportLink(report) {
-  return `#${escape(report.id)}`;
+  return escape(reportPathById.get(report.id) || `#${report.id}`);
 }
 
 function renderFeature(report, description, icon, variant) {
@@ -124,7 +129,10 @@ function renderRow(report, row, index) {
       const value = row[column.key];
       let content = value == null ? '<span aria-label="Unavailable">—</span>' : escape(typeof value === 'number' ? number(value) : value);
       if (!columnIndex && value != null && safeLink(row.href)) content = `<a href="${escape(row.href)}">${content}<span class="data-atlas-arrow" aria-hidden="true">↗</span></a>`;
-      return `<td${column.numeric ? ' class="data-atlas-number"' : ''}${value == null ? '' : ` data-atlas-value="${escape(value)}"`}>${content}</td>`;
+      const attributes = `${column.numeric ? ' class="data-atlas-number"' : ''}${value == null ? '' : ` data-atlas-value="${escape(value)}"`}`;
+      return columnIndex === 0
+        ? `<th scope="row" class="data-atlas-record-name"${value == null ? '' : ` data-atlas-value="${escape(value)}"`}>${content}</th>`
+        : `<td${attributes}>${content}</td>`;
     }).join('')}
   </tr>`;
 }
@@ -148,15 +156,23 @@ function renderBarrensComparison(report) {
     { id: 'northern-barrens', title: 'Northern Barrens', era: 'Current preview', image: 'retail--kalimdor--northern-barrens' },
     { id: 'southern-barrens', title: 'Southern Barrens', era: 'Current preview', image: 'retail--kalimdor--southern-barrens' },
   ];
-  return `<div class="data-atlas-comparison" aria-label="The Barrens before and after">
+  return `<div class="data-atlas-comparison-frame" data-atlas-comparison>
+    <fieldset class="data-atlas-compare-controls" data-atlas-compare-controls hidden>
+      <legend>Controls for all three previews</legend>
+      <label>Zoom <input type="range" min="100" max="225" step="5" value="100" data-atlas-compare-zoom></label>
+      <label>Horizontal pan <input type="range" min="-100" max="100" value="0" data-atlas-compare-x disabled></label>
+      <label>Vertical pan <input type="range" min="-100" max="100" value="0" data-atlas-compare-y disabled></label>
+    </fieldset>
+    <div class="data-atlas-comparison" aria-label="The Barrens before and after">
     ${locations.map(location => {
       const href = report.rows.find(row => safeLink(row.href) && row.href.endsWith(`/${location.id}`))?.href;
-      const content = `<img src="/social/${location.image}.png" width="1200" height="630" alt="" loading="lazy" decoding="async">
+      const content = `<span class="data-atlas-comparison-image"><img src="/social/${location.image}.png" width="1200" height="630" alt="" loading="lazy" decoding="async"></span>
         <span class="data-atlas-comparison-caption">
           <strong>${location.title}</strong><span>${location.era}</span>
         </span>`;
       return href ? `<a href="${escape(href)}" aria-label="Open ${location.title} era map">${content}</a>` : `<div>${content}</div>`;
     }).join('')}
+    </div>
   </div>`;
 }
 
@@ -172,14 +188,18 @@ function renderRelated(related) {
   return `<div class="data-atlas-related"><h4>${title}</h4>${links}</div>`;
 }
 
-function renderReport(report) {
+function renderReport(report, dedicated = false) {
   const id = escape(report.id);
   const chart = renderChart(report);
   const total = number(report.rows.length);
-  return `<section class="data-atlas-report" id="${id}" aria-labelledby="${id}-title" data-atlas-report>
+  return `<section class="data-atlas-report" id="${id}" aria-labelledby="${id}-title" data-atlas-report${dedicated ? ' data-atlas-report-detail' : ''}>
     <header class="data-atlas-report-header">
-      <div><h3 id="${id}-title">${escape(report.title)}</h3><p>${escape(report.description)}</p></div>
-      <button class="data-atlas-action" type="button" data-atlas-share hidden>Copy link</button>
+      <div>${dedicated ? '' : `<h3 id="${id}-title">${escape(report.title)}</h3><p>${escape(report.description)}</p>`}
+        ${report.coverage ? `<p class="data-atlas-coverage">${escape(report.coverage)}</p>` : ''}
+      </div>
+      <div class="data-atlas-report-actions">
+        <button class="data-atlas-action" type="button" data-atlas-share hidden>Copy link</button>
+      </div>
     </header>
     ${renderBarrensComparison(report)}
     ${chart}
@@ -191,7 +211,8 @@ function renderReport(report) {
     <p class="data-atlas-results" data-atlas-results role="status"></p>
     <p class="data-atlas-empty" data-atlas-empty${report.rows.length ? ' hidden' : ''}>${report.rows.length ? 'No matching records.' : 'No records available for this report.'}</p>
     ${report.rows.length ? `<details class="data-atlas-records"${!chart || report.rows.length <= 5 ? ' open' : ''}>
-      <summary>Records <span>${total}</span></summary>
+      <summary>Records <span data-atlas-record-count>${total}</span></summary>
+      ${report.columns.length > 3 ? '<p class="data-atlas-table-hint">Scroll across to see all columns.</p>' : ''}
       <div class="data-atlas-table-region" tabindex="0" role="region" aria-label="${escape(report.title)} records">
         <table data-atlas-table aria-label="${escape(report.title)} records">
           <thead><tr>${report.columns.map(column => `<th scope="col" data-atlas-key="${escape(column.key)}"${column.numeric ? ' class="data-atlas-number" data-atlas-numeric' : ''}>${escape(column.label)}</th>`).join('')}</tr></thead>
@@ -199,9 +220,10 @@ function renderReport(report) {
         </table>
       </div>
     </details>` : ''}
-    ${report.method ? `<details class="data-atlas-method"${report.group === 'population' ? ' open' : ''}>
+    ${report.method ? `<details class="data-atlas-method"${dedicated || report.group === 'population' ? ' open' : ''}>
       <summary>Coverage and method</summary><p>${escape(report.method)}</p>
     </details>` : ''}
+    <button class="data-atlas-correction" type="button" data-open-report-issue data-correction-entity="report-${id}">Copy correction details</button>
   </section>`;
 }
 
@@ -216,6 +238,22 @@ function renderLab() {
   </section>`;
 }
 
+function renderReportPreview(report, path) {
+  const id = escape(report.id);
+  return `<section class="data-atlas-report data-atlas-report-preview" id="${id}" aria-labelledby="${id}-title">
+    <header class="data-atlas-report-header">
+      <div>
+        <h3 id="${id}-title">${escape(report.title)}</h3>
+        <p>${escape(report.description)}</p>
+        ${report.coverage ? `<p class="data-atlas-coverage">${escape(report.coverage)}</p>` : ''}
+      </div>
+      <div class="data-atlas-report-actions">
+        <a class="data-atlas-action" href="${escape(path)}" data-atlas-full-report>Open full report <span aria-hidden="true">→</span></a>
+      </div>
+    </header>
+  </section>`;
+}
+
 function renderGroup(group, reports) {
   return `<section class="data-atlas-group" id="data-atlas-${group.id}" aria-labelledby="data-atlas-${group.id}-title">
     <header class="data-atlas-group-header">
@@ -223,13 +261,49 @@ function renderGroup(group, reports) {
       <div><h2 id="data-atlas-${group.id}-title">${escape(group.title)}</h2><p>${escape(group.description)}</p></div>
     </header>
     <div class="data-atlas-group-body">
-      ${reports.map(renderReport).join('\n')}
+      ${reports.map(report => {
+        const path = reportPathById.get(report.id);
+        return path ? renderReportPreview(report, path) : renderReport(report);
+      }).join('\n')}
       ${group.id === 'signals' ? renderLab() : ''}
     </div>
   </section>`;
 }
 
-export function renderDataAtlasPage(origin, reports) {
+function renderDataAtlasReportPage(origin, report, path) {
+  const canonical = new URL(path, origin).href;
+  return renderCataloguePage({
+    page: pageTitle,
+    basePath: path,
+    localized: false,
+    head: renderEditorialHead({
+      origin,
+      path,
+      title: `${report.title} · ${pageTitle}`,
+      description: report.description,
+      image: pageSocialCard(dataAtlasPath),
+      breadcrumbs: [{ name: 'Home', path: '/' }, { name: pageTitle, path: dataAtlasPath }, { name: report.title, path }],
+      schema: [{ '@type': 'WebPage', '@id': canonical + '#webpage', name: report.title, description: report.description, url: canonical, inLanguage: 'en' }],
+    }),
+    assets: '<link rel="stylesheet" href="/src/data-atlas.css"><script type="module" src="/src/data-atlas.js"></script>',
+    body: `<article class="data-atlas">
+      <div class="data-atlas-width data-atlas-content data-atlas-detail">
+        <nav aria-label="Breadcrumb"><a href="${dataAtlasPath}">${pageTitle}</a></nav>
+        <header class="data-atlas-detail-header">
+          <h1 id="${escape(report.id)}-title">${escape(report.title)}</h1>
+          <p>${escape(report.description)}</p>
+        </header>
+        ${renderReport(report, true)}
+      </div>
+    </article>`,
+  });
+}
+
+export function renderDataAtlasPage(origin, reports, path = dataAtlasPath) {
+  if (path !== dataAtlasPath) {
+    const report = reports.find(({ id }) => reportPathById.get(id) === path);
+    return report ? renderDataAtlasReportPage(origin, report, path) : null;
+  }
   const canonical = new URL(dataAtlasPath, origin).href;
   const availableGroups = groups.filter(group => group.id === 'signals' || reports.some(report => report.group === group.id));
   const quests = reports.find(report => report.id === 'quests-by-expansion');
@@ -259,7 +333,7 @@ export function renderDataAtlasPage(origin, reports) {
             '@type': 'ListItem',
             position: index + 1,
             name: title,
-            url: new URL('#' + id, canonical).href,
+            url: new URL(reportPathById.get(id) || ('#' + id), canonical).href,
           })),
         },
       }],

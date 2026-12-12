@@ -69,3 +69,15 @@ test('natural-language subscription questions match the Forever access answer', 
   assert.ok(query.every(term => words.some(word => word.startsWith(term))));
   assert.deepEqual(faqQueryWords('How do I use /way?'), ['use', 'way']);
 });
+
+
+test('edition choices link to setup, access, multiplayer and first maps on the FAQ', () => {
+  const html = renderFaqPage('https://atlas.example');
+  const choices = html.match(/<section class="faq-editions"[\s\S]*?<\/section>/)?.[0] || '';
+  assert.match(choices, /Which WoW should I play\?/);
+  assert.match(choices, /href="#can-you-play-wow-for-free"/);
+  assert.match(choices, /href="#play-wow-forever-with-friends"/);
+  assert.match(choices, /href="#install-wow-forever"/);
+  assert.match(choices, /href="\/atlas\/#classic\/world"/);
+  assert.match(html, /data-correction-entity="faq-wow-forever-subscription"/);
+});

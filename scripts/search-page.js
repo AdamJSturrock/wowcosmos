@@ -1,26 +1,40 @@
 import { escape } from '../src/cartography.js';
 import { localizePath } from '../src/i18n.js';
-import { searchPath } from '../src/library-paths.js';
+import { atlasRootPath, guidesPath, itemBrowsePath, itemLootPath, questHelpPath, searchPath,
+  wowAchievementsPath } from '../src/library-paths.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
-import { searchCopy, searchTypeLabel } from '../src/search-copy.js';
+import { searchCopy, searchEditionLabel, searchTypeLabel } from '../src/search-copy.js';
+import { queryLimit, searchEditions } from '../src/site-search.js';
 import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 
 export { searchPath };
 export const searchIcon = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.25 4.25"/></svg>';
 
-const browseLinks = [
-  ['atlas', '/atlas/', '/src/home-hero-cosmos.webp'],
-  ['tour', '/tours/', '/src/home-tour-arthas.webp'],
-  ['library', '/library/', '/src/collection-astrolabe.webp'],
+const taskLinks = [
+  { type: 'atlas', href: atlasRootPath, localized: true, image: '/src/home-hero-cosmos.webp' },
+  { type: 'quest', href: questHelpPath, localized: true, image: '/src/quest-art/frontier.webp', queryPath: questHelpPath },
+  { type: 'item', href: itemBrowsePath, image: '/src/item-art-ashes-of-alar.webp', queryPath: itemLootPath },
+  { type: 'guide', href: guidesPath, image: '/src/home-tour-illidan.webp', queryPath: guidesPath },
+  { type: 'achievement', href: wowAchievementsPath, image: '/src/wow-achievements-hero.webp' },
 ];
-const suggested = ['Silvermoon', 'Arthas', 'Icecrown Citadel', 'Black Temple'];
+const suggested = ['19019', 'Mythic+', 'Silvermoon', 'Black Temple entrance'];
+
+export function playerSearchLinks(locale) {
+  return taskLinks.map(({ type, href, image, localized, queryPath }) => ({
+    type, image, title: searchTypeLabel(type, locale),
+    href: localized ? localizePath(href, locale) : href,
+    queryPath: queryPath && (localized ? localizePath(queryPath, locale) : queryPath),
+    englishOnly: !localized && locale !== 'en',
+  }));
+}
 
 export function renderSearchPage(locale = 'en', origin = 'https://wowcosmos.com') {
   const copy = searchCopy(locale);
   const path = localizePath(searchPath, locale);
   const t = key => escape(copy[key]);
+  const links = playerSearchLinks(locale);
 
   return `<!doctype html>
 <html lang="${locale}">
@@ -52,7 +66,7 @@ export function renderSearchPage(locale = 'en', origin = 'https://wowcosmos.com'
         <p>${t('summary')}</p>
         <form class="search-form" role="search" action="${escape(path)}" method="get" aria-label="${t('title')}">
           ${searchIcon}
-          <input type="search" name="q" maxlength="96" autocomplete="off" enterkeyhint="search" placeholder="${t('placeholder')}" aria-label="${t('title')}" required>
+          <input type="search" name="q" maxlength="${queryLimit}" autocomplete="off" enterkeyhint="search" placeholder="${t('placeholder')}" aria-label="${t('title')}" required>
           <button type="reset" class="search-clear" aria-label="${t('clear')}" hidden>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
           </button>
@@ -68,9 +82,9 @@ export function renderSearchPage(locale = 'en', origin = 'https://wowcosmos.com'
     <section class="search-browse" aria-labelledby="search-browse-title">
       <h2 id="search-browse-title">${t('browse')}</h2>
       <div class="search-browse-grid">
-        ${browseLinks.map(([type, href, image]) => `<a href="${escape(localizePath(href, locale))}">
+        ${links.map(({ href, image, title, englishOnly }) => `<a href="${escape(href)}"${englishOnly ? ' hreflang="en"' : ''}>
           <img src="${image}" alt="" width="360" height="160" decoding="async" loading="lazy">
-          <span>${escape(searchTypeLabel(type, locale))}<span aria-hidden="true">›</span></span>
+          <span>${escape(title)}<span aria-hidden="true">›</span></span>
         </a>`).join('')}
       </div>
     </section>
@@ -84,6 +98,13 @@ export function renderSearchPage(locale = 'en', origin = 'https://wowcosmos.com'
           <label class="search-mobile-type">
             <span>${t('type')}</span>
             <select name="type"><option value="">${t('all')}</option></select>
+          </label>
+          <label>
+            <span>${t('edition')}</span>
+            <select name="edition">
+              <option value="">${t('allEditions')}</option>
+              ${searchEditions.map(edition => `<option value="${edition}">${escape(searchEditionLabel(edition))}</option>`).join('')}
+            </select>
           </label>
           <label>
             <span>${t('sort')}</span>
@@ -102,6 +123,9 @@ export function renderSearchPage(locale = 'en', origin = 'https://wowcosmos.com'
         </aside>
         <div class="search-results-body">
           <div class="search-message" hidden></div>
+          <nav class="search-recovery" aria-label="${t('recovery')}" hidden>
+            ${links.filter(({ type }) => type !== 'atlas').map(({ type, href, title, queryPath, englishOnly }) => `<a href="${escape(href)}" data-search-recovery="${type}"${queryPath ? ` data-query-path="${escape(queryPath)}"` : ''}${englishOnly ? ' hreflang="en"' : ''}>${escape(title)}</a>`).join('')}
+          </nav>
           <ol class="search-result-list"></ol>
           <nav class="search-pagination" aria-label="${t('pagination')}" hidden></nav>
         </div>

@@ -172,3 +172,41 @@
   .faq-categories[data-faq-categories] a { flex: none; }
   .faq-group { margin-top: 1.15rem; }
 }
+
+
+.faq-editions { margin-block-end: clamp(1.15rem, 3vw, 2rem); }
+.faq-editions[hidden] { display: none; }
+.faq-editions h2 { margin: 0 0 .7rem; font-family: var(--heading); }
+.faq-editions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: .6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.faq-edition {
+  min-inline-size: 0;
+  padding: .9rem;
+  border: 1px solid #655479;
+  border-radius: .55rem;
+  background: #21182b;
+}
+.faq-edition h3 { margin: 0; font: 700 1rem/1.2 var(--body); }
+.faq-edition p { margin: .4rem 0 .2rem; font-size: .9rem; }
+.faq-edition .faq-explore { margin: .3rem 0 0; }
+.faq-answer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; }
+.faq-answer-actions .faq-permalink {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+}
+.faq-answer-actions button {
+  padding: 0;
+  border: 0;
+  color: #ded0f4;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

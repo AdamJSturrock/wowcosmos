@@ -5,12 +5,20 @@ import { faqPath, triviaPath } from '../src/library-paths.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import {
+  buildDailyTriviaDeck,
+  dailyTriviaOptionOrder,
+  dailyTriviaShareText,
+  drawDailyTriviaQuestion,
   drawNextTriviaQuestion,
+  recordDailyTriviaAnswer,
   drawTriviaQuestion,
   recordTriviaAnswer,
   resetTriviaRun,
+  resolveTriviaDailyDate,
+  restoreDailyTriviaRun,
   restoreTriviaProgress,
   shuffledOptionOrder,
+  triviaDayKey,
   triviaCategories,
   triviaDifficulties,
 } from '../src/trivia-game.js';
@@ -121,6 +129,8 @@ test('the static landing explains the game and names all three difficulty contro
   assert.ok(page.includes(`property="og:image" content="${origin}/social/trivia.png"`));
   assert.ok(page.includes('class="site-masthead"'));
   assert.ok(page.includes('WoWCosmos <span>Trivia</span>'));
+  assert.match(page, /data-trivia-daily[^>]*>Daily Draw/);
+  assert.match(page, /data-trivia-share\s+hidden>Copy result/);
   for (const { id, title, label } of triviaDifficulties) {
     assert.ok(page.includes(`name="trivia-difficulty" value="${id}"`));
     assert.ok(page.includes(`<strong>${title}</strong>`));
@@ -129,4 +139,60 @@ test('the static landing explains the game and names all three difficulty contro
   assert.equal([...page.matchAll(/<button[^>]*data-trivia-draw[\s>]/g)].length, 1);
   assert.equal([...page.matchAll(/<template data-trivia-face=/g)].length, 6);
   assert.doesNotMatch(page, /<button[^>]*data-category=|data-trivia-source/);
+});
+
+
+test('the Daily Draw is keyed to UTC and preserves a fixed six-category question set', () => {
+  const day = triviaDayKey(new Date('2026-12-13T00:30:00+01:00'));
+  assert.equal(day, '2026-12-12');
+  assert.equal(resolveTriviaDailyDate('today', day), day);
+  assert.equal(resolveTriviaDailyDate('2026-12-10', day), '2026-12-10');
+  assert.equal(resolveTriviaDailyDate('2026-12-13', day), '');
+  assert.equal(resolveTriviaDailyDate('2026-11-31', day), '');
+  assert.equal(resolveTriviaDailyDate('12/10/2026', day), '');
+
+  const deck = buildDailyTriviaDeck(questions, day);
+  assert.deepEqual(new Set(deck.map(question => question.category)), new Set(triviaCategories.map(({ id }) => id)));
+  assert.ok(deck.every(question => question.difficulty === 'medium'));
+  assert.deepEqual(buildDailyTriviaDeck([...questions].reverse(), day), deck);
+  assert.deepEqual(buildDailyTriviaDeck([{ ...questions[0], id: 'undated-new-card', difficulty: 'medium' }, ...questions], day), deck);
+  assert.notDeepEqual(buildDailyTriviaDeck(questions, '2026-12-13'), deck);
+  for (const question of deck) {
+    const order = dailyTriviaOptionOrder(question, day);
+    assert.deepEqual([...order].sort(), [0, 1, 2, 3]);
+    assert.deepEqual(dailyTriviaOptionOrder(question, day), order);
+  }
+});
+
+test('Daily Draw resumes a hinted card, counts misses, and shares a spoiler-safe result', () => {
+  const day = '2026-12-12';
+  const deck = buildDailyTriviaDeck(questions, day);
+  const initial = restoreDailyTriviaRun(null, deck);
+  const first = drawDailyTriviaQuestion(deck, initial);
+  assert.equal(recordDailyTriviaAnswer(deck, initial, first, 8), null);
+  assert.equal(recordDailyTriviaAnswer(deck, initial, first, first.answer), true);
+  assert.equal(recordDailyTriviaAnswer(deck, initial, first, first.answer), null);
+  const second = drawDailyTriviaQuestion(deck, initial);
+  initial.pending[second.category].hinted = true;
+
+  const restored = restoreDailyTriviaRun(JSON.parse(JSON.stringify(initial)), deck);
+  assert.deepEqual(restored, initial);
+  assert.equal(drawDailyTriviaQuestion(deck, restored), second);
+  while (restored.attempts < deck.length) {
+    const question = drawDailyTriviaQuestion(deck, restored);
+    assert.equal(recordDailyTriviaAnswer(deck, restored, question, (question.answer + 1) % 4), false);
+  }
+  assert.equal(restored.attempts, 6);
+  assert.equal(restored.hints, 1);
+  assert.equal(restored.seals.length, 1);
+  assert.equal(drawDailyTriviaQuestion(deck, restored), undefined);
+
+  const url = `${origin}${triviaPath}?daily=${day}#trivia-game`;
+  const shared = dailyTriviaShareText(day, deck, restored, url);
+  assert.match(shared, /1\/6 seals 🟩🟥🟥🟥🟥🟥/);
+  assert.ok(shared.endsWith(url));
+  for (const question of deck) {
+    assert.ok(!shared.includes(question.question));
+    assert.ok(!shared.includes(question.options[question.answer]));
+  }
 });

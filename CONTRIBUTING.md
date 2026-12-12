@@ -48,3 +48,17 @@ node scripts/browser-round2-catalogue.mjs
 Pass an engine name to run one browser, for example `node scripts/browser-smoke.mjs webkit`. Set `ATLAS_URL` to test another local port. The checks cover navigation, small screens, search, a stalled preview, and fallback controls without WebGL. Use the separate real-GPU checks for the accelerated map.
 
 Include only artwork you have permission to share. The [license](LICENSE) applies to atlas source code, with separate rights for imagery and marks.
+
+### Release journey checks
+
+Run `npm run verify:journeys` to check five representative paths against the live site. The checks cover the Classic Defias walkthrough, a Retail item and its drop, the Stormwind portal to Silvermoon, the Whelp achievement and its encounter, and the French Shaohao anthology. The command uses public GET requests and exits nonzero if any contract fails.
+
+For a release comparison, keep the current report as a baseline, then record another report against the built revision after publication.
+
+```sh
+npm run --silent verify:journeys -- --revision "$(git rev-parse HEAD)" --dist dist --json
+```
+
+The report records request times, response status, canonicals, redirects and SHA-256 digests. Supply `--dist` with the built artifact to also compare the sampled static data and images byte for byte. The revision labels the build under test. To check a preview, pass `--origin URL` and optionally `--canonical-origin URL` when its canonical URLs point elsewhere.
+
+Use the same routes to check search, waypoint copying, map controls, and media playback in a browser on desktop and a narrow phone viewport. Capture the first actionable screen and the result for each changed journey.

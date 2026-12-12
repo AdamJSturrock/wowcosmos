@@ -137,6 +137,7 @@ function enhanceReport(report, sharedState) {
   const download = report.querySelector('[data-atlas-download]');
   const share = report.querySelector('[data-atlas-share]');
   const count = report.querySelector('[data-atlas-results]');
+  const recordCount = report.querySelector('[data-atlas-record-count]');
   const empty = report.querySelector('[data-atlas-empty]');
   const chart = report.querySelector('[data-atlas-chart]');
   const method = report.querySelector('.data-atlas-method > p')?.textContent.trim();
@@ -189,6 +190,7 @@ function enhanceReport(report, sharedState) {
     if (download) download.disabled = shown.length === 0;
     if (empty) empty.hidden = shown.length !== 0;
     if (count) count.textContent = `${shown.length.toLocaleString()} of ${rows.length.toLocaleString()} records`;
+    if (recordCount) recordCount.textContent = shown.length.toLocaleString();
   }
 
   function revealAndUpdate() {
@@ -273,8 +275,34 @@ function enhanceReport(report, sharedState) {
 if (typeof document !== 'undefined') {
   const current = new URL(window.location.href);
   const reportHash = current.hash.slice(1);
+  const focusedPreview = document.getElementById(reportHash);
+  const fullReport = focusedPreview?.querySelector('[data-atlas-full-report]');
+  if (fullReport && reportParameters.some(key => current.searchParams.has(key))) {
+    const target = new URL(fullReport.href);
+    target.search = current.search;
+    target.hash = current.hash;
+    window.location.replace(target);
+  }
   document.querySelectorAll('[data-atlas-report]').forEach(report => {
-    enhanceReport(report, report.id === reportHash ? current.searchParams : null);
+    const restore = report.id === reportHash || report.hasAttribute('data-atlas-report-detail');
+    enhanceReport(report, restore ? current.searchParams : null);
+  });
+  document.querySelectorAll('[data-atlas-comparison]').forEach(comparison => {
+    const controls = comparison.querySelector('[data-atlas-compare-controls]');
+    const zoom = controls.querySelector('[data-atlas-compare-zoom]');
+    const horizontal = controls.querySelector('[data-atlas-compare-x]');
+    const vertical = controls.querySelector('[data-atlas-compare-y]');
+    const update = () => {
+      const scale = zoom.valueAsNumber / 100;
+      horizontal.disabled = vertical.disabled = scale === 1;
+      zoom.setAttribute('aria-valuetext', `${zoom.value}%`);
+      comparison.style.setProperty('--compare-scale', scale);
+      comparison.style.setProperty('--compare-x', `${horizontal.valueAsNumber * (scale - 1) / 2}%`);
+      comparison.style.setProperty('--compare-y', `${vertical.valueAsNumber * (scale - 1) / 2}%`);
+    };
+    controls.addEventListener('input', update);
+    controls.hidden = false;
+    update();
   });
   const signals = document.querySelector('[data-atlas-signals]');
   if (signals) enhanceSignals(signals);

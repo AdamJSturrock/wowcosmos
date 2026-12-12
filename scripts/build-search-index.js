@@ -9,6 +9,9 @@ import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { resolveModelOgMeta } from '../server/model-og.js';
 import { questChainPages } from './quest-chains.js';
 import { guideSearchChapters } from './guides-page.js';
+import { searchResultEdition, searchResultType } from '../src/site-search.js';
+import { itemPath, items } from '../src/items-data.js';
+import { questGuides } from '../src/quest-help-links.js';
 
 const sectionTypes = new Map([
   ['atlas', 'atlas'], ['faq', 'guide'], ['guides', 'guide'], ['classes', 'guide'], ['expansions', 'guide'],
@@ -21,6 +24,10 @@ const dayPattern = /^\d{4}-\d{2}-\d{2}(?=T|$)/;
 const staticImagePattern = /^\/(?:social|src|covers|brand)\/[a-z0-9_./-]+\.(?:avif|webp|jpeg|jpg|png)$/i;
 const genericImage = '/social/home.png';
 const genericKeywords = new Set(['world of warcraft', 'warcraft lore', 'warcraft map', 'wowcosmos']);
+const contentEditions = new Map([
+  ...items.map(item => [itemPath(item), item.editions]),
+  ...questGuides.map(quest => [quest.path, [...new Set(quest.maps.map(({ edition }) => edition))]]),
+]);
 
 function decode(value = '') {
   return value.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, key) => {
@@ -111,6 +118,9 @@ function fragmentRecord(page, id, title, description, keywords = '') {
     url: `${page.url}#${id}`,
     title: anchorTitle,
     type: page.type,
+    edition: page.edition,
+    editions: page.editions,
+    era: page.era,
     context: page.title,
     description: clean(description, 190) || undefined,
     keywords: clean(keywords, 200) || undefined,
@@ -141,17 +151,19 @@ function innerResults(page, html, origin) {
       records.push(fragmentRecord(page, id, title, description, [page.title, page.context].filter(Boolean).join(' ')));
     }
   }
-  if (path === '/gallery/') {
+  if (/^\/gallery\/(?:page\/[1-9][0-9]*\/)?$/.test(path)) {
     const seen = new Set();
-    for (const [, card] of html.matchAll(/<li\s[^>]*\bdata-gallery-card\b[^>]*>([\s\S]*?)<\/li>/gi)) {
+    for (const [, tag, card] of html.matchAll(/(<li\s[^>]*\bdata-gallery-card\b[^>]*>)([\s\S]*?)<\/li>/gi)) {
       const title = shortTitle(textFrom(card, /<h2 class="gallery-card-title">([\s\S]*?)<\/h2>/i));
       const key = title.toLowerCase();
       if (!key || seen.has(key)) continue;
       seen.add(key);
       const imageTag = textFrom(card, /(<img class="gallery-card-img"[^>]*>)/i);
       const image = localPath(attributes(imageTag).src, origin);
+      const { id } = attributes(tag);
       records.push({
-        url: `${page.url}?${new URLSearchParams({ q: title })}`,
+        url: /^artwork-[a-z0-9-]+$/i.test(id ?? '') ? `${page.url}#${id}`
+          : `${page.url}?${new URLSearchParams({ q: title })}`,
         title, type: 'gallery',
         image: image && staticImagePattern.test(image) ? image : undefined,
       });
@@ -168,7 +180,8 @@ export function indexSearchPage(path, html, origin, atlasEntry, locale = DEFAULT
   if (meta.get('robots')?.match(/\bnoindex\b/i) || localPath(canonical?.href, origin) !== path) return [];
 
   const basePath = stripLocalePrefix(path);
-  const type = atlasEntry ? 'atlas' : sectionTypes.get(basePath.split('/')[1]) ?? 'site';
+  const type = atlasEntry ? 'atlas' : searchResultType(basePath, sectionTypes.get(basePath.split('/')[1]) ?? 'site');
+  const edition = basePath === '/' ? undefined : atlasEntry?.edition ?? searchResultEdition(basePath, type);
   const heading = textFrom(html, /<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
   const htmlTitle = textFrom(head, /<title\b[^>]*>([\s\S]*?)<\/title>/i);
   const title = basePath === '/' ? 'WoWCosmos' : shortTitle(heading || meta.get('og:title') || htmlTitle);
@@ -183,7 +196,11 @@ export function indexSearchPage(path, html, origin, atlasEntry, locale = DEFAULT
     .map(keyword => keyword.trim())
     .filter(keyword => !genericKeywords.has(keyword.toLowerCase())).join(', '), 165);
   const record = {
-    url: path, title, type,
+    url: path, title, type, edition, editions: contentEditions.get(basePath),
+    ...(atlasEntry?.placeId && {
+      entity: atlasEntry.placeKind ? `${atlasEntry.placeKind}:${atlasEntry.placeId}` : atlasEntry.placeId,
+      era: atlasEntry.expansion,
+    }),
     description: description || undefined,
     image: pageImage(path, meta, origin),
     context: context !== title ? context : undefined,

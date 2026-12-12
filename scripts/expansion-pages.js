@@ -5,6 +5,7 @@ import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
 import { expansionReleases } from './expansion-release-data.js';
+import { taleboundStory } from './talebound-news.js';
 
 const directoryTitle = 'World of Warcraft expansions and patches';
 const directoryDescription = 'Explore World of Warcraft expansion launches and major patches. See what each update added, then open its zones, characters, dungeons and raids in the atlas.';
@@ -61,10 +62,11 @@ function renderBreadcrumbs(crumbs) {
   </nav>`;
 }
 
-function renderActions({ atlasHref, replayHref }) {
-  if (!atlasHref && !replayHref) return '';
+function renderActions({ atlasHref, replayHref, tasks = [] }) {
+  if (!atlasHref && !replayHref && !tasks.length) return '';
   return `<div class="release-actions">
-    ${atlasHref ? `<a class="library-button" href="${escape(atlasHref)}">Open in the atlas</a>` : ''}
+    ${tasks.map(([label, href], index) => `<a class="${index ? 'release-replay' : 'library-button'}" href="${escape(href)}">${escape(label)}</a>`).join('')}
+    ${atlasHref ? `<a class="${tasks.length ? 'release-replay' : 'library-button'}" href="${escape(atlasHref)}">Open in the atlas</a>` : ''}
     ${replayHref ? `<a class="release-replay" href="${escape(replayHref)}">Watch the atlas replay <span aria-hidden="true">↗</span></a>` : ''}
   </div>`;
 }
@@ -204,9 +206,30 @@ function renderPager(neighbors, overviewPath) {
   </nav>`;
 }
 
+function renderLorewalking() {
+  const meetingPlaces = [
+    ['Stormwind City', '/midnight/eastern-kingdoms/elwynn-forest/stormwind-city/'],
+    ['Orgrimmar', '/midnight/kalimdor/durotar/orgrimmar/'],
+    ['Silvermoon City', '/midnight/quelthalas/eversong-woods/silvermoon-city/'],
+  ];
+  return `<section class="release-section" id="lorewalking" aria-labelledby="release-lorewalking-title">
+    <h2 id="release-lorewalking-title">Start a Lorewalk</h2>
+    <p>At level 10 or above, find Apprentice Lorewalker Li Li Stormstout in one of these cities and choose Jaina, Thrall, Titans, or Tyr. Finish your current story before switching to keep your progress.</p>
+    <ul class="release-lorewalk-cities">${meetingPlaces.map(([label, href]) =>
+      `<li><a class="release-secondary-link" href="${href}">${label} map <span aria-hidden="true">→</span></a></li>`
+    ).join('')}</ul>
+  </section>`;
+}
+
 function renderDetail({ expansion, patch, heading, crumbs, imagePath }) {
   const release = patch ?? expansion;
   const atlasHref = release.atlasHref || release.locations?.[0]?.href || release.instances?.[0]?.href;
+  const worldcore = expansion.id === 'midnight' && patch?.version === '12.1.7';
+  const tasks = worldcore ? [
+    ['Start Talebound', taleboundStory.path + '#start-a-tale'],
+    ['Claim Talebound rewards', taleboundStory.path + '#traveling-raven'],
+    ['Follow Lorewalking', '#lorewalking'],
+  ] : [];
   const stats = renderStats(release.stats);
   const highlights = renderHighlights(release.highlights, patch);
   const destinations = renderDestinations(release);
@@ -216,6 +239,7 @@ function renderDetail({ expansion, patch, heading, crumbs, imagePath }) {
     [highlights, 'highlights', patch ? 'What changed' : 'Launch highlights'],
     [destinations, 'release-explore', 'Explore this release'],
     [history, 'patches', 'Patch history'],
+    [worldcore, 'lorewalking', 'Lorewalking'],
   ].filter(([section]) => section);
   return `<article class="release-pages" aria-labelledby="release-title">
     <header class="release-hero">
@@ -225,7 +249,7 @@ function renderDetail({ expansion, patch, heading, crumbs, imagePath }) {
         <p class="release-meta">${releaseKind(expansion, patch)} <span aria-hidden="true">·</span> ${when(release)}</p>
         <h1 id="release-title">${escape(heading)}</h1>
         <p class="release-lead">${escape(release.summary)}</p>
-        ${renderActions({ atlasHref, replayHref: release.replayHref })}
+        ${renderActions({ atlasHref, replayHref: release.replayHref, tasks })}
       </div>
     </header>
     <div class="release-width release-body">
@@ -234,6 +258,7 @@ function renderDetail({ expansion, patch, heading, crumbs, imagePath }) {
       </nav>` : ''}
       ${stats}
       ${highlights}
+      ${worldcore ? renderLorewalking() : ''}
       ${destinations}
       ${history}
       ${renderRelated(expansion, patch)}

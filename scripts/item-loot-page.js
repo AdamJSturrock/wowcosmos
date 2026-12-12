@@ -17,6 +17,7 @@ import { pageSocialCard } from './page-social-cards.js';
 
 let cachedShards;
 let cachedNames;
+let cachedSearchNames;
 
 export function itemLootShards() {
   if (cachedShards) return cachedShards;
@@ -109,16 +110,21 @@ export function itemLootShards() {
     return gear ? [id, name, gearType(gear), gear[0], gear[5]] : [id, name];
   });
   cachedShards.set(itemLootNamesPath, JSON.stringify(cachedNames));
+  return cachedShards;
+}
 
+export function itemSearchNameShards() {
+  if (cachedSearchNames) return cachedSearchNames;
   const searchNames = new Map();
-  for (const row of directory) {
-    for (const path of itemSearchNamePaths(row[1])) {
+  for (const [id, name] of itemLootNames()) {
+    const row = [id, name];
+    for (const path of itemSearchNamePaths(name)) {
       if (!searchNames.has(path)) searchNames.set(path, []);
       searchNames.get(path).push(row);
     }
   }
-  for (const [path, rows] of searchNames) cachedShards.set(path, JSON.stringify(rows));
-  return cachedShards;
+  cachedSearchNames = new Map([...searchNames].map(([path, rows]) => [path, JSON.stringify(rows)]));
+  return cachedSearchNames;
 }
 
 export function itemLootNames() {

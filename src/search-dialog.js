@@ -1,4 +1,4 @@
-import { searchCopy, searchFormat, searchTypeLabel } from './search-copy.js';
+import { searchCopy, searchEditionLabel, searchFormat, searchTypeLabel } from './search-copy.js';
 
 const MIN_SUGGESTION_LENGTH = 3;
 const MAX_SUGGESTIONS = 6;
@@ -74,7 +74,8 @@ function suggestionLink(result, index, query, locale) {
   appendHighlightedTitle(title, result.title, query, locale);
   const metadata = element('span', 'site-search-suggestion-meta');
   const typeLabel = searchTypeLabel(result.type, locale);
-  metadata.textContent = typeLabel;
+  const editions = (result.editions ?? [result.edition]).map(searchEditionLabel).filter(Boolean);
+  metadata.textContent = [typeLabel, ...editions].join(' · ');
   if (result.context && result.context.toLocaleLowerCase(locale) !== typeLabel.toLocaleLowerCase(locale)) {
     const context = document.createElement('span');
     context.textContent = result.context;
@@ -173,13 +174,17 @@ function installQuickSearch(dialog) {
     void pending.catch(() => {});
     queryTimer = setTimeout(async () => {
       try {
-        const { searchSite } = await pending;
+        const { groupSearchResults, preferredSearchEdition, searchResultEditions, searchSite } = await pending;
         if (!canPaint()) return;
         const { results, correction } = await searchSite(query, locale);
         if (!canPaint()) return;
         clearTimeout(loadingTimer);
-        options = results.filter(({ url }) => internalPath(url)).slice(0, MAX_SUGGESTIONS)
-          .map((result, position) => suggestionLink(result, position, query, locale));
+        const edition = preferredSearchEdition();
+        const preferred = edition ? results.filter(entry => searchResultEditions(entry).includes(edition)) : [];
+        const scoped = new Set(preferred);
+        const visible = [...preferred, ...results.filter(entry => !scoped.has(entry))];
+        options = groupSearchResults(visible.filter(({ url }) => internalPath(url)), edition).slice(0, MAX_SUGGESTIONS)
+          .map(({ entry }, position) => suggestionLink(entry, position, query, locale));
         list.replaceChildren(...options);
         list.hidden = options.length === 0;
         input.setAttribute('aria-expanded', String(!list.hidden));

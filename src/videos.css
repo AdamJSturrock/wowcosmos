@@ -908,3 +908,44 @@
   color: var(--paper);
   line-height: 1.6;
 }
+
+.video-watch-series {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block: 20px;
+}
+
+.video-watch-series a {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 4px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid rgba(239, 201, 142, .3);
+  border-radius: 9px;
+  background: #21192d;
+  color: #ffe8c1;
+  text-decoration: none;
+}
+
+.video-watch-series a:is(:hover, :focus-visible) { border-color: #efc98e; }
+.video-watch-series a span { color: #d6c6e2; font-size: .8125rem; }
+
+.watch-transcript-search {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+}
+
+.watch-transcript-search input {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid rgba(239, 201, 142, .35);
+  border-radius: 8px;
+  background: #171224;
+  color: #fff3de;
+  font: inherit;
+}
+
+.watch-transcript-reader [hidden] { display: none; }

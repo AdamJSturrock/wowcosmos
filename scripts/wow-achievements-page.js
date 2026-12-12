@@ -142,7 +142,7 @@ export function renderWowAchievementsPage(path, origin) {
       ogType: record ? 'article' : 'website',
       image: { ...pageSocialCard(path), schemaPath: achievementHero },
     }),
-    assets: record && !record.walkthrough?.some(section => section.waypoints?.length)
+    assets: record && !record.objectives?.length && !record.walkthrough?.some(section => section.waypoints?.length)
       ? achievementAssets
       : achievementInteractiveAssets,
     body: record

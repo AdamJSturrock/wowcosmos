@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { gearComparison } from '../src/item-gear.js';
+import { compareGearPath, gearComparison, gearItemId, itemEncounterPath } from '../src/item-gear.js';
 import { renderItemComparePage } from '../scripts/item-compare-page.js';
 import { itemLootNames, itemLootShards, renderItemLootPage } from '../scripts/item-loot-page.js';
 import { itemPaths, renderItemsPage } from '../scripts/items-page.js';
@@ -105,7 +105,33 @@ test('comparison route exposes shareable, accessible item selection', () => {
   assert.match(html, /<label for="gear-compare-a">First item/);
   assert.match(html, /<label for="gear-compare-b">Second item/);
   assert.match(html, /src="\/src\/item-compare.js"/);
-  assert.match(html, /href="\/items\/compare\/\?a=221176"/);
+  assert.match(html, /href="\/items\/compare\/\?a=221176&amp;b=221095"/);
+  assert.match(html, /<label for="gear-compare-stat">Your primary stat<\/label>/);
+});
+
+test('item links use published base IDs and primary-stat choices apply hybrid attributes', () => {
+  assert.equal(gearItemId('|cff0070dd|Hitem:221176:0:0:0|h[Arachnofrost Vest]|h|r'), 221176);
+  assert.equal(gearItemId('item:221095:0:0'), 221095);
+  assert.equal(gearItemId(' 221176 '), 221176);
+  assert.equal(gearItemId('https://example.test/item:221095'), null);
+  assert.equal(gearItemId('item:221095x'), null);
+  assert.equal(compareGearPath(221176, 221095, 'intellect'), '/items/compare/?a=221176&b=221095&stat=intellect');
+  assert.equal(compareGearPath(221176, 221095, '__proto__'), '/items/compare/?a=221176&b=221095');
+
+  const first = [74, 5, 1, 3, 1, 68, 15, { 73: 17, 7: 25 }];
+  const second = [74, 5, 1, 3, 1, 68, 15, { 5: 15, 7: 25 }];
+  assert.ok(gearComparison(first, second, 'intellect').rows.some(row => row.join(',') === 'Intellect,17,15'));
+  assert.ok(gearComparison(first, second, 'agility').rows.some(row => row.join(',') === 'Agility,17,0'));
+  assert.ok(gearComparison(first, second, 'strength').rows.some(row => row.join(',') === 'Strength,0,0'));
+  assert.deepEqual(gearComparison(first, second, 'invalid'), gearComparison(first, second));
+});
+
+test('encounter links retain an existing floor and edition when adding a boss id', () => {
+  const map = '/atlas/retail/black-temple/?floor=2#burning-crusade/outland/black-temple';
+  assert.equal(itemEncounterPath(map, 1522), '/atlas/retail/black-temple/?floor=2&boss=1522#burning-crusade/outland/black-temple');
+  assert.equal(itemEncounterPath(map, 'classic-edwin-vancleef'), '/atlas/retail/black-temple/?floor=2&boss=classic-edwin-vancleef#burning-crusade/outland/black-temple');
+  assert.equal(itemEncounterPath(map, undefined), map);
+  assert.equal(itemEncounterPath(map, 'not valid'), map);
 });
 
 test('every searchable ID has its own catalogue link, item record and sitemap URL', () => {
@@ -143,7 +169,11 @@ test('every searchable ID has its own catalogue link, item record and sitemap UR
   const sitemap = siteDiscovery.get('/sitemap-items.xml').render(origin);
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) => location);
   assert.deepEqual(locations, expected.map(path => origin + path));
-  assert.ok(renderItemsPage('/items/', origin).includes('href="/items/browse/"'));
+  const hub = renderItemsPage('/items/', origin);
+  assert.ok(hub.includes(`Browse ${new Intl.NumberFormat('en').format(names.length)} Retail items`));
+  const browse = renderItemBrowsePage('/items/browse/', origin);
+  assert.match(browse, /<details class="item-browse-jump">\s*<summary>Jump to letter<\/summary>/);
+  assert.match(browse, /Retail encounter items and selected quest, mount, and gear rewards/);
 });
 
 test('the Worker serves full Retail item documents and preserves the acquisition guides', async () => {
@@ -166,7 +196,7 @@ test('the Worker serves full Retail item documents and preserves the acquisition
   const html = await response.text();
   assert.match(html, /<h1 id="item-record-title">Arachnofrost Vest<\/h1>/);
   assert.ok(html.includes('Fangs of the Queen'));
-  assert.match(html, /href="[^"]*city-of-threads[^"]*">Open City of Threads map/);
+  assert.match(html, /href="\/atlas\/retail\/city-of-threads\/\?boss=2595">Open City of Threads map/);
   assert.ok(html.includes('/models/embed/?model=fangs-of-the-queen&amp;controls=minimal'));
   assert.ok(html.includes('Open encounter in Model Viewer'));
   assert.ok(html.includes('More loot from this encounter'));
@@ -187,6 +217,18 @@ test('the Worker serves full Retail item documents and preserves the acquisition
   const olderHtml = await older.text();
   assert.ok(olderHtml.includes('Thunderfury, Blessed Blade of the Windseeker'));
   assert.ok(olderHtml.includes('href="/items/thunderfury/"'));
+  assert.ok(olderHtml.includes('How to get it'));
+  assert.ok(olderHtml.includes('Highlord Demitrian'));
+  assert.ok(olderHtml.includes('href="/items/id/18564/"'));
+  assert.ok(olderHtml.includes('href="/items/id/18563/"'));
+  assert.ok(olderHtml.includes('href="/atlas/retail/molten-core/?boss=1522"'));
+  assert.ok(olderHtml.includes('href="/atlas/retail/molten-core/?boss=1524"'));
+  assert.ok(!olderHtml.includes('Drop locations are unavailable for this item.'));
+  const binding = await worker.fetch(new Request(origin + itemRecordPath(18564)), env);
+  assert.equal(binding.status, 200);
+  const bindingHtml = await binding.text();
+  assert.ok(bindingHtml.includes('Used in a quest chain'));
+  assert.ok(bindingHtml.includes('href="/items/id/19019/"'));
   for (const item of items.filter(entry => entry.modelSlug)) {
     const detail = await worker.fetch(new Request(origin + itemRecordPath(item.id)), env);
     const markup = await detail.text();

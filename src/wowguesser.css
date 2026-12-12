@@ -407,6 +407,31 @@
   margin-block-start: 4px;
 }
 
+.play-first-expedition {
+  width: min(100%, 440px);
+  text-align: start;
+  color: #e4dcf3;
+  border: 1px solid rgb(239 201 142 / .32);
+  border-radius: 10px;
+  background: rgb(16 14 28 / .88);
+}
+
+.play-first-expedition summary {
+  min-height: 42px;
+  padding: 10px 15px;
+  color: var(--wg-gold-bright);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.play-first-expedition ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 15px 13px 35px;
+  font-size: .9rem;
+}
+
 .play-start-cta--hero {
   border-color: color-mix(in srgb, var(--wg-gold) 58%, #d7beff);
   box-shadow:

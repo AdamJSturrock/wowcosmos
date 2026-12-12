@@ -100,3 +100,89 @@ export function recordTriviaAnswer(questions, run, question, option) {
   if (correct && !run.seals.includes(question.category)) run.seals.push(question.category);
   return correct;
 }
+
+export const triviaDailyDifficulty = 'medium';
+
+// This pool stays fixed so adding a free-play question cannot change an earlier draw.
+const dailyQuestionIds = new Set([
+  'lore-retrieved-dragon-soul', 'lore-first-well-ruin', 'lore-worldsoul-azerite',
+  'places-dark-portal-azeroth', 'places-city-of-threads', 'places-shattrath-zone',
+  'ulduar-prisoner', 'nielas-aran-raid', 'throne-of-thunder-emperor',
+  'death-knight-pull', 'druid-battle-resurrection', 'hunter-redirect-threat',
+  'characters-chromie-dragon-name', 'characters-anduin-original-age', 'characters-arthas-sister',
+  'cosmos-ethereals-homeworld', 'cosmos-void-elf-refuge', 'cosmos-argus-expedition-ship',
+]);
+
+export function triviaDayKey(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
+export function resolveTriviaDailyDate(value, today = triviaDayKey()) {
+  if (value === 'today') return today;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value > today) return '';
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && triviaDayKey(date) === value ? value : '';
+}
+
+function dailyRandom(key) {
+  let state = 2166136261;
+  for (const letter of key) state = Math.imul(state ^ letter.charCodeAt(0), 16777619);
+  return () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+export function buildDailyTriviaDeck(questions, day) {
+  const random = dailyRandom(`daily-v1:${day}`);
+  return shuffledOptionOrder(triviaCategories.length, random).flatMap(index => {
+    const category = triviaCategories[index].id;
+    const pool = questions.filter(question => question.category === category &&
+      question.difficulty === triviaDailyDifficulty && dailyQuestionIds.has(question.id))
+      .sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+    return pool.length ? [pool[Math.floor(random() * pool.length)]] : [];
+  });
+}
+
+export function dailyTriviaOptionOrder(question, day) {
+  return shuffledOptionOrder(question.options.length, dailyRandom(`daily-v1:${day}:${question.id}`));
+}
+
+export function drawDailyTriviaQuestion(deck, run) {
+  const question = deck[run.attempts];
+  if (question) run.pending[question.category] ??= { id: question.id, hinted: false };
+  return question;
+}
+
+export function recordDailyTriviaAnswer(deck, run, question, option) {
+  if (!question || deck[run.attempts] !== question || !Number.isInteger(option) || option < 0 || option >= question.options.length) return null;
+  run.answers.push({ id: question.id, option, hinted: run.pending[question.category]?.hinted === true });
+  return recordTriviaAnswer(deck, run, question, option);
+}
+
+export function restoreDailyTriviaRun(saved, deck) {
+  const run = { ...newRun(), answers: [] };
+  for (const answer of Array.isArray(saved?.answers) ? saved.answers : []) {
+    const question = deck[run.attempts];
+    if (!question || answer?.id !== question.id || !Number.isInteger(answer.option) ||
+        answer.option < 0 || answer.option >= question.options.length) break;
+    drawDailyTriviaQuestion(deck, run);
+    run.pending[question.category].hinted = answer.hinted === true;
+    recordDailyTriviaAnswer(deck, run, question, answer.option);
+  }
+  const next = deck[run.attempts];
+  const pending = next && saved?.pending?.[next.category];
+  if (next && pending?.id === next.id) {
+    run.pending[next.category] = { id: next.id, hinted: pending.hinted === true };
+  }
+  return run;
+}
+
+export function dailyTriviaShareText(day, deck, run, challengeURL) {
+  const symbols = deck.map(({ category }) => run.seals.includes(category) ? '🟩' : '🟥').join('');
+  return [
+    `WoWCosmos Trivia · Daily Draw · ${day}`,
+    `${run.seals.length}/${deck.length} seals ${symbols}`,
+    challengeURL,
+  ].join('\n');
+}

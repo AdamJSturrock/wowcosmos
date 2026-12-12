@@ -153,7 +153,7 @@
 
 .search-browse-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 166px), 1fr));
   gap: clamp(10px, 2vw, 20px);
   margin-block-start: 19px;
 }
@@ -274,13 +274,52 @@
 .search-result-detail { display: grid; gap: 3px; align-content: center; overflow-wrap: anywhere; }
 .search-result-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; color: var(--search-muted); font-size: 12px; line-height: 1.36; }
 .search-result-type { color: var(--search-gold); font-weight: 700; }
+.search-result-edition {
+  padding-inline: 5px;
+  border: 1px solid #615177;
+  border-radius: 4px;
+  color: #efe3ff;
+}
 .search-result-context::before,
 .search-result-language::before { margin-inline-end: 8px; content: "·"; }
 .search-result-title { font-size: clamp(16px, 2vw, 20px); font-weight: 730; line-height: 1.25; letter-spacing: -.016em; }
 .search-result-summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--search-muted); font-size: 13px; line-height: 1.45; }
 .search-result-arrow { align-self: center; color: var(--search-gold); font-size: 18px; }
 
-.search-message { margin-block: 8px 24px; color: var(--search-muted); }
+.search-variants,
+.search-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+}
+
+.search-variants {
+  margin: 5px 0 0;
+  padding: 3px 10px 6px;
+  color: var(--search-muted);
+  font-size: 13px;
+}
+
+.search-variant-link,
+.search-recovery a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding: 3px 9px;
+  border: 1px solid var(--search-edge);
+  border-radius: 6px;
+  color: var(--search-text);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.search-variant-link:hover,
+.search-recovery a:hover { border-color: var(--search-focus); background: var(--search-panel); }
+
+.search-recovery { margin-block: 0 20px; }
+.search-recovery a { min-block-size: 44px; }
+.search-message { margin-block: 8px 18px; color: var(--search-muted); }
 .search-message p:empty { display: none; }
 .search-text-button,
 .search-page-button {
@@ -309,6 +348,7 @@
   .search-result-art { block-size: 57px; }
   .search-result-art svg { inline-size: 23px; }
   .search-result-arrow { font-size: 15px; }
+  .search-variant-link { min-block-size: 44px; }
   .search-browse-grid { grid-template-columns: 1fr; }
   .search-browse-grid a { grid-template-columns: 92px minmax(0, 1fr); align-items: stretch; }
   .search-browse-grid img { block-size: 62px; aspect-ratio: auto; }

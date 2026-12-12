@@ -58,3 +58,13 @@ test('copying an instance on a non-default floor preserves the floor and histori
   const ground = new URL(sharePayload(entry, origin, 'es', { floor: 1 }).url);
   assert.equal(ground.search, '');
 });
+
+test('sharing a selected boss keeps the locale, floor, and historical era', () => {
+  const hash = '#retail/era/cataclysm/deadmines-dungeon';
+  const entry = socialDestination(hash);
+  const url = new URL(sharePayload(entry, origin, 'fr', { floor: 2, bossId: 95 }).url);
+  assert.equal(atlasRoute(url.pathname, url.hash, null), hash);
+  assert.equal(url.searchParams.get('floor'), '2');
+  assert.equal(url.searchParams.get('boss'), '95');
+  assert.match(url.pathname, /^\/fr\//);
+});

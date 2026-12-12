@@ -324,6 +324,8 @@ test('renderSpacePage produces valid HTML referencing painted logo, native modal
   assert.match(html, /role="toolbar"\s+focusgroup="toolbar wrap"/);
   assert.match(html, /data-boss-bar/);
   assert.match(html, /data-descent-prompt/);
+  assert.match(html, /data-space-first-flight[^>]*aria-controls="space-first-flight-dialog"/);
+  assert.match(html, /id="space-first-flight-dialog"[\s\S]*?Azeroth System · Patrolled[\s\S]*?Use Flares[\s\S]*?data-space-first-flight-launch/);
 });
 
 test('solid planetary, sun, and slab collisions prevent flying through worlds & power triangle scales flight', () => {

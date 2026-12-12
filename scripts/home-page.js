@@ -20,6 +20,7 @@ import {
   merchandisePath,
   modelsPath,
   playPath,
+  searchPath,
   shipHuntPath,
   spacePath,
   storeDigitalPath,
@@ -43,6 +44,9 @@ import { booksById, libraryBooks } from './library-catalog.js';
 import { coverPath, downloadableCover } from './library-cover-sources.js';
 import { merchandise } from './merchandise-page.js';
 import { formatTemplate } from './catalogue-page.js';
+import { playerSearchLinks, searchIcon } from './search-page.js';
+import { searchCopy } from '../src/search-copy.js';
+import { queryLimit } from '../src/site-search.js';
 import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
@@ -138,13 +142,13 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   const ogImage = new URL(homeSocialImagePath, origin).href;
   const title = formatTemplate(
     'home.title',
-    'WoWCosmos · Interactive World of Warcraft Atlas & Lore',
+    'WoWCosmos · World of Warcraft Atlas, Guides & Lore',
     undefined,
     locale,
   );
   const description = formatTemplate(
     'home.description',
-    'Explore Azeroth across Forever, Retail Midnight & Classic: interactive World of Warcraft atlas with {tours} audio tours, {books} lore books, videos & community.',
+    'Find quests, loot, dungeon routes and lore across Retail Midnight, Classic and Forever. Explore the World of Warcraft atlas with {tours} narrated tours.',
     { tours: audioTours.length, books: libraryBooks.length },
     locale,
   );
@@ -162,6 +166,9 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   );
 
   const locAtlas = localizePath(atlasRootPath, locale);
+  const locSearch = localizePath(searchPath, locale);
+  const playerTools = playerSearchLinks(locale).filter(({ type }) => type !== 'atlas');
+  const journeyCopy = searchCopy(locale);
   const locForever = localizePath('/forever/', locale);
   const locClassic = localizePath('/classic/', locale);
   const locAddon = localizePath(addonPath, locale);
@@ -261,7 +268,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
         '@type': 'WebSite',
         '@id': websiteId,
         name: 'WoWCosmos',
-        url: canonical,
+        url: new URL('/', origin).href,
         description,
         inLanguage: locale,
         publisher: { '@id': orgId },
@@ -269,7 +276,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
           '@type': 'SearchAction',
           target: {
             '@type': 'EntryPoint',
-            urlTemplate: `${new URL(localizePath('/search/', locale), origin).href}?q={search_term_string}`,
+            urlTemplate: `${new URL(locSearch, origin).href}?q={search_term_string}`,
           },
           'query-input': 'required name=search_term_string',
         },
@@ -281,6 +288,9 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
           { '@type': 'WebApplication', name: tr('Great Dark Beyond', locale), url: new URL(locSpace, origin).href },
           { '@type': 'WebApplication', name: tr('WoWCosmos 3D Model Viewer', locale), url: new URL(locModels, origin).href },
           { '@type': 'SoftwareApplication', name: tr('WoW Addon', locale), url: new URL(locAddon, origin).href },
+          ...playerTools.map(({ href, title: name, englishOnly }) => ({
+            '@type': 'CollectionPage', name, url: new URL(href, origin).href, inLanguage: englishOnly ? 'en' : locale,
+          })),
           { '@type': 'CollectionPage', name: tr('Narrated Audio Tours', locale), url: new URL(locTours, origin).href },
           { '@type': 'CollectionPage', name: tr('Warcraft Lore Library', locale), url: new URL(locLibrary, origin).href },
           { '@type': 'CollectionPage', name: tr('Warcraft Lore Videos', locale), url: new URL(locVideos, origin).href },
@@ -369,8 +379,30 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <div class="home-hero-inner">
         <p class="home-eyebrow">${escape(tr('Interactive Warcraft Observatory', locale))}</p>
         <h1 id="hero-heading">${escape(tr('Choose Your', locale))} <span class="gold-word">${escape(tr('World', locale))}</span></h1>
-        <p class="home-hero-lead">${escape(tr('Step inside an independent atlas of Azeroth, Outland, Draenor, Argus, the Shadowlands, and the Great Dark Beyond, complete with narrated audio tours, cinematic journeys, hidden starships, and Warcraft’s deepest lore archives.', locale))}</p>
-        <p class="home-addon-link"><a href="${escape(locAddon)}">${escape(tr('Get the WoW Addon', locale))} <span aria-hidden="true">→</span></a></p>
+        <p class="home-hero-lead">${escape(journeyCopy.homeLead)}</p>
+        <form class="home-search" action="${escape(locSearch)}" method="get" role="search" aria-label="${escape(journeyCopy.title)}">
+          ${searchIcon}
+          <input name="q" type="search" autocomplete="off" maxlength="${queryLimit}" enterkeyhint="search" aria-label="${escape(journeyCopy.title)}" placeholder="${escape(journeyCopy.placeholder)}" required>
+          <button type="submit">${escape(journeyCopy.search)}</button>
+        </form>
+        <nav class="home-player-tools" aria-label="${escape(journeyCopy.browseTools)}">
+          ${playerTools.map(({ href, title: label, englishOnly }) => `<a href="${escape(href)}"${englishOnly ? ' hreflang="en"' : ''}>${escape(label)}</a>`).join('')}
+        </nav>
+
+        <div
+          id="home-continuity-bar"
+          class="home-continuity-bar"
+          hidden
+          role="region"
+          aria-label="${escape(journeyCopy.continueExploring)}"
+          data-atlas-href="${escape(locAtlas)}"
+          data-welcome="${escape(journeyCopy.continueExploring)}"
+          data-open-atlas="${escape(tr('Open Atlas', locale))}"
+          data-continue="${escape(tr('Continue', locale))}"
+          data-ships="${escape(tr('Starships', locale))}"
+          data-points="${escape(tr('Points', locale))}"
+          data-dismiss="${escape(tr('Dismiss', locale))}"
+        ></div>
 
         <div class="world-triptych">
           ${worldCards.map(card => `
@@ -394,20 +426,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           </a>`).join('')}
         </div>
 
-        <div
-          id="home-continuity-bar"
-          class="home-continuity-bar"
-          hidden
-          role="region"
-          aria-label="${escape(tr('Welcome Back, Explorer', locale))}"
-          data-atlas-href="${escape(locAtlas)}"
-          data-tours-href="${escape(locTours)}"
-          data-welcome="${escape(tr('Welcome Back, Explorer', locale))}"
-          data-continue="${escape(tr('Continue', locale))}"
-          data-ships="${escape(tr('Starships', locale))}"
-          data-points="${escape(tr('Points', locale))}"
-          data-dismiss="${escape(tr('Dismiss', locale))}"
-        ></div>
+        <p class="home-addon-link"><a href="${escape(locAddon)}">${escape(tr('Get the WoW Addon', locale))} <span aria-hidden="true">→</span></a></p>
 
         <div class="cosmos-ribbon" aria-label="${escape(tr('WoWCosmos at a glance', locale))}">
           <div class="cosmos-stat">

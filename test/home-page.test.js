@@ -45,6 +45,12 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /href="\/forever\/"/);
   assert.match(html, /href="\/atlas\/"/);
   assert.match(html, /href="\/classic\/"/);
+  assert.match(html, /<form class="home-search" action="\/search\/" method="get"/);
+  assert.match(html, /<input name="q" type="search"/);
+  assert.ok(html.indexOf('id="home-continuity-bar"') < html.indexOf('class="world-triptych"'));
+  const french = renderHomePage(productionOrigin, 'fr');
+  assert.match(french, /<form class="home-search" action="\/fr\/search\/"/);
+  assert.match(french, /class="home-player-tools"[^]*href="\/fr\/quests\/"/);
   assert.match(html, /class="home-addon-link"><a href="\/addon\/">Get the WoW Addon/);
   assert.match(html, /href="\/library\/"/);
   assert.match(html, /href="\/tours\/"/);

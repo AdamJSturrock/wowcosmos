@@ -88,7 +88,7 @@ export function localizePath(path = '/', locale = activeLocale) {
 // Do not forward unrelated parameters, session credentials, or tracking data.
 const languagePageParams = {
   '/quests/': ['q', 'edition', 'type', 'zone', 'page'],
-  '/search/': ['q', 'type', 'sort'],
+  '/search/': ['q', 'type', 'edition', 'sort'],
   '/library/': ['q', 'category', 'group', 'sort', 'shelf'],
   '/videos/': ['q', 'creator', 'topic', 'group'],
   '/gallery/': ['q', 'source', 'type'],

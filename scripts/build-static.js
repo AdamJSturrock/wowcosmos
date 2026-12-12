@@ -14,7 +14,7 @@ import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
 import { expansionReleasePaths, renderExpansionReleasePage } from './expansion-pages.js';
 import { renderFaqPage } from './faq-page.js';
-import { renderDataAtlasPage } from './data-atlas-page.js';
+import { dataAtlasReportPaths, renderDataAtlasPage } from './data-atlas-page.js';
 import { buildDataAtlasReports } from './data-atlas-reports.js';
 import { questHelpPaths } from './quest-help-content.js';
 import { renderQuestHelpPage } from './quest-help-page.js';
@@ -28,7 +28,7 @@ import { renderGuidesPage } from './guides-page.js';
 import { itemBrowsePaths, renderItemBrowsePage } from './item-browse-page.js';
 import { itemPaths, renderItemsPage } from './items-page.js';
 import { wowAchievementPaths, renderWowAchievementsPage } from './wow-achievements-page.js';
-import { itemLootShards, renderItemLootPage } from './item-loot-page.js';
+import { itemLootShards, itemSearchNameShards, renderItemLootPage } from './item-loot-page.js';
 import { renderItemComparePage } from './item-compare-page.js';
 import { newsPaths, renderAtlasNewsPage } from './atlas-news-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
@@ -43,13 +43,14 @@ import { renderPlayPage } from './play-page.js';
 import { renderSpacePage } from './space-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
-import { renderGalleryPage } from './gallery-page.js';
+import { galleryCataloguePath, galleryPagePaths, renderGalleryCatalogue, renderGalleryPage } from './gallery-page.js';
+import { instanceDirectoryPath, renderInstanceDirectoryPage } from './instance-directory-page.js';
 import { renderTriviaPage } from './trivia-page.js';
 import { renderVideoWatchPage } from './video-watch-page.js';
 import { renderVideosPage } from './videos-page.js';
 import { loreVideos } from '../src/lore-videos.js';
 import {
-  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, libraryPath, merchandisePath,
+  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, itemComparePath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   tourPath, toursPath, triviaPath, videosPath, videoWatchPath,
@@ -191,15 +192,20 @@ await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', out
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
 
-for (const [path, render] of [[faqPath, renderFaqPage], [triviaPath, renderTriviaPage]]) {
+for (const [path, render] of [[faqPath, renderFaqPage], [triviaPath, renderTriviaPage], [instanceDirectoryPath, renderInstanceDirectoryPage]]) {
   const directory = new URL(path.slice(1), output);
   await mkdir(directory, { recursive: true });
   await writeFile(new URL('index.html', directory), render(origin));
 }
 
-const dataAtlasDirectory = new URL(dataAtlasPath.slice(1), output);
-await mkdir(dataAtlasDirectory, { recursive: true });
-await writeFile(new URL('index.html', dataAtlasDirectory), renderDataAtlasPage(origin, await buildDataAtlasReports()));
+const dataAtlasReports = await buildDataAtlasReports();
+await Promise.all([dataAtlasPath, ...dataAtlasReportPaths].map(async path => {
+  const directory = new URL(path.slice(1), output);
+  const html = renderDataAtlasPage(origin, dataAtlasReports, path);
+  if (!html) throw new Error(`No Data Atlas report for ${path}`);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), html);
+}));
 
 await Promise.all([...questChainPages].map(async ([path, edition]) => {
   const directory = new URL(path.slice(1), output);
@@ -222,7 +228,7 @@ await Promise.all([...guideRoutes.keys()].map(async path => {
 const lootDirectory = new URL(itemLootPath.slice(1), output);
 await mkdir(lootDirectory, { recursive: true });
 await writeFile(new URL('index.html', lootDirectory), renderItemLootPage(origin));
-await Promise.all([...itemLootShards()].map(async ([path, body]) => {
+await Promise.all([...itemLootShards(), ...itemSearchNameShards()].map(async ([path, body]) => {
   const file = new URL(path.slice(1), output);
   await mkdir(new URL('./', file), { recursive: true });
   await writeFile(file, body);
@@ -267,9 +273,12 @@ await Promise.all([
     await mkdir(videosDir, { recursive: true });
     await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
 
-    const galleryDir = new URL(localizePath(galleryPath, locale).slice(1), output);
-    await mkdir(galleryDir, { recursive: true });
-    await writeFile(new URL('index.html', galleryDir), renderGalleryPage(origin, locale));
+    await Promise.all(galleryPagePaths().map(async (path, index) => {
+      const galleryDir = new URL(localizePath(path, locale).slice(1), output);
+      await mkdir(galleryDir, { recursive: true });
+      await writeFile(new URL('index.html', galleryDir), renderGalleryPage(origin, locale, index + 1));
+    }));
+    await writeFile(new URL(localizePath(galleryCataloguePath, locale).slice(1), output), renderGalleryCatalogue(locale));
     const modelsDir = new URL(localizePath(modelsPath, locale).slice(1), output);
     await mkdir(modelsDir, { recursive: true });
     await writeFile(new URL('index.html', modelsDir), renderModelsPage(origin, locale));
@@ -319,6 +328,14 @@ await Promise.all([
     '',
     '/*/models/embed/*',
     '  Content-Security-Policy: frame-ancestors *',
+    '',
+    galleryCataloguePath,
+    '  Cache-Control: public, max-age=300',
+    '  X-Robots-Tag: noindex',
+    '',
+    '/*/gallery/catalogue.json',
+    '  Cache-Control: public, max-age=300',
+    '  X-Robots-Tag: noindex',
     '',
     '/search-thumbnails/*',
     '  Cache-Control: public, max-age=31536000, immutable',

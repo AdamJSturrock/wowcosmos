@@ -18,7 +18,7 @@ export const GALLERY_CATEGORIES = [
   { id: 'all', label: 'All Types' },
   { id: 'characters', label: 'Characters & Heroes' },
   { id: 'scenes', label: 'Zones & Iconic Scenes' },
-  { id: 'cgi', label: 'CGI Cinematic' },
+  { id: 'cgi', label: 'Cinematic-style' },
   { id: 'painting', label: 'Master Paintings' },
   { id: 'bosses', label: 'Raid Bosses' },
   { id: 'title-cards', label: 'Tour Title Cards' },
@@ -60,48 +60,8 @@ const MASTER_PAINTING_FILES = new Set([
   'sword-of-sargeras.webp',
 ]);
 
-// Known direct official Blizzard / artist source links for featured Blizzard artworks
-const OFFICIAL_SOURCE_LINKS = {
-  '/src/lore-eversong.webp': {
-    credit: 'Blizzard Entertainment',
-    sourceUrl: 'https://worldofwarcraft.blizzard.com/en-us/midnight',
-    sourceName: 'World of Warcraft: Midnight Official Media',
-  },
-  '/src/lore-silvermoon.webp': {
-    credit: 'Blizzard Entertainment',
-    sourceUrl: 'https://worldofwarcraft.blizzard.com/en-us/midnight',
-    sourceName: 'World of Warcraft: Midnight Official Media',
-  },
-  '/src/lore-zulaman.webp': {
-    credit: 'Blizzard Entertainment',
-    sourceUrl: 'https://worldofwarcraft.blizzard.com/en-us/midnight',
-    sourceName: 'World of Warcraft: Midnight Official Media',
-  },
-  '/src/lore-harandar.webp': {
-    credit: 'Blizzard Entertainment',
-    sourceUrl: 'https://worldofwarcraft.blizzard.com/en-us/midnight',
-    sourceName: 'World of Warcraft: Midnight Official Media',
-  },
-  '/src/lore-voidstorm.webp': {
-    credit: 'Blizzard Entertainment',
-    sourceUrl: 'https://worldofwarcraft.blizzard.com/en-us/midnight',
-    sourceName: 'World of Warcraft: Midnight Official Media',
-  },
-  '/src/lore-karesh.webp': {
-    credit: 'Blizzard Entertainment',
-    sourceUrl: 'https://worldofwarcraft.blizzard.com/',
-    sourceName: 'Blizzard Entertainment Press Media',
-  },
-  '/src/lore-tazavesh.webp': {
-    credit: 'Blizzard Entertainment',
-    sourceUrl: 'https://worldofwarcraft.blizzard.com/',
-    sourceName: 'Blizzard Entertainment Press Media',
-  },
-  '/src/lore-hellfire-peninsula.webp': {
-    credit: 'Peter Lee / Blizzard Entertainment',
-    sourceUrl: 'https://warcraft.wiki.gg/wiki/Hellfire_Peninsula',
-    sourceName: 'Peter Lee · Blizzard Entertainment (Warcraft Wiki)',
-  },
+const OFFICIAL_ARTWORK_CREDITS = {
+  '/src/lore-hellfire-peninsula.webp': 'Peter Lee / Blizzard Entertainment',
 };
 
 // Curated official zone/lore artworks from Blizzard Entertainment featured in the Atlas & Audio Tours
@@ -134,20 +94,10 @@ function classifySourceType(credit, explicitSourceType = '') {
 }
 
 function defaultSourceMeta(src, sourceType, rawCredit, explicitSourceUrl = '') {
-  const override = OFFICIAL_SOURCE_LINKS[src];
-  if (override) {
-    return {
-      credit: override.credit,
-      sourceUrl: override.sourceUrl,
-      sourceName: override.sourceName,
-    };
-  }
   if (sourceType === 'official') {
-    const file = basename(src);
-    const slug = file.replace(/\.webp$/i, '').replace(/[-_]+/g, ' ');
     return {
-      credit: rawCredit || 'Blizzard Entertainment',
-      sourceUrl: explicitSourceUrl || `https://warcraft.wiki.gg/wiki/Special:Search?search=${encodeURIComponent(slug)}`,
+      credit: OFFICIAL_ARTWORK_CREDITS[src] || rawCredit || 'Blizzard Entertainment',
+      sourceUrl: explicitSourceUrl || null,
       sourceName: 'Blizzard Entertainment · Official Warcraft Media',
     };
   }
@@ -348,8 +298,7 @@ export function getArtworkGalleryCatalog() {
     upsert({
       src: art.src,
       title: art.title,
-      credit: OFFICIAL_SOURCE_LINKS[art.src]?.credit || 'Blizzard Entertainment',
-      sourceUrl: OFFICIAL_SOURCE_LINKS[art.src]?.sourceUrl || '',
+      credit: OFFICIAL_ARTWORK_CREDITS[art.src] || 'Blizzard Entertainment',
       kind: art.kind,
       priority: 70,
       tags: art.tags || [],

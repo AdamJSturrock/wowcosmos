@@ -83,3 +83,17 @@ test('Talebound briefing links each route stop and the canonical Silvermoon map'
   assert.ok(html.includes('<code>/way #2393 49.5 65.5 Traveling Raven</code>'));
   assert.ok(newsImagePaths.includes(new URL(article.image[0].url).pathname));
 });
+
+
+test('news filters, dated hotfix anchors and report context preserve edition and task', () => {
+  const hub = renderAtlasNewsPage(newsPath, origin);
+  assert.match(hub, /data-news-edition="retail" data-news-tasks="hotfixes rewards"/);
+  assert.match(hub, /data-news-edition="forever" data-news-tasks="hotfixes raid-entrances"/);
+  const article = renderAtlasNewsPage(articlePath, origin);
+  assert.match(article, /data-correction-entity="raid-barrow-deeps" data-correction-edition="forever"/);
+  assert.match(article, /\/way 53 40 Barrow Deeps/);
+  assert.match(article, /id="hyjal-summit-anara-chillwind-follow-up" data-hotfix-edition="forever" data-hotfix-date="2026-12-11"/);
+  const talebound = renderAtlasNewsPage(taleboundPath, origin);
+  assert.match(talebound, /Wood-Cursed Hearthstone/);
+  assert.match(talebound, /data-correction-entity="event-talebound-rewards" data-correction-edition="retail"/);
+});

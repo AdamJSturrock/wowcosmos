@@ -179,10 +179,19 @@ function renderObjectives(record) {
     const { text, url } = typeof objective === 'string' ? { text: objective } : objective;
     return `<li>${brandIcon('bullseye', { size: 18 })}${url
       ? `<a href="${escape(url)}">${escape(text)} ${arrow}</a>`
-      : `<span>${escape(text)}</span>`}</li>`;
+      : `<span>${escape(text)}</span>`}
+      <label class="wa-objective-toggle" hidden>
+        <input type="checkbox" data-wa-objective="${escape(text)}">
+        <span class="wa-sr">Mark ${escape(text)} complete</span>
+      </label>
+    </li>`;
   });
-  return `<section class="wa-panel" id="objectives" aria-labelledby="wa-objectives-title">
+  return `<section class="wa-panel" id="objectives" aria-labelledby="wa-objectives-title" data-wa-checklist="${record.id}">
     <h2 id="wa-objectives-title">Objectives</h2>
+    <div class="wa-objective-progress" data-wa-progress hidden>
+      <p data-wa-progress-status role="status"></p>
+      <button class="wa-copy" type="button" data-wa-reset-progress hidden>Reset checklist</button>
+    </div>
     <ul class="wa-objectives">${items.join('')}</ul>
   </section>`;
 }

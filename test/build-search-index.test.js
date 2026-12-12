@@ -40,15 +40,17 @@ test('indexes canonical content without hidden scripts, outgoing URLs or noncano
 
 test('indexes quest guides and canonical chain steps by edition', () => {
   const [hub] = indexSearchPage('/quests/', html('/quests/'), origin);
-  assert.equal(hub.type, 'guide');
+  assert.equal(hub.type, 'quest');
   for (const edition of editions) {
     const path = chainPath(edition);
     const [page, ...steps] = indexSearchPage(path, renderQuestChainsPage(origin, edition), origin);
-    assert.equal(page.type, 'guide');
+    assert.equal(page.type, 'quest');
     assert.equal(page.context, edition.title);
+    assert.equal(page.edition, edition.id);
+    assert.ok(steps.every(step => step.edition === edition.id));
     assert.deepEqual(steps.map(step => step.url),
       Array.from({ length: 7 }, (_, index) => `${path}#step-${index + 1}`));
-    assert.ok(steps.every(step => step.title && step.description && step.type === 'guide'));
+    assert.ok(steps.every(step => step.title && step.description && step.type === 'quest'));
   }
 });
 
@@ -91,9 +93,22 @@ test('generates localized indexes with canonical model pages and a labelled Engl
 test('finds WoW achievement guides by reward or game ID in site search', () => {
   const url = '/wow-achievements/glory-of-the-venomous-raider/';
   const [record] = indexSearchPage(url, renderWowAchievementsPage(url, origin), origin);
-  assert.equal(record.type, 'guide');
+  assert.equal(record.type, 'achievement');
+  assert.equal(record.edition, 'retail');
   assert.equal(record.title, 'Glory of the Venomous Raider');
   assert.match(record.keywords, /^\d+, Crimson Venomfang$/);
+});
+
+test('indexes atlas entities with a stable place identifier and real edition', () => {
+  const path = '/midnight/quelthalas/eversong-woods/silvermoon-city/';
+  const [entry] = indexSearchPage(path, html(path), origin,
+    { placeId: 'silvermoon-city', placeKind: 'zone', edition: 'retail', expansion: 'midnight', expansionName: 'Midnight' });
+  assert.equal(entry.type, 'atlas');
+  assert.equal(entry.entity, 'zone:silvermoon-city');
+  assert.equal(entry.era, 'midnight');
+  assert.equal(entry.edition, 'retail');
+  const [quest] = indexSearchPage('/quests/lost-in-battle/', html('/quests/lost-in-battle/'), origin);
+  assert.deepEqual(quest.editions, ['classic', 'forever']);
 });
 
 test('indexes real guide chapters with the same anchors as the rendered outline', () => {

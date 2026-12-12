@@ -59,3 +59,13 @@ test('release pages show dates, substantiated counts and links to the interactiv
     }
   }
 });
+
+
+test('Worldcore patch puts starting and reward actions above the release history', () => {
+  const patch = renderExpansionReleasePage('/expansions/midnight/patch-12-1-7/', origin);
+  assert.match(patch, /href="\/news\/talebound-december-11-hotfix\/#start-a-tale">Start Talebound/);
+  assert.match(patch, /href="\/news\/talebound-december-11-hotfix\/#traveling-raven">Claim Talebound rewards/);
+  assert.match(patch, /href="#lorewalking">Follow Lorewalking/);
+  assert.match(patch, /id="lorewalking"/);
+  assert.match(patch, /Apprentice Lorewalker Li Li Stormstout/);
+});

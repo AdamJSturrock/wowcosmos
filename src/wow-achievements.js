@@ -95,6 +95,60 @@ if (directory) {
   });
 }
 
+const checklist = document.querySelector('[data-wa-checklist]');
+if (checklist) {
+  const objectives = [...checklist.querySelectorAll('[data-wa-objective]')];
+  const progress = checklist.querySelector('[data-wa-progress]');
+  const status = checklist.querySelector('[data-wa-progress-status]');
+  const reset = checklist.querySelector('[data-wa-reset-progress]');
+  const storageKey = `wowcosmos:achievement:retail:${checklist.dataset.waChecklist}`;
+  let sessionOnly = false;
+
+  function updateProgress() {
+    const completed = objectives.filter(objective => objective.checked).length;
+    status.textContent = `${completed} of ${objectives.length} complete${sessionOnly ? ' for this visit' : ' on this device'}`;
+    reset.hidden = completed === 0;
+  }
+
+  function loadProgress() {
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      const completed = new Set(Array.isArray(value) ? value : []);
+      for (const objective of objectives) objective.checked = completed.has(objective.dataset.waObjective);
+    } catch {
+      sessionOnly = true;
+    }
+    updateProgress();
+  }
+
+  function saveProgress() {
+    try {
+      const completed = objectives.filter(objective => objective.checked).map(objective => objective.dataset.waObjective);
+      if (completed.length) localStorage.setItem(storageKey, JSON.stringify(completed));
+      else localStorage.removeItem(storageKey);
+      sessionOnly = false;
+    } catch {
+      sessionOnly = true;
+    }
+    updateProgress();
+  }
+
+  for (const objective of objectives) objective.closest('label').hidden = false;
+  progress.hidden = false;
+  loadProgress();
+  checklist.addEventListener('change', event => {
+    if (objectives.includes(event.target)) saveProgress();
+  });
+  reset.addEventListener('click', () => {
+    for (const objective of objectives) objective.checked = false;
+    saveProgress();
+    objectives[0]?.focus();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === storageKey || event.key === null) loadProgress();
+  });
+}
+
 for (const waypoints of document.querySelectorAll('[data-wa-waypoints]')) {
   if (!navigator.clipboard?.writeText) break;
   const copy = waypoints.querySelector('[data-wa-copy]');

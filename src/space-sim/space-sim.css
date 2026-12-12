@@ -589,6 +589,18 @@ body.space-body {
   margin-right: 0.22rem;
 }
 
+.space-native-dialog.space-first-flight-dialog {
+  width: min(calc(100% - 24px), 540px);
+}
+
+.space-first-flight-steps {
+  display: grid;
+  gap: .65rem;
+  margin: 0 0 1rem;
+  padding-inline-start: 1.4rem;
+  color: var(--space-muted);
+}
+
 /* ── CINEMATIC INTRO OVERLAY ───────────────────────────────────────────── */
 .space-cinematic {
   position: absolute;

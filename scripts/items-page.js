@@ -5,6 +5,7 @@ import itemGear from './item-gear-data.js';
 import { itemPath, items } from '../src/items-data.js';
 import { itemBrowsePath, itemComparePath, itemRecordPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderItemSearchForm } from './item-search-form.js';
+import { itemLootNames } from './item-loot-page.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { itemArtPath, renderItemGearHeader, renderItemModelHeader } from './item-detail-header.js';
 import { renderEditorialHead } from './editorial-seo.js';
@@ -19,6 +20,7 @@ export const itemPaths = [itemsPath, ...itemsByPath.keys()];
 const indexName = 'World of Warcraft Items & Mounts';
 const indexDescription = 'Look up Retail dungeon and raid loot by name or item ID. Find out how to get iconic WoW mounts and gear, with maps and 3D models.';
 const featured = itemsBySlug.get('invincibles-reins');
+const formatCount = new Intl.NumberFormat('en');
 
 const icon = (name, size = 16) => brandIcon(name, { size });
 const arrow = '<span aria-hidden="true">→</span>';
@@ -63,6 +65,7 @@ function renderCard(item, { compact = false } = {}) {
 }
 
 function renderIndex() {
+  const catalogueCount = formatCount.format(itemLootNames().length);
   return `<section class="items-explorer library-content" aria-labelledby="items-title">
     ${renderBreadcrumbs()}
     <header class="items-hero items-index-hero" data-item-art="${featured.slug}">
@@ -71,7 +74,7 @@ function renderIndex() {
         <p>Find who drops your gear and how to get the mounts you’re missing.</p>
         ${renderItemSearchForm()}
         <div class="items-hero-links">
-          <a class="items-hero-jump" href="${itemBrowsePath}">Browse all items ${arrow}</a>
+          <a class="items-hero-jump" href="${itemBrowsePath}">Browse ${catalogueCount} Retail items ${arrow}</a>
           <a class="items-hero-jump" href="#item-guides">Acquisition guides <span aria-hidden="true">↓</span></a>
         </div>
       </div>

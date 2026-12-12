@@ -1,7 +1,15 @@
 const english = {
   title: 'Search WoWCosmos',
-  summary: 'Find places, stories, guides, 3D models and more.',
-  placeholder: 'Search the atlas, guides, lore…',
+  summary: 'Find quests, item drops, dungeon entrances and guides for your edition of WoW.',
+  placeholder: 'Search by name or item ID',
+  homeLead: 'Find a quest, check a drop or open the right map for your edition of World of Warcraft.',
+  continueExploring: 'Continue exploring',
+  browseTools: 'Player tools',
+  recovery: 'Search a player tool',
+  edition: 'Game edition',
+  allEditions: 'All editions',
+  clearEdition: 'Search all editions',
+  otherEras: 'Other eras',
   search: 'Search',
   clear: 'Clear search',
   browse: 'Explore WoWCosmos',
@@ -32,8 +40,11 @@ const english = {
 
 const translated = {
   de: {
-    title: 'WoWCosmos durchsuchen', summary: 'Finde Orte, Geschichten, Guides, 3D-Modelle und mehr.',
-    placeholder: 'Atlas, Guides und Geschichten durchsuchen…', search: 'Suchen', clear: 'Suche leeren',
+    title: 'WoWCosmos durchsuchen', summary: 'Finde Quests, Beute, Dungeoneingänge und Guides für deine WoW-Version.',
+    placeholder: 'Nach Name oder Gegenstands-ID suchen', search: 'Suchen', clear: 'Suche leeren',
+    homeLead: 'Finde Quests, prüfe Beute oder öffne die passende Karte für deine Version von World of Warcraft.',
+    continueExploring: 'Weiter erkunden', browseTools: 'Spielhilfen', recovery: 'In den Spielhilfen suchen',
+    edition: 'Spielversion', allEditions: 'Alle Versionen', clearEdition: 'Alle Versionen durchsuchen', otherEras: 'Andere Epochen',
     browse: 'WoWCosmos entdecken', try: 'Suchvorschläge', searching: 'WoWCosmos wird durchsucht…',
     unavailable: 'Die Suche ist vorübergehend nicht verfügbar.', retry: 'Erneut versuchen',
     noResults: 'Keine Ergebnisse für „{query}“', noResultsHelp: 'Versuche einen kürzeren Namen, eine Erweiterung oder eine andere Schreibweise.',
@@ -44,8 +55,11 @@ const translated = {
     noScript: 'Aktiviere JavaScript für die Suche oder nutze die Links unten.', english: 'Auf Englisch',
   },
   es: {
-    title: 'Buscar en WoWCosmos', summary: 'Encuentra lugares, historias, guías, modelos 3D y más.',
-    placeholder: 'Buscar en el atlas, las guías y las historias…', search: 'Buscar', clear: 'Borrar búsqueda',
+    title: 'Buscar en WoWCosmos', summary: 'Encuentra misiones, botín, entradas de mazmorras y guías para tu versión de WoW.',
+    placeholder: 'Buscar por nombre o ID de objeto', search: 'Buscar', clear: 'Borrar búsqueda',
+    homeLead: 'Busca una misión, consulta el botín o abre el mapa de tu versión de World of Warcraft.',
+    continueExploring: 'Seguir explorando', browseTools: 'Herramientas de juego', recovery: 'Buscar en las herramientas de juego',
+    edition: 'Versión del juego', allEditions: 'Todas las versiones', clearEdition: 'Buscar en todas las versiones', otherEras: 'Otras eras',
     browse: 'Explora WoWCosmos', try: 'Prueba una búsqueda', searching: 'Buscando en WoWCosmos…',
     unavailable: 'La búsqueda no está disponible temporalmente.', retry: 'Reintentar',
     noResults: 'Sin resultados para «{query}»', noResultsHelp: 'Prueba un nombre más corto, una expansión u otra ortografía.',
@@ -56,8 +70,11 @@ const translated = {
     noScript: 'Activa JavaScript para buscar o explora los enlaces de abajo.', english: 'En inglés',
   },
   fr: {
-    title: 'Rechercher sur WoWCosmos', summary: 'Trouvez des lieux, des histoires, des guides, des modèles 3D et plus encore.',
-    placeholder: 'Rechercher dans l’atlas, les guides, les récits…', search: 'Rechercher', clear: 'Effacer la recherche',
+    title: 'Rechercher sur WoWCosmos', summary: 'Trouvez des quêtes, du butin, des entrées de donjons et des guides pour votre version de WoW.',
+    placeholder: 'Rechercher par nom ou ID d’objet', search: 'Rechercher', clear: 'Effacer la recherche',
+    homeLead: 'Trouvez une quête, vérifiez le butin ou ouvrez la carte de votre version de World of Warcraft.',
+    continueExploring: 'Continuer à explorer', browseTools: 'Outils de jeu', recovery: 'Rechercher dans les outils de jeu',
+    edition: 'Version du jeu', allEditions: 'Toutes les versions', clearEdition: 'Rechercher dans toutes les versions', otherEras: 'Autres époques',
     browse: 'Explorer WoWCosmos', try: 'Suggestions de recherche', searching: 'Recherche sur WoWCosmos…',
     unavailable: 'La recherche est temporairement indisponible.', retry: 'Réessayer',
     noResults: 'Aucun résultat pour « {query} »', noResultsHelp: 'Essayez un nom plus court, une extension ou une autre orthographe.',
@@ -68,8 +85,11 @@ const translated = {
     noScript: 'Activez JavaScript pour rechercher ou explorez les liens ci-dessous.', english: 'En anglais',
   },
   it: {
-    title: 'Cerca su WoWCosmos', summary: 'Trova luoghi, storie, guide, modelli 3D e altro.',
-    placeholder: 'Cerca nell’atlante, nelle guide e nelle storie…', search: 'Cerca', clear: 'Cancella ricerca',
+    title: 'Cerca su WoWCosmos', summary: 'Trova missioni, bottino, ingressi delle spedizioni e guide per la tua versione di WoW.',
+    placeholder: 'Cerca per nome o ID oggetto', search: 'Cerca', clear: 'Cancella ricerca',
+    homeLead: 'Trova una missione, controlla il bottino o apri la mappa della tua versione di World of Warcraft.',
+    continueExploring: 'Continua a esplorare', browseTools: 'Strumenti di gioco', recovery: 'Cerca negli strumenti di gioco',
+    edition: 'Versione del gioco', allEditions: 'Tutte le versioni', clearEdition: 'Cerca in tutte le versioni', otherEras: 'Altre epoche',
     browse: 'Esplora WoWCosmos', try: 'Ricerche suggerite', searching: 'Ricerca su WoWCosmos…',
     unavailable: 'La ricerca è temporaneamente non disponibile.', retry: 'Riprova',
     noResults: 'Nessun risultato per «{query}»', noResultsHelp: 'Prova un nome più breve, un’espansione o un’altra grafia.',
@@ -84,6 +104,8 @@ const translated = {
 const labels = {
   atlas: ['Atlas & places', 'Atlas und Orte', 'Atlas y lugares', 'Atlas et lieux', 'Atlante e luoghi'],
   guide: ['Guides', 'Guides', 'Guías', 'Guides', 'Guide'],
+  quest: ['Quests', 'Quests', 'Misiones', 'Quêtes', 'Missioni'],
+  achievement: ['Achievements', 'Erfolge', 'Logros', 'Hauts faits', 'Imprese'],
   model: ['3D models', '3D-Modelle', 'Modelos 3D', 'Modèles 3D', 'Modelli 3D'],
   gallery: ['Gallery', 'Galerie', 'Galería', 'Galerie', 'Galleria'],
   video: ['Videos', 'Videos', 'Vídeos', 'Vidéos', 'Video'],
@@ -95,6 +117,13 @@ const labels = {
   site: ['Site pages', 'Website-Seiten', 'Páginas del sitio', 'Pages du site', 'Pagine del sito'],
 };
 const languageOrder = ['en', 'de', 'es', 'fr', 'it'];
+const editionLabels = {
+  retail: 'Retail', classic: 'Classic', forever: 'Forever',
+};
+
+export function searchEditionLabel(edition) {
+  return editionLabels[edition] ?? '';
+}
 
 export function searchCopy(locale) {
   return translated[locale] ?? english;

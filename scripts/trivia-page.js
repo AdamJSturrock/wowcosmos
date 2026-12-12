@@ -7,7 +7,7 @@ import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
 
 const title = 'World of Warcraft Trivia Quiz · WoWCosmos';
-const description = 'Earn six seals in a World of Warcraft quiz covering lore, maps, bosses, abilities, characters, and the cosmos. Play on Tavern Regular, Lorekeeper, or Loremaster.';
+const description = 'Earn six seals in a World of Warcraft quiz covering lore, maps, bosses, abilities, characters, and the cosmos. Play free at three difficulties or try the six-card Daily Draw.';
 
 function renderDifficulty({ id, title, label }) {
   return `<label class="trivia-difficulty">
@@ -75,6 +75,10 @@ export function renderTriviaPage(origin) {
         <p class="trivia-width trivia-no-script">Enable JavaScript to play, or browse the <a href="${faqPath}">World of Warcraft FAQ</a>.</p>
       </noscript>
       <div class="trivia-width trivia-game" id="trivia-game" data-trivia-game hidden>
+        <div class="trivia-modes" role="group" aria-label="Trivia mode" data-trivia-mode-switch>
+          <button type="button" data-trivia-free aria-pressed="true">Free play</button>
+          <button type="button" data-trivia-daily aria-pressed="false">Daily Draw</button>
+        </div>
         <div class="trivia-arena" data-trivia-arena>
           <div class="trivia-arena-toolbar">
             <fieldset class="trivia-difficulties" data-trivia-difficulties>
@@ -100,7 +104,7 @@ export function renderTriviaPage(origin) {
               </span>
               <span class="trivia-primary trivia-draw-label" data-trivia-draw-label>Draw a card</span>
             </button>
-            <p>Answer correctly to earn the card’s category seal.</p>
+            <p data-trivia-rules>Earn one seal in each of the six categories.</p>
           </section>
           ${triviaCategories.map(renderCategoryFace).join('\n')}
           <section class="trivia-stage" id="trivia-stage" data-trivia-question aria-label="Question" hidden>
@@ -125,7 +129,7 @@ export function renderTriviaPage(origin) {
             </div>
           </section>
           <section class="trivia-complete" data-trivia-complete aria-labelledby="trivia-complete-title" hidden>
-            <div class="trivia-victory-emblem" aria-hidden="true">
+            <div class="trivia-victory-emblem" aria-hidden="true" data-trivia-victory-emblem>
               <span class="trivia-victory-star">${brandIcon('sparkle', { size: 40 })}</span>
               <ul>${triviaCategories.map(category => renderSeal(category, true)).join('')}</ul>
             </div>
@@ -139,6 +143,15 @@ export function renderTriviaPage(origin) {
             <div class="trivia-actions">
               <button class="trivia-primary" type="button" data-trivia-next-tier hidden></button>
               <button class="trivia-secondary" type="button" data-trivia-replay>Play again</button>
+              <button class="trivia-primary" type="button" data-trivia-share hidden>Copy result</button>
+            </div>
+            <p class="trivia-share-status" data-trivia-share-status role="status"></p>
+            <label class="trivia-share-field" data-trivia-share-field hidden>Result text
+              <textarea rows="4" readonly data-trivia-share-text></textarea>
+            </label>
+            <div class="trivia-daily-review" data-trivia-daily-review hidden>
+              <h3>Review missed categories</h3>
+              <ul data-trivia-missed-list></ul>
             </div>
           </section>
           <div class="trivia-collection">

@@ -5,12 +5,15 @@ import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js
 import { archivePaths } from '../src/archives-catalog.js';
 import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
-import { dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
+import { dataAtlasPath, faqPath, itemComparePath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
+import { dataAtlasReportPaths } from './data-atlas-page.js';
 import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { classArtPath, classPaths, classes } from './class-catalogue.js';
+import { galleryCataloguePath, galleryPagePaths } from './gallery-page.js';
+import { instanceDirectoryPath } from './instance-directory-page.js';
 import { mopTalentGuides } from './guides/mop-talent-planners.js';
 import { mopClassArt, mopTalentArt } from './mop-talent-planner-page.js';
 import { questChainPaths } from './quest-chains.js';
@@ -19,7 +22,7 @@ import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemBrowsePaths } from './item-browse-page.js';
 import { itemPaths } from './items-page.js';
 import { wowAchievementPaths } from './wow-achievements-page.js';
-import { itemLootShards } from './item-loot-page.js';
+import { itemLootShards, itemSearchNameShards } from './item-loot-page.js';
 import { newsImagePaths, newsPaths } from './atlas-news-page.js';
 import { questHelpPaths } from './quest-help-content.js';
 import { sectionSocialCards } from './render-social-card.js';
@@ -40,7 +43,7 @@ export function expectedDistPaths() {
     '/favicon.ico',
     '/models-dossier.json',
     '/src/atlas-bundle.css',
-    `${dataAtlasPath}index.html`,
+    ...[dataAtlasPath, ...dataAtlasReportPaths].map(path => `${path}index.html`),
     '/src/data-atlas.css',
     '/src/data-atlas.js',
     '/src/data-atlas-signals.js',
@@ -99,6 +102,7 @@ export function expectedDistPaths() {
     '/src/item-loot.js',
     '/src/item-loot.css',
     ...itemLootShards().keys(),
+    ...itemSearchNameShards().keys(),
     ...wowAchievementPaths.map(path => `${path}index.html`),
     '/src/wow-achievements-hero.webp',
     '/src/wow-achievements.css',
@@ -136,7 +140,13 @@ export function expectedDistPaths() {
     '/src/gathering/quests-tbc-wrath.json',
     '/src/gathering/quests-retail.json',
     ...siteDiscovery.keys(),
-    ...LOCALES.map(locale => `${localizePath(galleryPath, locale)}index.html`),
+    ...LOCALES.flatMap(locale => [
+      ...galleryPagePaths().map(path => `${localizePath(path, locale)}index.html`),
+      localizePath(galleryCataloguePath, locale),
+    ]),
+    `${instanceDirectoryPath}index.html`,
+    '/src/instance-directory.js',
+    '/src/instance-directory.css',
     ...getArtworkGalleryCatalog().map(item => item.src),
     '/src/gallery-page.js',
     '/src/gallery.css',

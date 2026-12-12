@@ -331,6 +331,7 @@ function initSpaceSim() {
   const upgradesGrid = root.querySelector('[data-upgrades-grid]');
 
   const arenaDialog = root.querySelector('[data-arena-dialog]');
+  const firstFlightDialog = root.querySelector('[data-space-first-flight-dialog]');
   const mpCallsignInput = root.querySelector('[data-mp-callsign]');
   const mpRoomCodeInput = root.querySelector('[data-mp-room-code]');
   const mpFillBotsInput = root.querySelector('[data-mp-fill-bots]');
@@ -1440,7 +1441,16 @@ function initSpaceSim() {
     setHangarCockpitPreviewState(!hangarCockpitPreview);
   });
 
-  root.querySelector('[data-launch-cosmos]')?.addEventListener('click', () => {
+  const launchButton = root.querySelector('[data-launch-cosmos]');
+  root.querySelector('[data-space-first-flight]')?.addEventListener('click', () => {
+    firstFlightDialog?.showModal();
+  });
+  root.querySelector('[data-space-first-flight-launch]')?.addEventListener('click', () => {
+    firstFlightDialog?.close();
+    launchButton?.click();
+  });
+
+  launchButton?.addEventListener('click', () => {
     engine.audio.playUiClick();
     if (hangarCockpitPreview) setHangarCockpitPreviewState(false);
     engine.startCinematic();
@@ -2281,6 +2291,7 @@ function initSpaceSim() {
       return;
     }
     if (e.target?.closest?.('input, select, textarea, [contenteditable]')) return;
+    if (firstFlightDialog?.open) return;
     if (talentsDialog?.open || arenaDialog?.open) {
       if (e.code === 'KeyK' && !e.repeat && talentsDialog?.open) talentsDialog.close();
       if (e.code === 'KeyL' && !e.repeat && arenaDialog?.open) arenaDialog.close();

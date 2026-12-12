@@ -1,5 +1,5 @@
 import { getLocale, tr } from './i18n.js';
-import { atlasNavigationUrl, instanceFloorSearch } from './atlas-url.js';
+import { atlasNavigationUrl, instanceBossSearch, instanceFloorSearch } from './atlas-url.js';
 import { createLibraryLink } from './library-links.js';
 import { socialDestination, socialPath } from './social-catalog.js';
 
@@ -51,9 +51,10 @@ function composeUrl(endpoint, parameters) {
   return url.href;
 }
 
-export function sharePayload(entry, origin, locale = getLocale(), { floor } = {}) {
+export function sharePayload(entry, origin, locale = getLocale(), { floor, bossId } = {}) {
   const basePath = socialPath(entry);
-  const path = atlasNavigationUrl(entry.hash, instanceFloorSearch('', floor), locale);
+  const search = instanceBossSearch(instanceFloorSearch('', floor), bossId);
+  const path = atlasNavigationUrl(entry.hash, search, locale);
   const url = new URL(path, origin).href;
   const isHome = basePath === '/atlas/' || basePath === '/';
   const entryTitle = tr(entry.title, locale);
@@ -88,7 +89,7 @@ export function sharePayload(entry, origin, locale = getLocale(), { floor } = {}
   };
 }
 
-export function createAtlasShare(root, getHash, getFloor = () => null) {
+export function createAtlasShare(root, getHash, getFloor = () => null, getBoss = () => null) {
   const toggle = root.querySelector('.atlas-share-toggle');
   const panel = root.querySelector('.atlas-share-panel');
   const tags = root.querySelector('.atlas-share-tags');
@@ -110,7 +111,7 @@ export function createAtlasShare(root, getHash, getFloor = () => null) {
   function refresh() {
     if (panel.hidden) return;
     const entry = socialDestination(getHash());
-    const payload = sharePayload(entry, location.origin, getLocale(), { floor: getFloor() });
+    const payload = sharePayload(entry, location.origin, getLocale(), { floor: getFloor(), bossId: getBoss() });
     if (payload.url === current?.url) return;
     current = payload;
     tags.textContent = payload.tags;

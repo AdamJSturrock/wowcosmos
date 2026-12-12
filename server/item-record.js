@@ -1,6 +1,6 @@
 import { escape } from '../src/cartography.js';
 import { normalizeLootName, parseLootItemId, itemLootDataPath } from '../src/item-loot.js';
-import { compareGearPath } from '../src/item-gear.js';
+import { compareGearPath, itemEncounterPath } from '../src/item-gear.js';
 import { itemGuideForId, itemPath } from '../src/items-data.js';
 import { itemBrowsePagePath, itemBrowsePath, itemLootPath, itemRecordPath, itemRecordRoot, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from '../scripts/catalogue-page.js';
@@ -10,6 +10,10 @@ import { itemBrowsePreview } from '../scripts/item-browse-preview.js';
 import { renderItemSearchForm } from '../scripts/item-search-form.js';
 
 const contentType = 'text/html; charset=utf-8';
+const thunderfuryBindings = [
+  { id: 18564, part: 'Right binding', boss: 'Garr', encounterId: 1522 },
+  { id: 18563, part: 'Left binding', boss: 'Baron Geddon', encounterId: 1524 },
+];
 
 function renderModelPreview(slug, label, summary) {
   return `<details class="item-model-preview">
@@ -18,13 +22,14 @@ function renderModelPreview(slug, label, summary) {
   </details>`;
 }
 
-function renderSource(id, name, [instance, encounter, floor, map, model, loot = []]) {
+function renderSource(id, name, [instance, encounter, floor, map, model, loot = [], encounterId]) {
+  const encounterPath = itemEncounterPath(map, encounterId);
   const otherLoot = loot.filter(([otherId, otherName]) => otherId !== id && normalizeLootName(otherName) !== normalizeLootName(name)).slice(0, 6);
   return `<li>
     <h3>${escape(encounter)}</h3>
     <p>${escape(instance)}${floor ? ` · ${escape(floor)}` : ''}</p>
     <div class="item-loot-links">
-      ${map ? `<a href="${escape(map)}">Open ${escape(instance)} map</a>` : ''}
+      ${map ? `<a href="${escape(encounterPath)}">Open ${escape(instance)} map</a>` : ''}
       ${model ? `<a href="${modelsPath}${encodeURIComponent(model)}/">Open encounter in Model Viewer</a>` : ''}
     </div>
     ${model ? renderModelPreview(model, encounter, `Preview ${encounter} in 3D`) : ''}
@@ -33,6 +38,37 @@ function renderSource(id, name, [instance, encounter, floor, map, model, loot = 
       <ul>${otherLoot.map(([otherId, otherName]) => `<li><a href="${itemRecordPath(otherId)}">${escape(otherName)}</a></li>`).join('')}</ul>
     </details>` : ''}
   </li>`;
+}
+
+function renderAcquisition(guide) {
+  if (!guide) return '';
+  const [mapLabel, mapPath] = guide.map;
+  const route = guide.acquisition === 'Quest chain'
+    ? `<ol class="item-acquisition-steps">${guide.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>`
+    : `<p>${escape(guide.summary)}</p>`;
+  const bindings = guide.id === 19019 ? `<ul class="item-related-links" aria-label="Bindings from Molten Core">
+    ${thunderfuryBindings.map(({ id, part, boss, encounterId }) => `<li>
+      <a href="${itemRecordPath(id)}">${part}</a>
+      <a href="${escape(itemEncounterPath(mapPath, encounterId))}">Find ${boss} on the map</a>
+    </li>`).join('')}
+  </ul>` : '';
+  return `<section class="item-record-section item-acquisition" aria-labelledby="item-acquisition-title">
+    <h2 id="item-acquisition-title">How to get it</h2>
+    <p class="item-loot-note">${escape(guide.acquisition)} · ${escape(guide.location)}</p>
+    ${route}${bindings}
+    <div class="item-loot-links">
+      <a href="${escape(itemPath(guide))}">Full acquisition guide</a>
+      <a href="${escape(mapPath)}">${escape(mapLabel)}</a>
+    </div>
+  </section>`;
+}
+
+function renderBindingUse(id) {
+  if (!thunderfuryBindings.some(binding => binding.id === id)) return '';
+  return `<section class="item-record-section" aria-labelledby="item-component-use">
+    <h2 id="item-component-use">Used in a quest chain</h2>
+    <p>This binding is one of the two required to earn <a href="${itemRecordPath(19019)}">Thunderfury, Blessed Blade of the Windseeker</a>.</p>
+  </section>`;
 }
 
 function renderSameName(name, itemIds) {
@@ -117,11 +153,13 @@ function renderRecord(id, name, sources, gear, details, origin) {
       ${renderBreadcrumbs(name)}
       ${header}
       ${hasDisplay ? facts : ''}
+      ${renderAcquisition(guide)}
       ${sources.length ? `<section class="item-record-section" aria-labelledby="item-record-drops">
         <h2 id="item-record-drops">Where it drops</h2>
         <ul class="item-loot-list">${sources.map(source => renderSource(id, name, source)).join('')}</ul>
         <p class="item-loot-note">Loot can vary by difficulty and patch.</p>
       </section>` : guide ? '' : '<p class="item-record-section">Drop locations are unavailable for this item.</p>'}
+      ${renderBindingUse(id)}
       ${renderSameName(name, details.sameName ?? [])}
       ${renderItemNavigation(id, details)}
       ${renderItemSearchForm()}

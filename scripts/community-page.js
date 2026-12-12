@@ -1,4 +1,5 @@
-import { archiveDestinationPath, archiveWorks } from '../src/archives-catalog.js';
+import { archiveCollectionPath, archiveDestinationPath, archiveWorks } from '../src/archives-catalog.js';
+import { archiveText } from '../src/archives-copy.js';
 import { escape } from '../src/cartography.js';
 import {
   communityCreators, communitySites, creatorRoleById, creatorRoles,
@@ -62,9 +63,19 @@ for (const work of archiveWorks) {
 function creatorArchiveLinks(creator, locale) {
   const works = worksByCreator.get(creator.id);
   if (!works) return '';
-  return `<ul class="creator-archive-works" aria-label="${escape(tr('Works in the Archives', locale))}">
-    ${works.slice(0, 2).map(work => `<li><a href="${escape(archiveDestinationPath(work, locale))}">${escape(tr(work.title, locale))} <span aria-hidden="true">↗</span></a></li>`).join('')}
-  </ul>`;
+  const label = archiveText('Works in the Archives', locale);
+  const films = works.filter(work => work.kind === 'machinima');
+  const sharedCredit = films[0]?.credit;
+  const catalogue = films.length > 2 && sharedCredit && films.every(work => work.credit === sharedCredit)
+    ? archiveCollectionPath('machinima', locale) + '?' + new URLSearchParams({ creator: sharedCredit })
+    : '';
+  return `<div class="creator-archive-picks">
+    <strong>${escape(label)}</strong>
+    <ul class="creator-archive-works">
+      ${works.slice(0, 2).map(work => `<li><a href="${escape(archiveDestinationPath(work, locale))}">${escape(archiveText(work.title, locale))} <span aria-hidden="true">→</span></a></li>`).join('')}
+      ${catalogue ? `<li><a href="${escape(catalogue)}">${escape(archiveText('Browse more films', locale))} <span aria-hidden="true">→</span></a></li>` : ''}
+    </ul>
+  </div>`;
 }
 
 function creatorCard(creator, index, locale = DEFAULT_LOCALE) {
