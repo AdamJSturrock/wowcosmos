@@ -3,7 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { LOCALES } from '../src/i18n.js';
-import { faqPath, itemLootPath, tourPath, toursPath, videoWatchPath } from '../src/library-paths.js';
+import { faqPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { guideRoutes } from './guide-catalogue.js';
@@ -43,6 +43,14 @@ export function expectedDistPaths() {
     ...itemLootShards().keys(),
     '/src/items.css',
     '/src/atlas-news.css',
+    `${triviaPath}index.html`,
+    '/src/trivia.css',
+    '/src/trivia.js',
+    '/src/trivia-crest.webp',
+    '/src/trivia-game.js',
+    '/src/trivia-questions-bosses.js',
+    '/src/trivia-questions-lore.js',
+    '/src/trivia-questions-places.js',
     '/src/gathering/catalog.json',
     '/src/gathering/icons-atlas.json',
     '/src/gathering/icons-atlas.webp',

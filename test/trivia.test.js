@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { renderTriviaPage } from '../scripts/trivia-page.js';
+import { faqPath, triviaPath } from '../src/library-paths.js';
+import { canonicalModelEntries } from '../src/model-slugs.js';
+import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
+import {
+  drawTriviaQuestion,
+  recordTriviaAnswer,
+  resetTriviaRun,
+  restoreTriviaProgress,
+  shuffledOptionOrder,
+  triviaCategories,
+  triviaDifficulties,
+} from '../src/trivia-game.js';
+import { bossQuestions } from '../src/trivia-questions-bosses.js';
+import { loreQuestions } from '../src/trivia-questions-lore.js';
+import { placeQuestions } from '../src/trivia-questions-places.js';
+
+const questions = [...loreQuestions, ...placeQuestions, ...bossQuestions];
+const origin = 'https://atlas.example';
+const first = () => 0;
+
+test('each difficulty has three questions per category with unique choices and internal destinations', () => {
+  const paths = new Set([
+    faqPath,
+    ...canonicalSocialEntries().map(socialPath),
+    ...canonicalModelEntries.map(entry => `/models/${entry.slug}/`),
+  ]);
+  assert.equal(questions.length, 54);
+  assert.equal(new Set(questions.map(question => question.id)).size, questions.length);
+  for (const { id: category } of triviaCategories) {
+    for (const { id: difficulty } of triviaDifficulties) {
+      assert.equal(questions.filter(entry => entry.category === category && entry.difficulty === difficulty).length, 3);
+    }
+  }
+  for (const { id, question, options, answer, clue, explanation, explore, ...rest } of questions) {
+    assert.ok(question && clue && explanation, id);
+    assert.equal(options.length, 4, id);
+    assert.equal(new Set(options).size, 4, id);
+    assert.ok(Number.isInteger(answer) && options[answer], id);
+    const linked = new URL(explore.path, origin);
+    assert.equal(linked.origin, origin, id);
+    assert.ok(paths.has(linked.pathname), explore.path);
+    assert.deepEqual(Object.keys(rest).sort(), ['category', 'difficulty'], id);
+  }
+});
+
+test('questions cycle without repeats or an immediate repeat when a deck is exhausted', () => {
+  const run = restoreTriviaProgress(null, questions).runs.easy;
+  const draws = [];
+  for (let draw = 0; draw < 4; draw += 1) {
+    const question = drawTriviaQuestion(questions, run, 'easy', 'places', first);
+    draws.push(question.id);
+    assert.equal(recordTriviaAnswer(questions, run, question, (question.answer + 1) % 4, false), false);
+  }
+  assert.equal(new Set(draws.slice(0, 3)).size, 3);
+  assert.notEqual(draws[2], draws[3]);
+  assert.deepEqual(run.answered, [draws[3]]);
+  assert.deepEqual(run.seals, []);
+  assert.equal(run.attempts, 4);
+});
+
+test('difficulty progress survives reload and replay resets only the selected difficulty', () => {
+  const progress = restoreTriviaProgress(null, questions);
+  const easy = drawTriviaQuestion(questions, progress.runs.easy, 'easy', 'lore', first);
+  const hard = drawTriviaQuestion(questions, progress.runs.hard, 'hard', 'bosses', first);
+  assert.deepEqual(shuffledOptionOrder(easy.options.length, first), [1, 2, 3, 0]);
+  assert.equal(recordTriviaAnswer(questions, progress.runs.easy, easy, easy.answer, false), true);
+  assert.equal(recordTriviaAnswer(questions, progress.runs.hard, hard, hard.answer, true), true);
+  progress.difficulty = 'hard';
+  const restored = restoreTriviaProgress(JSON.parse(JSON.stringify(progress)), questions);
+  assert.deepEqual(restored, progress);
+  resetTriviaRun(restored);
+  assert.deepEqual(restored.runs.easy.seals, ['lore']);
+  assert.deepEqual(restored.runs.hard, { seals: [], answered: [], attempts: 0, hints: 0 });
+});
+
+test('the static landing explains the game and names all three difficulty controls', () => {
+  const page = renderTriviaPage(origin);
+  assert.ok(page.includes(`rel="canonical" href="${origin}${triviaPath}"`));
+  assert.ok(page.includes('class="site-masthead"'));
+  assert.ok(page.includes('WoWCosmos <span>Trivia</span>'));
+  for (const { id, title, label } of triviaDifficulties) {
+    assert.ok(page.includes(`name="trivia-difficulty" value="${id}"`));
+    assert.ok(page.includes(`<strong>${title}</strong>`));
+    assert.ok(page.includes(`<span>${label}</span>`));
+  }
+  assert.doesNotMatch(page, /data-trivia-source/);
+});

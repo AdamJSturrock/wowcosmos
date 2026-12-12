@@ -25,6 +25,7 @@ import {
   storePath,
   tourPath,
   toursPath,
+  triviaPath,
   videosPath,
 } from '../src/library-paths.js';
 import { audioTours } from '../src/audio-tours-data.js';
@@ -274,6 +275,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
           { '@type': 'WebApplication', name: tr('WoWCosmos Interactive Atlas', locale), url: new URL(locAtlas, origin).href },
           { '@type': 'WebApplication', name: tr('WoWGuesser', locale), url: new URL(locPlay, origin).href },
           { '@type': 'WebApplication', name: tr("Who's That Raid Boss?!", locale), url: new URL(locBossQuiz, origin).href },
+          { '@type': 'WebApplication', name: 'WoWCosmos Trivia', url: new URL(triviaPath, origin).href, inLanguage: 'en' },
           { '@type': 'WebApplication', name: tr('Great Dark Beyond', locale), url: new URL(locSpace, origin).href },
           { '@type': 'WebApplication', name: tr('WoWCosmos 3D Model Viewer', locale), url: new URL(locModels, origin).href },
           { '@type': 'SoftwareApplication', name: tr('WoW Addon', locale), url: new URL(locAddon, origin).href },
@@ -571,10 +573,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <div class="home-section-inner">
         <header class="section-header reveal-item">
           <p class="section-kicker">${escape(tr('Playable Warcraft Arcade', locale))}</p>
-          <h2 id="games-arcade-heading">${escape(tr('Four Original Warcraft Games. Play Instantly.', locale))}</h2>
-          <p>${escape(tr('Test your raid knowledge in 3D silhouette duels, drop into 360° Azeroth geography challenges, pilot iconic starships through the Great Dark Beyond, and hunt hidden Draenei vessels across the atlas.', locale))}</p>
+          <h2 id="games-arcade-heading">${escape(tr('Play five free Warcraft games', locale))}</h2>
+          <p>${escape(tr('Play Warcraft trivia, guess raid bosses in 3D, pinpoint locations in Azeroth, fly a starship or hunt hidden Draenei vessels.', locale))}</p>
           <div class="arcade-ribbon" aria-label="${escape(tr('Arcade highlights', locale))}">
-            <span><strong>4</strong> ${escape(tr('Playable Games', locale))}</span>
+            <span><strong>5</strong> ${escape(tr('Playable Games', locale))}</span>
             <span><strong>4</strong> ${escape(tr('Quiz Variants', locale))}</span>
             <span><strong>Daily</strong> ${escape(tr('& Ranked Leaderboards', locale))}</span>
             <span><strong>100%</strong> ${escape(tr('Free in Browser', locale))}</span>
@@ -582,6 +584,22 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </header>
 
         <div class="games-arcade-grid">
+          <article class="arcade-card arcade-card--violet arcade-card--trivia reveal-item" lang="en">
+            <div class="arcade-card-backdrop" aria-hidden="true">
+              <img src="/src/home-hero-cosmos.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-stage">
+              <img class="arcade-logo" src="/src/trivia-crest.webp" alt="" width="512" height="512" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-body">
+              <h3>WoWCosmos Trivia</h3>
+              <p>Earn a seal in each of six categories from Lore to the Cosmos. Play a quick round as a Tavern Regular or take on deeper questions as a Loremaster.</p>
+              <div class="arcade-actions">
+                <a class="arcade-cta arcade-cta--violet" href="${triviaPath}" hreflang="en">Play trivia <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </article>
+
           <!-- Game 1: Who's That Raid Boss?! -->
           <article class="arcade-card arcade-card--crimson reveal-item">
             <div class="arcade-card-backdrop" aria-hidden="true">

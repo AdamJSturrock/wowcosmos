@@ -28,6 +28,7 @@ import { renderSpacePage } from './space-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderGalleryPage } from './gallery-page.js';
+import { renderTriviaPage } from './trivia-page.js';
 import { renderVideoWatchPage } from './video-watch-page.js';
 import { renderVideosPage } from './videos-page.js';
 import { loreVideos } from '../src/lore-videos.js';
@@ -35,7 +36,7 @@ import {
   addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
-  tourPath, toursPath, videosPath, videoWatchPath,
+  tourPath, toursPath, triviaPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLandingCard, renderLibraryCard, renderSectionCard, renderSocialCard, renderTourCard, sectionSocialCards } from './render-social-card.js';
@@ -168,9 +169,11 @@ await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', out
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
 
-const faqDirectory = new URL(faqPath.slice(1), output);
-await mkdir(faqDirectory, { recursive: true });
-await writeFile(new URL('index.html', faqDirectory), renderFaqPage(origin));
+for (const [path, render] of [[faqPath, renderFaqPage], [triviaPath, renderTriviaPage]]) {
+  const directory = new URL(path.slice(1), output);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), render(origin));
+}
 
 await Promise.all([...guideRoutes.keys()].map(async path => {
   const directory = new URL(path.slice(1), output);

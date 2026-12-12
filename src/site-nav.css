@@ -727,6 +727,36 @@
   max-inline-size: 28ch;
 }
 
+.site-masthead.is-wide .site-nav-dropdown-list[popover] > .site-nav-game-featured {
+  grid-column: 1 / -1;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured a.site-nav-dropdown-link {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-block-size: 94px;
+  gap: 20px;
+  text-align: start;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-logo-wrap {
+  inline-size: 86px;
+  block-size: 68px;
+  padding: 0;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-logo {
+  max-block-size: 68px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-copy {
+  align-items: flex-start;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-desc {
+  max-inline-size: none;
+}
+
 .site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-badge {
   inset-block-start: 10px;
   inset-inline-end: 10px;

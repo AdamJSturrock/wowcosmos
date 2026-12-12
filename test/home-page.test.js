@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import { homeSocialImagePath, renderHomePage } from '../scripts/home-page.js';
 import { renderFaqPage } from '../scripts/faq-page.js';
 import { renderGuidesPage } from '../scripts/guides-page.js';
+import { renderTriviaPage } from '../scripts/trivia-page.js';
 import { renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { renderPlayPage } from '../scripts/play-page.js';
 import { renderToursPage } from '../scripts/tours-page.js';
@@ -48,6 +49,7 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /href="\/community\/"/);
   assert.match(html, /href="\/store\/"/);
   assert.match(html, /href="\/merchandise\/"/);
+  assert.match(html, /<a[^>]+href="\/trivia\/" hreflang="en">Play trivia/);
   assert.match(html, /<meta name="keywords" content="/);
   assert.match(html, /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">/);
   assert.match(html, /"@type":"Organization"/);
@@ -129,6 +131,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     ['play', renderPlayPage(productionOrigin, 'en'), '/wowguesser/'],
     ['faq', renderFaqPage(productionOrigin), '/faq/'],
     ['guides', renderGuidesPage('/guides/', productionOrigin), '/guides/'],
+    ['trivia', renderTriviaPage(productionOrigin), '/trivia/'],
     ['boss quiz', renderBossQuizPage(productionOrigin, 'en'), '/boss-quiz/'],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
@@ -165,7 +168,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/guides/', '/news/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/items/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
+      ['/atlas/', '/guides/', '/news/', '/tours/', '/library/', '/videos/', '/gallery/', '/trivia/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/items/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

@@ -1,0 +1,208 @@
+import {
+  drawTriviaQuestion,
+  recordTriviaAnswer,
+  resetTriviaRun,
+  restoreTriviaProgress,
+  shuffledOptionOrder,
+  triviaCategories,
+  triviaDifficulties,
+} from './trivia-game.js';
+import { bossQuestions } from './trivia-questions-bosses.js';
+import { loreQuestions } from './trivia-questions-lore.js';
+import { placeQuestions } from './trivia-questions-places.js';
+
+const questions = [...loreQuestions, ...placeQuestions, ...bossQuestions];
+const storageKey = 'wowcosmos-trivia-v1';
+const root = document.querySelector('[data-trivia]');
+
+function loadProgress() {
+  try {
+    return restoreTriviaProgress(JSON.parse(window.localStorage.getItem(storageKey)), questions);
+  } catch {
+    return restoreTriviaProgress(null, questions);
+  }
+}
+
+function saveProgress(progress) {
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(progress));
+  } catch {
+    // A browser that blocks storage can still play a complete run.
+  }
+}
+
+if (root) {
+  const find = name => root.querySelector(`[data-trivia-${name}]`);
+  const progress = loadProgress();
+  const categoryButtons = [...find('categories').querySelectorAll('button[data-category]')];
+  const difficulties = find('difficulties');
+  const stage = root.querySelector('#trivia-stage');
+  const options = find('options');
+  const hint = find('hint');
+  const hintLabel = find('hint-label');
+  const clue = find('clue');
+  const reveal = find('reveal');
+  const continueButton = find('continue');
+  let activeQuestion = null;
+  let revealed = false;
+  let usedHint = false;
+
+  function activeRun() {
+    return progress.runs[progress.difficulty];
+  }
+
+  function activeDifficulty() {
+    return triviaDifficulties.find(({ id }) => id === progress.difficulty);
+  }
+
+  function updateBoard() {
+    const { seals } = activeRun();
+    const text = `${seals.length} of ${triviaCategories.length} seals`;
+    const status = find('progress');
+    if (status.textContent !== text) status.textContent = text;
+    for (const button of categoryButtons) {
+      const category = button.dataset.category;
+      const earned = seals.includes(category);
+      button.dataset.earned = String(earned);
+      button.disabled = earned || revealed;
+      button.setAttribute('aria-pressed', String(activeQuestion?.category === category));
+      button.querySelector('[data-trivia-earned]').hidden = !earned;
+    }
+  }
+
+  function showBoard() {
+    activeQuestion = null;
+    revealed = false;
+    delete stage.dataset.category;
+    updateBoard();
+
+    const run = activeRun();
+    const difficulty = activeDifficulty();
+    const complete = run.seals.length === triviaCategories.length;
+    find('question').hidden = true;
+    find('ready').hidden = complete;
+    find('complete').hidden = !complete;
+    find('difficulty-name').textContent = difficulty.title;
+    find('difficulty-description').textContent = difficulty.description;
+    if (complete) {
+      find('completed-tier').textContent = difficulty.title;
+      find('result-seals').textContent = `${run.seals.length}/${triviaCategories.length}`;
+      find('result-accuracy').textContent = `${Math.round(run.seals.length / run.attempts * 100)}%`;
+      find('result-hints').textContent = String(run.hints);
+    }
+  }
+
+  function makeOption(question, index, position) {
+    const button = document.createElement('button');
+    button.className = 'trivia-option';
+    button.type = 'button';
+    button.dataset.answer = String(index);
+    const letter = document.createElement('span');
+    letter.className = 'trivia-option-letter';
+    letter.setAttribute('aria-hidden', 'true');
+    letter.textContent = 'ABCD'[position];
+    const label = document.createElement('span');
+    label.textContent = question.options[index];
+    button.append(letter, label);
+    return button;
+  }
+
+  function showQuestion(category) {
+    if (activeQuestion?.category === category) {
+      find('question-title').focus();
+      return;
+    }
+    const question = drawTriviaQuestion(questions, activeRun(), progress.difficulty, category);
+    if (!question) return;
+    activeQuestion = question;
+    usedHint = false;
+    stage.dataset.category = category;
+    const categoryName = triviaCategories.find(({ id }) => id === category).label;
+    find('question-meta').textContent = `${categoryName} · ${activeDifficulty().title}`;
+    const heading = find('question-title');
+    heading.textContent = question.question;
+    options.replaceChildren(...shuffledOptionOrder(question.options.length)
+      .map((index, position) => makeOption(question, index, position)));
+    hint.hidden = false;
+    hint.setAttribute('aria-expanded', 'false');
+    hintLabel.textContent = 'Show hint';
+    clue.textContent = question.clue;
+    clue.hidden = true;
+    reveal.hidden = true;
+    find('ready').hidden = true;
+    find('complete').hidden = true;
+    find('question').hidden = false;
+    updateBoard();
+    heading.focus();
+  }
+
+  function focusCategory(category) {
+    (categoryButtons.find(button => !button.disabled && button.dataset.category === category)
+      || categoryButtons.find(button => !button.disabled))?.focus();
+  }
+
+  function revealAnswer(chosen) {
+    const question = activeQuestion;
+    const correct = recordTriviaAnswer(questions, activeRun(), question, chosen, usedHint);
+    revealed = true;
+    saveProgress(progress);
+    for (const button of options.querySelectorAll('button')) {
+      const index = Number(button.dataset.answer);
+      if (index === question.answer) button.dataset.result = 'correct';
+      else if (index === chosen) button.dataset.result = 'wrong';
+      button.disabled = true;
+    }
+    reveal.dataset.result = correct ? 'correct' : 'wrong';
+    const title = find('result-title');
+    title.textContent = correct ? 'Seal earned' : `The answer was ${question.options[question.answer]}`;
+    find('explanation').textContent = question.explanation;
+    const explore = find('explore');
+    explore.textContent = question.explore.label;
+    explore.href = question.explore.path;
+    const complete = activeRun().seals.length === triviaCategories.length;
+    continueButton.textContent = complete ? 'See your results' : 'Back to categories';
+    hint.hidden = true;
+    clue.hidden = true;
+    reveal.hidden = false;
+    updateBoard();
+    title.focus();
+  }
+
+  find('categories').addEventListener('click', event => {
+    const button = event.target.closest('button[data-category]');
+    if (button && !button.disabled) showQuestion(button.dataset.category);
+  });
+  difficulties.addEventListener('change', event => {
+    if (!event.target.matches('input[name="trivia-difficulty"]')) return;
+    progress.difficulty = event.target.value;
+    saveProgress(progress);
+    showBoard();
+  });
+  hint.addEventListener('click', () => {
+    usedHint = true;
+    clue.hidden = !clue.hidden;
+    hint.setAttribute('aria-expanded', String(!clue.hidden));
+    hintLabel.textContent = clue.hidden ? 'Show hint' : 'Hide hint';
+  });
+  options.addEventListener('click', event => {
+    const option = event.target.closest('button[data-answer]');
+    if (option && activeQuestion && !revealed) revealAnswer(Number(option.dataset.answer));
+  });
+  continueButton.addEventListener('click', () => {
+    const category = activeQuestion?.category;
+    showBoard();
+    if (find('complete').hidden) focusCategory(category);
+    else find('complete-title').focus();
+  });
+  find('replay').addEventListener('click', () => {
+    resetTriviaRun(progress);
+    saveProgress(progress);
+    showBoard();
+    focusCategory();
+  });
+
+  difficulties.querySelector(`input[value="${progress.difficulty}"]`).checked = true;
+  showBoard();
+  find('game').hidden = false;
+  find('jump').hidden = false;
+}

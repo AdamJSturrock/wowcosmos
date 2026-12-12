@@ -1969,6 +1969,28 @@ img { max-width: 100%; }
   border-color: #b47cff52;
 }
 
+.arcade-card--trivia {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 921px) {
+  .arcade-card--trivia {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .arcade-card--trivia .arcade-card-stage {
+    flex: 0 0 clamp(210px, 28%, 300px);
+    min-block-size: 217px;
+    padding-block: 18px;
+  }
+
+  .arcade-card--trivia .arcade-card-body {
+    max-inline-size: 600px;
+    padding: 28px 36px 28px 0;
+  }
+}
+
 .arcade-card:is(:hover, :focus-within) {
   border-color: var(--arcade-edge);
   box-shadow:

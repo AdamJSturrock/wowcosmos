@@ -36,6 +36,7 @@ import { renderSpacePage } from './scripts/space-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
 import { renderGalleryPage } from './scripts/gallery-page.js';
+import { renderTriviaPage } from './scripts/trivia-page.js';
 import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import { renderFaqPage } from './scripts/faq-page.js';
@@ -49,7 +50,7 @@ import {
   addonPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
-  toursPath, videosPath,
+  toursPath, triviaPath, videosPath,
 } from './src/library-paths.js';
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
@@ -418,6 +419,8 @@ async function handleRequest(request, response) {
         return;
       }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderGuidesPage(policyPath, origin));
+    } else if (path === triviaPath || path === triviaPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderTriviaPage(origin));
     } else if (path === homeSocialImagePath) {
       const { renderLandingCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderLandingCard(root);

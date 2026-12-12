@@ -7,6 +7,7 @@ export const fieldGuidePath = `${guidesPath}field-guide/`;
 export const itemsPath = '/items/';
 export const itemLootPath = `${itemsPath}loot/`;
 export const newsPath = '/news/';
+export const triviaPath = '/trivia/';
 export const playPath = '/wowguesser/';
 export const bossQuizPath = '/boss-quiz/';
 export const bossQuizPartyPath = '/boss-quiz/party/';

@@ -18,6 +18,7 @@ import {
   spacePath,
   storePath,
   toursPath,
+  triviaPath,
   videosPath,
 } from '../src/library-paths.js';
 
@@ -76,6 +77,16 @@ export const SITE_LORE_ITEMS = [
 ];
 
 export const SITE_GAMES_ITEMS = [
+  {
+    key: 'WoWCosmos Trivia',
+    label: 'WoWCosmos Trivia',
+    desc: 'Earn six seals across Warcraft lore, places, bosses and more',
+    path: triviaPath,
+    englishOnly: true,
+    featured: true,
+    logo: '/src/trivia-crest.webp',
+    accent: 'violet',
+  },
   {
     key: 'Ship Hunt',
     label: 'Draenei Ship Hunt',
@@ -191,7 +202,7 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
           : (child.icon && NAV_DROPDOWN_ICONS[child.icon]
             ? `<span class="site-nav-item-icon" aria-hidden="true">${NAV_DROPDOWN_ICONS[child.icon]}</span>`
             : '');
-        return `<li>
+        return `<li${child.featured ? ' class="site-nav-game-featured"' : ''}>
               <a class="site-nav-dropdown-link" href="${escape(href)}"${languageAttr}${currentAttr}${accentAttr}>
                 ${badgeHtml}
                 ${mediaHtml}
