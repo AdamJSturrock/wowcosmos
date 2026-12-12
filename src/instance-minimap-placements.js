@@ -1,7 +1,5 @@
 /*
- * Tile placement excerpts from Forever Dungeon Routes v1.5.6, revision
- * 8ce7b6b175f4cb69e333b12ef604b7faa284291b, Data/Minimaps.lua.
- * The layout is MIT-licensed. The separately loaded map art belongs to Blizzard.
+ * Blackrock Depths minimap layout.
  *
  * Copyright (c) 2026 Checkov23
  *

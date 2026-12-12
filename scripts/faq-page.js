@@ -12,12 +12,13 @@ function links(entries) {
   return entries.map(([label, href]) => `<li><a href="${escape(href)}">${escape(label)}</a></li>`).join('');
 }
 
-function renderAnswer({ id, question, answer, terms, explore }) {
+function renderAnswer({ id, question, answer, terms, explore, actions }) {
   return `<details class="faq-answer" id="${escape(id)}" data-faq-answer data-terms="${escape(terms)}">
     <summary>${escape(question)}</summary>
     <div class="faq-answer-copy">
       <p data-faq-text>${escape(answer)}</p>
       ${explore?.length ? `<ul class="faq-explore" aria-label="Explore on WoWCosmos">${links(explore)}</ul>` : ''}
+      ${actions?.length ? `<ul class="faq-explore" aria-label="Related actions">${links(actions)}</ul>` : ''}
       <a class="faq-permalink" href="#${escape(id)}">Link to this answer</a>
     </div>
   </details>`;

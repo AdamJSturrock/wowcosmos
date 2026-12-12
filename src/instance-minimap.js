@@ -2,8 +2,6 @@ import { blackrockDepthsMinimapPlacements } from './instance-minimap-placements.
 import { lowerSpireMinimapPlacements } from './instance-minimap-lower-spire.js';
 
 const chartSize = { width: 1002, height: 668 };
-const sourceRevision = '8ce7b6b175f4cb69e333b12ef604b7faa284291b';
-const depthSourceBase = `https://github.com/Checkov23/ForeverDungeonRoutes/blob/${sourceRevision}`;
 const foreverMinimapSources = {
   'blackrock-depths': {
     floors: {
@@ -11,8 +9,7 @@ const foreverMinimapSources = {
       2: { uiMapId: 243, name: 'Shadowforge City' },
     },
     placements: blackrockDepthsMinimapPlacements,
-    provenance: `${depthSourceBase}/ForeverDungeonRoutes/Data/Minimaps.lua`,
-    license: `${depthSourceBase}/LICENSE`,
+    license: 'MIT',
   },
   'lower-blackrock-spire': {
     floors: {
@@ -24,13 +21,12 @@ const foreverMinimapSources = {
       6: { uiMapId: 255, name: 'Chamber of Battle' },
     },
     placements: lowerSpireMinimapPlacements,
-    provenance: 'https://wago.tools/db2/UiMapAssignment?build=5.5.4.71317',
   },
 };
 
 export function instanceMinimapFloor(instanceId, floorNumber, edition) {
   if (edition !== 'forever' || !Object.hasOwn(foreverMinimapSources, instanceId)) return null;
-  const { floors, placements, provenance, license } = foreverMinimapSources[instanceId];
+  const { floors, placements, license } = foreverMinimapSources[instanceId];
   const number = Number(floorNumber);
   if (!Object.hasOwn(floors, number)) return null;
   return {
@@ -40,7 +36,6 @@ export function instanceMinimapFloor(instanceId, floorNumber, edition) {
     ...chartSize,
     product: 'wowf',
     file: `${instanceId}-floor-${number}-v1.webp`,
-    provenance,
     license,
     placements: placements[number],
   };

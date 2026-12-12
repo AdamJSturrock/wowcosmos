@@ -1,11 +1,4 @@
-// Native Blizzard minimap placement derived by scripts/instance-minimap-lower-spire.mjs.
-// The six floor assignments are from MoP Classic 5.5.4.71317, map 229, UiMap 250–255.
-// The Forever 1.60.1.71346 WMO has the same ordered room bounds. Only client
-// FileDataIDs and computed destination extents are included here.
-// https://wago.tools/db2/UiMapAssignment?build=5.5.4.71317
-// https://wago.tools/db2/WMOMinimapTexture?build=1.60.1.71346
-
-// FileDataID, destination x/y/width/height, room elevation in yards.
+// Lower Blackrock Spire minimap tiles in chart coordinates.
 const tiles = [
   [8113833, 263.808, 245.394, 36.155, 18.078, 49.602],
   [8113843, 293.027, 279.282, 144.622, 144.622, 39.458],

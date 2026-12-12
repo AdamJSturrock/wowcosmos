@@ -20,7 +20,7 @@ import { publishedMap } from './server/published-map.js';
 import { booksById, libraryBookForPath, libraryIndexPath, renderLibraryIndex } from './scripts/library-catalog.js';
 import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
-import { coverWidths, downloadableCover, originalCoverUrl } from './scripts/library-cover-sources.js';
+import { coverFallbackPath, coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
 import { renderAddonPage } from './scripts/addon-page.js';
 import { renderCommunityPage } from './scripts/community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './scripts/digital-store-page.js';
@@ -461,8 +461,7 @@ async function handleRequest(request, response) {
       const edition = booksById.get(cover[1]);
       const variants = downloadableCover(edition) && await localCoverVariants(edition);
       if (!variants) {
-        const original = originalCoverUrl(edition);
-        if (original) response.writeHead(302, { Location: original }).end();
+        if (edition?.cover) response.writeHead(302, { Location: coverFallbackPath }).end();
         else response.writeHead(404).end('Cover unavailable');
         return;
       }

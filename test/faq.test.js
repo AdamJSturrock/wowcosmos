@@ -24,12 +24,17 @@ test('every FAQ answer is present in the HTML with a stable link and valid atlas
   assert.equal(ids.size, faqCategories.length + faqAnswers.length);
   assert.ok(html.includes(`rel="canonical" href="${origin}${faqPath}"`));
   assert.ok(html.includes('src="/src/faq.js"'));
-  for (const { id, category, question, answer, explore = [] } of faqAnswers) {
+  assert.doesNotMatch(html, /class="faq-sources"|aria-label="Sources"/);
+  for (const { id, category, question, answer, explore = [], actions = [] } of faqAnswers) {
     assert.ok(faqCategories.some(group => group.id === category), category);
     assert.ok(html.includes(`id="${id}" data-faq-answer`), id);
     assert.ok(html.includes(`href="#${id}"`), id);
     assert.ok(html.includes(`<summary>${escape(question)}</summary>`), question);
     assert.ok(html.includes(`<p data-faq-text>${escape(answer)}</p>`), id);
+    for (const [label, href] of actions) {
+      assert.equal(new URL(href).protocol, 'https:');
+      assert.ok(html.includes(`href="${escape(href)}"`), label);
+    }
     for (const [, href] of explore) {
       const url = new URL(href, origin);
       assert.equal(url.origin, origin);

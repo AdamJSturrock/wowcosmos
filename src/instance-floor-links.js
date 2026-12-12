@@ -1,7 +1,4 @@
-// Floor links from ForeverDungeonRoutes v1.5.6, checked against Blizzard's
-// UiMapGroupMember tables and retained only when the matching map art is shown.
-// https://github.com/Checkov23/ForeverDungeonRoutes/blob/8ce7b6b175f4cb69e333b12ef604b7faa284291b/ForeverDungeonRoutes/Data/DefaultRoutes.lua
-// https://wago.tools/db2/UiMapGroupMember?build=12.1.5.70448
+// Passages between instance floors. Coordinates are normalized to each chart.
 //
 // MIT License
 //

@@ -71,14 +71,37 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
     const more = page.locator('[popovertarget="atlas-overflow"]:visible');
     const desktopLanguage = page.locator('.lang-switcher--atlas summary');
 
+    async function checkPointerTarget(control) {
+      await control.scrollIntoViewIfNeeded();
+      const result = await control.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return { reachable: element.contains(hit), label: element.getAttribute('aria-label') || element.textContent.trim() };
+      });
+      assert.ok(result.reachable, name + ' pointer target is covered: ' + result.label);
+    }
+
+    async function activate(control, { trial = false } = {}) {
+      if (name !== 'webkit') {
+        await control.click({ trial });
+        return;
+      }
+      // WebKit's headless driver can deliver mouse events outside the viewport even
+      // when DOM hit testing passes. Verify the pointer target and use native keys.
+      await checkPointerTarget(control);
+      await control.focus();
+      assert.ok(await control.evaluate(element => element === document.activeElement), 'WebKit target is not focusable');
+      if (!trial) await page.keyboard.press('Enter');
+    }
+
     async function setSidebar(open) {
       if (await workspace.getAttribute('data-index-open') !== String(open)) {
-        if (!open) await page.locator('#index .index-close').click();
+        if (!open) await activate(page.locator('#index .index-close'));
         else if (await page.locator('.map-navigation .index-open').isVisible()) {
-          await page.locator('.map-navigation .index-open').click();
+          await activate(page.locator('.map-navigation .index-open'));
         } else {
-          await more.click();
-          await overflow.locator('[data-open-directory]').click();
+          await activate(more);
+          await activate(overflow.locator('[data-open-directory]'));
         }
         await page.locator('.workspace[data-index-open="' + open + '"]').waitFor();
       }
@@ -161,17 +184,17 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
       }
       assert.equal(await desktopLanguage.isVisible(), !compact, context + ' desktop language shortcut visibility');
 
-      await more.click();
+      await activate(more);
       await overflow.waitFor();
       for (const [, path] of links) {
         const fallback = overflow.locator('a[href="/' + locale + path + '"]');
         assert.equal(await fallback.isVisible(), true, context + ' More link to ' + path);
-        await fallback.click({ trial: true });
+        await activate(fallback, { trial: true });
       }
       const language = overflow.locator('.lang-switcher-inline [data-locale-link="' + nextLocale + '"]');
       assert.equal(await language.isVisible(), compact, context + ' More language controls visibility');
       if (compact) {
-        await language.click({ trial: true });
+        await activate(language, { trial: true });
         assert.ok(new URL(await language.getAttribute('href'), baseURL).pathname.startsWith('/' + nextLocale + '/'), context);
       }
       await page.keyboard.press('Escape');
@@ -198,10 +221,10 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
 
     await page.setViewportSize({ width: 799, height: 880 });
     await setSidebar(false);
-    await more.click();
+    await activate(more);
     const french = overflow.locator('.lang-switcher-inline [data-locale-link="fr"]');
     const target = new URL(await french.getAttribute('href'), baseURL);
-    await french.click();
+    await activate(french);
     await page.waitForURL(url => url.pathname === target.pathname);
     await ready();
     assert.match(await page.locator('html').getAttribute('lang'), /^fr\b/i);

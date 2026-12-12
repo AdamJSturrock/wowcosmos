@@ -183,7 +183,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [White Lady](${page('#retail/worlds/moon/white-lady')}): Inspect the larger, pale moon of Azeroth.
 - [Blue Child](${page('#retail/worlds/moon/blue-child')}): Inspect Azeroth's smaller, blue moon.
 
-## Sources and contributions
+## Games, guides and tools
 
 - [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
 - [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.
@@ -203,7 +203,6 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to the Blizzard Gear Store and Amazon.
 - [Warcraft Community Hub](${new URL(communityPath, origin).href}): Browse top World of Warcraft influencers, lore creators, ranked fan-made websites, and interactive Azeroth maps.
 - [Sitemap](${sitemap}): Sitemap index linking to five core language sitemaps, five dedicated 3D model sitemaps, and a video sitemap covering all five languages.
-- [Map and travel research](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/RESEARCH.md): Source references and notes on map coverage, travel data and the Worlds view.
 - [Contributing guide](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/CONTRIBUTING.md): Local setup, map review and contribution guidance.
 `;
 }

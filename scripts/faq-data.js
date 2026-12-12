@@ -41,6 +41,7 @@ export const faqAnswers = [
     question: 'Can you play World of Warcraft for free?',
     answer: 'The Retail free trial lets you play up to level 20. To level further, you need an active subscription or game time. World of Warcraft: Forever is included with an active subscription or game time.',
     terms: 'starter edition cost subscription f2p trial new players',
+    actions: [['Start the free trial', 'https://worldofwarcraft.blizzard.com/en-gb/start?seq=1']],
   },
   {
     id: 'what-is-wow-forever',
@@ -72,6 +73,7 @@ export const faqAnswers = [
     question: 'How do I use a /way command in WoW?',
     answer: 'Install TomTom for your WoW edition, then paste a single /way command into chat. For a route with several stops, type /ttpaste and paste the list into TomTom’s window. Each line creates a waypoint.',
     terms: 'waypoints copy paste coords coordinates tomtom route addon',
+    actions: [['Download TomTom', 'https://www.curseforge.com/wow/addons/tomtom']],
   },
   {
     id: 'share-retail-map-pin',
@@ -108,6 +110,7 @@ export const faqAnswers = [
     question: 'How do I find the next quest in a chain?',
     answer: 'Check the campaign chapter in your quest log and look for quests you still need to complete. In Retail, install BtWQuests with the module for your expansion to see completed quests, prerequisites and branches. If a quest giver is missing, check whether a previous quest changes the area or moves the character.',
     terms: 'questline quest chain missing npc prerequisites objectives story campaign quest giver',
+    actions: [['Download BtWQuests', 'https://www.curseforge.com/wow/addons/btw-quests']],
   },
   {
     id: 'midnight-campaign-order',
@@ -150,6 +153,7 @@ export const faqAnswers = [
     question: 'Who says “You are not prepared!” in WoW?',
     answer: 'Illidan Stormrage says it in The Burning Crusade’s opening cinematic and during the final encounter in the Black Temple. The original raid arrived in patch 2.1 in May 2007.',
     terms: 'dialogue voice line boss quote illidan black temple tbc added',
+    actions: [['Watch the opening cinematic', 'https://www.youtube.com/watch?v=IBHL_-biMrQ']],
     explore: [
       ['Black Temple map', '/atlas/retail/black-temple/'],
       ['Illidan’s Black Temple model', '/models/illidan-stormrage-black-temple/'],
@@ -188,13 +192,13 @@ export const faqAnswers = [
     question: 'How big is Azeroth compared with Earth?',
     answer: 'There’s no established canonical diameter for Azeroth to compare with Earth’s. The playable world compresses journeys and distances, so a measurement from the game describes the playable map. For an in-game comparison, pick a specific game version, map and measurement method.',
     terms: 'planet circumference landmass lore canon scale kilometers miles how big world',
-    explore: [['Explore Azeroth on the globe', '/atlas/#retail/world'], ['See the Westfall calculation', '/faq/#westfall-football-pitches']],
+    explore: [['Explore Azeroth on the globe', '/atlas/#retail/world'], ['See the Westfall estimate', '/faq/#westfall-football-pitches']],
   },
   {
     id: 'westfall-football-pitches',
     category: 'lore-and-world-size',
     question: 'How many football pitches fit on Westfall’s map?',
-    answer: 'About 950. A Warlords of Draenor coordinate table puts Westfall’s map frame at roughly 3,500 by 2,333 game yards. Treating those as real yards gives about 6.83 km². Divide that by the area of a 105 by 68 metre football pitch. The rectangle includes any water or border within the map frame.',
+    answer: 'About 950 standard football pitches fit in Westfall’s playable map frame in Warlords of Draenor. The estimate includes water and borders inside the frame.',
     terms: 'fields soccer zone area map size wow km2 how big is westfall game yards expansion',
     explore: [['See Westfall on the atlas', '/midnight/eastern-kingdoms/westfall/']],
   },

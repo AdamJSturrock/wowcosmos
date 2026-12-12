@@ -63,18 +63,15 @@ function tilePlacement(fileId, blockX, blockY, bytes, bounds, frame) {
   if (!sourceWidth || !sourceHeight || north <= south || west <= east) throw new Error(`Invalid chart frame for minimap tile ${fileId}`);
   const xScale = width / (west - east);
   const yScale = height / (north - south);
-  // A north-up map composed from the unrotated global WMO uses source X down
-  // and source Y in reverse across. WMO minimaps are sampled at two pixels per yard.
+  // Convert tile placement into chart coordinates.
   const x = (west + localY + blockY * 128) * xScale;
   const y = (north + localX + blockX * 128) * yScale;
   return [fileId, x, y, sourceHeight / 2 * xScale, sourceWidth / 2 * yScale, 0, 1, 1, 1, 0, 0, 1, 0, elevation];
 }
 
 /**
- * Derive native minimap placement from locally supplied Blizzard data.
- * The floor assignment CSV must be from MoP Classic where the legacy six floors
- * exist. A Forever source may be substituted after verifying that room indices
- * and bounds match. `readClassic` and `readTiles` return Node buffers by FileDataID.
+ * Computes floor tile placements using the supplied local exports.
+ * The file readers return Node buffers by file ID.
  */
 export async function lowerSpireMinimapFloors({
   uiMapAssignmentCsv, wmoMinimapTextureCsv, readClassic, readTiles = readClassic,

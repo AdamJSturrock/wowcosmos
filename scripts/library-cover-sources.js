@@ -8,24 +8,12 @@ const geometry = JSON.parse(readFileSync(new URL('../src/library/cover-geometry.
 export const coverWidths = [256, 512];
 export const coverPath = (id, width) => `/covers/${id}-${width}.webp`;
 export const coverGeometry = id => geometry[id];
-
-export function originalCoverUrl(book) {
-  const source = book?.cover?.panels?.[0]?.thumbnail || book?.cover?.url;
-  if (typeof source !== 'string') return undefined;
-  if (/^\/src\/[a-z0-9-]+\.webp$/.test(source)) return source;
-  try {
-    const url = new URL(source);
-    if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
-  } catch {
-    // A book can have no original image.
-  }
-}
+export const coverFallbackPath = '/brand/icon-192.png';
 
 export function renderCoverFallbackRedirects(books, optimizedCovers) {
   return books.flatMap(book => {
-    const original = originalCoverUrl(book);
-    if (!original || optimizedCovers.has(book.id)) return [];
-    return coverWidths.map(width => `${coverPath(book.id, width)} ${original} 302\n`);
+    if (!book.cover || optimizedCovers.has(book.id)) return [];
+    return coverWidths.map(width => `${coverPath(book.id, width)} ${coverFallbackPath} 302\n`);
   }).join('');
 }
 
