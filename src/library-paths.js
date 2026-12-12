@@ -9,6 +9,7 @@ export const questChainsPath = '/quest-chains/';
 export const guidesPath = '/guides/';
 export const fieldGuidePath = `${guidesPath}field-guide/`;
 export const itemsPath = '/items/';
+export const itemComparePath = `${itemsPath}compare/`;
 export const itemLootPath = `${itemsPath}loot/`;
 export const newsPath = '/news/';
 export const triviaPath = '/trivia/';

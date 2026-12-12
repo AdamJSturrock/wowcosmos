@@ -1,3 +1,4 @@
+import { compareGearPath, renderGearTooltip } from './item-gear.js';
 import { itemPath, items as itemGuides } from './items-data.js';
 import { modelsEmbedPath, modelsPath } from './library-paths.js';
 
@@ -19,7 +20,7 @@ function textElement(tag, text) {
   return element;
 }
 
-const normalizeLootName = name => name.toLowerCase().replace(/[’‘]/g, "'");
+export const normalizeLootName = name => name.toLowerCase().replace(/[’‘]/g, "'");
 
 export function matchingLootNames(names, query) {
   const words = normalizeLootName(query).trim().split(/\s+/);
@@ -107,7 +108,7 @@ async function lookupItem(page) {
     return;
   }
 
-  const [storedName, sourceIds] = item ?? [guide.name, []];
+  const [storedName, sourceIds, record] = item ?? [guide.name, []];
   const name = guide?.name || storedName || `Item ${itemId}`;
   const card = page.querySelector('[data-loot-item]');
   const summary = card.querySelector('[data-loot-summary]');
@@ -123,6 +124,14 @@ async function lookupItem(page) {
   summary.textContent = guide?.summary || (sourceIds.length === 1
     ? `Drops from ${firstSource[1]} in ${firstSource[0]}.`
     : `Retail encounter loot · Item ${itemId}`);
+  if (record) {
+    const stats = card.querySelector('[data-loot-gear]');
+    stats.innerHTML = renderGearTooltip(name, record, { showName: false });
+    stats.hidden = false;
+    const compare = card.querySelector('[data-loot-compare]');
+    compare.href = compareGearPath(itemId);
+    compare.hidden = false;
+  }
   if (guide) {
     guideLink.href = itemPath(guide);
     guideLink.textContent = `Read the ${name} guide`;

@@ -37,6 +37,7 @@
 }
 
 .item-loot [data-loot-item] { margin-top: 14px; }
+.item-loot [hidden] { display: none; }
 .item-loot [data-loot-item] p { margin: 0; }
 .item-loot [data-loot-guide], .item-loot [data-loot-results] a {
   display: inline-flex;

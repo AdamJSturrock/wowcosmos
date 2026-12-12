@@ -5,7 +5,7 @@ import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js
 import { archivePaths } from '../src/archives-catalog.js';
 import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
-import { dataAtlasPath, faqPath, galleryPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
+import { dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
@@ -65,6 +65,11 @@ export function expectedDistPaths() {
     ...[...guideRoutes.keys()].map(path => `${path}index.html`),
     ...[...itemPaths, ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),
     `${itemLootPath}index.html`,
+    `${itemComparePath}index.html`,
+    '/src/item-gear.js',
+    '/src/item-gear.css',
+    '/src/item-compare.js',
+    '/src/item-icon-nerubian-cloth-chest.webp',
     '/src/item-loot.js',
     '/src/item-loot.css',
     ...itemLootShards().keys(),
