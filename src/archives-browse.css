@@ -218,6 +218,7 @@
 
 .archive-hub-exhibits { padding-block: clamp(25px, 4.2vw, 47px); }
 .archive-hub-exhibits .archive-exhibit-card { min-height: clamp(178px, 19vw, 267px); }
+.archive-exhibit-card[href$="/windrunner-sisters/"] > .archive-art { object-position: center 14%; }
 .archive-hub-exhibits .archive-exhibit-copy { padding-inline-end: clamp(16px, 2vw, 26px); }
 .archive-hub-exhibits .archive-exhibit-copy p { font-size: 13px; line-height: 1.44; }
 .archive-hub-exhibits .archive-exhibit-card::before { background: linear-gradient(0deg, #17101efa, #1b1320d9 37%, #20132128 90%); }
