@@ -4137,6 +4137,8 @@ document.querySelector('#breadcrumbs').addEventListener('click', event => {
 locationLoreElement.addEventListener('click', event => {
   if (event.target.closest('a[data-atlas-route]')) followAtlasLink(event);
 });
+let parkedAtlasLoreArticle = null;
+
 function closeAtlasLoreIndex(restoreFocus = true) {
   const wasGuide = atlasLoreIndex.hasAttribute('data-instance-open');
   atlasLoreIndex.setAttribute('hidden', 'until-found');
@@ -4147,9 +4149,9 @@ function closeAtlasLoreIndex(restoreFocus = true) {
   delete atlasLoreIndex.dataset.findRevealed;
   const dynamicGuide = atlasLoreIndex.querySelector('[data-dynamic-instance-guide]');
   if (dynamicGuide) {
-    dynamicGuide.remove();
-    const staticArticle = atlasLoreIndex.querySelector('.atlas-lore-index-article');
-    if (staticArticle) staticArticle.hidden = false;
+    if (parkedAtlasLoreArticle) dynamicGuide.replaceWith(parkedAtlasLoreArticle);
+    else dynamicGuide.remove();
+    parkedAtlasLoreArticle = null;
   }
   if (restoreFocus && wasGuide) instanceGuideButton?.focus({ preventScroll: true });
 }
@@ -4175,8 +4177,8 @@ instanceGuideButton?.addEventListener('click', async () => {
       article.dataset.dynamicInstanceGuide = '';
       article.innerHTML = renderInstanceOverview(overview, activeLocale);
       const content = atlasLoreIndex.querySelector('.atlas-lore-index-inner');
-      const staticArticle = content.querySelector('.atlas-lore-index-article');
-      if (staticArticle) staticArticle.hidden = true;
+      parkedAtlasLoreArticle = content.querySelector('.atlas-lore-index-article');
+      parkedAtlasLoreArticle?.remove();
       content.append(article);
     } catch {
       if (route === atlasRoute()) openLocationLore();
@@ -4186,7 +4188,7 @@ instanceGuideButton?.addEventListener('click', async () => {
   atlasLoreIndex.dataset.instanceOpen = '';
   atlasLoreIndex.setAttribute('role', 'dialog');
   atlasLoreIndex.setAttribute('aria-modal', 'true');
-  if (overview.querySelector('#instance-overview-title')) {
+  if (atlasLoreIndex.querySelector('#instance-overview-title')) {
     atlasLoreIndex.setAttribute('aria-labelledby', 'instance-overview-title');
   }
   atlasLoreIndex.removeAttribute('hidden');
@@ -4212,7 +4214,7 @@ if (atlasLoreIndex) {
     }
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const sectionHref = event.target.closest('.instance-guide-contents a')?.getAttribute('href');
-    const section = sectionHref && document.getElementById(sectionHref.slice(1));
+    const section = sectionHref && atlasLoreIndex.querySelector(sectionHref);
     if (section) {
       event.preventDefault();
       section.scrollIntoView({ block: 'start' });
