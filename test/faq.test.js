@@ -5,7 +5,7 @@ import { renderFaqPage } from '../scripts/faq-page.js';
 import { itemPaths } from '../scripts/items-page.js';
 import { renderSiteHeader } from '../scripts/site-nav.js';
 import { escape } from '../src/cartography.js';
-import { faqSearchWords } from '../src/faq.js';
+import { faqQueryWords, faqSearchWords } from '../src/faq.js';
 import { bookPath, faqPath, storePath } from '../src/library-paths.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
@@ -56,4 +56,12 @@ test('localized menus link to the English FAQ and search handles slash commands 
   assert.ok(nav.includes(`href="${faqPath}" lang="en" hreflang="en"`));
   assert.ok(!nav.includes(`href="/fr${faqPath}"`));
   assert.deepEqual(faqSearchWords('  /WAY, Zul’Aman, Éxile’s Reach  '), ['way', 'zulaman', 'exiles', 'reach']);
+});
+
+test('natural-language subscription questions match the Forever access answer', () => {
+  const answer = faqAnswers.find(entry => entry.id === 'wow-forever-subscription');
+  const words = faqSearchWords([answer.question, answer.answer, answer.terms].join(' '));
+  const query = faqQueryWords('Does World of Warcraft Forever need a different subscription to play?');
+  assert.ok(query.every(term => words.some(word => word.startsWith(term))));
+  assert.deepEqual(faqQueryWords('How do I use /way?'), ['use', 'way']);
 });

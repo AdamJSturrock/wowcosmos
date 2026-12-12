@@ -1,7 +1,7 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { itemPath, items } from '../src/items-data.js';
-import { itemLootPath, itemsPath } from '../src/library-paths.js';
+import { itemLootPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 
 export { itemsPath };
@@ -10,7 +10,7 @@ const itemsByPath = new Map(items.map(item => [itemPath(item), item]));
 export const itemPaths = [itemsPath, ...itemsByPath.keys()];
 
 const indexName = 'World of Warcraft Items & Mounts';
-const indexDescription = 'Find out where to get Warcraft mounts and legendary items. Follow the route on the WoWCosmos atlas or see the reward in 3D.';
+const indexDescription = 'Find where to get Warcraft gear, mounts and legendary items. Follow the route on the atlas and inspect featured models in 3D.';
 
 function links(entries) {
   return entries.map(([label, url]) => `<li><a href="${escape(url)}">${escape(label)}</a></li>`).join('');
@@ -47,6 +47,16 @@ function renderWaypoints({ waypoints, waypointMap }) {
   </section>`;
 }
 
+function renderEncounter({ title, description, modelSlug }) {
+  const model = encodeURIComponent(modelSlug);
+  return `<section class="item-details-block item-encounter" aria-labelledby="item-encounter">
+    <h2 id="item-encounter">${escape(title)}</h2>
+    <p>${escape(description)}</p>
+    <iframe title="${escape(title)} in 3D" src="${modelsEmbedPath}?model=${model}&amp;controls=minimal" loading="lazy" allowfullscreen></iframe>
+    <p><a href="${modelsPath}${model}/">Open ${escape(title)} in the 3D Model Viewer</a></p>
+  </section>`;
+}
+
 function renderDetail(item) {
   const [mapLabel, mapUrl] = item.map;
   return `<article class="items-explorer library-content" aria-labelledby="item-title">
@@ -57,7 +67,8 @@ function renderDetail(item) {
       <p>${escape(item.summary)}</p>
       <div class="item-actions">
         <a class="library-button" href="${escape(mapUrl)}">${brandIcon('pin', { size: 18 })}${escape(mapLabel)}</a>
-        <a class="item-secondary-button" href="/models/${escape(item.modelSlug)}/">${brandIcon('cube', { size: 18 })} View model in 3D</a>
+        ${item.modelSlug ? `<a class="item-secondary-button" href="${modelsPath}${escape(item.modelSlug)}/">${brandIcon('cube', { size: 18 })} View item model in 3D</a>`
+    : item.encounter ? `<a class="item-secondary-button" href="#item-encounter">${brandIcon('cube', { size: 18 })} Inspect the encounter in 3D</a>` : ''}
       </div>
     </header>
     <div class="item-guide">
@@ -66,6 +77,7 @@ function renderDetail(item) {
         <ol>${item.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
       </section>
       ${renderWaypoints(item)}
+      ${item.encounter ? renderEncounter(item.encounter) : ''}
       <nav class="item-details-block" aria-labelledby="item-nearby">
         <h2 id="item-nearby">Explore the route</h2>
         <ul>${links(item.related)}</ul>
@@ -121,7 +133,8 @@ export function renderItemsPage(path, origin) {
   const url = new URL(path, origin).href;
   const title = item ? `How to get ${item.name} in WoW · WoWCosmos` : `${indexName} · WoWCosmos`;
   const description = item ? item.summary : indexDescription;
-  const image = new URL(item ? `/og/model/${item.modelSlug}.jpg` : '/social/home.png', origin).href;
+  const visual = item?.modelSlug || item?.encounter?.modelSlug;
+  const image = new URL(visual ? `/og/model/${visual}.jpg` : '/social/home.png', origin).href;
   return renderCataloguePage({
     page: 'Items',
     head: `

@@ -2,6 +2,7 @@ import { escape } from '../src/cartography.js';
 import journal from '../src/instance-journal-data.js';
 import { instanceCatalog } from '../src/instances-data.js';
 import { splitChartForInstanceFloor } from '../src/instances.js';
+import { bossIdToSlug } from '../src/model-slugs.js';
 import { itemLootDataPath, itemLootNamesPath } from '../src/item-loot.js';
 import { itemLootPath, itemsPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
@@ -31,7 +32,7 @@ export function itemLootShards() {
         const splitChart = splitChartForInstanceFloor(instance.id, boss.floor);
         const href = maps.get(splitChart) || map;
         encounterIndex.set(encounterKey, encounters.length);
-        encounters.push([instance.name, boss.name, floor || '', href]);
+        encounters.push([instance.name, boss.name, floor || '', href, bossIdToSlug.get(String(boss.id)) || '']);
       }
       const index = encounterIndex.get(encounterKey);
       for (const itemId of itemIds) items.get(itemId)?.[1].add(index);
@@ -72,7 +73,15 @@ export function renderItemLootPage(origin) {
     body: `<section class="item-loot" data-item-loot aria-labelledby="item-loot-title">
       <nav aria-label="Breadcrumb"><a href="${itemsPath}">Items</a></nav>
       <h1 id="item-loot-title">Retail loot lookup</h1>
-      <p>Find which Retail dungeon or raid encounters drop an item.</p>
+      <p data-loot-intro>Find which Retail dungeon or raid encounters drop an item.</p>
+      <div data-loot-item hidden>
+        <p data-loot-summary></p>
+        <a data-loot-guide hidden></a>
+      </div>
+      <section data-loot-results aria-labelledby="item-loot-result-name" hidden>
+        <h2 id="item-loot-result-name"></h2>
+        <ul></ul>
+      </section>
       <form action="${itemLootPath}" method="get" role="search" aria-label="Look up a Retail loot item">
         <label for="loot-item-id">Item name or ID</label>
         <div class="item-loot-controls">
@@ -81,10 +90,6 @@ export function renderItemLootPage(origin) {
         </div>
       </form>
       <p data-loot-status role="status"></p>
-      <section data-loot-results aria-labelledby="item-loot-result-name" hidden>
-        <h2 id="item-loot-result-name"></h2>
-        <ul></ul>
-      </section>
       <noscript><p>Enable JavaScript to look up an item.</p></noscript>
       <p class="item-loot-note">Loot can vary by difficulty and patch. Seasonal and faction-only loot is excluded.</p>
     </section>`,

@@ -6,6 +6,12 @@ export function faqSearchWords(text) {
     .match(/[\p{L}\p{N}]+/gu) || [];
 }
 
+const questionWords = new Set('a an are can could did do does for have how i in is it me my need of on should the to was were what when where which who why will with would you your'.split(' '));
+
+export function faqQueryWords(text) {
+  return faqSearchWords(text).filter(word => !questionWords.has(word));
+}
+
 const search = typeof document === 'undefined' ? null : document.querySelector('[data-faq-search]');
 
 if (search) {
@@ -28,7 +34,7 @@ if (search) {
   let activeCategory = '';
 
   function renderResults() {
-    const query = faqSearchWords(input.value);
+    const query = faqQueryWords(input.value);
     let count = 0;
     for (const { group, entries } of groups) {
       const inCategory = !activeCategory || group.id === activeCategory;

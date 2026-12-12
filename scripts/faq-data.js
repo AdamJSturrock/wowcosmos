@@ -51,7 +51,7 @@ export const faqAnswers = [
     category: 'getting-started',
     question: 'Do you have to pay for World of Warcraft: Forever?',
     answer: 'WoW: Forever is included in your existing WoW subscription or game time. There is no separate Forever subscription or required base-game purchase. Access to the Skyborne race and Zephras Isle starting experience requires the Skyborne Heroic Pack or higher.',
-    terms: 'is wow forever free cost how much pay separate different subscription buy game time included upgrade starter skyborne',
+    terms: 'is wow forever free cost how much pay separate different subscription buy play game time included upgrade starter skyborne',
     explore: [['What is WoW: Forever?', '/faq/#what-is-wow-forever'], ['How to install WoW: Forever', '/faq/#install-wow-forever']],
   },
   {
