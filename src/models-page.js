@@ -919,8 +919,9 @@ async function initModelsStudio(root) {
   });
 
   const graphicsNotice = createModelGraphicsNotice(errorEl, retryBtn, retryGraphics);
-  // Start downloading Three.js engine in parallel with manifests and chamber backdrops
-  const stageWarmup = ensureStage().catch(() => null);
+  // Give a directly linked item time to load its catalogue shard before WebGL starts.
+  const linkedModel = new URLSearchParams(location.search).get('model')?.trim().toLowerCase();
+  if (!linkedModel?.startsWith('item-')) void ensureStage().catch(() => null);
   const [showcaseManifest, bossManifest, chamberApi, shardsIndex] = await Promise.all([
     loadShowcase3DManifest(),
     loadBoss3DManifest(),
@@ -928,7 +929,6 @@ async function initModelsStudio(root) {
     loadCatalogShardsIndex(),
   ]);
   state.chamberApi = chamberApi;
-  void stageWarmup;
 
   const featuredOrder = new Map(FEATURED_SLUGS.map((slug, idx) => [slug, idx]));
   const items = [];

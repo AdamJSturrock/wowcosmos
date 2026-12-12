@@ -705,7 +705,7 @@ export async function loadCatalogShard(shardId) {
         timer = setTimeout(() => {
           controller.abort();
           resolve(null);
-        }, 8000);
+        }, meta.partitions ? 20000 : 8000);
       });
       try {
         const json = await Promise.race([deadline, (async () => {
