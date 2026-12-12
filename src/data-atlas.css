@@ -1,3 +1,5 @@
+html:has(.data-atlas) { scroll-padding-block-start: calc(var(--nav-height, 68px) + 12px); }
+
 .data-atlas {
   --atlas-night: #10101a;
   --atlas-panel: #181524;
