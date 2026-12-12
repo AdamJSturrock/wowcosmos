@@ -1,9 +1,9 @@
 let player = document.querySelector('.video-watch-player');
-const chapterLinks = [...document.querySelectorAll('a[data-video-start]')];
+const timestampLinks = [...document.querySelectorAll('a[data-video-start]')];
 
-if (player && chapterLinks.length) {
+if (player && timestampLinks.length) {
   const embedUrl = new URL(player.src);
-  const starts = new Set(chapterLinks.map(link => link.dataset.videoStart));
+  const starts = new Set(timestampLinks.map(link => link.dataset.videoStart));
 
   function updatePlayer(pageUrl, autoplay = false) {
     const start = pageUrl.searchParams.get('t');
@@ -18,7 +18,7 @@ if (player && chapterLinks.length) {
       player.replaceWith(nextPlayer);
       player = nextPlayer;
     }
-    for (const link of chapterLinks) {
+    for (const link of timestampLinks) {
       if (link.dataset.videoStart === chapter) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     }
@@ -27,7 +27,7 @@ if (player && chapterLinks.length) {
   updatePlayer(new URL(location.href));
   window.addEventListener('popstate', () => updatePlayer(new URL(location.href)));
 
-  for (const link of chapterLinks) {
+  for (const link of timestampLinks) {
     link.addEventListener('click', event => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -39,4 +39,16 @@ if (player && chapterLinks.length) {
       player.focus({ preventScroll: true });
     });
   }
+}
+
+const transcript = document.getElementById('watch-transcript');
+if (transcript) {
+  function openTranscriptFromHash() {
+    if (location.hash === '#watch-transcript') transcript.open = true;
+  }
+  openTranscriptFromHash();
+  window.addEventListener('hashchange', openTranscriptFromHash);
+  document.querySelector('a[href="#watch-transcript"]')?.addEventListener('click', () => {
+    transcript.open = true;
+  });
 }

@@ -5,8 +5,11 @@ import { watchLoreNotes } from './video-watch-notes.js';
 const labels = {
   onThisPage: 'On this page',
   chapters: 'Chapters',
-  loreNotes: 'Lore notes',
+  loreNotes: 'Why watch?',
+  audioTours: 'Related audio tours',
+  characters: 'Characters',
   transcript: 'Transcript',
+  automaticTranscript: 'Automatic transcription',
   openYouTubeTranscript: 'Find the transcript on YouTube',
   transcriptHelp: 'In the YouTube video description, select Show transcript.',
   durationLabel: 'Duration',

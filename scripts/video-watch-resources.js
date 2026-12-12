@@ -1,7 +1,11 @@
+import { audioTourById, audioTours } from '../src/audio-tours-data.js';
+import { audioTourPlacements } from '../src/audio-tour-placements.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localizePath, tr } from '../src/i18n.js';
-import { bookPath, videoWatchPath } from '../src/library-paths.js';
+import { instanceById } from '../src/instances.js';
+import { bookPath, modelsPath, tourPath, videoWatchPath } from '../src/library-paths.js';
 import { creatorById, loreVideos, youtubeThumbUrl } from '../src/lore-videos.js';
+import { canonicalModelEntries } from '../src/model-slugs.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { bookPreviews, booksById } from './library-catalog.js';
 import { renderBookThumbnail } from './library-cover-sources.js';
@@ -110,6 +114,7 @@ function atlasEntry(video, placeId) {
   const era = video.expansion;
   const edition = era === 'forever' || era === 'classic' ? era : 'retail';
   return (era && entries.find(entry => entry.expansion === era && entry.edition === edition))
+    || (edition !== 'retail' && entries.find(entry => entry.edition === edition))
     || entries.find(entry => entry.edition === 'retail' && !entry.hash.startsWith('#retail/era/'))
     || entries.find(entry => entry.edition === 'retail') || entries[0];
 }
@@ -122,14 +127,75 @@ export function renderWatchAtlas(video, locale = DEFAULT_LOCALE) {
   return `<section class="watch-section watch-resource-section watch-atlas" id="watch-atlas" aria-labelledby="watch-atlas-title">
     <h2 id="watch-atlas-title">${escape(watchText('atlasPlaces', locale))}</h2>
     <ul class="watch-resource-grid watch-atlas-grid">${places.map(place => {
-      const spot = place.art || place.backdrop;
+      const kind = instanceById.get(place.placeId)?.kind;
+    const type = kind === 'raid' ? tr('Raid', locale) : kind === 'dungeon' ? tr('Dungeon', locale) : '';
+    const spot = place.art || place.backdrop;
       const art = /^src\/[a-z0-9-]+\.webp$/.test(spot || '') ? `/${spot}` : '';
       return `<li><a class="watch-atlas-card" href="${escape(localizePath(socialPath(place), locale))}">
         ${art ? `<span class="watch-atlas-media"><img src="${escape(art)}" alt="" width="384" height="216" loading="lazy" decoding="async"></span>` : ''}
-        <span class="watch-atlas-copy"><strong class="watch-card-title">${escape(tr(place.title, locale))}</strong><span aria-hidden="true">→</span></span>
+        <span class="watch-atlas-copy">${type ? `<span class="watch-card-label">${escape(type)}</span>` : ''}<strong class="watch-card-title">${escape(tr(place.title, locale))}</strong><span aria-hidden="true">→</span></span>
       </a></li>`;
     }).join('')}</ul>
   </section>`;
+}
+
+const featuredCharacters = [
+  [/\barthas\b/i, 'Arthas Menethil', 'arthas-lich-king', 'arthas-menethil'],
+  [/\bsylvanas\b/i, 'Sylvanas Windrunner', 'sylvanas-windrunner', 'sylvanas-windrunner'],
+  [/\billidan\b/i, 'Illidan Stormrage', 'illidan-stormrage', 'illidan-stormrage'],
+  [/\bjaina\b/i, 'Jaina Proudmoore', 'jaina-proudmoore', 'jaina-proudmoore'],
+  [/\bazshara\b/i, 'Queen Azshara', 'queen-azshara', 'queen-azshara'],
+  [/\bkael[’']?thas\b/i, 'Kael’thas Sunstrider', 'kaelthas-sunstrider', 'kaelthas-sunstrider'],
+  [/\bxal[’']?atath\b/i, 'Xal’atath', 'xalatath', 'xalatath-harbinger'],
+  [/\bragnaros\b/i, 'Ragnaros', 'ragnaros-molten-core', undefined],
+];
+const modelSlugs = new Set(canonicalModelEntries.map(entry => entry.slug));
+const toursByPlace = new Map();
+
+for (const tour of audioTours) {
+  if (!['raid-chronicle', 'world-chronicle'].includes(tour.category)) continue;
+  for (const { id } of audioTourPlacements[tour.id] || []) {
+    if (!id || broadPlaces.has(id)) continue;
+    const existing = toursByPlace.get(id) || [];
+    existing.push(tour.id);
+    toursByPlace.set(id, existing);
+  }
+}
+
+function characterMatches(video) {
+  return featuredCharacters.filter(([name]) => name.test(`${video.title} ${video.summary}`));
+}
+
+function renderWatchLinks(id, title, links) {
+  if (!links.length) return '';
+  return `<section class="watch-section" id="${id}" aria-labelledby="${id}-title">
+    <h2 id="${id}-title">${escape(title)}</h2>
+    <ul class="watch-resource-grid watch-atlas-grid">${links.map(({ href, title, label }) => `<li>
+      <a class="watch-atlas-card" href="${escape(href)}"><span class="watch-atlas-copy">
+        ${label ? `<span class="watch-card-label">${escape(label)}</span>` : ''}
+        <strong class="watch-card-title">${escape(title)}</strong><span aria-hidden="true">→</span>
+      </span></a>
+    </li>`).join('')}</ul>
+  </section>`;
+}
+
+export function renderWatchCharacters(video, locale = DEFAULT_LOCALE) {
+  const links = characterMatches(video).filter(([, , slug]) => modelSlugs.has(slug))
+    .map(([, name, slug]) => ({ href: localizePath(`${modelsPath}${slug}/`, locale), title: tr(name, locale) }));
+  return renderWatchLinks('watch-characters', watchText('characters', locale), links);
+}
+
+export function renderWatchTours(video, locale = DEFAULT_LOCALE) {
+  const places = (video.places || []).flatMap(placeId => toursByPlace.get(placeId) || []);
+  const characterTours = characterMatches(video).map(([, , , tourId]) => tourId).filter(Boolean);
+  const tourIds = new Set([...characterTours, `expansion-${video.expansion}`, ...places]);
+  const links = [...tourIds].map(id => audioTourById.get(id)).filter(Boolean).slice(0, 3)
+    .map(tour => ({
+      href: tourPath(tour.id, locale),
+      title: tr(tour.title, locale),
+      label: tour.category === 'raid-chronicle' ? tr('Raid', locale) : '',
+    }));
+  return renderWatchLinks('watch-audio-tours', watchText('audioTours', locale), links);
 }
 
 function pairedSeries(video, candidate) {

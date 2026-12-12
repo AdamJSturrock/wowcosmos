@@ -12,6 +12,9 @@ export default {
     "videos.communityIntro": "Cerchi profili Twitch, X e YouTube, influencer di WoW e i migliori fan site? {link}"
   },
   "strings": {
+    "Automatic transcription": "Trascrizione automatica",
+    "Why watch?": "Perché guardarlo?",
+    "Related audio tours": "Tour audio correlati",
     "On this page": "In questa pagina",
     "Chapters": "Capitoli",
     "Lore notes": "Contesto narrativo",

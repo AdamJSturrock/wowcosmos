@@ -12,6 +12,9 @@ export default {
     "videos.communityIntro": "Auf der Suche nach Twitch-, X- und YouTube-Profilen, WoW-Influencern und Top-Fanseiten? {link}"
   },
   "strings": {
+    "Automatic transcription": "Automatische Transkription",
+    "Why watch?": "Warum ansehen?",
+    "Related audio tours": "Passende Audiotouren",
     "On this page": "Auf dieser Seite",
     "Chapters": "Kapitel",
     "Lore notes": "Hintergründe zur Lore",

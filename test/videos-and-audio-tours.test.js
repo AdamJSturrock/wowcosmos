@@ -5,6 +5,7 @@ import { booksById } from '../scripts/library-catalog.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
 import { watchDetails } from '../scripts/video-watch-details.js';
+import { transcriptFor } from '../scripts/video-watch-transcripts.js';
 import { renderVideoWatchPage } from '../scripts/video-watch-page.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTourCategoryLabel, audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
@@ -120,7 +121,9 @@ test('watch pages publish one prominent player with matching video metadata in e
           assert.ok(html.includes(`href="?t=${chapter.start}" data-video-start="${chapter.start}"`));
         }
       }
-      assert.equal(html.includes('id="watch-transcript-title"'), transcriptAvailable, canonical);
+      const transcript = transcriptFor(video.id, locale);
+      assert.equal(html.includes('id="watch-transcript"'), Boolean(transcript), canonical);
+      assert.equal(html.includes('id="watch-transcript-title"'), !transcript && transcriptAvailable, canonical);
       assert.equal(html.includes('id="watch-lore-notes-title"'), loreNotes.length > 0, canonical);
       assert.equal(html.includes('id="watch-reading-title"'), Boolean(video.books?.length), canonical);
       for (const id of video.books || []) {
@@ -130,16 +133,24 @@ test('watch pages publish one prominent player with matching video metadata in e
   }
 });
 
-test('lore guides show illustrated reading, creator transcripts and reciprocal Library links', async () => {
+test('lore guides show timestamped transcripts, illustrated reading and connections to the atlas', async () => {
   await loadAllLocales(['core', 'catalogue', 'videos']);
   const featuredVideo = loreVideos.find(video => video.featured);
   const featured = renderVideoWatchPage(featuredVideo, 'https://atlas.example', 'fr', new Set(featuredVideo.books));
   assert.match(featured, /href="\/fr\/library\/chronicle-volume-1\/"/);
   assert.match(featured, /\/covers\/chronicle-volume-1-256\.webp/);
-  assert.match(featured, /Afficher la transcription/);
+  assert.match(featured, /<details class="watch-transcript-reader" id="watch-transcript">/);
+  assert.match(featured, /<ol lang="en">/);
+  assert.doesNotMatch(featured, /id="watch-transcript-title"/);
   assert.match(featured, /data-video-start="4431"/);
-  assert.match(featured, /Repères sur l’histoire/);
+  assert.match(featured, /Pourquoi regarder \?/);
   assert.match(featured, /À lire ensuite/);
+
+  const arthas = renderVideoWatchPage(loreVideos.find(video => video.id === 'b3pro8KJfuw'), 'https://atlas.example', 'fr');
+  assert.ok(arthas.includes('href="/fr/models/arthas-lich-king/"'));
+  assert.ok(arthas.includes('href="/fr/tours/arthas-menethil/"'));
+  const shadowmoon = renderVideoWatchPage(loreVideos.find(video => video.id === 'Wg6R73QpKtA'), 'https://atlas.example');
+  assert.ok(shadowmoon.includes('href="/atlas/retail/black-temple/"'));
 
   const reciprocal = renderLibraryPage('https://atlas.example', booksById.get('the-demon-soul'), new Set(), 'es');
   assert.match(reciprocal, /Vídeos relacionados/);

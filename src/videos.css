@@ -848,3 +848,48 @@
     transition: none;
   }
 }
+
+.watch-transcript-reader {
+  border: 1px solid #654e60;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.watch-transcript-reader summary {
+  padding: 16px clamp(16px, 3vw, 28px);
+  cursor: pointer;
+  color: var(--paper);
+  font: 650 clamp(19px, 2vw, 25px)/1.25 var(--heading);
+}
+
+.watch-transcript-reader summary span {
+  color: var(--quiet);
+  font: 600 13px var(--body);
+}
+
+.watch-transcript-reader ol {
+  margin: 0;
+  padding: 0 clamp(16px, 3vw, 28px) 16px;
+  list-style: none;
+}
+
+.watch-transcript-reader li {
+  display: grid;
+  grid-template-columns: minmax(48px, max-content) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.watch-transcript-reader li a {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.watch-transcript-reader p {
+  max-width: 78ch;
+  margin: 0;
+  color: var(--paper);
+  line-height: 1.6;
+}
