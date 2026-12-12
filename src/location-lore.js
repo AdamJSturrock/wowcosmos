@@ -1,5 +1,6 @@
 import { mountAzerothSky } from './azeroth-sky-events.js';
 import { atlasTravelAnswers } from './atlas-travel-answers.js';
+import { atlasTravelLabels, localizedTravelAnswer } from './atlas-travel-locales.js';
 import { bossModelsFor, wowheadBossUrl } from './boss-renders.js';
 import { brandIcon } from './brand-icons.js';
 import { escape } from './cartography.js';
@@ -18,6 +19,7 @@ import { loreReferences, placeMedia } from './lore-media.js';
 import { BOSS_EXTRA_LORE } from './model-lore-bosses.js';
 import { placeLore } from './place-lore.js';
 import { placeHistory } from './place-lore-history.js';
+import { raidResourceLinks } from './raid-resource-links.js';
 import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
 import { renderUlduarObservatoryMarkup } from './ulduar-observatory.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
@@ -321,7 +323,9 @@ function fallbackBossSummary(boss, instance, dossier, floorName, locale = 'en') 
 }
 
 export function atlasTravelAnswer(entry, locale = getLocale()) {
-  return entry && locale === 'en' ? atlasTravelAnswers.get(socialPath(entry)) : undefined;
+  if (!entry) return undefined;
+  const path = socialPath(entry);
+  return localizedTravelAnswer(path, locale, atlasTravelAnswers.get(path));
 }
 
 export function locationLore(entry, locale = getLocale()) {
@@ -928,9 +932,10 @@ export function renderTitanModelShowcase(titanModel, locale = getLocale()) {
 export function renderLocationLore(lore, locale = getLocale()) {
   const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references, instanceMeta, bosses = [], titanModel, travelAnswer } = lore;
   const L = (text, alt) => labelFor(text, locale, alt);
+  const raidResources = raidResourceLinks(instanceMeta?.id, locale);
   return `
     ${travelAnswer ? `<section class="lore-dossier-section" data-atlas-travel>
-      <h3>Travel</h3>
+      <h3>${escape(atlasTravelLabels(locale).heading)}</h3>
       ${travelAnswer.answers.map(({ question, answer, waypoint }) =>
         `<h4>${escape(question)}</h4><p>${escape(answer)}</p>${waypoint ? `<p><code>${escape(waypoint)}</code></p>` : ''}`).join('')}
       <ul>${travelAnswer.links.map(({ label, href }) =>
@@ -939,6 +944,13 @@ export function renderLocationLore(lore, locale = getLocale()) {
     ${lead ? `<p class="location-lore-lead">${escape(lead)}</p>` : ''}
     ${renderTitanModelShowcase(titanModel, locale)}
     ${renderInstanceMetaStrip(instanceMeta, locale)}
+    ${raidResources ? `<nav aria-label="${escape(tr('Raid', locale))}">
+      <p><a href="${escape(raidResources.tourHref)}">${escape(tr('Raid Lore Tour', locale))}</a></p>
+      <details>
+        <summary>${escape(tr('3D Models', locale))}</summary>
+        <ul>${raidResources.models.map(model => `<li><a href="${escape(model.href)}">${escape(model.label)}</a></li>`).join('')}</ul>
+      </details>
+    </nav>` : ''}
     ${renderBossRoster(bosses, instanceMeta, locale)}
     ${sections.length
       ? sections.map(section => `<section class="lore-dossier-section"><h3>${escape(section.heading)}</h3>${section.paragraphs.map(p => `<p>${escape(p)}</p>`).join('')}</section>`).join('')

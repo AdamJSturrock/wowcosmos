@@ -14,8 +14,6 @@ export const atlasTravelAnswers = new Map([
     links: [
       { label: 'Silvermoon City map', href: '/midnight/quelthalas/eversong-woods/silvermoon-city/' },
       { label: 'Eversong Woods map', href: '/midnight/quelthalas/eversong-woods/' },
-      { label: 'The Root Cause quest on Wowhead', href: 'https://www.wowhead.com/quest=86899/the-root-cause' },
-      { label: 'Harandar portal discussion on the WoW forums', href: 'https://us.forums.blizzard.com/en/wow/t/how-to-get-to-harandar-from-silvermoon/2259288/18' },
     ],
   }],
   ['/atlas/retail/the-voidspire/', {
@@ -33,7 +31,6 @@ export const atlasTravelAnswers = new Map([
       },
     ],
     links: [
-      { label: 'The Voidspire raid overview on Wowhead', href: 'https://www.wowhead.com/guide/midnight/raids/the-voidspire-overview-location-rewards-bosses' },
       { label: 'The Voidspire audio tour', href: '/tours/raid-the-voidspire/' },
     ],
   }],
@@ -50,15 +47,92 @@ export const atlasTravelAnswers = new Map([
         waypoint: '/way 89.0 32.0 Hyjal Summit',
       },
       {
-        question: 'Where can you enter Barrow Deeps?',
-        answer: 'Barrow Deeps is a level 60 raid for 10 players with entrances in Mount Hyjal, Winterspring, and Blackmaw Hold.',
+        question: 'Where do you enter Barrow Deeps from Mount Hyjal?',
+        answer: 'Go up the ramp in the northern part of the Tainted Foothills to enter Barrow Deeps. You can also enter this 10-player raid from Winterspring or through Blackmaw Hold in Azshara.',
+      },
+      {
+        question: 'Do you have to fight the Hyjal Summit bosses in order?',
+        answer: 'Hyjal Summit opens with a fight against an ancient guardian. After that, your raid can choose among several paths through the ruins above and below ground before taking on the final encounters.',
       },
     ],
     links: [
       { label: 'Winterspring map', href: '/forever/kalimdor/winterspring/' },
-      { label: 'Blizzard’s Forever raid announcement', href: 'https://worldofwarcraft.blizzard.com/en-gb/news/24320506/world-of-warcraft-forever-raids-go-live-december-9' },
-      { label: 'Blizzard’s Forever panel recap', href: 'https://worldofwarcraft.blizzard.com/en-us/news/24303862/world-of-warcraft-forever-whats-next' },
-      { label: 'Hyjal Summit raid overview on Wowhead', href: 'https://www.wowhead.com/forever/guide/raids/hyjal-summit-overview' },
+      { label: 'Azshara map', href: '/forever/kalimdor/azshara/' },
+    ],
+  }],
+  ['/classic/eastern-kingdoms/searing-gorge/', {
+    description: 'Reach Blackrock Depths in WoW Classic by taking the chains down inside Blackrock Mountain. The Shadowforge Key opens shortcuts inside.',
+    answers: [
+      {
+        question: 'How do you reach the Blackrock Depths entrance in WoW Classic?',
+        answer: 'Enter Blackrock Mountain from southwest Searing Gorge. Take the chain on your left down to the suspended central rock, then follow the stairs to the lower chain. At the bottom, take the tunnel on the right near Lothos Riftwaker and follow the quarry to the dungeon portal.',
+      },
+      {
+        question: 'Do you need the Shadowforge Key to enter Blackrock Depths?',
+        answer: 'Walk through the dungeon portal without a key. The Shadowforge Key is a reward from Dark Iron Legacy that opens locked gates and shortcuts inside Blackrock Depths.',
+      },
+    ],
+    links: [
+      { label: 'Burning Steppes map', href: '/classic/eastern-kingdoms/burning-steppes/' },
+    ],
+  }],
+  ['/classic/kalimdor/desolace/', {
+    description: 'Find Maraudon in the Valley of Spears in WoW Classic. Follow the orange or purple crystals, or use the Scepter of Celebras shortcut.',
+    answers: [
+      {
+        question: 'Where is Maraudon in WoW Classic?',
+        answer: 'Head to the Valley of Spears in western Desolace, north of Shadowprey Village and west of the Kodo Graveyard. Go through the large stone doors, then follow the orange crystals to Foulspore Cavern or the purple crystals to Wicked Grotto.',
+      },
+      {
+        question: 'How do you take the shortcut to Inner Maraudon?',
+        answer: 'Have a party member bring the Scepter of Celebras. Follow the middle passage from the entrance fork to the altar past the Spirit of Kolk. Use the scepter there to open a portal to Earth Song Falls, then continue to Princess Theradras.',
+      },
+    ],
+    links: [
+    ],
+  }],
+  ['/midnight/quelthalas/eversong-woods/silvermoon-city/', {
+    description: 'Find Cuzolth for gear upgrades and Vaskarn for crest exchanges in Midnight. Both are near the Sanctum of Light in Silvermoon City.',
+    answers: [
+      {
+        question: 'Where do you upgrade gear in Silvermoon City?',
+        answer: 'Speak to Cuzolth at the Crest Exchange near the Sanctum of Light in WoW: Midnight. Look around 48.6, 61.7 on the Silvermoon City map.',
+        waypoint: '/way #2393 48.6 61.7 Silvermoon gear upgrades',
+      },
+      {
+        question: 'Where do you exchange crests in Silvermoon City?',
+        answer: 'Speak to Vaskarn next to Cuzolth. In Midnight Season 2, complete Vaskarn’s Equipment Seminar and Upgrade Practicum to unlock crest exchanges.',
+      },
+    ],
+    links: [
+      { label: 'Eversong Woods map', href: '/midnight/quelthalas/eversong-woods/' },
+    ],
+  }],
+  ['/forever/kalimdor/winterspring/', {
+    description: 'Reach Barrow Deeps from Winterspring in WoW: Forever. Start at Everlook and head west toward the raid entrance near Lake Kel’Theril.',
+    answers: [
+      {
+        question: 'Where do you enter Barrow Deeps from Winterspring?',
+        answer: 'Fly to Everlook, then head west toward Lake Kel’Theril. Look for the entrance in the ruins by the lake. Barrow Deeps is a level 60 raid for 10 players, with other entrances in Mount Hyjal and Blackmaw Hold.',
+      },
+    ],
+    links: [
+      { label: 'Mount Hyjal raid approaches', href: '/forever/kalimdor/mount-hyjal/' },
+    ],
+  }],
+  ['/forever/kalimdor/dustwallow-marsh/', {
+    description: 'Find Onyxia’s Lair in the Wyrmbog in southern Dustwallow Marsh. Each player needs a Drakefire Amulet to enter the WoW: Forever raid.',
+    answers: [
+      {
+        question: 'Where is Onyxia’s Lair in WoW: Forever?',
+        answer: 'Head to the Wyrmbog in southern Dustwallow Marsh and look for the cave shaped like a dragon’s mouth. Onyxia’s Lair is a level 60 raid for 40 players.',
+      },
+      {
+        question: 'How do you attune to Onyxia’s Lair in WoW: Forever?',
+        answer: 'Carry the Drakefire Amulet in your bags. Alliance starts with Dragonkin Menace in Burning Steppes. Horde starts with Blood and Thunder in Badlands, then takes Warlord’s Command. Both questlines lead to General Drakkisath in Upper Blackrock Spire.',
+      },
+    ],
+    links: [
     ],
   }],
 ]);

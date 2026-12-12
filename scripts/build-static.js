@@ -10,6 +10,9 @@ import { renderAddonPage } from './addon-page.js';
 import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
 import { renderFaqPage } from './faq-page.js';
+import { itemPaths, renderItemsPage } from './items-page.js';
+import { itemLootShards, renderItemLootPage } from './item-loot-page.js';
+import { newsPaths, renderAtlasNewsPage } from './atlas-news-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
 import { renderModelsEmbedDocsPage } from './models-embed-docs-page.js';
@@ -27,7 +30,7 @@ import { renderVideoWatchPage } from './video-watch-page.js';
 import { renderVideosPage } from './videos-page.js';
 import { loreVideos } from '../src/lore-videos.js';
 import {
-  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   tourPath, toursPath, videosPath, videoWatchPath,
@@ -166,6 +169,23 @@ await Promise.all([...siteDiscovery].map(([path, { render }]) =>
 const faqDirectory = new URL(faqPath.slice(1), output);
 await mkdir(faqDirectory, { recursive: true });
 await writeFile(new URL('index.html', faqDirectory), renderFaqPage(origin));
+
+const lootDirectory = new URL(itemLootPath.slice(1), output);
+await mkdir(lootDirectory, { recursive: true });
+await writeFile(new URL('index.html', lootDirectory), renderItemLootPage(origin));
+await Promise.all([...itemLootShards()].map(async ([path, body]) => {
+  const file = new URL(path.slice(1), output);
+  await mkdir(new URL('./', file), { recursive: true });
+  await writeFile(file, body);
+}));
+
+for (const [paths, render] of [[itemPaths, renderItemsPage], [newsPaths, renderAtlasNewsPage]]) {
+  for (const path of paths) {
+    const directory = new URL(path.slice(1), output);
+    await mkdir(directory, { recursive: true });
+    await writeFile(new URL('index.html', directory), render(path, origin));
+  }
+}
 
 for (const locale of LOCALES) {
   for (const path of policyPages.keys()) {

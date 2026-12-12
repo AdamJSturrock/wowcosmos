@@ -1,6 +1,6 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
-import { faqPath } from '../src/library-paths.js';
+import { atlasRootPath, faqPath, itemLootPath, itemsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { faqAnswers, faqCategories } from './faq-data.js';
 import { homeSocialImagePath } from './home-page.js';
@@ -12,13 +12,12 @@ function links(entries) {
   return entries.map(([label, href]) => `<li><a href="${escape(href)}">${escape(label)}</a></li>`).join('');
 }
 
-function renderAnswer({ id, question, answer, terms, explore, sources }) {
+function renderAnswer({ id, question, answer, terms, explore }) {
   return `<details class="faq-answer" id="${escape(id)}" data-faq-answer data-terms="${escape(terms)}">
     <summary>${escape(question)}</summary>
     <div class="faq-answer-copy">
       <p data-faq-text>${escape(answer)}</p>
       ${explore?.length ? `<ul class="faq-explore" aria-label="Explore on WoWCosmos">${links(explore)}</ul>` : ''}
-      <ul class="faq-sources" aria-label="Sources">${links(sources)}</ul>
       <a class="faq-permalink" href="#${escape(id)}">Link to this answer</a>
     </div>
   </details>`;
@@ -58,6 +57,11 @@ export function renderFaqPage(origin) {
         </div>
       </header>
       <div class="faq-content faq-width">
+        <nav class="faq-categories faq-database-links" aria-label="Explore the Warcraft database">
+          <a href="${itemsPath}">Item and mount guides</a>
+          <a href="${itemLootPath}">Retail loot lookup</a>
+          <a href="${atlasRootPath}">Find a place in the Atlas</a>
+        </nav>
         <nav class="faq-categories" aria-label="FAQ categories" data-faq-categories>
           <a href="#faq-questions" data-faq-category="" aria-current="true">All questions</a>
           ${faqCategories.map(({ id, name }) => `<a href="#${id}" data-faq-category="${id}">${escape(name)}</a>`).join('')}

@@ -73,8 +73,8 @@ test('a classic region opens the correct map and serves an absolute social image
   assert.match(frPage, /href="\/fr\/store\/"/);
 });
 
-test('authored travel answers use existing English map URLs and survive client navigation', () => {
-  assert.equal(atlasTravelAnswers.size, 3);
+test('authored travel answers use canonical map URLs and survive client navigation', () => {
+  assert.equal(atlasTravelAnswers.size, 8);
   for (const [path, travelAnswer] of atlasTravelAnswers) {
     const entry = socialPageForPath(path);
     assert.ok(entry, path);
@@ -87,9 +87,18 @@ test('authored travel answers use existing English map URLs and survive client n
     }
     for (const { href } of travelAnswer.links) assert.ok(page.includes(`href="${href}"`), href);
     assert.equal(locationLore(entry, 'en').travelAnswer, travelAnswer);
-    assert.equal(locationLore(entry, 'fr').travelAnswer, undefined);
-    assert.doesNotMatch(renderSocialPage(template, entry, 'https://wowcosmos.com', 'fr'), /data-atlas-travel/);
   }
+  for (const path of ['/midnight/quelthalas/harandar/', '/atlas/retail/the-voidspire/', '/forever/kalimdor/mount-hyjal/']) {
+    const entry = socialPageForPath(path);
+    for (const locale of ['fr', 'es', 'de', 'it']) {
+      const translated = locationLore(entry, locale).travelAnswer;
+      assert.ok(translated.answers.length > 0);
+      assert.notEqual(translated.description, atlasTravelAnswers.get(path).description);
+      assert.match(renderSocialPage(template, entry, 'https://wowcosmos.com', locale), /data-atlas-travel/);
+    }
+  }
+  const classic = socialPageForPath('/classic/kalimdor/desolace/');
+  assert.equal(locationLore(classic, 'fr').travelAnswer, undefined);
   assert.doesNotMatch(renderSocialPage(template, socialPageForPath('/classic/kalimdor/')), /data-atlas-travel/);
 });
 

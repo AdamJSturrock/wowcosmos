@@ -39,9 +39,12 @@ import { renderGalleryPage } from './scripts/gallery-page.js';
 import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import { renderFaqPage } from './scripts/faq-page.js';
+import { itemPaths, renderItemsPage } from './scripts/items-page.js';
+import { itemLootShards, renderItemLootPage } from './scripts/item-loot-page.js';
+import { newsPaths, renderAtlasNewsPage } from './scripts/atlas-news-page.js';
 import { videoById } from './src/lore-videos.js';
 import {
-  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   toursPath, videosPath,
@@ -68,6 +71,7 @@ const contentTypes = {
   webmanifest: 'application/manifest+json',
 };
 const port = Number(process.env.PORT ?? 4173);
+let lootShards;
 const coverVariants = new Map();
 const publishedMaps = new Map();
 const staticFiles = new Map();
@@ -187,6 +191,13 @@ async function handleRequest(request, response) {
   // This module is generated in memory locally. A static lookup would return 404.
   if (path === libraryIndexPath) {
     response.writeHead(200, { 'Content-Type': contentTypes.js, 'Cache-Control': 'no-cache' }).end(renderLibraryIndex());
+    return;
+  }
+  if (/^\/src\/item-loot\/(?:\d+|names)\.json$/.test(path)) {
+    lootShards ??= itemLootShards();
+    const shard = lootShards.get(path);
+    if (shard) response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(shard);
+    else response.writeHead(404).end();
     return;
   }
   const file = path === '/favicon.ico' ? 'brand/favicon.ico' : path.slice(1);
@@ -393,6 +404,12 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderHomePage(origin, locale));
     } else if (path === faqPath || path === faqPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
+    } else if (path === basePath && itemPaths.includes(policyPath)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemsPage(policyPath, origin));
+    } else if (path === basePath && policyPath === itemLootPath) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemLootPage(origin));
+    } else if (path === basePath && newsPaths.includes(policyPath)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderAtlasNewsPage(policyPath, origin));
     } else if (path === homeSocialImagePath) {
       const { renderLandingCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderLandingCard(root);

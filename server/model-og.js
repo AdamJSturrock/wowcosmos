@@ -10,6 +10,7 @@ import {
   OG_SUBMODELS,
 } from './model-og-index.js';
 import { modelAtlasPath } from '../src/library-paths.js';
+import { itemPageForModel } from '../src/items-data.js';
 
 export const CANONICAL_ORIGIN = 'https://wowcosmos.com';
 export const MODEL_OG_CDN_BASE = 'https://models.wowcosmos.com/og';
@@ -336,6 +337,7 @@ function formatHeightDisplay(meters) {
 export function renderModelDossierHtml(meta, dossier, { localePrefix = '', origin = CANONICAL_ORIGIN } = {}) {
   const modelsBase = `${localePrefix}/models/`;
   const atlasHref = modelAtlasPath(dossier, localePrefix.slice(1));
+  const itemHref = !localePrefix && itemPageForModel(meta.canonicalSlug);
   const tourHref = dossier?.tourId ? `${localePrefix}/tours/${encodeURIComponent(dossier.tourId)}/` : '';
   const wikiUrl = dossier?.wiki
     ? `https://warcraft.wiki.gg/wiki/${encodeURIComponent(dossier.wiki)}`
@@ -393,6 +395,7 @@ export function renderModelDossierHtml(meta, dossier, { localePrefix = '', origi
           <p class="model-dossier-lore" data-dossier-lore>${escapeHtmlAttr(loreText)}</p>
           <div class="model-dossier-links" data-dossier-links>
             <a class="model-dossier-link model-dossier-link--primary" href="${escapeHtmlAttr(atlasHref)}">Explore in Atlas &rarr;</a>
+            ${itemHref ? `<a class="model-dossier-link" href="${escapeHtmlAttr(itemHref)}">How to get it</a>` : ''}
             ${tourHref ? `<a class="model-dossier-link model-dossier-link--tour" href="${escapeHtmlAttr(tourHref)}">Listen to Audio Tour: ${escapeHtmlAttr(dossier.tourTitle || 'Story')}</a>` : ''}
             <a class="model-dossier-link" href="${escapeHtmlAttr(wikiUrl)}" target="_blank" rel="noopener noreferrer">Warcraft Wiki &nearr;</a>
             <button type="button" class="model-dossier-link" data-dossier-embed>Embed 3D Model</button>

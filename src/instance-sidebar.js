@@ -1,4 +1,6 @@
 import { bossPrimaryRender } from './boss-renders.js';
+import { itemPageForId } from './items-data.js';
+import { itemLootPath } from './library-paths.js';
 
 let journalData;
 let journalLoad;
@@ -101,6 +103,11 @@ export function renderInstanceBossJournal(container, journalInstanceId, boss, {
         link.href = `https://www.wowhead.com/${type}=${id}`;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
+        if (type === 'item') {
+          link.href = itemPageForId(id, 'retail') || `${itemLootPath}?id=${id}`;
+          link.removeAttribute('target');
+          link.removeAttribute('rel');
+        }
         link.dataset.instanceSidebarJournalItem = `${key}:${id}`;
         row.append(link);
         list.append(row);

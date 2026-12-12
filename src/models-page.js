@@ -19,6 +19,7 @@ import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
 import { audioTourById } from './audio-tours-data.js';
 import { modelAtlasPath, tourPath } from './library-paths.js';
+import { itemPageForModel } from './items-data.js';
 import { canonicalSlugForModelParam, modelVariantFromSelection, resolveModelPathSlug } from './model-slugs.js';
 import { createModelGraphicsNotice, modelAppearance, readCompareAppearance, writeComparison } from './models-view-state.js';
 import { bossRowKey, showcaseRowKey, visibleShardCount } from './model-catalog-counts.js';
@@ -1988,6 +1989,15 @@ async function initModelsStudio(root) {
       atlasArrow.textContent = '→';
       atlasLink.append(atlasText, atlasArrow);
       linksFrag.appendChild(atlasLink);
+
+      const itemGuide = locale === 'en' && itemPageForModel(item.slug);
+      if (itemGuide) {
+        const guideLink = document.createElement('a');
+        guideLink.className = 'model-dossier-action';
+        guideLink.href = itemGuide;
+        guideLink.textContent = 'How to get it';
+        linksFrag.appendChild(guideLink);
+      }
 
       const tourId = dossier?.tourId || resolveAudioTourForItem(item)?.id || '';
       if (tourId) {

@@ -7,6 +7,8 @@ import { playSocialImagePath, renderPlayPage } from '../scripts/play-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
 import { siteDiscovery, modelDetailPaths } from '../scripts/site-discovery.js';
+import { itemPaths } from '../scripts/items-page.js';
+import { newsPaths } from '../scripts/atlas-news-page.js';
 import { renderSpacePage, spaceSocialImagePath } from '../scripts/space-page.js';
 import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
@@ -46,7 +48,9 @@ test('the sitemap index references every per-language sitemap with all canonical
     assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
-    if (locale === 'en') expected.push(new URL(faqPath, productionOrigin).href);
+    if (locale === 'en') {
+      expected.push(...[faqPath, ...itemPaths, ...newsPaths].map(path => new URL(path, productionOrigin).href));
+    }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.every(url => !new URL(url).hash));

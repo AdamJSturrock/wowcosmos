@@ -3,6 +3,7 @@
 // Uses authentic Blizzard World of Warcraft icons from /src/gathering/icons-atlas.webp.
 
 import { escape } from './cartography.js';
+import { itemPageForId } from './items-data.js';
 import {
   GATHERING_CATEGORIES,
   GATHERING_CAT_BY_ID,
@@ -1428,9 +1429,11 @@ export function createGatheringController({
     } else if (hit.kind === 'item-drop') {
       const item = hit.item;
       const wayCmd = `${hit.mapId ? `/way #${hit.mapId}` : '/way'} ${coordStr.replace(',', '')} ${hit.mobName} (${item.n})`;
-      const itemWhUrl = item.id != null ? wowheadUrl('item', item.id, state.edition, state.expansion) : '';
+      const itemGuide = itemPageForId(item.id, state.edition);
+      const itemWhUrl = item.id != null && !itemGuide ? wowheadUrl('item', item.id, state.edition, state.expansion) : '';
       const itemActions = [
         `<button type="button" class="gath-card-btn is-primary" data-gath-card-copy>Copy /way</button>`,
+        itemGuide ? `<a class="gath-card-btn" href="${escape(itemGuide)}">Item guide</a>` : '',
         itemWhUrl ? `<a class="gath-card-btn is-wh" href="${escape(itemWhUrl)}" target="_blank" rel="noopener noreferrer">Wowhead ↗</a>` : '',
         `<button type="button" class="gath-card-btn" data-gath-clear-item>Clear drops</button>`,
       ].filter(Boolean);

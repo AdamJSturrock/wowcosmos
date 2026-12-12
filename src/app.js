@@ -34,6 +34,7 @@ import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './vid
 import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
 import { atlasTravelAnswer, createLocationLoreDialog, locationMetaDescription, locationPageTitle } from './location-lore.js';
+import { atlasTravelLabels } from './atlas-travel-locales.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
@@ -1278,10 +1279,11 @@ const locationLoreDialog = createLocationLoreDialog(locationLoreElement, {
 const [mapLoreButton, drawerLoreButton] = document.querySelectorAll('[data-open-location-lore]');
 const inspectorLoreButton = mapLoreButton.cloneNode(true);
 function updateTravelLoreLabel(entry) {
-  if (activeLocale !== 'en') return;
-  const label = atlasTravelAnswer(entry, activeLocale) ? 'Travel & lore' : 'Read more lore';
-  mapLoreButton.textContent = label;
-  drawerLoreButton.textContent = label;
+  const action = atlasTravelAnswer(entry, activeLocale)
+    ? atlasTravelLabels(activeLocale).action
+    : label('Read more lore', activeLocale);
+  mapLoreButton.textContent = action;
+  drawerLoreButton.textContent = action;
 }
 function cosmicDestinationsForState() {
   const availableWorlds = worldsForExpansion(state.catalog, state.expansion);

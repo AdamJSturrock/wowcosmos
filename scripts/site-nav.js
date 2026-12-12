@@ -7,9 +7,11 @@ import {
   communityPath,
   faqPath,
   galleryPath,
+  itemsPath,
   libraryPath,
   modelsEmbedDocsPath,
   modelsPath,
+  newsPath,
   playPath,
   shipHuntPath,
   spacePath,
@@ -29,6 +31,15 @@ const NAV_DROPDOWN_ICONS = {
 };
 
 export const SITE_LORE_ITEMS = [
+  {
+    key: 'Warcraft News',
+    label: 'Warcraft News',
+    desc: 'Game updates and the places they affect',
+    path: newsPath,
+    englishOnly: true,
+    icon: 'book',
+    accent: 'gold',
+  },
   {
     key: 'Audio Tours',
     label: 'Audio Tours',
@@ -103,6 +114,15 @@ export const SITE_GAMES_ITEMS = [
 ];
 
 export const SITE_TOOLS_ITEMS = [
+  {
+    key: 'Items',
+    label: 'Items & Mounts',
+    desc: 'Find loot sources, routes and 3D appearances',
+    path: itemsPath,
+    englishOnly: true,
+    icon: 'cube',
+    accent: 'gold',
+  },
   {
     key: 'WoW FAQ',
     label: 'WoW FAQ',

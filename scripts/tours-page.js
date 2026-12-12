@@ -5,6 +5,7 @@ import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localeFlagSvg, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { amazonListing, atlasRootPath, audibleListing, storeDigitalPath, tourPath, toursPath } from '../src/library-paths.js';
+import { raidResourceLinks } from '../src/raid-resource-links.js';
 import { socialDestination, socialPath } from '../src/social-catalog.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { booksById } from './library-catalog.js';
@@ -360,6 +361,7 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
   const cutoutLayout = presentation.cutoutLayout === 'wide' ? 'wide' : 'tall';
   const heroStyle = `--tour-accent: ${presentation.accent}; --tour-glow: ${presentation.glow};`;
   const related = relatedToursFor(tour, 3);
+  const raidResources = raidResourceLinks(tour.raidId, locale);
 
   return `
     <header class="tours-hero tours-hero--detail${hasCutout ? ' tours-hero--has-character' : ''}" style="${escape(heroStyle)}">
@@ -448,6 +450,16 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
         `).join('')}
       </ol>
     </section>
+    ${raidResources ? `
+    <section class="tours-section" aria-labelledby="tour-models-heading">
+      <div class="tours-section-head">
+        <h2 id="tour-models-heading">${escape(tr('3D Models', locale))}</h2>
+        <a class="tours-cta-secondary" href="${escape(raidResources.atlasHref)}">${escape(tr('Raid Map', locale))}</a>
+      </div>
+      <div class="tours-actions">
+        ${raidResources.models.map(model => `<a class="tours-cta-secondary" href="${escape(model.href)}">${escape(model.label)}</a>`).join('')}
+      </div>
+    </section>` : ''}
     ${renderCompanionBooksShelf(tour, locale)}
     ${related.length ? `
     <section class="tours-section">

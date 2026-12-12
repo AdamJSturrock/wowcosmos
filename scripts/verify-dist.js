@@ -3,10 +3,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { LOCALES } from '../src/i18n.js';
-import { faqPath, tourPath, toursPath, videoWatchPath } from '../src/library-paths.js';
+import { faqPath, itemLootPath, tourPath, toursPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
+import { itemPaths } from './items-page.js';
+import { itemLootShards } from './item-loot-page.js';
+import { newsPaths } from './atlas-news-page.js';
 import { sectionSocialCards } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { socialCards } from './social-pages.js';
@@ -26,6 +29,13 @@ export function expectedDistPaths() {
     `${faqPath}index.html`,
     '/src/faq.css',
     '/src/faq.js',
+    ...[...itemPaths, ...newsPaths].map(path => `${path}index.html`),
+    `${itemLootPath}index.html`,
+    '/src/item-loot.js',
+    '/src/item-loot.css',
+    ...itemLootShards().keys(),
+    '/src/items.css',
+    '/src/atlas-news.css',
     '/src/gathering/catalog.json',
     '/src/gathering/icons-atlas.json',
     '/src/gathering/icons-atlas.webp',

@@ -5,6 +5,8 @@ import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { DEFAULT_LOCALE, LOCALES, localizePath, tr } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
+import { itemPaths } from './items-page.js';
+import { newsPaths } from './atlas-news-page.js';
 import { policyPages } from './policy-pages.js';
 import {
   addonPath,
@@ -12,10 +14,12 @@ import {
   communityPath,
   faqPath,
   galleryPath,
+  itemsPath,
   libraryPath,
   merchandisePath,
   modelsEmbedDocsPath,
   modelsPath,
+  newsPath,
   playPath,
   spacePath,
   storeDigitalPath,
@@ -103,7 +107,8 @@ function renderSitemapIndex(origin) {
 }
 
 function renderLocaleSitemap(origin, locale) {
-  return renderUrlset(origin, locale, canonicalPaths(), locale === DEFAULT_LOCALE ? [faqPath] : []);
+  return renderUrlset(origin, locale, canonicalPaths(),
+    locale === DEFAULT_LOCALE ? [faqPath, ...itemPaths, ...newsPaths] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
@@ -181,6 +186,8 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 ## Sources and contributions
 
 - [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
+- [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.
+- [Warcraft News](${new URL(newsPath, origin).href}): Read player-facing game updates with links to affected atlas locations.
 - [WoWGuesser](${new URL(playPath, origin).href}): Play the 360-degree Azeroth GeoGuessr-style geography challenge across Normal, Heroic, and Mythic tiers, Daily Azeroth seeds, Lore Rivals, and shareable friend challenges.
 - [Who's That Raid Boss?!](${new URL(bossQuizPath, origin).href}): Guess World of Warcraft Raid Bosses, World Bosses, Heroes, and Battle Pets from live 3D silhouettes across Easy, Medium, Hard, and Insane modes with Daily Challenges, Ranked Leaderboards, and Borderlands comic reveals.
 - [Great Dark Beyond Space Sim](${new URL(spacePath, origin).href}): Pilot iconic Warcraft starships across Azeroth, Argus, Outland, Draenor, and K'aresh in a 3D space flight simulator.

@@ -1,10 +1,38 @@
+import { atlasTravelAnswers } from '../src/atlas-travel-answers.js';
+import { itemPath, items } from '../src/items-data.js';
+
 export const faqCategories = [
   { id: 'getting-started', name: 'Getting started' },
   { id: 'maps-and-coordinates', name: 'Maps & coordinates' },
   { id: 'quests-and-leveling', name: 'Quests & leveling' },
   { id: 'characters-and-npcs', name: 'Characters & NPCs' },
+  { id: 'travel-and-raids', name: 'Travel & raid entrances' },
+  { id: 'loot-and-mounts', name: 'Loot & mounts' },
   { id: 'lore-and-world-size', name: 'Lore & world size' },
 ];
+
+const travelFaqs = [...atlasTravelAnswers].flatMap(([path, record]) => {
+  const map = path.split('/').at(-2);
+  return record.answers
+    .filter(({ question }) => question !== 'How do you attune to Onyxia’s Lair in WoW: Forever?')
+    .map(({ question, answer, waypoint }) => ({
+      id: `${map}-${question.toLowerCase().replaceAll(/[’']/g, '').replaceAll(/[^a-z0-9]+/g, '-').replace(/-$/, '')}`,
+      category: 'travel-and-raids',
+      question,
+      answer,
+      terms: `${map} ${waypoint || ''}`,
+      explore: [['Open map and travel details', path]],
+    }));
+});
+
+const itemFaqs = items.map(item => ({
+  id: `get-${item.slug}`,
+  category: 'loot-and-mounts',
+  question: `How do you get ${item.name}?`,
+  answer: item.summary,
+  terms: `${item.id} ${item.kind} ${item.editionLabel} ${item.location}`,
+  explore: [['Open item guide', itemPath(item)]],
+}));
 
 export const faqAnswers = [
   {
@@ -13,10 +41,6 @@ export const faqAnswers = [
     question: 'Can you play World of Warcraft for free?',
     answer: 'The Retail free trial lets you play up to level 20. To level further, you need an active subscription or game time. World of Warcraft: Forever is included with an active subscription or game time.',
     terms: 'starter edition cost subscription f2p trial new players',
-    sources: [
-      ['Blizzard’s free trial', 'https://worldofwarcraft.blizzard.com/en-gb/start?seq=1'],
-      ['Blizzard’s Forever launch guide', 'https://worldofwarcraft.blizzard.com/en-us/news/24315643/regresa-a-azeroth-en-world-of-warcraft-forever'],
-    ],
   },
   {
     id: 'what-is-wow-forever',
@@ -25,16 +49,14 @@ export const faqAnswers = [
     answer: 'Forever is a permanent edition of WoW set in a reimagined early Azeroth. It follows the original level 1–60 journey and adds new stories and places, including Zephras Isle, the Skyborne starting zone.',
     terms: 'classic vanilla game versions edition skyborne',
     explore: [['Map of Zephras Isle', '/forever/zephras-isle/']],
-    sources: [['Blizzard’s launch announcement', 'https://worldofwarcraft.blizzard.com/en-us/news/24315820/world-of-warcraft-forever-now-live']],
   },
   {
     id: 'where-do-new-retail-players-start',
     category: 'getting-started',
     question: 'Where do new Retail players start?',
-    answer: 'New players begin at Exile’s Reach, an introductory island that teaches movement, combat and questing. Blizzard’s Midnight starter guide takes new players from there into Dragonflight.',
+    answer: 'New players begin at Exile’s Reach, an introductory island that teaches movement, combat and questing. After Exile’s Reach, the Retail starter route takes players into Dragonflight.',
     terms: 'beginner first character tutorial starting zone exiles reach',
     explore: [['Explore the Dragon Isles', '/dragonflight/dragon-isles/']],
-    sources: [['Blizzard’s new player guide', 'https://news.blizzard.com/en-gb/article/24266319/new-players-starter-guide-welcome-to-world-of-warcraft']],
   },
   {
     id: 'wow-map-coordinates',
@@ -43,7 +65,6 @@ export const faqAnswers = [
     answer: 'On a zone map, the first coordinate is measured from the left and the second from the top. A pin at 40, 60 is 40% across and 60% down the map. Include the zone or map ID when sharing coordinates, since the same numbers can point to different places on different maps.',
     terms: 'coords position x y location map pin c_map',
     explore: [['Open the atlas', '/atlas/']],
-    sources: [['Warcraft Wiki’s map coordinate reference', 'https://warcraft.wiki.gg/wiki/Category:Coordinate-safe_maps']],
   },
   {
     id: 'how-to-use-way-command',
@@ -51,7 +72,6 @@ export const faqAnswers = [
     question: 'How do I use a /way command in WoW?',
     answer: 'Install TomTom for your WoW edition, then paste a single /way command into chat. For a route with several stops, type /ttpaste and paste the list into TomTom’s window. Each line creates a waypoint.',
     terms: 'waypoints copy paste coords coordinates tomtom route addon',
-    sources: [['TomTom command reference', 'https://www.curseforge.com/wow/addons/tomtom']],
   },
   {
     id: 'share-retail-map-pin',
@@ -59,7 +79,6 @@ export const faqAnswers = [
     question: 'Can I share a map pin in Retail without an addon?',
     answer: 'Yes. In current Retail, place a pin on the world map and Shift-click it to copy a /mappin command. Anyone you send it to can paste the command into chat to recreate the pin. You can show player and cursor coordinates under Gameplay → Interface.',
     terms: 'mappin coordinates base game vanilla share copy paste waypoint',
-    sources: [['Blizzard’s Curse of Ula’tek update notes', 'https://news.blizzard.com/en-gb/article/24293281/curse-of-ula-tek-content-update-notes']],
   },
   {
     id: 'deadmines-entrance',
@@ -71,7 +90,6 @@ export const faqAnswers = [
       ['Westfall in Classic', '/classic/eastern-kingdoms/westfall/'],
       ['Westfall in Retail', '/midnight/eastern-kingdoms/westfall/'],
     ],
-    sources: [['Warcraft Wiki’s Deadmines guide', 'https://warcraft.wiki.gg/wiki/Deadmines_(Classic)']],
   },
   {
     id: 'chromie-time-location',
@@ -83,7 +101,6 @@ export const faqAnswers = [
       ['Stormwind City', '/midnight/eastern-kingdoms/elwynn-forest/stormwind-city/'],
       ['Orgrimmar', '/midnight/kalimdor/durotar/orgrimmar/'],
     ],
-    sources: [['Blizzard’s Timewalking Campaigns guide', 'https://news.blizzard.com/en-gb/article/23574988/level-characters-with-timewalking-campaigns']],
   },
   {
     id: 'how-to-find-next-quest',
@@ -91,7 +108,6 @@ export const faqAnswers = [
     question: 'How do I find the next quest in a chain?',
     answer: 'Check the campaign chapter in your quest log and look for quests you still need to complete. In Retail, install BtWQuests with the module for your expansion to see completed quests, prerequisites and branches. If a quest giver is missing, check whether a previous quest changes the area or moves the character.',
     terms: 'questline quest chain missing npc prerequisites objectives story campaign quest giver',
-    sources: [['BtWQuests and its expansion modules', 'https://www.curseforge.com/wow/addons/btw-quests']],
   },
   {
     id: 'midnight-campaign-order',
@@ -104,7 +120,6 @@ export const faqAnswers = [
       ['Zul’Aman', '/midnight/quelthalas/zulaman/'],
       ['Harandar', '/midnight/quelthalas/harandar/'],
     ],
-    sources: [['Blizzard’s Midnight campaign overview', 'https://news.blizzard.com/en-gb/article/24264417/world-of-warcraft-midnighttm-now-live']],
   },
   {
     id: 'onyxia-attunement-forever',
@@ -117,7 +132,6 @@ export const faqAnswers = [
       ['Badlands', '/forever/eastern-kingdoms/badlands/'],
       ['Dustwallow Marsh', '/forever/kalimdor/dustwallow-marsh/'],
     ],
-    sources: [['Blizzard’s Alliance and Horde attunement guide', 'https://news.blizzard.com/en-gb/article/24320506/world-of-warcraft-forever-raids-now-live']],
   },
   {
     id: 'xalatath-first-appearance',
@@ -128,10 +142,6 @@ export const faqAnswers = [
     explore: [
       ['View the Blade of the Black Empire', '/models/xalatath-blade/'],
       ['Explore K’aresh', '/the-war-within/karesh/'],
-    ],
-    sources: [
-      ['Blizzard’s Legion artifact preview', 'https://worldofwarcraft.blizzard.com/en-gb/news/19942704'],
-      ['Blizzard’s Legion timeline', 'https://worldofwarcraft.blizzard.com/en-us/story/timeline/chapter-30'],
     ],
   },
   {
@@ -144,11 +154,6 @@ export const faqAnswers = [
       ['Black Temple map', '/atlas/retail/black-temple/'],
       ['Illidan’s Black Temple model', '/models/illidan-stormrage-black-temple/'],
     ],
-    sources: [
-      ['The Burning Crusade opening cinematic', 'https://www.youtube.com/watch?v=IBHL_-biMrQ'],
-      ['Warcraft Wiki’s Illidan encounter reference', 'https://warcraft.wiki.gg/wiki/Illidan_Stormrage_(tactics)'],
-      ['Blizzard’s patch timeline', 'https://worldofwarcraft.blizzard.com/en-us/story/timeline/chapter-12'],
-    ],
   },
   {
     id: 'anduin-age-classic',
@@ -160,16 +165,14 @@ export const faqAnswers = [
       ['Anduin’s boy king model', '/models/anduin-boy-king/'],
       ['Stormwind City in Classic', '/classic/eastern-kingdoms/elwynn-forest/stormwind-city/'],
     ],
-    sources: [['The original World of Warcraft manual', 'https://bnetcmsus-a.akamaihd.net/cms/template_resource/263A8NGR8HLZ1556919642368.pdf#page=152']],
   },
   {
     id: 'how-old-is-illidan',
     category: 'characters-and-npcs',
     question: 'How old is Illidan Stormrage?',
-    answer: 'Illidan was already over 10,000 years old by the Third War. Blizzard puts his imprisonment alone at 10,000 years, ending when Tyrande freed him to fight the Burning Legion.',
+    answer: 'Illidan was already over 10,000 years old by the Third War. His imprisonment alone lasted 10,000 years and ended when Tyrande freed him to fight the Burning Legion.',
     terms: 'age birth canon how long prison jail maiev third war',
     explore: [['View Illidan Stormrage', '/models/illidan-stormrage/']],
-    sources: [['Blizzard’s Black Temple retrospective', 'https://worldofwarcraft.blizzard.com/en-us/news/14231999/black-temple-beat-down']],
   },
   {
     id: 'how-tall-is-chromie',
@@ -178,7 +181,6 @@ export const faqAnswers = [
     answer: 'WoWCosmos measures Chromie’s Dragonflight gnome model at about 1.17 metres, or 3 feet 10 inches. That is an in-game model measurement for this appearance. Chromie’s height in lore is unconfirmed.',
     terms: 'height npc size model units estimate chronormu visage bronze dragon',
     explore: [['Compare Chromie’s 3D model', '/models/chromie/']],
-    sources: [['WoWCosmos model measurements', 'https://github.com/AdamJSturrock/wowcosmos/blob/main/src/showcase-3d-manifest.js']],
   },
   {
     id: 'azeroth-size-vs-earth',
@@ -187,7 +189,6 @@ export const faqAnswers = [
     answer: 'There’s no established canonical diameter for Azeroth to compare with Earth’s. The playable world compresses journeys and distances, so a measurement from the game describes the playable map. For an in-game comparison, pick a specific game version, map and measurement method.',
     terms: 'planet circumference landmass lore canon scale kilometers miles how big world',
     explore: [['Explore Azeroth on the globe', '/atlas/#retail/world'], ['See the Westfall calculation', '/faq/#westfall-football-pitches']],
-    sources: [['Warcraft Wiki on lore and game scale', 'https://warcraft.wiki.gg/wiki/Lore']],
   },
   {
     id: 'westfall-football-pitches',
@@ -196,10 +197,6 @@ export const faqAnswers = [
     answer: 'About 950. A Warlords of Draenor coordinate table puts Westfall’s map frame at roughly 3,500 by 2,333 game yards. Treating those as real yards gives about 6.83 km². Divide that by the area of a 105 by 68 metre football pitch. The rectangle includes any water or border within the map frame.',
     terms: 'fields soccer zone area map size wow km2 how big is westfall game yards expansion',
     explore: [['See Westfall on the atlas', '/midnight/eastern-kingdoms/westfall/']],
-    sources: [
-      ['Warlords-era coordinate table', 'https://gist.github.com/Stanzilla/51b3422e9039908990ed'],
-      ['FIFA’s pitch dimensions', 'https://img.fifa.com/image/upload/w3yjeu7dadt5erw26wmu.pdf#page=182'],
-    ],
   },
   {
     id: 'azeroth-moons',
@@ -211,7 +208,6 @@ export const faqAnswers = [
       ['The White Lady', '/midnight/worlds/moons/white-lady/'],
       ['The Blue Child', '/midnight/worlds/moons/blue-child/'],
     ],
-    sources: [['Warcraft Wiki’s moon reference', 'https://warcraft.wiki.gg/wiki/Moon']],
   },
   {
     id: 'outland-and-draenor',
@@ -223,9 +219,7 @@ export const faqAnswers = [
       ['Outland in The Burning Crusade', '/burning-crusade/outland/'],
       ['Draenor in Warlords of Draenor', '/warlords-of-draenor/draenor/'],
     ],
-    sources: [
-      ['Blizzard’s Warcraft story timeline', 'https://worldofwarcraft.blizzard.com/en-gb/story/timeline/chapter-03'],
-      ['Blizzard’s Outland guide', 'https://news.blizzard.com/en-us/article/23670020/return-to-outland-on-june-1-in-burning-crusade-classic'],
-    ],
   },
+  ...travelFaqs,
+  ...itemFaqs,
 ];

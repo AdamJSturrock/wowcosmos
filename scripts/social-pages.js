@@ -7,6 +7,7 @@ import {
   tr,
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
+import { atlasTravelLabels } from '../src/atlas-travel-locales.js';
 import { canonicalSocialEntries, socialDestination, socialDestinationForPath, socialEntries, socialPath } from '../src/social-catalog.js';
 import * as locationLoreApi from '../src/location-lore.js';
 
@@ -376,7 +377,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     html = html.replace(/(<div id="atlas-overflow"[^>]*>[\s\S]*?)(<\/div>)/, (_, inner, close) => `${inner}  ${mobileSwitcher}\n        ${close}`);
   }
   if (lore.travelAnswer) {
-    html = html.replaceAll('>Read more lore</button>', '>Travel &amp; lore</button>');
+    html = html.replaceAll('>Read more lore</button>', `>${escapeHtml(atlasTravelLabels(locale).action)}</button>`);
   }
   return html
     .replace('<!--ATLAS_SEO_CONTENT-->', () => atlasSeoContent)
