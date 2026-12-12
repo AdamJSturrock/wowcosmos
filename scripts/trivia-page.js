@@ -110,16 +110,16 @@ export function renderTriviaPage(origin) {
                 <p class="trivia-kicker" id="trivia-category" data-trivia-question-meta></p>
                 <h2 class="trivia-question-heading" data-trivia-question-title tabindex="-1" aria-describedby="trivia-category"></h2>
                 <div class="trivia-options" data-trivia-options aria-label="Answer choices" role="group"></div>
-                <button class="trivia-hint" type="button" data-trivia-hint aria-controls="trivia-clue" aria-expanded="false">${brandIcon('sparkle', { size: 17 })} <span data-trivia-hint-label>Show hint</span></button>
+                <div class="trivia-question-actions">
+                  <button class="trivia-hint" type="button" data-trivia-hint aria-controls="trivia-clue" aria-expanded="false">${brandIcon('sparkle', { size: 17 })} <span data-trivia-hint-label>Show hint</span></button>
+                  <h3 class="trivia-reveal-title" data-trivia-result-title hidden></h3>
+                  <button class="trivia-primary" type="button" data-trivia-next-card hidden>Draw next card</button>
+                </div>
+                <p class="trivia-sr-only" role="status" data-trivia-answer-status></p>
                 <p class="trivia-clue" id="trivia-clue" data-trivia-clue hidden></p>
                 <div class="trivia-reveal" data-trivia-reveal hidden>
-                  <h3 class="trivia-reveal-title" data-trivia-result-title tabindex="-1"></h3>
                   <p data-trivia-explanation></p>
                   <a class="trivia-explore" data-trivia-explore></a>
-                  <div class="trivia-actions">
-                    <button class="trivia-primary" type="button" data-trivia-next-card>Draw next card</button>
-                    <button class="trivia-secondary" type="button" data-trivia-continue>Back to deck</button>
-                  </div>
                 </div>
               </div>
             </div>

@@ -44,7 +44,10 @@ function makeOption(question, index, position) {
   const label = document.createElement('span');
   label.className = 'trivia-option-label';
   label.textContent = question.options[index];
-  button.append(letter, label);
+  const mark = document.createElement('span');
+  mark.className = 'trivia-option-mark';
+  mark.setAttribute('aria-hidden', 'true');
+  button.append(letter, label, mark);
   return button;
 }
 
@@ -68,7 +71,8 @@ if (root) {
   const clue = find('clue');
   const reveal = find('reveal');
   const backButton = find('back');
-  const continueButton = find('continue');
+  const resultTitle = find('result-title');
+  const answerStatus = find('answer-status');
   const nextCardButton = find('next-card');
   const nextTierButton = find('next-tier');
   const replayButton = find('replay');
@@ -131,6 +135,7 @@ if (root) {
   }
 
   function showQuestion(previousCategory) {
+    const previouslyFocused = document.activeElement;
     const source = stage.hidden ? deckBack : questionCard;
     const sourceBox = source.getBoundingClientRect();
     const table = arena.getBoundingClientRect();
@@ -166,6 +171,10 @@ if (root) {
     clue.textContent = question.clue;
     clue.hidden = !hinted;
     reveal.hidden = true;
+    resultTitle.hidden = true;
+    nextCardButton.hidden = true;
+    answerStatus.textContent = '';
+    backButton.disabled = false;
     backButton.hidden = false;
     difficulties.hidden = true;
     const tier = find('active-tier');
@@ -174,33 +183,35 @@ if (root) {
     board.hidden = true;
     completePanel.hidden = true;
     stage.hidden = false;
+    keepGameControlsInView(heading, hint);
     playCardDeal(arena, deckBack, face, questionCard, origin, () => {
-      heading.focus({ preventScroll: true });
+      // The player can move focus to a toolbar control while the card is flipping.
+      if (document.activeElement === previouslyFocused || document.activeElement === document.body) {
+        heading.focus({ preventScroll: true });
+      }
     });
     playSound('draw');
-    bringTableIntoView();
   }
 
-  function bringTableIntoView() {
-    const { top } = arena.getBoundingClientRect();
-    const header = document.querySelector('.site-masthead');
-    if (top < (header?.getBoundingClientRect().bottom ?? 0) || top > window.innerHeight * .25) {
-      find('game').scrollIntoView({ block: 'start' });
+  function keepGameControlsInView(first, last = first) {
+    const { top } = first.getBoundingClientRect();
+    const { bottom } = last.getBoundingClientRect();
+    const headerBottom = document.querySelector('.site-masthead')?.getBoundingClientRect().bottom ?? 0;
+    if (top < headerBottom || bottom > window.innerHeight) {
+      find('game').scrollIntoView({ block: 'start', behavior: 'instant' });
     }
   }
 
   function returnToDeck() {
     showBoard();
-    bringTableIntoView();
-    if (!completePanel.hidden) {
-      find('complete-title').focus({ preventScroll: true });
-      return;
-    }
-    drawButton.focus({ preventScroll: true });
+    const control = completePanel.hidden ? drawButton : find('complete-title');
+    keepGameControlsInView(control);
+    control.focus({ preventScroll: true });
   }
 
-  function revealAnswer(chosen) {
+  function revealAnswer(choice) {
     const question = activeQuestion;
+    const chosen = Number(choice.dataset.answer);
     const run = activeRun();
     const correct = recordTriviaAnswer(questions, run, question, chosen);
     revealed = true;
@@ -211,26 +222,22 @@ if (root) {
       if (index === question.answer || index === chosen) {
         const actual = index === question.answer;
         button.dataset.result = actual ? 'correct' : 'wrong';
-        const note = document.createElement('span');
-        note.className = 'trivia-option-result';
-        note.textContent = actual ? 'Correct answer' : 'Your answer';
-        button.querySelector('.trivia-option-label').append(note);
+        button.querySelector('.trivia-option-mark').textContent = actual ? '✓' : '×';
+        button.setAttribute('aria-label', `${question.options[index]}. ${actual ? 'Correct answer' : 'Your answer'}.`);
       }
-      button.disabled = true;
+      button.setAttribute('aria-disabled', 'true');
+      button.tabIndex = button === choice ? 0 : -1;
     }
     stage.dataset.result = correct ? 'correct' : 'wrong';
-    const title = find('result-title');
-    title.textContent = correct ? `${find('question-meta').textContent} seal earned` : `Correct answer: ${question.options[question.answer]}`;
-    if (correct) title.setAttribute('aria-label', `${title.textContent}. ${question.options[question.answer]} is correct.`);
-    else title.setAttribute('aria-label', `Incorrect. ${title.textContent}.`);
+    resultTitle.textContent = correct ? 'Seal earned' : 'Incorrect';
+    resultTitle.hidden = false;
     find('explanation').textContent = question.explanation;
     const explore = find('explore');
     explore.textContent = question.explore.label;
     explore.href = question.explore.path;
-    continueButton.textContent = complete ? 'See your results' : 'Back to deck';
-    continueButton.className = complete ? 'trivia-primary' : 'trivia-secondary';
-    nextCardButton.hidden = complete;
-    backButton.hidden = complete;
+    nextCardButton.textContent = complete ? 'See your results' : 'Draw next card';
+    nextCardButton.hidden = false;
+    backButton.disabled = complete;
     hint.hidden = true;
     clue.hidden = true;
     reveal.hidden = false;
@@ -238,8 +245,11 @@ if (root) {
     finishCardDeal(arena);
     if (correct) playSealBurst(questionCard.querySelector('.trivia-card-gem'), complete);
     playSound(complete ? 'victory' : correct ? 'correct' : 'wrong');
-    title.focus({ preventScroll: true });
-    reveal.scrollIntoView({ block: 'nearest' });
+    choice.focus({ preventScroll: true });
+    const correctAnswer = question.options[question.answer];
+    answerStatus.textContent = correct
+      ? `${find('question-meta').textContent} seal earned. ${correctAnswer} is correct.`
+      : `Incorrect. The correct answer is ${correctAnswer}.`;
   }
 
   enableCardTilt(drawButton);
@@ -259,11 +269,13 @@ if (root) {
   });
   options.addEventListener('click', event => {
     const option = event.target.closest('button[data-answer]');
-    if (option && activeQuestion && !revealed) revealAnswer(Number(option.dataset.answer));
+    if (option && activeQuestion && !revealed) revealAnswer(option);
   });
   backButton.addEventListener('click', returnToDeck);
-  continueButton.addEventListener('click', returnToDeck);
-  nextCardButton.addEventListener('click', () => showQuestion(activeQuestion.category));
+  nextCardButton.addEventListener('click', () => {
+    if (activeRun().seals.length === triviaCategories.length) returnToDeck();
+    else showQuestion(activeQuestion.category);
+  });
   nextTierButton.addEventListener('click', () => {
     const next = nextDifficulty();
     if (!next) return;

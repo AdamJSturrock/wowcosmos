@@ -54,9 +54,9 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
   border: 1px solid #b58a585e;
   border-radius: 22px;
   background:
-    linear-gradient(180deg, #110a1970, transparent 35%, #100a19bc 86%, #110c1a),
-    radial-gradient(ellipse at 50% 46%, transparent 10%, #110a19ae 100%),
-    url('/src/trivia-table.webp') center 23% / cover,
+    linear-gradient(180deg, #110a1970, transparent 170px, #100a19b8 450px, #110c1a 650px),
+    radial-gradient(ellipse 660px 340px at 50% 225px, transparent 10%, #110a19b0 100%),
+    url('/src/trivia-table.webp') center 46px / max(100%, 940px) auto no-repeat,
     #191123;
   box-shadow:
     inset 0 1px #ffe1ad25,
@@ -81,6 +81,7 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
+  min-height: 69px;
   padding: 12px clamp(16px, 3vw, 38px);
   border-bottom: 1px solid var(--trivia-line);
   background: #130c1acf;
@@ -395,6 +396,7 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 }
 
 .trivia-back { margin-left: -8px; }
+.trivia-back:disabled { visibility: hidden; }
 .trivia-question-layout {
   display: grid;
   grid-template-columns: var(--card-width) minmax(0, 1fr);
@@ -495,7 +497,7 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 .trivia-question-heading {
   font-size: clamp(1.22rem, 2.85vw, 2.33rem);
   text-shadow: 0 2px 12px #000;
-  scroll-margin-top: 12px;
+  overflow-wrap: anywhere;
 }
 
 .trivia-options {
@@ -506,9 +508,10 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 }
 
 .trivia-option {
-  display: flex;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 18px;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-height: 55px;
   min-width: 0;
   padding: 8px 11px;
@@ -521,18 +524,26 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
   background: linear-gradient(145deg, #2a2034, #181221);
   box-shadow: inset 0 1px #fff1;
   cursor: pointer;
-  transition: transform 160ms, border-color 160ms, background 160ms;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 160ms, background 160ms;
 }
 
-.trivia-option:not(:disabled):is(:hover, :focus-visible) {
-  border-color: var(--card-sheen);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--card-sheen) 23%, #1b1322), #201824);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .trivia-option:not([aria-disabled="true"]):hover {
+    border-color: var(--card-sheen);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--card-sheen) 23%, #1b1322), #201824);
+  }
+}
+
+.trivia-option:not([aria-disabled="true"]):active { border-color: var(--card-light); }
+
+.trivia-option:focus-visible, .trivia-question-actions button:focus-visible {
+  outline: 2px solid var(--trivia-gold);
+  outline-offset: 2px;
 }
 
 .trivia-option-letter {
   display: grid;
-  flex: 0 0 28px;
   aspect-ratio: 1;
   place-items: center;
   border: 1px solid #b397b869;
@@ -543,8 +554,8 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 }
 
 .trivia-option-label { min-width: 0; overflow-wrap: anywhere; }
-.trivia-option:disabled { cursor: default; color: #c9bccc; }
-.trivia-option:disabled:not([data-result]) { opacity: .65; }
+.trivia-option[aria-disabled="true"] { cursor: default; color: #c9bccc; }
+.trivia-option[aria-disabled="true"]:not([data-result]) { opacity: .75; }
 .trivia-option[data-result="correct"] {
   color: #fff4dd;
   border-color: #ecbf79;
@@ -552,27 +563,43 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
   box-shadow: inset 0 1px #ffe5ad72, 0 0 15px #d795402b;
 }
 .trivia-option[data-result="wrong"] { color: #ffede3; border-color: #ca7f84; background: linear-gradient(135deg, #503039, #311e29); }
-.trivia-option-result { display: block; margin-top: 2px; font-size: .7rem; font-weight: 700; color: #ffddcf; }
-.trivia-option[data-result="correct"] .trivia-option-result { color: #ffe2a9; }
+.trivia-option-mark {
+  display: grid;
+  place-items: center;
+  height: 18px;
+  font: 700 1.1rem/1 system-ui, sans-serif;
+  color: #ffb6b1;
+}
 
-.trivia-hint {
-  justify-content: flex-start;
+.trivia-option[data-result="correct"] .trivia-option-mark { color: #ffe2a9; }
+
+.trivia-question-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   min-height: 44px;
   margin-top: 10px;
+}
+
+.trivia-question-actions .trivia-primary { margin-inline-start: auto; }
+
+.trivia-hint {
+  min-width: 108px;
   border-color: #c695546f;
   color: var(--trivia-gold);
   background: #1b1221;
-  white-space: normal;
 }
+
 .trivia-hint svg { color: var(--trivia-gold); }
-.trivia-clue { margin: 1px 0 0; padding: 8px 12px; border-left: 2px solid #ddae6b9e; color: var(--trivia-muted); background: #150f1dcf; }
+.trivia-clue { margin: 8px 0 0; padding: 8px 12px; border-left: 2px solid #ddae6b9e; color: var(--trivia-muted); background: #150f1dcf; }
 
 .trivia-reveal {
   border: 1px solid #a785576b;
   border-left: 3px solid #c58e6a;
   border-radius: 8px;
-  margin-top: 13px;
-  padding: clamp(12px, 2vw, 19px);
+  margin-top: 8px;
+  padding: 10px clamp(12px, 2vw, 18px);
   background: linear-gradient(130deg, #39222d, #140f1c);
 }
 
@@ -581,9 +608,10 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
   background: linear-gradient(130deg, #382819, #170f1f);
 }
 
-.trivia-reveal-title { font-size: clamp(1.05rem, 2vw, 1.53rem); text-wrap: pretty; scroll-margin-top: 10px; }
-.trivia-reveal [data-trivia-explanation] { margin: 7px 0 4px; color: #e4d7dd; font-size: .92rem; }
-.trivia-explore { display: inline-block; padding-block: 5px; color: var(--trivia-gold); font-size: .88rem; }
+.trivia-reveal-title { color: #ffcdc0; font-size: clamp(1rem, 2vw, 1.25rem); }
+.trivia-stage[data-result="correct"] .trivia-reveal-title { color: var(--trivia-gold); }
+.trivia-reveal [data-trivia-explanation] { margin: 0; color: #e4d7dd; font-size: .92rem; line-height: 1.48; }
+.trivia-explore { display: inline-flex; align-items: center; min-height: 44px; color: var(--trivia-gold); font-size: .88rem; }
 .trivia-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 
 .trivia-primary, .trivia-secondary {
@@ -684,6 +712,7 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 
 .trivia-collection {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: clamp(10px, 2vw, 19px);
@@ -738,8 +767,8 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 .trivia-related a { color: var(--trivia-gold); }
 
 @keyframes trivia-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes trivia-seal-stamp {
@@ -774,13 +803,13 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
   .trivia-card-label { font-size: clamp(.86rem, 2.3vw, 1.23rem); }
 }
 
-@media (max-width: 624px) {
+@media (max-width: 680px) {
   html:has(.trivia) { scroll-padding-top: 70px; }
-  .trivia-hero { min-height: 86px; }
-  .trivia-arena-toolbar { gap: 6px; padding: 8px 9px; }
-  .trivia-difficulties { flex: 1; }
-  .trivia-difficulties { display: grid; grid-template-columns: 1.25fr 1fr 1.12fr; gap: 1px; }
-  .trivia-difficulty { min-width: 0; min-height: 43px; flex-direction: column; padding: 3px 2px; gap: 3px; font-size: clamp(.66rem, 2.3vw, .8rem); }
+  .trivia-hero { min-height: 76px; padding-block: 7px; }
+  .trivia-hero-logo { width: clamp(112px, 27vw, 140px); }
+  .trivia-arena-toolbar { min-height: 67px; gap: 6px; padding: 8px 9px; }
+  .trivia-difficulties { display: grid; flex: 1; grid-template-columns: 1.2fr 1fr 1.1fr; gap: 1px; padding: 2px; }
+  .trivia-difficulty { min-width: 0; min-height: 44px; flex-direction: column; padding: 3px 2px; gap: 3px; font-size: clamp(.67rem, 2vw, .8rem); }
   .trivia-difficulty span { font-size: .66rem; }
   .trivia-back { margin-left: 0; }
   .trivia-board p { font-size: .86rem; }
@@ -789,9 +818,9 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
   .trivia-card-gem svg { width: 15px; height: 15px; }
   .trivia-card-label { margin-top: 4px; }
 
-  .trivia-stage { padding: 12px 12px 18px; }
+  .trivia-stage { min-height: 0; padding: 10px clamp(10px, 3vw, 18px) 16px; }
   .trivia-question-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .trivia-question-card { width: 100%; min-height: 72px; aspect-ratio: auto; }
+  .trivia-question-card { width: 100%; height: clamp(56px, 15vw, 72px); aspect-ratio: auto; }
   .trivia-question-card .trivia-card-face {
     flex-direction: row;
     justify-content: flex-end;
@@ -817,24 +846,26 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .trivia-options { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .trivia-option { min-height: 48px; gap: 9px; padding: 6px 9px; }
-  .trivia-option-letter { flex-basis: 22px; font-size: .73rem; }
+  .trivia-options { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
+  .trivia-option { grid-template-columns: 24px minmax(0, 1fr) 18px; min-height: 48px; padding: 6px 9px; }
+  .trivia-option-letter { font-size: .73rem; }
+  .trivia-question-actions .trivia-primary { padding-inline: 12px; font-size: .9rem; }
+  .trivia-collection { padding-block: 10px; }
 }
 
 @media (max-width: 354px) {
   .trivia-card-label { font-size: .75rem; }
+  .trivia-question-heading { font-size: 1.12rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .trivia *, .trivia *::before, .trivia *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-  .trivia-deck .trivia-card-back, .trivia-option:not(:disabled):is(:hover, :focus-visible) { transform: none; }
+  .trivia-deck .trivia-card-back { transform: none; }
   .trivia-deck:hover .trivia-deck-stack::before { transform: translate(2px, 8px) rotate(4deg); }
   .trivia-deck:hover .trivia-deck-stack::after { transform: translate(-3px, 5px) rotate(-3deg); }
 }
 
 html[data-motion-paused="true"] .trivia-deck { --lift: 0px; }
-html[data-motion-paused="true"] .trivia-deck .trivia-card-back,
-html[data-motion-paused="true"] .trivia-option:not(:disabled):is(:hover, :focus-visible) { transform: none; }
+html[data-motion-paused="true"] .trivia-deck .trivia-card-back { transform: none; }
 html[data-motion-paused="true"] .trivia-deck:hover .trivia-deck-stack::before { transform: translate(2px, 8px) rotate(4deg); }
 html[data-motion-paused="true"] .trivia-deck:hover .trivia-deck-stack::after { transform: translate(-3px, 5px) rotate(-3deg); }
