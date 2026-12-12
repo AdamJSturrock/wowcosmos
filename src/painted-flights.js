@@ -1,7 +1,4 @@
 // Public taxi nodes, direct connections and simplified in-game waypoints.
-// Blizzard TaxiNodes, TaxiPath, TaxiPathNode and UiMapAssignment via Wago Tools.
-// https://wago.tools/db2/TaxiPath?build=1.60.1.70862
-// https://wago.tools/db2/TaxiPath?build=1.15.9.70576
 // Coordinates refer to the untrimmed continent artwork.
 const taxiMaps = {
   forever: {

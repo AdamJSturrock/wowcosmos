@@ -129,6 +129,7 @@ test('robots.txt and the atlas guide link to the sitemap and pages on the config
   assert.ok(guide.includes('[WoWCosmos atlas](https://atlas.example/atlas/)'));
   assert.ok(guide.includes('[World of Warcraft FAQ](https://atlas.example/faq/)'));
   assert.ok(guide.includes('[Sitemap](https://atlas.example/sitemap.xml)'));
+  assert.doesNotMatch(guide, /RESEARCH\.md/i);
 
   const allLocaleSitemaps = LOCALES.map(locale => siteDiscovery.get(`/sitemap-${locale}.xml`).render(origin)).join('\n');
   const destinations = [...guide.matchAll(/\]\((https:\/\/atlas\.example\/[^)]*)\)/g)]

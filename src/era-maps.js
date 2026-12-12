@@ -53,10 +53,7 @@ export const tbcEasternKingdomsImage = wowhead('tbc', -3);
 const zoneId = name => name.toLowerCase().replaceAll("'", '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const center = bounds => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
 
-// Pre-Cataclysm TBC (2.5.4.44833) & Wrath (3.4.3.54261) Kalimdor and Eastern Kingdoms
-// UiMapAssignment coordinates from Blizzard client DB2 tables.
-// https://wago.tools/db2/UiMapAssignment/csv?build=2.5.4.44833
-// https://wago.tools/db2/UiMapAssignment/csv?build=3.4.3.54261
+// Pre-Cataclysm Kalimdor and Eastern Kingdoms.
 const tbcKalimdorRows = [
   ['Durotar', 14, [0.5171, 0.44803, 0.66078, 0.59171]],
   ['Mulgore', 215, [0.40812, 0.53286, 0.54773, 0.67247]],
@@ -151,9 +148,7 @@ function buildPreCataclysmZones(region, rows, isWrath) {
   });
 }
 
-// Pre-Midnight (Cataclysm 4.x through The War Within 11.2.7.65299) Eastern Kingdoms
-// UiMapAssignment bounds registered to the pre-Midnight continent plate (-3.jpg).
-// https://wago.tools/db2/UiMapAssignment/csv?build=11.2.7.65299
+// Eastern Kingdoms before Midnight.
 const preMidnightEasternBounds = {
   'arathi-highlands': [0.4737, 0.41687, 0.55904, 0.50228],
   badlands: [0.49272, 0.62728, 0.5681, 0.70264],

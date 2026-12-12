@@ -1,5 +1,3 @@
-// Normalized continent artwork assignments from Forever client 1.60.1.71091.
-// https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71091
 // Rectangles describe the zone image frame, which can overlap neighboring zones.
 export const foreverZoneBounds = {
   "durotar": [0.5171, 0.44803, 0.66078, 0.59171],
