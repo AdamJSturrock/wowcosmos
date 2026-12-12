@@ -62,7 +62,6 @@ export function renderTriviaPage(origin) {
       schema: [linkedData],
     }),
     assets: `
-      <link rel="preload" as="image" href="/src/trivia-card-art.webp" fetchpriority="low">
       <link rel="stylesheet" href="/src/trivia.css">
       <script type="module" src="/src/trivia.js"></script>`,
     body: `

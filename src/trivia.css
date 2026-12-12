@@ -247,12 +247,54 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
 }
 
 .trivia [data-category] { --card-ink: #211427; --card-light: #dfc4ff; --card-sheen: #b99bdf; }
-.trivia [data-category="lore"] { --art-x: 0%; --art-y: 0%; --card-ink: #2a1410; --card-light: #ffe3ac; --card-sheen: #fac478; }
-.trivia [data-category="places"] { --art-x: 50%; --art-y: 0%; --card-ink: #0c2025; --card-light: #b3f1ec; --card-sheen: #68c5c6; }
-.trivia [data-category="bosses"] { --art-x: 100%; --art-y: 0%; --card-ink: #331014; --card-light: #ffcdc0; --card-sheen: #ed897d; }
-.trivia [data-category="abilities"] { --art-x: 0%; --art-y: 100%; --card-ink: #211037; --card-light: #e8cbff; --card-sheen: #bc87fa; }
-.trivia [data-category="characters"] { --art-x: 50%; --art-y: 100%; --card-ink: #122618; --card-light: #cdf1cb; --card-sheen: #84c792; }
-.trivia [data-category="cosmos"] { --art-x: 100%; --art-y: 100%; --card-ink: #111936; --card-light: #cfdaff; --card-sheen: #91aafd; }
+.trivia [data-category="lore"] {
+  --card-art: url('/src/audio-tours/art/dark-portal.webp');
+  --card-art-position: 50% 47%;
+  --card-art-mobile-position: 50% 46%;
+  --card-ink: #2a1410;
+  --card-light: #ffe3ac;
+  --card-sheen: #fac478;
+}
+.trivia [data-category="places"] {
+  --card-art: url('/src/lore-eversong.webp');
+  --card-art-position: 58% 50%;
+  --card-art-mobile-position: 50% 58%;
+  --card-ink: #0c2025;
+  --card-light: #b3f1ec;
+  --card-sheen: #68c5c6;
+}
+.trivia [data-category="bosses"] {
+  --card-art: url('/src/audio-tours/art/ragnaros.webp');
+  --card-art-position: 52% 50%;
+  --card-art-mobile-position: 50% 41%;
+  --card-ink: #331014;
+  --card-light: #ffcdc0;
+  --card-sheen: #ed897d;
+}
+.trivia [data-category="abilities"] {
+  --card-art: url('/src/audio-tours/art/jaina-proudmoore.webp');
+  --card-art-position: 50% 26%;
+  --card-art-mobile-position: 50% 24%;
+  --card-ink: #211037;
+  --card-light: #e8cbff;
+  --card-sheen: #bc87fa;
+}
+.trivia [data-category="characters"] {
+  --card-art: url('/src/audio-tours/art/varian-wrynn.webp');
+  --card-art-position: 50% 27%;
+  --card-art-mobile-position: 50% 22%;
+  --card-ink: #122618;
+  --card-light: #cdf1cb;
+  --card-sheen: #84c792;
+}
+.trivia [data-category="cosmos"] {
+  --card-art: url('/src/lore-karesh.webp');
+  --card-art-position: 40% 50%;
+  --card-art-mobile-position: 50% 51%;
+  --card-ink: #111936;
+  --card-light: #cfdaff;
+  --card-sheen: #91aafd;
+}
 
 .trivia-deck {
   display: grid;
@@ -352,7 +394,7 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
   inset: 0 0 auto;
   z-index: -1;
   aspect-ratio: 1;
-  background: url('/src/trivia-card-art.webp') var(--art-x) var(--art-y) / 300% 200% no-repeat;
+  background: var(--card-art) var(--card-art-position) / cover no-repeat;
   mask-image: linear-gradient(#000 62%, #000e 76%, transparent);
 }
 
@@ -885,9 +927,10 @@ body:has(.trivia) .site-masthead { background-color: #10101a; }
     background: linear-gradient(90deg, #17101c00, var(--card-ink) 65%, var(--card-ink));
   }
   .trivia-question-card .trivia-card-art {
-    inset: 50% auto auto 0;
+    inset: 0 auto 0 0;
     width: 67%;
-    transform: translateY(-50%);
+    aspect-ratio: auto;
+    background-position: var(--card-art-mobile-position);
     mask-image: linear-gradient(90deg, #000 48%, transparent 94%);
   }
   .trivia-question-card .trivia-card-gem, .trivia-deal .trivia-card-gem { width: 26px; }
