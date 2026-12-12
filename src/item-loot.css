@@ -95,12 +95,6 @@
 
 .item-browse-list span { font-variant-numeric: tabular-nums; }
 
-.item-record-header {
-  display: grid;
-  align-items: start;
-  gap: 1.25rem;
-}
-
 .item-record-facts {
   display: flex;
   flex-wrap: wrap;
@@ -111,15 +105,7 @@
 .item-record-facts dt { font-size: .85rem; color: var(--item-muted); }
 .item-record-facts dd { margin: .12rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.item-record-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .65rem;
-  margin-top: 1rem;
-}
-
 .item-record-section { margin-block: 1.5rem; }
-.item-record-model { padding: 1rem; border: 1px solid var(--item-rule); border-radius: 8px; background: var(--item-surface); }
 
 .item-model-preview summary, .item-other-loot summary {
   min-height: 44px;
@@ -168,6 +154,5 @@
 
 @media (min-width: 740px) {
   .item-record-header:has(> .gear-tooltip) { grid-template-columns: minmax(0, 1fr) minmax(15rem, .72fr); }
-  .item-record-header > .gear-tooltip { margin: 0; }
   .item-record-nav a { max-width: 38%; }
 }

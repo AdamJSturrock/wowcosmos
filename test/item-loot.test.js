@@ -84,7 +84,9 @@ test('base armor tooltips use exact item stats and keep unknown gear out of swap
   assert.match(detail, /\+14 Haste/);
   assert.match(detail, /href="\/items\/compare\/\?a=221176"/);
   assert.match(detail, /href="\/items\/compare\/\?a=221176&amp;b=221095"/);
-  assert.match(detail, /src="\/src\/item-icon-nerubian-cloth-chest.webp"/);
+  assert.match(detail, /class="item-gear-identity gear-quality-3"[^>]*>\s*<img[^>]*item-icon-nerubian-cloth-chest.webp[^>]*>\s*<div>\s*<h1[^>]*>Arachnofrost Vest<\/h1>/);
+  assert.ok(detail.indexOf('15 Armor') < detail.indexOf('Compare gear'));
+  assert.ok(!detail.includes('data-item-model-link'));
   assert.deepEqual(gearComparison(vest, tunic), {
     comparable: true,
     rows: [
@@ -174,6 +176,9 @@ test('the Worker serves full Retail item documents and preserves the acquisition
   assert.ok(renderItemBrowsePage(itemBrowsePagePath(position), origin).includes('id="item-221176"'));
   assert.ok(html.includes('href="/items/arachnofrost-vest/"'));
   assert.ok(html.includes('Item Level 74'));
+  assert.ok(html.indexOf('15 Armor') < html.indexOf('Compare gear'));
+  assert.ok(html.indexOf('Compare gear') < html.indexOf('<dt>Item ID</dt>'));
+  assert.ok(!html.includes('data-item-model-link'));
   assert.ok(html.includes('href="/items/compare/?a=221176"'));
   assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '">'));
 
@@ -185,9 +190,14 @@ test('the Worker serves full Retail item documents and preserves the acquisition
   for (const item of items.filter(entry => entry.modelSlug)) {
     const detail = await worker.fetch(new Request(origin + itemRecordPath(item.id)), env);
     const markup = await detail.text();
-    assert.ok(markup.includes('id="item-model"'));
-    assert.ok(markup.includes(`href="/models/${item.modelSlug}/"`));
-    assert.ok(markup.includes(`/models/embed/?model=${item.modelSlug}&amp;controls=minimal`));
+    const guide = renderItemsPage(itemPageForId(item.id, 'retail'), origin);
+    for (const page of [markup, guide]) {
+      assert.ok(page.includes('id="item-model"'));
+      assert.ok(page.includes(`src="/src/item-art-${item.slug}.webp"`));
+      assert.ok(page.includes(`href="/models/${item.modelSlug}/" data-item-model-link`));
+      assert.ok(page.includes(`data-item-model-src="/models/embed/?model=${item.modelSlug}&amp;controls=minimal"`));
+      assert.ok(!page.includes(`src="/models/embed/?model=${item.modelSlug}&amp;controls=minimal" loading=`));
+    }
   }
 
   const head = await worker.fetch(new Request(origin + path, { method: 'HEAD' }), env);

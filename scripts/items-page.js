@@ -1,11 +1,12 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
-import { compareGearPath, renderGearTooltip } from '../src/item-gear.js';
+import { compareGearPath } from '../src/item-gear.js';
 import itemGear from './item-gear-data.js';
 import { itemPath, items } from '../src/items-data.js';
 import { itemBrowsePath, itemComparePath, itemRecordPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderItemSearchForm } from './item-search-form.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { itemArtPath, renderItemGearHeader, renderItemModelHeader } from './item-detail-header.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
 
@@ -21,12 +22,11 @@ const featured = itemsBySlug.get('invincibles-reins');
 
 const icon = (name, size = 16) => brandIcon(name, { size });
 const arrow = '<span aria-hidden="true">→</span>';
-const art = item => `/src/item-art-${item.slug}.webp`;
 const artAlt = item => item.encounter ? `One of the Fangs of the Queen, the encounter that drops ${item.name}` : `3D render of ${item.name}`;
 const modelPath = item => `${modelsPath}${item.modelSlug || item.encounter.modelSlug}/`;
 
 function picture(item, { priority = false, decorative = false } = {}) {
-  return `<img src="${art(item)}" alt="${decorative ? '' : escape(artAlt(item))}" width="900" height="650"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+  return `<img src="${itemArtPath(item)}" alt="${decorative ? '' : escape(artAlt(item))}" width="900" height="650"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
 
 function breadcrumbs(item) {
@@ -116,11 +116,15 @@ function renderWaypoints({ waypoints, waypointMap }) {
   </section>`;
 }
 
-function renderEncounter({ title, description, modelSlug }) {
+function renderEncounter(item) {
+  const { title, description, modelSlug } = item.encounter;
   const model = encodeURIComponent(modelSlug);
   return `<section class="item-details-block item-encounter" id="item-encounter" aria-labelledby="item-encounter-title">
     <h2 id="item-encounter-title">${escape(title)} in 3D</h2>
     <p>${escape(description)}</p>
+    <figure class="item-detail-art item-art item-encounter-art" data-item-art="${item.slug}">
+      ${picture(item)}<figcaption class="items-art-caption">${escape(title)}</figcaption>
+    </figure>
     <iframe title="${escape(title)} in 3D" src="${modelsEmbedPath}?model=${model}&amp;controls=minimal" loading="lazy" allowfullscreen></iframe>
     <p><a href="${modelsPath}${model}/">Open the full 3D Model Viewer ${arrow}</a></p>
   </section>`;
@@ -129,6 +133,7 @@ function renderEncounter({ title, description, modelSlug }) {
 function renderDetail(item) {
   const gear = itemGear[item.id];
   const [mapLabel, mapUrl] = item.map;
+  const mapAction = `<a class="item-secondary-button" href="${escape(mapUrl)}">${icon('pin', 18)} Open map</a>`;
   const links = [...item.related, ['View Retail item record', itemRecordPath(item.id)]];
   if (item.slug === 'arachnofrost-vest') {
     links.unshift(['Compare with Shadowed Orator’s Tunic', compareGearPath(item.id, 221095)]);
@@ -142,23 +147,12 @@ function renderDetail(item) {
   ];
   return `<article class="items-explorer library-content" aria-labelledby="item-title">
     ${renderBreadcrumbs(item)}
-    <header class="items-hero item-hero${gear ? ' item-gear-hero' : ''}" data-item-art="${item.slug}">
-      <div class="items-hero-copy">
-        <p class="item-edition">${escape(item.kind)} <span aria-hidden="true">·</span> ${escape(item.editionLabel)}</p>
-        <h1 id="item-title">${escape(item.name)}</h1>
-        ${gear ? `<p class="item-gear-source"><strong>${escape(item.source)}</strong> <span aria-hidden="true">·</span> ${escape(item.location)}</p>` : ''}
-        <p>${escape(gear ? 'Cloth chest armor with Critical Strike and Haste.' : item.summary)}</p>
-        <div class="item-actions">
-          ${gear ? `<a class="library-button" href="${escape(compareGearPath(item.id))}">Compare gear ${arrow}</a>` : ''}
-          <a class="${gear ? 'item-secondary-button' : 'library-button'}" href="${escape(mapUrl)}">${icon('pin', 18)} Open map</a>
-          <a class="item-secondary-button" href="${item.encounter ? '#item-encounter' : escape(modelPath(item))}">${icon('cube', 18)} ${item.encounter ? 'Inspect encounter' : 'View in 3D'}</a>
-        </div>
-      </div>
-      ${gear ? renderGearTooltip(item.name, gear, { showName: false }) : `<figure class="item-detail-art item-art">
-        ${picture(item, { priority: true })}
-        ${item.encounter ? `<figcaption class="items-art-caption">${escape(item.encounter.title)}</figcaption>` : ''}
-      </figure>`}
-    </header>
+    ${gear ? renderItemGearHeader({
+      name: item.name, titleId: 'item-title', gear, source: item.source, location: item.location,
+      actions: `<a class="library-button" href="${escape(compareGearPath(item.id))}">Compare gear ${arrow}</a>
+        ${mapAction}
+        ${item.encounter ? `<a class="item-secondary-button" href="#item-encounter">${icon('cube', 18)} Inspect encounter</a>` : ''}`,
+    }) : renderItemModelHeader(item, { titleId: 'item-title', secondaryAction: mapAction })}
     <nav class="item-contents" aria-label="On this page">
       ${sections.map(([label, section]) => `<a href="#${section}">${escape(label)}</a>`).join('')}
     </nav>
@@ -169,10 +163,7 @@ function renderDetail(item) {
           <ol class="item-steps" role="list">${item.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
         </section>
         ${renderWaypoints(item)}
-        ${gear && item.encounter ? `<figure class="item-detail-art item-art item-encounter-art" data-item-art="${item.slug}">
-          ${picture(item)}<figcaption class="items-art-caption">${escape(item.encounter.title)}</figcaption>
-        </figure>` : ''}
-        ${item.encounter ? renderEncounter(item.encounter) : ''}
+        ${item.encounter ? renderEncounter(item) : ''}
       </div>
       <aside class="item-guide-side" aria-label="Item details and routes">
         <section class="item-details-block item-facts" aria-labelledby="item-facts-title">
@@ -232,7 +223,7 @@ function structuredData(item, url, origin) {
       {
         '@type': 'ImageObject',
         '@id': imageId,
-        contentUrl: absolute(art(visual)),
+        contentUrl: absolute(itemArtPath(visual)),
         caption: artAlt(visual),
         width: 900,
         height: 650,
@@ -274,15 +265,16 @@ export function renderItemsPage(path, origin) {
     basePath: path,
     localized: false,
     head: renderEditorialHead({
-      origin, path, title, description, image: { ...image, schemaPath: art(item || featured) },
+      origin, path, title, description, image: { ...image, schemaPath: itemArtPath(item || featured) },
       keywords: item
         ? [...new Set([item.name, item.source, item.location, item.kind])]
         : ['World of Warcraft items', 'WoW mount guides', 'Retail raid loot', 'WoW dungeon drops'],
       schema: structuredData(item, url, origin),
     }),
     assets: '<link rel="stylesheet" href="/src/items.css">' +
+      (item ? '<link rel="stylesheet" href="/src/item-detail.css">' : '<script type="module" src="/src/items.js"></script>') +
       (itemGear[item?.id] ? '<link rel="stylesheet" href="/src/item-gear.css">' : '') +
-      (item ? '' : '<script type="module" src="/src/items.js"></script>'),
+      (item?.modelSlug ? '<script type="module" src="/src/item-model-preview.js"></script>' : ''),
     body: item ? renderDetail(item) : renderIndex(),
   });
 }

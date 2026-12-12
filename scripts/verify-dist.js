@@ -83,6 +83,8 @@ export function expectedDistPaths() {
     `${itemComparePath}index.html`,
     '/src/item-gear.js',
     '/src/item-gear.css',
+    '/src/item-detail.css',
+    '/src/item-model-preview.js',
     '/src/item-compare.js',
     '/src/item-icon-nerubian-cloth-chest.webp',
     '/src/item-loot.js',

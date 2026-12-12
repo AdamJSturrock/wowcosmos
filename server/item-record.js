@@ -1,10 +1,11 @@
 import { escape } from '../src/cartography.js';
 import { normalizeLootName, parseLootItemId, itemLootDataPath } from '../src/item-loot.js';
-import { compareGearPath, renderGearTooltip } from '../src/item-gear.js';
+import { compareGearPath } from '../src/item-gear.js';
 import { itemGuideForId, itemPath } from '../src/items-data.js';
 import { itemBrowsePagePath, itemBrowsePath, itemLootPath, itemRecordPath, itemRecordRoot, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from '../scripts/catalogue-page.js';
 import { renderEditorialHead } from '../scripts/editorial-seo.js';
+import { renderItemGearHeader, renderItemModelHeader } from '../scripts/item-detail-header.js';
 import { itemBrowsePreview } from '../scripts/item-browse-preview.js';
 import { renderItemSearchForm } from '../scripts/item-search-form.js';
 
@@ -65,15 +66,25 @@ function renderBreadcrumbs(name) {
 function renderRecord(id, name, sources, gear, details, origin) {
   const path = itemRecordPath(id);
   const guide = itemGuideForId(id, 'retail');
-  const stats = renderGearTooltip(name, gear, { showName: false });
   const model = guide?.modelSlug;
-  const modelLabel = guide?.category === 'mounts' ? 'Mount' : 'Item';
+  const hasDisplay = Boolean(gear || model);
   const locationCount = new Set(sources.map(([instance]) => instance)).size;
-  const actions = [
-    guide ? `<a class="library-button" href="${escape(itemPath(guide))}">Read the acquisition guide</a>` : '',
-    stats ? `<a class="library-button" href="${escape(compareGearPath(id))}">Compare gear</a>` : '',
-    model ? `<a class="library-button" href="#item-model">${modelLabel} in 3D</a>` : '',
-  ].filter(Boolean);
+  const facts = `<dl class="item-record-facts${hasDisplay ? ' item-record-details' : ''}">
+    <div><dt>Item ID</dt><dd>${id}</dd></div>
+    ${locationCount ? `<div><dt>Drop locations</dt><dd>${locationCount}</dd></div>` : ''}
+  </dl>`;
+  const guideLink = guide ? `<a class="item-secondary-button" href="${escape(itemPath(guide))}">Acquisition guide</a>` : '';
+  const titleId = 'item-record-title';
+  const [knownLocation, knownSource] = sources.length === 1 ? sources[0] : [];
+  const actions = `<a class="library-button" href="${escape(compareGearPath(id))}">Compare gear</a>${guideLink}`;
+  const header = gear ? renderItemGearHeader({
+    name, titleId, gear, source: guide?.source ?? knownSource, location: guide?.location ?? knownLocation, actions,
+  }) : model ? renderItemModelHeader({ ...guide, name, editionLabel: 'Retail' }, { titleId, secondaryAction: guideLink })
+    : `<header class="item-loot-header">
+      <h1 id="${titleId}">${escape(name)}</h1>
+      <p class="item-edition">Retail</p>
+      ${facts}
+    </header>`;
   let description = guide?.summary || `${name}, item ${id} in Retail World of Warcraft.`;
   if (sources.length === 1) description = `${name} drops from ${sources[0][1]} in ${sources[0][0]} in Retail World of Warcraft.`;
   if (sources.length > 1) description = `Find encounter drops and maps for ${name} in Retail World of Warcraft.`;
@@ -99,27 +110,13 @@ function renderRecord(id, name, sources, gear, details, origin) {
       mainEntity: { '@type': 'Thing', name, identifier: String(id) },
     }),
     assets: '<link rel="stylesheet" href="/src/items.css"><link rel="stylesheet" href="/src/item-loot.css">' +
-      (stats ? '<link rel="stylesheet" href="/src/item-gear.css">' : ''),
+      (hasDisplay ? '<link rel="stylesheet" href="/src/item-detail.css">' : '') +
+      (gear ? '<link rel="stylesheet" href="/src/item-gear.css">' : '') +
+      (model ? '<script type="module" src="/src/item-model-preview.js"></script>' : ''),
     body: `<article class="item-loot items-explorer library-content" aria-labelledby="item-record-title">
       ${renderBreadcrumbs(name)}
-      <header class="item-loot-header item-record-header">
-        <div>
-          <p class="item-edition">Retail${guide?.kind ? ` · ${escape(guide.kind)}` : ''}</p>
-          <h1 id="item-record-title">${escape(name)}</h1>
-          <dl class="item-record-facts">
-            <div><dt>Item ID</dt><dd>${id}</dd></div>
-            ${locationCount ? `<div><dt>Drop locations</dt><dd>${locationCount}</dd></div>` : ''}
-          </dl>
-          ${guide ? `<p>${escape(guide.summary)}</p>` : ''}
-          ${actions.length ? `<div class="item-record-actions">${actions.join('')}</div>` : ''}
-        </div>
-        ${stats}
-      </header>
-      ${model ? `<section class="item-record-section item-record-model" id="item-model" aria-labelledby="item-model-title">
-        <h2 id="item-model-title">${modelLabel} model</h2>
-        <a href="${modelsPath}${encodeURIComponent(model)}/">Open ${modelLabel.toLowerCase()} in Model Viewer</a>
-        ${renderModelPreview(model, name, `Preview ${modelLabel.toLowerCase()} in 3D`)}
-      </section>` : ''}
+      ${header}
+      ${hasDisplay ? facts : ''}
       ${sources.length ? `<section class="item-record-section" aria-labelledby="item-record-drops">
         <h2 id="item-record-drops">Where it drops</h2>
         <ul class="item-loot-list">${sources.map(source => renderSource(id, name, source)).join('')}</ul>

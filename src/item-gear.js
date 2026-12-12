@@ -40,23 +40,38 @@ export function gearType(record) {
   return gear ? `${materials[gear.material]} ${slots[gear.slot].toLowerCase()}` : '';
 }
 
-export function renderGearTooltip(name, record, { showName = true } = {}) {
-  const gear = unpackGear(record);
-  if (!gear) return '';
-  const icon = gear.icon
+function gearIcon(gear) {
+  return gear.icon
     ? `<img class="gear-icon" src="/src/item-icon-${escape(gear.icon)}.webp" alt="" width="56" height="56" decoding="async">`
     : '';
+}
+
+function gearLevel(gear) {
+  return `<p class="gear-level">Item Level ${numberFormat.format(gear.level)}</p>
+    <p class="gear-quality-name">${qualities[gear.quality]} <span aria-hidden="true">·</span> Retail base item</p>`;
+}
+
+export function renderGearIdentity(name, record, titleId) {
+  const gear = unpackGear(record);
+  return `<div class="item-gear-identity gear-quality-${gear.quality}">
+    ${gearIcon(gear)}
+    <div>
+      <h1 id="${titleId}">${escape(name)}</h1>
+      ${gearLevel(gear)}
+    </div>
+  </div>`;
+}
+
+export function renderGearTooltip(name, record, { showIdentity = true } = {}) {
+  const gear = unpackGear(record);
+  if (!gear) return '';
   const rows = stats.filter(([stat]) => gear.attributes[stat]).map(([stat, label]) =>
     `<li${stat === 7 || stat < 7 || stat >= 71 ? '' : ' class="gear-secondary"'}>+${numberFormat.format(gear.attributes[stat])} ${label}</li>`);
   return `<section class="gear-tooltip gear-quality-${gear.quality}" aria-label="${escape(name)} base item stats">
-    <div class="gear-tooltip-header">
-      ${icon}
-      <div>
-        ${showName ? `<h2>${escape(name)}</h2>` : ''}
-        <p class="gear-level">Item Level ${numberFormat.format(gear.level)}</p>
-        <p class="gear-quality-name">${qualities[gear.quality]} <span aria-hidden="true">·</span> Retail base item</p>
-      </div>
-    </div>
+    ${showIdentity ? `<div class="gear-tooltip-header">
+      ${gearIcon(gear)}
+      <div><h2>${escape(name)}</h2>${gearLevel(gear)}</div>
+    </div>` : ''}
     <div class="gear-slot"><span>${slots[gear.slot]}</span><span>${materials[gear.material]}</span></div>
     <ul class="gear-attributes" aria-label="Armor and attributes">
       <li>${numberFormat.format(gear.armor)} Armor</li>${rows.join('')}
