@@ -530,7 +530,7 @@ for (let i = 0; i < batch.length; i++) {
   } catch (err) {
     console.error(`  ✗ Upload error for ${item.id}:`, err.message);
     if (err.isQuota) {
-      if (exactPublishAt) process.exitCode = 1;
+      if (exactPublishAt) process.exitCode = 75;
       console.warn('\nYouTube reported an upload limit or API quota error.');
       console.warn('Progress has been saved. Run again tomorrow (or schedule via autopilot) to continue automatically!');
       break;

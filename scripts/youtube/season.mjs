@@ -5,8 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { generateVideoQueue } from './lib/catalog.mjs';
 import { buildLoreVideos } from './lib/lore-catalog.mjs';
+import { importSeasonRenders } from './lib/import-renders.mjs';
 import { LEAD_MS, SLOT_MS, YEAR_MS, planReleaseSlots } from './lib/release-calendar.mjs';
-import { EXPORT_ROOT, loadQueue, saveQueue } from './lib/paths.mjs';
+import { EXPECTED_CHANNEL_ID, EXPORT_ROOT, TOKENS_PATH, loadQueue, saveQueue } from './lib/paths.mjs';
 
 const args = process.argv.slice(2);
 const flag = key => args.find(arg => arg.startsWith(`--${key}=`))?.slice(key.length + 3);
@@ -61,7 +62,7 @@ if (args.includes('--prepare') || args.includes('--preview-season')) {
   if (!queue?.season && slots.length !== 2920) throw new Error(`Only ${slots.length} of 2920 launch slots can be filled.`);
   queue = {
     ...generated, ...queue, items, summary: aggregate(items),
-    season: { start: new Date(start).toISOString(), end: new Date(end).toISOString() },
+    season: { ...queue?.season, start: new Date(start).toISOString(), end: new Date(end).toISOString() },
   };
   if (args.includes('--prepare')) saveQueue(queue);
   console.log(JSON.stringify({
@@ -73,6 +74,53 @@ if (args.includes('--prepare') || args.includes('--preview-season')) {
 }
 
 if (!queue?.season) throw new Error('Prepare the season before planning uploads.');
+if (queue.season.inFlight) {
+  const slot = queue.season.inFlight;
+  if (!args.includes('--reconcile')) throw new Error(`Unconfirmed upload for ${slot.id}. Run --reconcile before starting another transfer.`);
+  const item = queue.items.find(job => job.id === slot.id);
+  const { access_token } = JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf8'));
+  async function youtube(resource, params) {
+    const url = new URL('https://www.googleapis.com/youtube/v3/' + resource);
+    url.search = new URLSearchParams(params);
+    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + access_token }, signal: AbortSignal.timeout(10000) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(resource + ' HTTP ' + response.status + ': ' + data.error?.message);
+    return data;
+  }
+  const { items: channels } = await youtube('channels', { part: 'contentDetails', mine: 'true' });
+  if (channels[0]?.id !== EXPECTED_CHANNEL_ID) throw new Error('Unexpected YouTube channel.');
+  const recent = await youtube('playlistItems', {
+    part: 'contentDetails', playlistId: channels[0].contentDetails.relatedPlaylists.uploads, maxResults: '50',
+  });
+  const ids = item.youtubeVideoId ? [item.youtubeVideoId] : recent.items.map(entry => entry.contentDetails.videoId);
+  const videos = ids.length ? await youtube('videos', { part: 'snippet,status', id: ids.join(',') }) : { items: [] };
+  const logged = new Set(queue.items.filter(job => job.id !== item.id).map(job => job.youtubeVideoId));
+  const matches = videos.items.filter(video => !logged.has(video.id) && video.snippet.channelId === EXPECTED_CHANNEL_ID
+    && video.snippet.title === item.meta.title && video.snippet.description === item.meta.description);
+  const [confirmed] = matches;
+  if (matches.length === 1 && (Date.parse(confirmed.status.publishAt) === Date.parse(slot.publishAt)
+    || (confirmed.status.privacyStatus === 'public' && Math.abs(Date.parse(confirmed.snippet.publishedAt) - Date.parse(slot.publishAt)) < 600000))) {
+    Object.assign(item, {
+      status: 'uploaded', youtubeVideoId: confirmed.id,
+      youtubeUrl: 'https://www.youtube.com/' + (item.meta.isShort ? 'shorts/' : 'watch?v=') + confirmed.id,
+      uploadedAt: item.uploadedAt ?? slot.startedAt, scheduledPublishAt: slot.publishAt,
+    });
+    console.log(`Recovered the scheduled YouTube upload ${confirmed.id} for ${item.id}.`);
+  } else if (matches.length === 0 && !item.youtubeVideoId && !recent.nextPageToken
+    && now - Date.parse(slot.startedAt) >= 30 * 60000) {
+    console.log(`The channel uploads playlist contains no match for ${item.id}; released the unconfirmed slot.`);
+  } else {
+    throw new Error(`Could not safely reconcile ${item.id}. Verify its upload and publish time in YouTube Studio.`);
+  }
+  delete queue.season.inFlight;
+  saveQueue(queue);
+  process.exit(0);
+}
+if (flag('import')) {
+  if (!flag('snapshot') || !flag('plan')) throw new Error('Import requires --snapshot and --plan.');
+  console.log(JSON.stringify(importSeasonRenders({ staging: flag('import'), snapshot: flag('snapshot'), plan: flag('plan') })));
+  process.exit(0);
+}
 const uploadedToday = queue.items.flatMap(item => [item, ...(item.replacedUploads ?? [])])
   .filter(item => item.uploadedAt && today.format(new Date(item.uploadedAt)) === today.format(now)).length;
 const bufferDays = Number(flag('buffer-days') ?? 30);
@@ -99,16 +147,26 @@ const next = plan.filter(job => {
   const item = queue.items.find(i => i.id === job.id);
   return item.status === 'rendered' && fs.existsSync(path.resolve(EXPORT_ROOT, item.outputPath));
 });
-if (next.length !== plan.length) throw new Error('The release plan contains unfinished renders.');
+if (plan.length && next.length === 0) throw new Error('No videos in the release plan are ready.');
+if (next.length < plan.length) console.warn(`Publishing ${next.length} of ${plan.length} planned videos with finished renders.`);
 
 const upload = path.join(path.dirname(fileURLToPath(import.meta.url)), 'upload-youtube.mjs');
 for (const slot of next) {
-  const before = loadQueue().items.find(item => item.id === slot.id);
+  const snapshot = loadQueue();
+  const before = snapshot.items.find(item => item.id === slot.id);
   if (before?.status !== 'rendered') throw new Error(`Queue status changed for ${slot.id}.`);
+  if (snapshot.season.inFlight) throw new Error('Another transfer is in progress.');
+  snapshot.season.inFlight = { ...slot, startedAt: new Date().toISOString() };
+  saveQueue(snapshot);
   const result = spawnSync(process.execPath, [
     upload, `--id=${slot.id}`, `--publish-at=${slot.publishAt}`, '--privacy=public', '--playlists',
   ], { stdio: 'inherit' });
-  const after = loadQueue().items.find(item => item.id === slot.id);
+  const updated = loadQueue();
+  const after = updated.items.find(item => item.id === slot.id);
+  if (result.status === 75 || (result.status === 0 && after?.status === 'uploaded' && after.scheduledPublishAt === slot.publishAt)) {
+    delete updated.season.inFlight;
+    saveQueue(updated);
+  }
   if (result.status !== 0 || after?.status !== 'uploaded' || after.scheduledPublishAt !== slot.publishAt) {
     throw new Error(`Stopped at ${slot.id}. Check YouTube and the queue before retrying.`);
   }

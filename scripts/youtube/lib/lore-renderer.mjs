@@ -12,7 +12,7 @@ const FPS = 30;
 const AUDIO = ['-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2'];
 const VIDEO = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p'];
 const normalizeAudio = 'loudnorm=I=-16:TP=-1.5:LRA=11,apad';
-const run = (args, opts = {}) => execFileSync('ffmpeg', ['-y', '-v', 'error', ...args], { stdio: 'inherit', ...opts });
+const run = args => execFileSync('ffmpeg', ['-nostdin', '-y', '-v', 'error', ...args], { stdio: 'inherit' });
 const local = (url) => path.join(REPO_ROOT, url.replace(/^\//, ''));
 
 function audioDuration(file) {
