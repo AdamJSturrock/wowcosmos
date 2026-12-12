@@ -1,8 +1,9 @@
 import { audioTours } from '../src/audio-tours-data.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
+import { escape as escapeXml } from '../src/cartography.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
-import { DEFAULT_LOCALE, LOCALES, localizePath } from '../src/i18n.js';
+import { DEFAULT_LOCALE, LOCALES, localizePath, tr } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
 import { policyPages } from './policy-pages.js';
 import {
@@ -20,11 +21,13 @@ import {
   storePath,
   toursPath,
   videosPath,
+  videoWatchPath,
 } from '../src/library-paths.js';
+import { loreVideos, youtubePlayerUrl, youtubeThumbUrl } from '../src/lore-videos.js';
 import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
-const escapeXml = value => value.replaceAll('&', '&amp;');
+const videoSitemapPath = '/sitemap-videos.xml';
 
 const totalUnique3DModels = new Set([
   ...Object.values(boss3DManifest).map(entry => entry.file),
@@ -53,6 +56,7 @@ function canonicalPaths() {
     modelsEmbedDocsPath,
     ...libraryPaths,
     videosPath,
+    ...loreVideos.map(video => videoWatchPath(video.id)),
     merchandisePath,
     storePath,
     storeDigitalPath,
@@ -85,16 +89,15 @@ function renderUrlset(origin, locale, paths) {
 
 function renderSitemapIndex(origin) {
   const lastmod = buildDate();
-  const sitemaps = [
-    ...LOCALES.map(locale => {
-      const loc = escapeXml(new URL(`/sitemap-${locale}.xml`, origin).href);
-      return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
-    }),
-    ...LOCALES.map(locale => {
-      const loc = escapeXml(new URL(`/sitemap-models-${locale}.xml`, origin).href);
-      return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
-    }),
+  const paths = [
+    ...LOCALES.map(locale => `/sitemap-${locale}.xml`),
+    ...LOCALES.map(locale => `/sitemap-models-${locale}.xml`),
+    videoSitemapPath,
   ];
+  const sitemaps = paths.map(path => {
+    const loc = escapeXml(new URL(path, origin).href);
+    return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
+  });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -110,6 +113,31 @@ function renderLocaleSitemap(origin, locale) {
 
 function renderModelsLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, modelDetailPaths);
+}
+
+function renderVideoSitemap(origin) {
+  const entries = LOCALES.flatMap(locale => loreVideos.map(video => {
+    const url = new URL(localizePath(videoWatchPath(video.id), locale), origin).href;
+    return [
+      '  <url>',
+      `    <loc>${escapeXml(url)}</loc>`,
+      '    <video:video>',
+      `      <video:thumbnail_loc>${escapeXml(youtubeThumbUrl(video.id))}</video:thumbnail_loc>`,
+      `      <video:title>${escapeXml(tr(video.title, locale))}</video:title>`,
+      `      <video:description>${escapeXml(tr(video.summary, locale))}</video:description>`,
+      `      <video:player_loc>${escapeXml(youtubePlayerUrl(video.id))}</video:player_loc>`,
+      ...(video.uploadDate ? [`      <video:publication_date>${escapeXml(video.uploadDate)}</video:publication_date>`] : []),
+      '    </video:video>',
+      '  </url>',
+    ].join('\n');
+  }));
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
+    ...entries,
+    '</urlset>',
+    '',
+  ].join('\n');
 }
 
 function renderLlmsTxt(origin) {
@@ -171,7 +199,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [Digital Store](${new URL(storeDigitalPath, origin).href}): Compare Battle.net gift cards, World of Warcraft game time, and expansion keys.
 - [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to the Blizzard Gear Store and Amazon.
 - [Warcraft Community Hub](${new URL(communityPath, origin).href}): Browse top World of Warcraft influencers, lore creators, ranked fan-made websites, and interactive Azeroth maps.
-- [Sitemap](${sitemap}): Sitemap index linking to all five core language sitemaps (\`/sitemap-en.xml\`.. \`/sitemap-it.xml\`) and five dedicated 3D Model sitemaps (\`/sitemap-models-en.xml\`.. \`/sitemap-models-it.xml\`) covering atlas, audio tours, 3D model dossiers, embed docs, library, videos, store, merchandise, community, and policy pages.
+- [Sitemap](${sitemap}): Sitemap index linking to five core language sitemaps, five dedicated 3D model sitemaps, and a video sitemap covering all five languages.
 - [Map and travel research](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/RESEARCH.md): Source references and notes on map coverage, travel data and the Worlds view.
 - [Contributing guide](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/CONTRIBUTING.md): Local setup, map review and contribution guidance.
 `;
@@ -187,6 +215,7 @@ export const siteDiscovery = new Map([
     `/sitemap-models-${locale}.xml`,
     { contentType: 'application/xml; charset=utf-8', render: origin => renderModelsLocaleSitemap(origin, locale) },
   ]),
+  [videoSitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderVideoSitemap }],
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
     render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\nDisallow: /models-dossier.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,

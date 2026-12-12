@@ -140,11 +140,12 @@ export const podcastCallout = {
   ],
 };
 
-// Every YouTube video ID below has been verified via YouTube oEmbed.
+// Video IDs were verified via YouTube oEmbed. Dates are from each video’s YouTube publication metadata.
 export const loreVideos = [
   // Start Here · Full Warcraft History
   {
     id: '2gzICQiAVmY',
+    uploadDate: '2024-08-15T10:34:14-07:00',
     title: 'The History of World of Warcraft Explained in 1 Hour',
     creator: 'karazhan-library',
     collection: 'start-here',
@@ -157,6 +158,7 @@ export const loreVideos = [
   },
   {
     id: 'RKsNKZi5Ct8',
+    uploadDate: '2019-09-01T15:00:03-07:00',
     title: 'The Story of Warcraft - Full Version 2.0 [Lore]',
     creator: 'nobbel87',
     collection: 'start-here',
@@ -168,6 +170,7 @@ export const loreVideos = [
   },
   {
     id: 'MpxyRu1qx4U',
+    uploadDate: '2016-04-03T15:00:01-07:00',
     title: 'The Story of The Warcraft Universe - Origin [Lore]',
     creator: 'nobbel87',
     collection: 'start-here',
@@ -179,6 +182,7 @@ export const loreVideos = [
   },
   {
     id: 'UAMXHp7KbFo',
+    uploadDate: '2026-08-10T12:45:03-07:00',
     title: 'The World of Warcraft Lore Iceberg Explained',
     creator: 'karazhan-library',
     collection: 'start-here',
@@ -189,6 +193,7 @@ export const loreVideos = [
   },
   {
     id: 'i_-O6yVWrgQ',
+    uploadDate: '2022-03-13T09:00:38-07:00',
     title: 'Everything You NEED to Know About Dragons in Warcraft',
     creator: 'platinum-wow',
     collection: 'start-here',
@@ -199,6 +204,7 @@ export const loreVideos = [
   },
   {
     id: 'QMf4TqH8_nU',
+    uploadDate: '2026-04-16T12:51:05-07:00',
     title: 'The (almost) Complete Story of WoW Midnight',
     creator: 'karazhan-library',
     collection: 'start-here',
@@ -211,6 +217,7 @@ export const loreVideos = [
   // Official Expansion Cinematic Trailers
   {
     id: 'vlVSJ0AvZe0',
+    uploadDate: '2010-01-22T17:49:07-08:00',
     title: 'World of Warcraft Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -223,6 +230,7 @@ export const loreVideos = [
   },
   {
     id: 'IBHL_-biMrQ',
+    uploadDate: '2010-01-22T18:18:50-08:00',
     title: 'World of Warcraft: The Burning Crusade Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -235,6 +243,7 @@ export const loreVideos = [
   },
   {
     id: 'BCr7y4SLhck',
+    uploadDate: '2010-01-22T18:31:56-08:00',
     title: 'World of Warcraft: Wrath of the Lich King Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -247,6 +256,7 @@ export const loreVideos = [
   },
   {
     id: 'Wq4Y7ztznKc',
+    uploadDate: '2010-10-17T11:36:57-07:00',
     title: 'World of Warcraft: Cataclysm Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -259,6 +269,7 @@ export const loreVideos = [
   },
   {
     id: 'wvYXoyxLv64',
+    uploadDate: '2012-08-16T05:47:44-07:00',
     title: 'World of Warcraft: Mists of Pandaria Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -271,6 +282,7 @@ export const loreVideos = [
   },
   {
     id: 'TLzhlsEFcVQ',
+    uploadDate: '2014-08-14T10:17:46-07:00',
     title: 'World of Warcraft: Warlords of Draenor Cinematic',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -283,6 +295,7 @@ export const loreVideos = [
   },
   {
     id: 'eYNCCu0y-Is',
+    uploadDate: '2015-11-06T12:15:17-08:00',
     title: 'World of Warcraft: Legion Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -295,6 +308,7 @@ export const loreVideos = [
   },
   {
     id: 'jSJr3dXZfcg',
+    uploadDate: '2017-11-03T12:10:41-07:00',
     title: 'World of Warcraft: Battle for Azeroth Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -307,6 +321,7 @@ export const loreVideos = [
   },
   {
     id: 's4gBChg6AII',
+    uploadDate: '2019-11-01T11:42:14-07:00',
     title: 'World of Warcraft: Shadowlands Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -319,6 +334,7 @@ export const loreVideos = [
   },
   {
     id: '3ZtedjN1JXY',
+    uploadDate: '2022-04-19T09:09:08-07:00',
     title: 'Dragonflight Announce Cinematic Trailer | World of Warcraft',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -331,6 +347,7 @@ export const loreVideos = [
   },
   {
     id: 'o03STclgxSc',
+    uploadDate: '2023-11-03T12:44:41-07:00',
     title: 'The War Within Announce Cinematic | World of Warcraft',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -343,6 +360,7 @@ export const loreVideos = [
   },
   {
     id: 'SiIjThwKLaE',
+    uploadDate: '2025-08-19T12:47:38-07:00',
     title: 'Midnight | Intercession Cinematic | World of Warcraft',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -355,6 +373,7 @@ export const loreVideos = [
   },
   {
     id: 'F9Xb5PhF5pc',
+    uploadDate: '2026-09-12T11:42:45-07:00',
     title: 'The Last Titan Teaser | COLOSSAL | World of Warcraft',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -367,6 +386,7 @@ export const loreVideos = [
   },
   {
     id: 'xXaXYxcbA6A',
+    uploadDate: '2026-09-12T11:52:17-07:00',
     title: 'World of Warcraft: Forever | New Horizons | Cinematic Trailer',
     creator: 'blizzard-official',
     collection: 'expansion-trailers',
@@ -381,6 +401,7 @@ export const loreVideos = [
   // Official Blizzard Animated Shorts
   {
     id: 'LG3RVCEwCPg',
+    uploadDate: '2014-08-14T10:18:44-07:00',
     title: 'Lords of War Part One – Kargath',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -392,6 +413,7 @@ export const loreVideos = [
   },
   {
     id: 'FRnabRRi1ik',
+    uploadDate: '2014-09-05T11:30:29-07:00',
     title: 'Lords of War Part Two – Grommash',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -403,6 +425,7 @@ export const loreVideos = [
   },
   {
     id: 'I3QJ8Pgjj3c',
+    uploadDate: '2016-07-21T16:55:05-07:00',
     title: 'Harbingers - Gul’dan',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -414,6 +437,7 @@ export const loreVideos = [
   },
   {
     id: 'UW5IYrgOgYU',
+    uploadDate: '2016-07-28T09:59:45-07:00',
     title: 'Harbingers - Khadgar',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -425,6 +449,7 @@ export const loreVideos = [
   },
   {
     id: 'mUfOIvlC6Eo',
+    uploadDate: '2016-08-04T09:58:54-07:00',
     title: 'Harbingers - Illidan',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -436,6 +461,7 @@ export const loreVideos = [
   },
   {
     id: 'Fo7XPvwRgG8',
+    uploadDate: '2018-07-23T10:00:04-07:00',
     title: 'Warbringers: Jaina',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -447,6 +473,7 @@ export const loreVideos = [
   },
   {
     id: 'TVp7yLfnmrE',
+    uploadDate: '2018-07-31T08:23:35-07:00',
     title: 'Warbringers: Sylvanas',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -458,6 +485,7 @@ export const loreVideos = [
   },
   {
     id: 'hndyTy3uiZM',
+    uploadDate: '2018-08-24T10:00:05-07:00',
     title: 'Warbringers: Azshara',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -469,6 +497,7 @@ export const loreVideos = [
   },
   {
     id: 'LNSnOAumlB8',
+    uploadDate: '2020-08-27T11:32:10-07:00',
     title: 'Shadowlands Afterlives: Bastion',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -480,6 +509,7 @@ export const loreVideos = [
   },
   {
     id: '3wtDhxtx14c',
+    uploadDate: '2020-09-03T10:00:06-07:00',
     title: 'Shadowlands Afterlives: Maldraxxus',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -491,6 +521,7 @@ export const loreVideos = [
   },
   {
     id: 'p_IHQJy8feU',
+    uploadDate: '2020-09-10T10:00:08-07:00',
     title: 'Shadowlands Afterlives: Ardenweald',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -502,6 +533,7 @@ export const loreVideos = [
   },
   {
     id: 'SM90NNF3oMw',
+    uploadDate: '2020-09-17T10:00:19-07:00',
     title: 'Shadowlands Afterlives: Revendreth',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -513,6 +545,7 @@ export const loreVideos = [
   },
   {
     id: 'rdaL_GjgAws',
+    uploadDate: '2022-10-25T10:00:05-07:00',
     title: 'Dragonflight Legacies: Chapter One',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -524,6 +557,7 @@ export const loreVideos = [
   },
   {
     id: 'LBcVVi14zGI',
+    uploadDate: '2022-11-01T10:00:06-07:00',
     title: 'Dragonflight Legacies: Chapter Two',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -535,6 +569,7 @@ export const loreVideos = [
   },
   {
     id: 'br3QBFfqpGA',
+    uploadDate: '2022-11-08T10:00:12-08:00',
     title: 'Dragonflight Legacies: Chapter Three',
     creator: 'blizzard-official',
     collection: 'blizzard-shorts',
@@ -548,6 +583,7 @@ export const loreVideos = [
   // Warcraft Novel & Chronicle Recaps
   {
     id: 'QHBwFlFPDDY',
+    uploadDate: '2026-11-27T08:06:53-08:00',
     title: 'Warcraft SUPERCUT | Demon Soul [War of the Ancients Trilogy - Richard A. Knaak]',
     creator: 'flying-buttress',
     collection: 'novel-recaps',
@@ -559,6 +595,7 @@ export const loreVideos = [
   },
   {
     id: '1sFkUugt__A',
+    uploadDate: '2026-06-07T23:35:06-07:00',
     title: 'When Illidan Stormrage Crashed Out: Warcraft Lore',
     creator: 'flying-buttress',
     collection: 'novel-recaps',
@@ -570,6 +607,7 @@ export const loreVideos = [
   },
   {
     id: '8a7DHqjtHmg',
+    uploadDate: '2026-10-23T13:00:16-07:00',
     title: 'The Day the Blue Dragons All Died',
     creator: 'flying-buttress',
     collection: 'novel-recaps',
@@ -581,6 +619,7 @@ export const loreVideos = [
   },
   {
     id: 'a-tU9HuJ0dA',
+    uploadDate: '2026-11-17T11:30:11-08:00',
     title: 'Malfurion Stormrage Turned His Greatest Enemy Into A TREE! | Warcraft Lore',
     creator: 'flying-buttress',
     collection: 'novel-recaps',
@@ -592,6 +631,7 @@ export const loreVideos = [
   },
   {
     id: 'Hr9Njj0XlL8',
+    uploadDate: '2026-08-05T00:26:36-07:00',
     title: 'G’Hanir, The Mother Tree: Warcraft Lore',
     creator: 'flying-buttress',
     collection: 'novel-recaps',
@@ -603,6 +643,7 @@ export const loreVideos = [
   },
   {
     id: 'I7cm999EX-8',
+    uploadDate: '2018-04-01T15:00:02-07:00',
     title: 'The Story of Warcraft Chronicle Vol. 3 [Lore]',
     creator: 'nobbel87',
     collection: 'novel-recaps',
@@ -616,6 +657,7 @@ export const loreVideos = [
   // Kingdoms, Continents & Zone Lore
   {
     id: 'FiJBTK9wOdE',
+    uploadDate: '2016-07-19T07:42:33-07:00',
     title: 'Stormwind - World of Warcraft Lore',
     creator: 'doronsmovies',
     collection: 'zones-and-realms',
@@ -627,6 +669,7 @@ export const loreVideos = [
   },
   {
     id: '0dEiWDMLm94',
+    uploadDate: '2018-02-15T05:54:34-08:00',
     title: 'Origin of the Humans - World of Warcraft Lore',
     creator: 'doronsmovies',
     collection: 'zones-and-realms',
@@ -638,6 +681,7 @@ export const loreVideos = [
   },
   {
     id: 'Wbj_DycFiOs',
+    uploadDate: '2017-05-10T12:00:19-07:00',
     title: 'Origin of the Orcs - World of Warcraft Lore',
     creator: 'doronsmovies',
     collection: 'zones-and-realms',
@@ -649,6 +693,7 @@ export const loreVideos = [
   },
   {
     id: 'QDcFedfODlI',
+    uploadDate: '2018-02-23T11:00:02-08:00',
     title: 'Kul Tiras - World of Warcraft Lore',
     creator: 'doronsmovies',
     collection: 'zones-and-realms',
@@ -660,6 +705,7 @@ export const loreVideos = [
   },
   {
     id: 'IaDcpL0xqIg',
+    uploadDate: '2022-05-14T10:26:24-07:00',
     title: 'THE 2ND WAR: The Most Lore Important WoW Story You’ve Probably Never Seen',
     creator: 'hirumaredx',
     collection: 'zones-and-realms',
@@ -670,6 +716,7 @@ export const loreVideos = [
   },
   {
     id: 'Wg6R73QpKtA',
+    uploadDate: '2026-09-16T12:49:58-07:00',
     title: 'The Warcraft Zone That Doomed Two Worlds',
     creator: 'karazhan-library',
     collection: 'zones-and-realms',
@@ -680,6 +727,7 @@ export const loreVideos = [
   },
   {
     id: 'kVCdSSRI2EE',
+    uploadDate: '2020-05-26T08:18:05-07:00',
     title: 'The Kalimdor Safari - Zone Lore Exploration (Part 1)',
     creator: 'platinum-wow',
     collection: 'zones-and-realms',
@@ -690,6 +738,7 @@ export const loreVideos = [
   },
   {
     id: 'DnxLwD8nAZE',
+    uploadDate: '2024-12-15T15:00:08-08:00',
     title: 'World of Lorecraft: Northrend',
     creator: 'nobbel87',
     collection: 'zones-and-realms',
@@ -701,6 +750,7 @@ export const loreVideos = [
   },
   {
     id: '8Q4V4kMG4Qc',
+    uploadDate: '2025-02-02T15:00:06-08:00',
     title: 'World of Lorecraft: Draenor',
     creator: 'nobbel87',
     collection: 'zones-and-realms',
@@ -712,6 +762,7 @@ export const loreVideos = [
   },
   {
     id: 'pcxqXfI-fHg',
+    uploadDate: '2026-05-03T11:09:36-07:00',
     title: 'Behind the Facade of Nagrand (World of Warcraft Lore)',
     creator: 'karazhan-library',
     collection: 'zones-and-realms',
@@ -722,6 +773,7 @@ export const loreVideos = [
   },
   {
     id: 'NrxZcI1Cfxs',
+    uploadDate: '2026-05-24T12:47:13-07:00',
     title: 'The History of Netherstorm & Warcraft’s Deleted Zone',
     creator: 'karazhan-library',
     collection: 'zones-and-realms',
@@ -732,6 +784,7 @@ export const loreVideos = [
   },
   {
     id: 'rHtjDnkVPk0',
+    uploadDate: '2019-12-11T08:51:46-08:00',
     title: 'Scholomance: The Darkest Lore in WoW? (Classic WoW Lore)',
     creator: 'platinum-wow',
     collection: 'zones-and-realms',
@@ -744,6 +797,7 @@ export const loreVideos = [
   // Heroes, Villains & The Scourge
   {
     id: 'b3pro8KJfuw',
+    uploadDate: '2023-08-03T14:36:39-07:00',
     title: 'The DOWNFALL of Arthas Menethil',
     creator: 'platinum-wow',
     collection: 'characters-and-villains',
@@ -754,6 +808,7 @@ export const loreVideos = [
   },
   {
     id: 'bICEtBFT_so',
+    uploadDate: '2026-11-15T15:00:24-08:00',
     title: 'The Story of: Forsaken Kingdom Part 1 of 3 - How did Lordaeron fall to the Scourge?',
     creator: 'nobbel87',
     collection: 'characters-and-villains',
@@ -765,6 +820,7 @@ export const loreVideos = [
   },
   {
     id: 'V8F0LUnDmOo',
+    uploadDate: '2022-10-19T08:00:31-07:00',
     title: 'Scourge Lore with PlatinumWoW | Wrath of the Lich King Classic',
     creator: 'platinum-wow',
     collection: 'characters-and-villains',
@@ -776,6 +832,7 @@ export const loreVideos = [
   },
   {
     id: 'bcabX08bdcQ',
+    uploadDate: '2019-05-17T09:39:22-07:00',
     title: 'Arthas The Lich King - Villains Corner (WoW Lore)',
     creator: 'hirumaredx',
     collection: 'characters-and-villains',
@@ -787,6 +844,7 @@ export const loreVideos = [
   },
   {
     id: 'vjftRNyl1a0',
+    uploadDate: '2018-02-07T11:20:31-08:00',
     title: 'Kel’Thuzad - Villains Corner (WoW Lore)',
     creator: 'hirumaredx',
     collection: 'characters-and-villains',
@@ -798,6 +856,7 @@ export const loreVideos = [
   },
   {
     id: 'duYxmUh8Qp0',
+    uploadDate: '2024-01-11T15:00:28-08:00',
     title: 'The Story of Sylvanas Windrunner - Full Version 2024 [Lore]',
     creator: 'nobbel87',
     collection: 'characters-and-villains',
@@ -809,6 +868,7 @@ export const loreVideos = [
   },
   {
     id: '4DuKWd6XP2s',
+    uploadDate: '2024-02-01T15:00:04-08:00',
     title: 'The Story of Illidan Stormrage - Full Version 2024 [Lore]',
     creator: 'nobbel87',
     collection: 'characters-and-villains',
@@ -820,6 +880,7 @@ export const loreVideos = [
   },
   {
     id: '-FXtC-7KXoo',
+    uploadDate: '2023-02-17T10:00:42-08:00',
     title: 'So, You Want to Be a Demon Hunter? (Warcraft’s DARKEST Lore)',
     creator: 'platinum-wow',
     collection: 'characters-and-villains',
@@ -830,6 +891,7 @@ export const loreVideos = [
   },
   {
     id: 'Vz5hrljnn8I',
+    uploadDate: '2018-05-18T10:03:38-07:00',
     title: 'Kael’thas Sunstrider - Villains Corner (WoW Lore)',
     creator: 'hirumaredx',
     collection: 'characters-and-villains',
@@ -841,6 +903,7 @@ export const loreVideos = [
   },
   {
     id: 'JD-J1luYPT0',
+    uploadDate: '2024-08-14T09:58:18-07:00',
     title: 'Every Old God Explained in 20 Minutes',
     creator: 'platinum-wow',
     collection: 'characters-and-villains',
@@ -851,6 +914,7 @@ export const loreVideos = [
   },
   {
     id: 'i2s6hS_McX4',
+    uploadDate: '2020-01-24T08:36:13-08:00',
     title: 'Ragnaros Is Stronger Than You Think... (Classic WoW Lore)',
     creator: 'platinum-wow',
     collection: 'characters-and-villains',
@@ -863,6 +927,7 @@ export const loreVideos = [
   // Expanded Community Lore Library & Official Shorts
   {
     id: "J7VT7NG7e38",
+    uploadDate: '2014-09-12T10:01:14-07:00',
     title: "Lords of War Part Three – Durotan",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -874,6 +939,7 @@ export const loreVideos = [
   },
   {
     id: "fRlokbOelfg",
+    uploadDate: '2014-09-19T10:00:04-07:00',
     title: "Lords of War Part Four – Kilrogg",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -885,6 +951,7 @@ export const loreVideos = [
   },
   {
     id: "t6LIty6Uea4",
+    uploadDate: '2014-09-26T10:00:18-07:00',
     title: "Lords of War Part Five – Maraad",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -896,6 +963,7 @@ export const loreVideos = [
   },
   {
     id: "-D--GWwca0g",
+    uploadDate: '2013-08-03T09:13:28-07:00',
     title: "The Burdens of Shaohao Prelude: The Vision",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -907,6 +975,7 @@ export const loreVideos = [
   },
   {
     id: "afpRzcAAZVM",
+    uploadDate: '2013-08-05T19:01:29-07:00',
     title: "The Burdens of Shaohao, Part 1: Doubt",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -918,6 +987,7 @@ export const loreVideos = [
   },
   {
     id: "gMEHZPZTAVc",
+    uploadDate: '2013-08-06T14:50:49-07:00',
     title: "The Burdens of Shaohao, Part 2: Despair",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -929,6 +999,7 @@ export const loreVideos = [
   },
   {
     id: "lom_plwy9iA",
+    uploadDate: '2013-08-07T14:55:57-07:00',
     title: "The Burdens of Shaohao, Part 3: Fear",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -940,6 +1011,7 @@ export const loreVideos = [
   },
   {
     id: "BSWYMQEQhEo",
+    uploadDate: '2013-08-08T14:59:11-07:00',
     title: "The Burdens of Shaohao, Part 4: Anger",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -951,6 +1023,7 @@ export const loreVideos = [
   },
   {
     id: "EREaWhXj4_Q",
+    uploadDate: '2013-08-09T14:50:58-07:00',
     title: "The Burdens of Shaohao, Part 5: The Sundering",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -962,6 +1035,7 @@ export const loreVideos = [
   },
   {
     id: "IgY1YrAHYBI",
+    uploadDate: '2024-08-15T10:59:07-07:00',
     title: "Alleria: Light and Shadow | The War Within | World of Warcraft",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -973,6 +1047,7 @@ export const loreVideos = [
   },
   {
     id: "brOSi_rpGj4",
+    uploadDate: '2024-08-06T10:59:03-07:00',
     title: "The War Within | Threads of Destiny | World of Warcraft",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -984,6 +1059,7 @@ export const loreVideos = [
   },
   {
     id: "rOVDY9Mrw3I",
+    uploadDate: '2026-02-09T10:00:33-08:00',
     title: "Xal’atath Animation: Supremacy | World of Warcraft: Midnight",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -995,6 +1071,7 @@ export const loreVideos = [
   },
   {
     id: "CoJgQA4Uhks",
+    uploadDate: '2026-02-18T09:58:45-08:00',
     title: "Liadrin Animated Short: All That is Sacred | World of Warcraft: Midnight | Story Cinematic",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -1006,6 +1083,7 @@ export const loreVideos = [
   },
   {
     id: "QKVSzP_sEU8",
+    uploadDate: '2026-02-23T12:00:17-08:00',
     title: "Arator Animated Short: Son of Two Worlds | World of Warcraft: Midnight",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -1017,6 +1095,7 @@ export const loreVideos = [
   },
   {
     id: "jgC5PqD23ew",
+    uploadDate: '2026-02-26T14:59:48-08:00',
     title: "Arator Cinematic: Immolation | World of Warcraft: Midnight",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -1028,6 +1107,7 @@ export const loreVideos = [
   },
   {
     id: "a_xFZ7b6tOk",
+    uploadDate: '2016-08-01T15:04:03-07:00',
     title: "The Tomb of Sargeras - Part One: The Fate of Another",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -1039,6 +1119,7 @@ export const loreVideos = [
   },
   {
     id: "ZsaobgFiiso",
+    uploadDate: '2017-09-21T09:55:50-07:00',
     title: "A Thousand Years of War - Part One: Two Bright Lights",
     creator: "blizzard-official",
     collection: "blizzard-shorts",
@@ -1050,6 +1131,7 @@ export const loreVideos = [
   },
   {
     id: "_eUzXNcofLQ",
+    uploadDate: '2024-04-14T14:32:37-07:00',
     title: "The Entire Story of Xal'atath, From The Black Empire To War Within",
     creator: "bellular",
     collection: "characters-and-villains",
@@ -1060,6 +1142,7 @@ export const loreVideos = [
   },
   {
     id: "vu2fDm134Os",
+    uploadDate: '2023-12-14T13:29:41-08:00',
     title: "If You Don't Know This Lore, World Soul Saga Will Make NO Sense",
     creator: "bellular",
     collection: "start-here",
@@ -1070,6 +1153,7 @@ export const loreVideos = [
   },
   {
     id: "WwxIPajSKxA",
+    uploadDate: '2025-09-25T10:00:59-07:00',
     title: "THE GREAT TITAN CONSPIRACY (WoW Lore Explained)",
     creator: "pyromancer",
     collection: "start-here",
@@ -1080,6 +1164,7 @@ export const loreVideos = [
   },
   {
     id: "0DRgJUaT3Z4",
+    uploadDate: '2018-10-26T10:37:23-07:00',
     title: "We Are NOT \"Pushing The Old Gods Back Into Their Prisons\" - We're KILLING Them",
     creator: "pyromancer",
     collection: "characters-and-villains",
@@ -1090,6 +1175,7 @@ export const loreVideos = [
   },
   {
     id: "k2ObPC8M32U",
+    uploadDate: '2020-10-20T11:59:04-07:00',
     title: "The REAL Story of the Nathrezim and The Shadowlands, A Look into the History of WoW...",
     creator: "accolonn",
     collection: "characters-and-villains",
@@ -1100,6 +1186,7 @@ export const loreVideos = [
   },
   {
     id: "hLcLTv_sN7w",
+    uploadDate: '2022-09-06T09:00:36-07:00',
     title: "WHO ARE THE FIRST ONES - WORLD OF WARCRAFT - LORE & SPECULATION",
     creator: "accolonn",
     collection: "start-here",
@@ -1110,6 +1197,7 @@ export const loreVideos = [
   },
   {
     id: "w0qzrM5_5mc",
+    uploadDate: '2016-04-21T19:30:02-07:00',
     title: "The Black Empire Part 1: Wrath of the Old Gods [Lore Video]",
     creator: "lost-codex",
     collection: "start-here",
@@ -1121,6 +1209,7 @@ export const loreVideos = [
   },
   {
     id: "qSj-F5Mjjkc",
+    uploadDate: '2017-06-27T12:39:31-07:00',
     title: "The History of the Tomb of Sargeras [Lore Video]",
     creator: "lost-codex",
     collection: "zones-and-realms",
@@ -1131,6 +1220,7 @@ export const loreVideos = [
   },
   {
     id: "1okIXSUeJ9U",
+    uploadDate: '2024-05-26T11:04:48-07:00',
     title: "The Unreleased Secrets of Vanilla WoW",
     creator: "madseasonshow",
     collection: "zones-and-realms",
@@ -1141,6 +1231,7 @@ export const loreVideos = [
   },
   {
     id: "-2yZJSlwAvI",
+    uploadDate: '2024-06-14T11:45:03-07:00',
     title: "The History of Vanilla World of Warcraft 1999-2024",
     creator: "madseasonshow",
     collection: "start-here",
@@ -1151,6 +1242,7 @@ export const loreVideos = [
   },
   {
     id: "RHx0eLaR0Fk",
+    uploadDate: '2015-09-23T12:15:12-07:00',
     title: "The War of The Shifting Sands and The Fall of Staghelm: WoW Lore",
     creator: "krucial",
     collection: "zones-and-realms",
@@ -1161,6 +1253,7 @@ export const loreVideos = [
   },
   {
     id: "sdlka7C_DvY",
+    uploadDate: '2014-11-09T16:06:36-08:00',
     title: "The San'layn and The Blood Queen - World of Warcraft Lore",
     creator: "krucial",
     collection: "characters-and-villains",
@@ -1171,6 +1264,7 @@ export const loreVideos = [
   },
   {
     id: "EN-_4AvVOEY",
+    uploadDate: '2026-11-22T15:00:32-08:00',
     title: "The Story Of: Forsaken Kindom Part 2 of 3 - How did the Forsaken Claim the Undercity?",
     creator: "nobbel87",
     collection: "characters-and-villains",
@@ -1182,6 +1276,7 @@ export const loreVideos = [
   },
   {
     id: "qCxtWY3sFcs",
+    uploadDate: '2026-11-29T15:00:22-08:00',
     title: "How did the Forsaken Gain Paladins? - Forsaken Kingdom Lore Part 3 of 3",
     creator: "nobbel87",
     collection: "characters-and-villains",
@@ -1193,6 +1288,7 @@ export const loreVideos = [
   },
   {
     id: "lGJRIho19PM",
+    uploadDate: '2017-04-02T15:00:03-07:00',
     title: "Rise of the Horde - Warcraft Chronicle Vol. 2 [Lore]",
     creator: "nobbel87",
     collection: "novel-recaps",
@@ -1204,6 +1300,7 @@ export const loreVideos = [
   },
   {
     id: "vauVUmhfaxg",
+    uploadDate: '2018-08-04T15:02:02-07:00',
     title: "The Story of Jaina Proudmoore - Full Version [Lore]",
     creator: "nobbel87",
     collection: "characters-and-villains",
@@ -1215,6 +1312,7 @@ export const loreVideos = [
   },
   {
     id: "TtoIGzqzd7s",
+    uploadDate: '2021-09-26T15:00:09-07:00',
     title: "The Story of Sargeras  [Lore]",
     creator: "nobbel87",
     collection: "characters-and-villains",
@@ -1226,6 +1324,7 @@ export const loreVideos = [
   },
   {
     id: "-pFwhRDzI28",
+    uploadDate: '2013-09-08T15:00:02-07:00',
     title: "The Story of Queen Azshara [Lore]",
     creator: "nobbel87",
     collection: "characters-and-villains",
@@ -1237,6 +1336,7 @@ export const loreVideos = [
   },
   {
     id: "5unleH-erAA",
+    uploadDate: '2020-07-24T10:25:19-07:00',
     title: "Rise and Embarrassing Fall of Trolls in Warcraft",
     creator: "platinum-wow",
     collection: "zones-and-realms",
@@ -1247,6 +1347,7 @@ export const loreVideos = [
   },
   {
     id: "RAxLNQ3s16k",
+    uploadDate: '2023-04-12T09:42:05-07:00',
     title: "The Embarrassing Fall of the Night Elves",
     creator: "platinum-wow",
     collection: "zones-and-realms",
@@ -1257,6 +1358,7 @@ export const loreVideos = [
   },
   {
     id: "2zmtlef7A0c",
+    uploadDate: '2026-05-20T07:38:30-07:00',
     title: "Every Demon in Warcraft Explained in 26 Minutes",
     creator: "platinum-wow",
     collection: "characters-and-villains",
@@ -1267,6 +1369,7 @@ export const loreVideos = [
   },
   {
     id: "FfNrvH7Y22w",
+    uploadDate: '2020-01-18T09:15:13-08:00',
     title: "What's The Deal With Blackrock Mountain? (Classic WoW Lore)",
     creator: "platinum-wow",
     collection: "zones-and-realms",
@@ -1277,6 +1380,7 @@ export const loreVideos = [
   },
   {
     id: "Qn-OiHbi8d8",
+    uploadDate: '2016-05-24T20:08:38-07:00',
     title: "Ironforge - World of Warcraft Lore",
     creator: "doronsmovies",
     collection: "zones-and-realms",
@@ -1288,6 +1392,7 @@ export const loreVideos = [
   },
   {
     id: "BOzhlfzaJDE",
+    uploadDate: '2016-04-28T15:33:48-07:00',
     title: "Origin of the Night Elves - World of Warcraft Lore",
     creator: "doronsmovies",
     collection: "zones-and-realms",
@@ -1299,6 +1404,7 @@ export const loreVideos = [
   },
   {
     id: "0dE9GS4Ef6k",
+    uploadDate: '2016-07-30T15:03:42-07:00',
     title: "Silvermoon - World of Warcraft Lore",
     creator: "doronsmovies",
     collection: "zones-and-realms",
@@ -1310,6 +1416,7 @@ export const loreVideos = [
   },
   {
     id: "WZ00Dmce7TE",
+    uploadDate: '2026-07-16T23:39:05-07:00',
     title: "The Scourge of Suramar: Warcraft Lore",
     creator: "flying-buttress",
     collection: "novel-recaps",
@@ -1321,6 +1428,7 @@ export const loreVideos = [
   },
   {
     id: "I7ZyzPy3fG4",
+    uploadDate: '2024-09-20T09:37:36-07:00',
     title: "The War Within Campaign: Full Story Told in 1 Hour",
     creator: "karazhan-library",
     collection: "start-here",
@@ -1332,6 +1440,7 @@ export const loreVideos = [
   },
   {
     id: "UMvnw1otPo0",
+    uploadDate: '2026-01-04T13:00:28-08:00',
     title: "The Entire History of Silithus (World of Warcraft Lore)",
     creator: "karazhan-library",
     collection: "zones-and-realms",
@@ -1346,6 +1455,10 @@ export const videoById = new Map(loreVideos.map(video => [video.id, video]));
 
 export function youtubeWatchUrl(id) {
   return `https://www.youtube.com/watch?v=${id}`;
+}
+
+export function youtubePlayerUrl(id) {
+  return `https://www.youtube-nocookie.com/embed/${id}`;
 }
 
 export function youtubeEmbedUrl(id) {

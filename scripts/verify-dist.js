@@ -2,7 +2,9 @@ import { readdir, rename, rm, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
-import { tourPath, toursPath } from '../src/library-paths.js';
+import { LOCALES } from '../src/i18n.js';
+import { tourPath, toursPath, videoWatchPath } from '../src/library-paths.js';
+import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { sectionSocialCards } from './render-social-card.js';
@@ -36,6 +38,7 @@ export function expectedDistPaths() {
     '/src/gathering/quests-tbc-wrath.json',
     '/src/gathering/quests-retail.json',
     ...siteDiscovery.keys(),
+    ...LOCALES.flatMap(locale => loreVideos.map(video => `${videoWatchPath(video.id, locale)}index.html`)),
   ];
 
   const socialAtlasAndSections = [

@@ -11,8 +11,12 @@ import { renderSpacePage, spaceSocialImagePath } from '../scripts/space-page.js'
 import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
-import { LOCALES, localizePath } from '../src/i18n.js';
-import { addonPath, bossQuizPath, communityPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath, playPath, spacePath, storeDigitalPath, storePath, videosPath } from '../src/library-paths.js';
+import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
+import {
+  addonPath, bossQuizPath, communityPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
+  playPath, spacePath, storeDigitalPath, storePath, videosPath, videoWatchPath,
+} from '../src/library-paths.js';
+import { loreVideos } from '../src/lore-videos.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
 const projectRoot = new URL('../', import.meta.url);
@@ -26,12 +30,18 @@ test('the sitemap index references every per-language sitemap with all canonical
     [
       ...LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
       ...LOCALES.map(locale => new URL(`/sitemap-models-${locale}.xml`, productionOrigin).href),
+      `${productionOrigin}/sitemap-videos.xml`,
     ],
   );
   const indexLastmods = [...index.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
-  assert.equal(indexLastmods.length, LOCALES.length * 2);
+  assert.equal(indexLastmods.length, LOCALES.length * 2 + 1);
 
-  const basePaths = ['/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, spacePath, addonPath, ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath, merchandisePath, storePath, storeDigitalPath, communityPath, '/terms/', '/privacy/'];
+  const basePaths = [
+    '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, spacePath, addonPath,
+    ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath,
+    ...loreVideos.map(video => videoWatchPath(video.id)), merchandisePath, storePath, storeDigitalPath,
+    communityPath, '/terms/', '/privacy/',
+  ];
   for (const locale of LOCALES) {
     const sitemap = siteDiscovery.get(`/sitemap-${locale}.xml`).render(productionOrigin);
     assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
@@ -61,6 +71,31 @@ test('the sitemap index references every per-language sitemap with all canonical
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/classic/kalimdor/</loc>'));
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/forever/kalimdor/</loc>'));
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/models/embed-docs/</loc>'));
+});
+
+test('video sitemap lists each watch page with a crawlable player and matching thumbnail', async () => {
+  await loadAllLocales(['videos']);
+  const { contentType, render } = siteDiscovery.get('/sitemap-videos.xml');
+  const sitemap = render(productionOrigin);
+  assert.equal(contentType, 'application/xml; charset=utf-8');
+  assert.ok(sitemap.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"'));
+  assert.ok(sitemap.includes('The History of Netherstorm &amp; Warcraft’s Deleted Zone'));
+
+  const urls = [...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<video:video>([\s\S]*?)<\/video:video>\s*<\/url>/g)];
+  assert.equal(urls.length, LOCALES.length * loreVideos.length);
+  const metadataByUrl = new Map(urls.map(([, url, metadata]) => [url, metadata]));
+  assert.equal(metadataByUrl.size, urls.length);
+  for (const locale of LOCALES) {
+    for (const video of loreVideos) {
+      const url = new URL(localizePath(videoWatchPath(video.id), locale), productionOrigin).href;
+      const metadata = metadataByUrl.get(url);
+      assert.ok(metadata, url);
+      assert.ok(metadata.includes(`<video:player_loc>https://www.youtube-nocookie.com/embed/${video.id}</video:player_loc>`));
+      assert.ok(metadata.includes(`<video:thumbnail_loc>https://i.ytimg.com/vi/${video.id}/hqdefault.jpg</video:thumbnail_loc>`));
+      if (video.uploadDate) assert.ok(metadata.includes(`<video:publication_date>${video.uploadDate}</video:publication_date>`));
+      assert.doesNotMatch(metadata, /<video:content_loc>/);
+    }
+  }
 });
 
 test('the two policy pages link back to the atlas and expose analytics controls on Privacy', () => {

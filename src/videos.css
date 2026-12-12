@@ -98,6 +98,34 @@
   padding-top: clamp(24px, 4vw, 44px);
 }
 
+.video-watch {
+  max-width: 960px;
+  padding-block-start: clamp(15px, 3vw, 36px);
+}
+
+.video-watch h1 {
+  margin: 0 0 clamp(14px, 2vw, 22px);
+  color: var(--paper);
+  font: 650 clamp(24px, 4vw, 42px)/1.18 var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.video-watch-player {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f0b16;
+}
+
+.video-watch-description {
+  max-width: 68ch;
+  margin: 15px 0 8px;
+  color: var(--quiet);
+}
+
 .videos-controls {
   display: grid;
   gap: 14px;
@@ -284,6 +312,11 @@
   gap: 8px;
   margin-bottom: 6px;
   font-size: 12px;
+}
+
+.video-watch-attribution {
+  margin: 12px 0 0;
+  font-size: 14px;
 }
 
 .video-creator-link {
