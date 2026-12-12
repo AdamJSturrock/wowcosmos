@@ -53,6 +53,24 @@ test('Archive records distinguish contextual illustrations from work covers', ()
   assert.match(game, /<figcaption lang="fr">Illustration<\/figcaption>/);
 });
 
+test('related works use available covers and retain a fallback when an image fails', () => {
+  const comic = renderArchiveRoute('/archives/guldan-and-the-stranger/', origin, 'fr');
+  const related = comic.match(/<ul class="archive-related-grid">[\s\S]*?<\/ul>/)?.[0];
+  assert.ok(related);
+  assert.match(related, /archive-related-cover"[^>]+data-archive-card-image>\s*<svg[\s\S]*?<img[^>]+src="\/src\/archive-cover-blood-and-thunder\.webp"/);
+  assert.match(related, /src="\/src\/audio-tours\/titles\/raid-tomb-of-sargeras\.webp"/);
+
+  for (const path of archivePaths) {
+    const html = renderArchiveRoute(path, origin, 'en');
+    for (const [, visual] of html.matchAll(/<span class="archive-related-visual[^"]*"[^>]*>([\s\S]*?)<\/li>/g)) {
+      const image = visual.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1];
+      assert.ok(image, `Missing related artwork on ${path}`);
+      assert.match(visual, /^\s*<svg/);
+      if (image.startsWith('/src/')) assert.ok(existsSync(new URL('..' + image, import.meta.url)), image);
+    }
+  }
+});
+
 test('the comics collection renders local covers and keeps every work searchable and linked', () => {
   const html = renderArchiveRoute('/archives/collections/comics/', origin, 'fr');
   const works = archiveWorksForCollection('comics');

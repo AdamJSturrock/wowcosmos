@@ -41,5 +41,6 @@ export function archiveWorkThumbnail(work) {
     if (videoId) return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
   }
   const image = typeof work.image === 'string' ? work.image : work.image?.src;
-  return image?.startsWith('/src/') ? image : archiveWorkIllustration(work);
+  if (image?.startsWith('/src/')) return image;
+  return work.cover?.startsWith('/src/') ? work.cover : archiveWorkIllustration(work);
 }

@@ -506,11 +506,14 @@ function machinimaMetrics(work, locale) {
 
 function relatedWorkCard(work, locale) {
   const { kind, credit, year } = work;
-  const image = art(archiveWorkThumbnail(work));
+  const thumbnail = archiveWorkThumbnail(work);
+  const image = art(thumbnail);
+  const cover = image && thumbnail === work.cover;
   const hasVideo = work.destinations.some(destination => destination.videoId);
   return `<li><a class="archive-related-card" href="${escape(archiveDestinationPath(work, locale))}">
-    <span class="archive-related-visual${image ? ' archive-related-illustrated' : ''}" aria-hidden="true">
-      ${image || brandIcon(archiveKindIcon(kind), { size: 34 })}
+    <span class="archive-related-visual${cover ? ' archive-related-cover' : ''}" aria-hidden="true" data-archive-card-image>
+      ${brandIcon(archiveKindIcon(kind), { size: 34 })}
+      ${image}
       ${image && hasVideo ? `<span class="archive-related-play">${brandIcon('play', { size: 17 })}</span>` : ''}
     </span>
     <span class="archive-related-copy">
@@ -722,7 +725,7 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
     return { ...note, title, text, language };
   });
   const editorial = notes.map(section => `<section id="${escape(section.id)}" lang="${escape(section.language)}"><h3>${escape(section.title)}</h3><p>${escape(section.text)}</p></section>`).join('');
-  const thumbnail = archiveWorkThumbnail(work) || artPath(work.cover);
+  const thumbnail = archiveWorkThumbnail(work);
   const illustrated = thumbnail && thumbnail === work.image;
   const contextual = thumbnail && thumbnail === archiveWorkIllustration(work);
   const image = detailImage(thumbnail, {
