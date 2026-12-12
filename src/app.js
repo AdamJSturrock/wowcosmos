@@ -2274,11 +2274,12 @@ function renderContext() {
     zone && zone.id !== region?.id && [zone.name, pathFor('zone', zone.id)],
     city && [city.name, pathFor('city', city.id)]].filter(Boolean);
   const instance = activeInstanceChart(state, { includeOverview: true });
-  const instanceEntrance = instance && (parentAnchor || parentZone || parent);
+  const hubEntrance = instance && instanceHubById.get(instance.instanceHubId)?.parentZone;
+  const instanceEntrance = instance && (catalog.zoneById.get(hubEntrance) || parentAnchor || parentZone || parent);
   const mapTrail = instance
     ? [
       ['Atlas', null, localizePath('/atlas/', activeLocale)],
-      instanceEntrance && [instanceEntrance.name, pathFor(instanceEntrance === parent ? 'region' : 'zone', instanceEntrance.id)],
+      instanceEntrance && [instanceEntrance.name, pathFor(catalog.regionById.has(instanceEntrance.id) ? 'region' : 'zone', instanceEntrance.id)],
       [name],
     ].filter(Boolean)
     : trail;

@@ -96,6 +96,19 @@ test('canonical instance pages describe their map, image, and one geographic bre
     assert.equal(new Set(crumbs.map(crumb => crumb.item)).size, crumbs.length);
     assert.ok(crumbs.every(crumb => crumb.item.startsWith('https://preview.example/fr/')));
     assert.match(html, /<nav id="breadcrumbs"[^>]*>.*?href="\/fr\/atlas\/"/);
+    const floorSection = page.hasPart.find(part => part['@id'] === `${page.url}#instance-floors`);
+    const encounters = page.hasPart.find(part => part['@id'] === `${page.url}#instance-encounters`);
+    const lore = locationLore(entry, 'fr');
+    assert.equal(floorSection.mainEntity.numberOfItems, lore.instanceMeta.floorCount);
+    assert.equal(encounters.mainEntity.numberOfItems, lore.instanceMeta.bossCount);
+    assert.ok(page.significantLink.includes(crumbs.at(-2).item));
+    for (const item of floorSection.mainEntity.itemListElement) {
+      const { pathname, search } = new URL(item.url);
+      assert.ok(html.includes(`href="${pathname}${search}" data-instance-floor-link`), item.url);
+    }
+    const hero = graph.find(node => node['@id'] === `${page.url}#guide-artwork`);
+    assert.ok(hero && html.includes(`src="${new URL(hero.contentUrl).pathname}"`));
+
   }
 });
 
