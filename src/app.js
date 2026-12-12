@@ -53,7 +53,6 @@ import { landmarkChartPoint, resolveWorldLandmark } from './world-landmarks.js';
 import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-map.js';
 import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation, resolveTimelineEvent } from './launch-events.js';
 import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById, resolveInstanceFloorStack, resolveInstanceForPlace, splitChartForInstanceFloor } from './instances.js';
-import { openInstanceFloorView } from './instance-floor-view.js';
 import { renderInstanceSidebar } from './instance-sidebar.js';
 import { defaultGatheringState, getCachedShard, shardForState } from './gathering.js';
 import { createGatheringController, loadSavedGatheringPrefs, searchWorldDiscovery } from './gathering-ui.js';
@@ -2979,29 +2978,60 @@ function showInstanceFloor(floor, { bossId = null, fromSidebar = false } = {}) {
   globe.refresh();
 }
 
-function openCurrentInstanceStack() {
+let instanceFloorViewModule;
+
+async function openCurrentInstanceStack() {
   const stack = currentInstanceStack();
   if (!stack) return;
+  const origin = location.href;
+  instanceFloorViewModule ??= import('./instance-floor-view.js');
+  const { openInstanceFloorView } = await instanceFloorViewModule;
+  if (location.href !== origin || !currentInstanceStack()) return;
   openInstanceFloorView(instanceFloorDialog, {
     ...instanceViewOptions(stack),
+    instanceId: stack.instance?.id,
+    edition: state.edition,
+    retailJournalInstanceId: retailJournalForStack(stack),
+    runScope: runScopeForStack(stack),
+    onRunChange: () => {
+      const current = currentInstanceStack();
+      if (current) renderCurrentInstanceSidebar(current);
+    },
     onOpenFloor: showInstanceFloor,
     onSelectBoss: (boss, floor) => {
       showInstanceFloor(floor, { bossId: String(boss.id) });
       focusBossInLore(boss.id);
     },
+    hasBossModel: async boss => Boolean((await loadInstanceBossModels())[boss.id]),
+    onOpenBossModel: boss => openInspect3DOverlay({ boss, bossId: boss.id, instance: stack.instance }),
   });
 }
 
 let instanceBossModels;
+let instanceBossModelsPromise;
+
+function loadInstanceBossModels() {
+  instanceBossModelsPromise ??= load3DUI().then(ui => ui.getBoss3DManifestMap()).then(manifest => {
+    instanceBossModels = manifest.entries || {};
+    return instanceBossModels;
+  }).catch(() => (instanceBossModels = {}));
+  return instanceBossModelsPromise;
+}
+
+function retailJournalForStack(stack) {
+  return state.edition === 'retail' && state.expansion.id === 'midnight' ? stack.instance?.journalId : null;
+}
+
+function runScopeForStack(stack) {
+  return stack.instance ? `${state.edition}:${state.expansion.id}:${stack.instance.id}` : null;
+}
 
 function renderCurrentInstanceSidebar(stack) {
-  if (state.selectedInstanceBossId != null && !instanceBossModels) {
-    instanceBossModels = {};
-    load3DUI().then(ui => ui.getBoss3DManifestMap()).then(manifest => {
-      instanceBossModels = manifest.entries;
+  if (state.selectedInstanceBossId != null && !instanceBossModelsPromise) {
+    loadInstanceBossModels().then(() => {
       const current = currentInstanceStack();
       if (current && state.selectedInstanceBossId != null) renderCurrentInstanceSidebar(current);
-    }).catch(() => { /* Keep portrait and encounter details available. */ });
+    });
   }
   const selectFloor = (floor, boss) => showInstanceFloor(floor, {
     bossId: boss ? String(boss.id) : null,
@@ -3009,6 +3039,8 @@ function renderCurrentInstanceSidebar(stack) {
   });
   renderInstanceSidebar(instanceSidebar, {
     ...instanceViewOptions(stack),
+    retailJournalInstanceId: retailJournalForStack(stack),
+    runScope: runScopeForStack(stack),
     selectedBossId: state.selectedInstanceBossId,
     onOpenStack: openCurrentInstanceStack,
     onSelectFloor: floor => selectFloor(floor),
