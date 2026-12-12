@@ -6,8 +6,23 @@ import {
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { galleryPath, tourPath, toursPath } from '../src/library-paths.js';
+import { archiveSubmitPath } from '../src/archives-catalog.js';
+import { archiveSubmitCopy } from './archive-submit-copy.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { catalogueSearchText } from '../src/catalogue-filters.js';
+
+const featuredArtwork = {
+  src: '/src/audio-tours/art/jaina-lord-admiral.webp',
+  alt: 'Jaina Proudmoore raises an icy staff amid crashing waves.',
+};
+
+export const gallerySocialCard = {
+  path: '/social/gallery.png',
+  kicker: 'World of Warcraft',
+  title: 'Art Gallery',
+  subtitle: 'Concept art, portraits & scenes from Azeroth',
+  backdrop: featuredArtwork.src.slice(1),
+};
 
 const SOURCE_BADGE_LABELS = {
   wowcosmos: 'WoWCosmos Concept Art',
@@ -22,16 +37,13 @@ const STYLE_LABELS = {
   'title-card': 'Title Card',
 };
 
-function renderArtworkCard(item, index, locale) {
+function renderArtworkCard(item, index, locale, toursById) {
   const title = tr(item.title, locale);
+  const alt = item.src === featuredArtwork.src ? tr(featuredArtwork.alt, locale) : title;
   const sourceLabel = tr(SOURCE_BADGE_LABELS[item.sourceType] || item.credit || 'Artwork', locale);
   const styleLabel = tr(STYLE_LABELS[item.style] || '', locale);
-  const localizedTours = item.tours.map(tour => ({
-    id: tour.id,
-    title: tr(tour.title, locale),
-    href: localizePath(tourPath(tour.id, locale), locale),
-  }));
-  const searchTokens = catalogueSearchText([
+  const localizedTours = item.tours.map(tour => toursById.get(tour.id));
+  const searchText = catalogueSearchText([
     title,
     item.title,
     item.credit,
@@ -44,34 +56,29 @@ function renderArtworkCard(item, index, locale) {
     ...localizedTours.map(t => t.title),
     ...item.tags.map(tag => tr(tag, locale)),
   ].join(' '));
+  const searchTokens = [...new Set(searchText.split(/\s+/))].join(' ');
 
   // Apply content-visibility: auto strictly below the initial fold (cards 13+)
   const cardClass = index >= 12 ? 'gallery-card gallery-card-deferred' : 'gallery-card';
-  const imgLoading = index < 8 ? 'eager' : 'lazy';
+  const imgLoading = index === 0 ? 'eager' : 'lazy';
   const fetchPriorityAttr = index === 0 ? ' fetchpriority="high"' : '';
   const tourPillsHtml = localizedTours.slice(0, 2).map(tour => (
     `<a class="gallery-tour-pill" href="${escape(tour.href)}">${escape(tour.title)} →</a>`
   )).join('');
 
   const creditHtml = item.sourceUrl
-    ? `<a class="gallery-source-link" href="${escape(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(item.credit)} ↗</a>`
+    ? `<a class="gallery-source-link" href="${escape(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(item.credit)} <span aria-hidden="true">↗</span></a>`
     : `<span>${escape(item.credit)}</span>`;
 
   return `<li class="${cardClass}"
     data-gallery-card
-    data-id="${escape(item.id)}"
-    data-src="${escape(item.src)}"
-    data-title="${escape(title)}"
     data-source="${escape(item.sourceType)}"
-    data-source-label="${escape(sourceLabel)}"
-    data-credit="${escape(item.credit)}"
-    data-source-url="${escape(item.sourceUrl || '')}"
     data-category="${escape(item.category)}"
     data-style="${escape(item.style)}"
-    data-tours="${escape(JSON.stringify(localizedTours))}"
+    data-tours="${escape(item.tours.map(tour => tour.id).join(' '))}"
     data-search="${escape(searchTokens)}">
     <button type="button" class="gallery-card-trigger" data-gallery-open aria-haspopup="dialog" aria-label="${escape([sourceLabel, styleLabel, title].filter(Boolean).join(' · '))}">
-      <img class="gallery-card-img" src="${escape(item.src)}" alt="" width="640" height="400" loading="${imgLoading}"${fetchPriorityAttr} decoding="async">
+      <img class="gallery-card-img" src="${escape(item.src)}" alt="${escape(alt)}" width="640" height="400" loading="${imgLoading}"${fetchPriorityAttr} decoding="async">
       <span class="gallery-card-badges">
         <span class="gallery-badge" data-source="${escape(item.sourceType)}">${escape(sourceLabel)}</span>
         ${styleLabel ? `<span class="gallery-badge gallery-style-pill">${escape(styleLabel)}</span>` : ''}
@@ -92,15 +99,18 @@ export function renderGalleryPage(origin, locale = DEFAULT_LOCALE) {
   const items = getArtworkGalleryCatalog();
   const url = new URL(localizePath(galleryPath, locale), origin).href;
   const homeUrl = new URL(localizePath('/', locale), origin).href;
-  const image = new URL('/social/home.png', origin).href;
-  const title = formatTemplate('gallery.title', 'Warcraft Concept Art & Atlas Gallery · WoWCosmos', undefined, locale);
-  const description = formatTemplate(
-    'gallery.description',
-    'Browse, filter, and search all official Blizzard Entertainment artwork, WoWCosmos CGI cinematic concept art, master paintings, and credited community artwork featured across our Azeroth Audio Tours.',
-    undefined,
+  const image = new URL(gallerySocialCard.path, origin).href;
+  const primaryImage = new URL(featuredArtwork.src, origin).href;
+  const imageDescription = tr(featuredArtwork.alt, locale);
+  const socialImageDescription = tr('World of Warcraft Art Gallery with an illustration of Jaina Proudmoore.', locale);
+  const heading = tr('World of Warcraft Art Gallery', locale);
+  const homeLabel = tr('Home', locale);
+  const galleryLabel = tr('Gallery', locale);
+  const title = `${heading} · WoWCosmos`;
+  const description = tr(
+    'Explore World of Warcraft concept art, character portraits, raid bosses and scenes from Azeroth, with official Blizzard artwork and WoWCosmos fan art.',
     locale,
   );
-  const keywords = 'World of Warcraft concept art, Warcraft artwork gallery, Blizzard Entertainment official art, WoWCosmos concept art, Azeroth art gallery, Warcraft character portraits';
 
   const countsBySource = new Map();
   const countsByCategory = new Map();
@@ -134,27 +144,42 @@ export function renderGalleryPage(origin, locale = DEFAULT_LOCALE) {
     </button>`;
   }).join('');
 
-  const cardsHtml = items.map((item, idx) => renderArtworkCard(item, idx, locale)).join('\n');
+  const toursById = new Map(items.flatMap(item => item.tours).map(tour => [tour.id, tour]));
+  for (const [id, tour] of toursById) {
+    toursById.set(id, { title: tr(tour.title, locale), href: tourPath(id, locale) });
+  }
+  const cardsHtml = items.map((item, idx) => renderArtworkCard(item, idx, locale, toursById)).join('\n');
   const localizedToursPath = localizePath(toursPath, locale);
+  const communityCopy = archiveSubmitCopy(locale);
 
   const schemaData = {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'CollectionPage',
+        '@type': 'ImageGallery',
         '@id': `${url}#webpage`,
-        name: title,
+        name: heading,
         url,
         description,
         inLanguage: locale,
         isPartOf: { '@type': 'WebSite', name: 'WoWCosmos', url: homeUrl },
+        primaryImageOfPage: { '@id': `${url}#primary-image` },
+        breadcrumb: { '@id': `${url}#breadcrumb` },
+        mainEntity: { '@type': 'ItemList', numberOfItems: items.length },
       },
       {
-        '@type': 'ImageGallery',
-        '@id': `${url}#gallery`,
-        name: title,
-        url,
-        numberOfItems: items.length,
+        '@type': 'ImageObject',
+        '@id': `${url}#primary-image`,
+        contentUrl: primaryImage,
+        caption: imageDescription,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: homeLabel, item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: galleryLabel, item: url },
+        ],
       },
     ],
   };
@@ -162,7 +187,7 @@ export function renderGalleryPage(origin, locale = DEFAULT_LOCALE) {
   const head = `
   <title>${escape(title)}</title>
   <meta name="description" content="${escape(description)}">
-  <meta name="keywords" content="${escape(keywords)}">
+  <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="${escape(url)}">
 ${alternateLinksHtml(galleryPath, origin).join('\n')}
   <meta property="og:type" content="website">
@@ -172,10 +197,15 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${escape(url)}">
   <meta property="og:image" content="${escape(image)}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escape(socialImageDescription)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escape(title)}">
   <meta name="twitter:description" content="${escape(description)}">
   <meta name="twitter:image" content="${escape(image)}">
+  <meta name="twitter:image:alt" content="${escape(socialImageDescription)}">
   <script type="application/ld+json">${JSON.stringify(schemaData).replaceAll('<', '\\u003c')}</script>`;
 
   const assets = `
@@ -185,14 +215,22 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   const body = `
   <div class="gallery-page">
     <section class="gallery-hero">
-      <p class="gallery-kicker">${escape(tr('Azeroth Concept Art & Attribution Archive', locale))}</p>
-      <h1>${escape(tr('Warcraft Artwork Gallery', locale))}</h1>
-      <p class="gallery-lead">${escape(tr('Explore every piece of concept art, character keyframe, zone painting, and raid artwork featured across WoWCosmos and our guided Audio Tours. Filter by source to distinguish Official Blizzard Entertainment artwork from WoWCosmos-generated concept art and credited community pieces—with direct links back to original sources and linked Audio Tours.', locale))}</p>
+      <nav class="gallery-kicker" aria-label="${escape(tr('Breadcrumb', locale))}">
+        <a href="${escape(localizePath('/', locale))}">${escape(homeLabel)}</a>
+        <span aria-hidden="true"> / </span>
+        <span aria-current="page">${escape(galleryLabel)}</span>
+      </nav>
+      <h1>${escape(heading)}</h1>
+      <p class="gallery-lead">${escape(description)}</p>
       <div class="gallery-stats">
         <span class="gallery-stat-pill"><strong>${items.length}</strong> ${escape(tr('Total Artworks', locale))}</span>
         <span class="gallery-stat-pill"><strong>${countsBySource.get('official') || 0}</strong> ${escape(tr('Official Blizzard Art', locale))}</span>
         <span class="gallery-stat-pill"><strong>${countsBySource.get('wowcosmos') || 0}</strong> ${escape(tr('WoWCosmos Concept Art', locale))}</span>
         <a class="gallery-tour-pill" href="${escape(localizedToursPath)}">${escape(tr('Browse Audio Tours', locale))} →</a>
+      </div>
+      <div class="gallery-community-links">
+        <a href="${escape(localizePath('/archives/collections/community/', locale))}">${escape(communityCopy.collection)} <span aria-hidden="true">→</span></a>
+        <a href="${escape(localizePath(archiveSubmitPath, locale))}">${escape(communityCopy.title)} <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
@@ -229,10 +267,11 @@ ${ogLocaleMetaHtml(locale).join('\n')}
 
     <aside class="gallery-attribution-note">
       <h2>${escape(tr('Credits & Artwork Provenance', locale))}</h2>
-      <p>${escape(tr('Official World of Warcraft concept art, character illustrations, screenshots, and logos are © Blizzard Entertainment and their respective artists—every official piece links out to Blizzard Entertainment or Warcraft Wiki archive sources. Artworks labeled “WoWCosmos Concept Art”, “WoWCosmos Original Art”, or “WoWCosmos Atlas” are fan-made illustrations created specifically to accompany our Audio Tours and interactive Atlas and are never represented as official Blizzard artwork.', locale))}</p>
+      <p>${escape(tr('Official World of Warcraft artwork, screenshots and logos are © Blizzard Entertainment and their respective artists. WoWCosmos concept art and atlas illustrations are fan-made for the interactive atlas and audio tours.', locale))}</p>
     </aside>
   </div>
 
+  <script type="application/json" id="gallery-tours-data">${JSON.stringify([...toursById]).replaceAll('<', '\\u003c')}</script>
   <dialog id="gallery-lightbox" class="gallery-lightbox" closedby="any" aria-labelledby="gallery-lightbox-title">
     <div class="gallery-lightbox-head">
       <h2 id="gallery-lightbox-title" class="gallery-lightbox-title" aria-live="polite"></h2>

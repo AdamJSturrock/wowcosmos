@@ -1,11 +1,14 @@
+import { archiveDestinationPath, archiveWorks } from '../src/archives-catalog.js';
 import { escape } from '../src/cartography.js';
 import {
   communityCreators, communitySites, creatorRoleById, creatorRoles,
   interactiveMaps, siteCategories, siteCategoryById,
 } from '../src/community-data.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
-import { communityPath, videosPath } from '../src/library-paths.js';
+import { booksById } from './library-catalog.js';
+import { bookPath, communityPath, videosPath } from '../src/library-paths.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
+import { renderArchivesShelf } from './archives-shelf.js';
 
 const icons = {
   youtube: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.4-1.9.5-3.8.5-5.8s-.1-3.9-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>',
@@ -48,6 +51,22 @@ function socialLinksMarkup(creator, locale = DEFAULT_LOCALE) {
   return items.join('');
 }
 
+const worksByCreator = new Map();
+for (const work of archiveWorks) {
+  if (!work.creatorId) continue;
+  const works = worksByCreator.get(work.creatorId) || [];
+  works.push(work);
+  worksByCreator.set(work.creatorId, works);
+}
+
+function creatorArchiveLinks(creator, locale) {
+  const works = worksByCreator.get(creator.id);
+  if (!works) return '';
+  return `<ul class="creator-archive-works" aria-label="${escape(tr('Works in the Archives', locale))}">
+    ${works.slice(0, 2).map(work => `<li><a href="${escape(archiveDestinationPath(work, locale))}">${escape(tr(work.title, locale))} <span aria-hidden="true">↗</span></a></li>`).join('')}
+  </ul>`;
+}
+
 function creatorCard(creator, index, locale = DEFAULT_LOCALE) {
   const focus = tr(creator.focus, locale);
   const bio = tr(creator.bio, locale);
@@ -71,7 +90,7 @@ function creatorCard(creator, index, locale = DEFAULT_LOCALE) {
     locale,
   );
 
-  return `<li class="community-card-item"
+  return `<li class="community-card-item" id="creator-${escape(creator.id)}"
     data-creator-card
     data-id="${escape(creator.id)}"
     data-name="${escape(creator.name.toLowerCase())}"
@@ -113,6 +132,9 @@ function creatorCard(creator, index, locale = DEFAULT_LOCALE) {
             <dd>${escape(reachFact)}</dd>
           </div>
         </dl>
+        ${creatorArchiveLinks(creator, locale)}
+        ${creator.bookIds?.length ? `<div class="creator-facts"><strong>${escape(tr('Books', locale))}</strong>
+          <ul class="creator-archive-works">${creator.bookIds.map(id => `<li><a href="${escape(bookPath(id, locale))}">${escape(tr(booksById.get(id).title, locale))}</a></li>`).join('')}</ul></div>` : ''}
       </div>
       <footer class="creator-card-footer">
         ${socialLinksMarkup(creator, locale)}
@@ -399,7 +421,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     basePath: communityPath,
     locale,
     head,
-    assets: '<link rel="stylesheet" href="/src/community.css"><script type="module" src="/src/community-page.js"></script>',
+    assets: '<link rel="stylesheet" href="/src/community.css"><link rel="stylesheet" href="/src/archives-shelf.css"><script type="module" src="/src/community-page.js"></script>',
     body: `<header class="community-hero">
       <div class="community-hero-inner">
         <div class="community-hero-copy">
@@ -433,6 +455,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     </header>
 
     <div class="library-content community-content">
+      ${renderArchivesShelf('community', locale)}
       <div class="community-tabs">
         <div class="community-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="${escape(tr('Community directory sections', locale))}">
           <button type="button" role="tab" id="tab-creators" data-tab-id="creators" aria-controls="panel-creators" aria-selected="true" focusgroupstart>

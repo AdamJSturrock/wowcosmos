@@ -36,7 +36,13 @@ function storedValue(storage, key) {
 }
 
 function saveValue(storage, key, value) {
-  try { storage?.setItem(key, value); } catch { /* Keep the current session playable. */ }
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function stringList(value) {
@@ -113,18 +119,34 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
   const unlocked = new Map(Object.entries(saved.unlocked));
   let revision = saved.revision;
   let previous = saved.previous;
+  let hasUnsavedProgress = false;
+  let resetSaveFailed = false;
 
-  function persist() {
-    saveValue(storage, achievementsKey, JSON.stringify({
+  function snapshot() {
+    return {
       visitedPlaces: [...visitedPlaces],
       readLore: [...readLore],
       audioTourStops: [...audioTourStops],
       gameEvents: [...gameEvents],
       gameMetrics: Object.fromEntries(gameMetrics),
       unlocked: Object.fromEntries(unlocked),
+    };
+  }
+
+  function persist() {
+    hasUnsavedProgress = !saveValue(storage, achievementsKey, JSON.stringify({
+      ...snapshot(),
       revision,
       previous,
     }));
+  }
+
+  function saveReset(record) {
+    // Don't leave an uncommitted reset at a higher revision. A later save could
+    // otherwise delete progress that another tab wrote after the failure.
+    resetSaveFailed = Boolean(storage) && !saveValue(storage, achievementsKey, JSON.stringify(record));
+    if (!resetSaveFailed) hasUnsavedProgress = !storage;
+    return !resetSaveFailed;
   }
 
   function hasVisited(placeId) {
@@ -248,9 +270,14 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
 
   function refresh() {
     const current = storedState(storage);
-    if (!current || current.revision < revision) return;
+    if (!current || current.revision < revision) {
+      if (hasUnsavedProgress) persist();
+      return;
+    }
     if (current.revision > revision) {
       revision = current.revision;
+      hasUnsavedProgress = false;
+      resetSaveFailed = false;
       visitedPlaces.clear();
       readLore.clear();
       audioTourStops.clear();
@@ -258,16 +285,33 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
       gameMetrics.clear();
       unlocked.clear();
     }
-    previous = current.previous;
-    for (const id of current.visitedPlaces) visitedPlaces.add(id);
-    for (const id of current.readLore) readLore.add(id);
-    for (const id of current.audioTourStops) audioTourStops.add(id);
-    for (const id of current.gameEvents) gameEvents.add(id);
+    const sets = [
+      [visitedPlaces, current.visitedPlaces],
+      [readLore, current.readLore],
+      [audioTourStops, current.audioTourStops],
+      [gameEvents, current.gameEvents],
+    ];
+    let mergedNewProgress = false;
+    for (const [local, savedList] of sets) {
+      const incoming = new Set(savedList);
+      for (const id of incoming) local.add(id);
+      if (local.size > incoming.size) mergedNewProgress = true;
+    }
     for (const [k, v] of Object.entries(current.gameMetrics)) {
       gameMetrics.set(k, Math.max(gameMetrics.get(k) || 0, v));
     }
-    for (const [id, ts] of Object.entries(current.unlocked)) {
-      if (!unlocked.has(id)) unlocked.set(id, ts);
+    for (const [id, date] of Object.entries(current.unlocked)) {
+      if (!unlocked.has(id) || date < unlocked.get(id)) unlocked.set(id, date);
+    }
+    previous = hasAnyProgress() ? null : current.previous;
+    if (mergedNewProgress ||
+        [...gameMetrics].some(([id, value]) => value !== current.gameMetrics[id]) ||
+        [...unlocked].some(([id, date]) => date !== current.unlocked[id]) ||
+        hasUnsavedProgress) {
+      // Two tabs can read the same revision, then both save. Reconcile and retain
+      // the union so a later refresh also sees the progress that was overwritten.
+      reconcileUnlocks({ silent: true });
+      persist();
     }
   }
 
@@ -392,15 +436,19 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
 
   function reset() {
     refresh();
+    resetSaveFailed = false;
     if (!hasAnyProgress()) return false;
-    previous = {
-      visitedPlaces: [...visitedPlaces],
-      readLore: [...readLore],
-      audioTourStops: [...audioTourStops],
-      gameEvents: [...gameEvents],
-      gameMetrics: Object.fromEntries(gameMetrics),
+    const backup = {
+      ...snapshot(),
       unlocked: Object.fromEntries([...unlocked].filter(([id]) => isResettableUnlock(id))),
     };
+    if (!saveReset({
+      visitedPlaces: [], readLore: [], audioTourStops: [], gameEvents: [], gameMetrics: {},
+      unlocked: Object.fromEntries([...unlocked].filter(([id]) => !isResettableUnlock(id))),
+      previous: backup,
+      revision: revision + 1,
+    })) return false;
+    previous = backup;
     visitedPlaces.clear();
     readLore.clear();
     audioTourStops.clear();
@@ -410,13 +458,19 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
       if (isResettableUnlock(id)) unlocked.delete(id);
     }
     revision++;
-    persist();
     return true;
   }
 
   function undoReset() {
     refresh();
+    resetSaveFailed = false;
     if (!previous || hasAnyProgress()) return false;
+    if (!saveReset({
+      ...previous,
+      unlocked: { ...previous.unlocked, ...Object.fromEntries(unlocked) },
+      previous: null,
+      revision: revision + 1,
+    })) return false;
     for (const id of previous.visitedPlaces) visitedPlaces.add(id);
     for (const id of previous.readLore) readLore.add(id);
     for (const id of previous.audioTourStops) audioTourStops.add(id);
@@ -429,7 +483,6 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
     }
     previous = null;
     revision++;
-    persist();
     return true;
   }
 
@@ -454,5 +507,7 @@ export function createAchievementsProgress({ storage, now = () => Date.now(), in
     undoReset,
     get canUndoReset() { return !hasAnyProgress() && Boolean(previous); },
     get hasProgress() { return hasAnyProgress(); },
+    get hasUnsavedProgress() { return hasUnsavedProgress; },
+    get resetSaveFailed() { return resetSaveFailed; },
   };
 }

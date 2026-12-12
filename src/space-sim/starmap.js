@@ -6,14 +6,7 @@
  * Receives `THREE` as a parameter (100% self-hosted ESM).
  */
 
-const THREAT_LABELS = [
-  '',
-  'Low · Secured',
-  'Moderate · Contested',
-  'Elevated · Frontier',
-  'Severe · Legion Hold',
-  'Critical · Cataclysmic',
-];
+import { getSectorThreat } from './sector-threat.js';
 const THREAT_COLORS = ['', '#5ce6b8', '#78c8ff', '#ffd666', '#ff8c42', '#ff4d6d'];
 
 const BODY_TYPE_LABELS = {
@@ -363,6 +356,12 @@ function ensureStyles() {
       font-size: 11px;
       color: #c2e3d8;
       margin-top: 5px;
+    }
+    .gdb-starmap-threat-briefing {
+      margin: 8px 0 0;
+      color: #c2e3d8;
+      font-size: 11px;
+      line-height: 1.4;
     }
     .gdb-starmap-threat-bars {
       display: inline-flex;
@@ -901,6 +900,7 @@ export function createHoloStarMap({
           <span class="gdb-starmap-threat"></span>
           <span class="gdb-starmap-charted"></span>
         </div>
+        <p class="gdb-starmap-threat-briefing"></p>
         <div class="gdb-starmap-links-row"></div>
       </div>
       <div class="gdb-starmap-mission-box" style="display:none"></div>
@@ -921,6 +921,7 @@ export function createHoloStarMap({
   const elRegion = root.querySelector('.gdb-starmap-sys-region');
   const elName = root.querySelector('.gdb-starmap-sys-name');
   const elThreat = root.querySelector('.gdb-starmap-threat');
+  const elThreatBriefing = root.querySelector('.gdb-starmap-threat-briefing');
   const elCharted = root.querySelector('.gdb-starmap-charted');
   const elLinksRow = root.querySelector('.gdb-starmap-links-row');
   const elMissionBox = root.querySelector('.gdb-starmap-mission-box');
@@ -2062,7 +2063,7 @@ export function createHoloStarMap({
 
     const isCurrent = sys.id === stateCurrentSystemId;
     const isCharted = stateCharted.has(sys.id);
-    const threat = Math.max(1, Math.min(5, sys.threatLevel || 1));
+    const { level: threat, name: threatName, briefing } = getSectorThreat(sys.threatLevel);
     const threatColor = THREAT_COLORS[threat];
 
     elRegion.textContent = isCharted ? sys.regionTag : `${sys.regionTag} · Uncharted Frontier`;
@@ -2072,7 +2073,9 @@ export function createHoloStarMap({
     for (let i = 1; i <= 5; i++) {
       pipsHtml += `<span class="gdb-starmap-threat-pip" style="${i <= threat ? `background:${threatColor}` : ''}"></span>`;
     }
-    elThreat.innerHTML = `Threat: <strong style="color:${threatColor}">${THREAT_LABELS[threat]}</strong><span class="gdb-starmap-threat-bars">${pipsHtml}</span>`;
+    elThreat.innerHTML = `Threat: <strong style="color:${threatColor}">${threatName}</strong><span class="gdb-starmap-threat-bars">${pipsHtml}</span>`;
+
+    elThreatBriefing.textContent = briefing;
 
     const scannedCount = sys.bodies.filter(b => stateDiscovered.has(b.id)).length;
     elCharted.textContent = `Charted: ${scannedCount} / ${sys.bodies.length}`;

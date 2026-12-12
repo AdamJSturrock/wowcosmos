@@ -1,0 +1,182 @@
+.floor-atlas-settings {
+  position: relative;
+  flex: none;
+}
+
+.floor-atlas-settings-trigger {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  padding: 0;
+  border: 1px solid var(--floor-line, #51435e);
+  border-radius: 8px;
+  background: linear-gradient(var(--chrome-raised, #232033), var(--floor-surface, #181524));
+  color: var(--floor-ink, #eee8f7);
+}
+
+.floor-atlas-settings-trigger svg {
+  inline-size: 19px;
+  block-size: 19px;
+}
+
+.floor-atlas-settings-trigger:is(:hover, [aria-expanded='true']) {
+  border-color: var(--floor-accent, #e7bd75);
+  color: var(--floor-accent, #e7bd75);
+  background: var(--chrome-hover, #38274e);
+}
+
+.floor-atlas-settings-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 20;
+  inline-size: min(310px, calc(100vw - 32px));
+  max-block-size: min(62dvh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--chrome-edge, #79678f);
+  border-radius: 13px;
+  color: var(--floor-ink, #eee8f7);
+  background: linear-gradient(145deg, var(--chrome-raised, #232033), var(--floor-surface, #181524) 65%);
+  box-shadow: 0 14px 36px #000b;
+}
+
+.floor-atlas-settings-panel[hidden] {
+  display: none;
+}
+
+.floor-atlas-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 11px;
+}
+
+.floor-atlas-settings-header h3 {
+  margin: 0;
+  color: var(--floor-accent, #e7bd75);
+  font: 650 14px/1.25 var(--sans, system-ui, sans-serif);
+}
+
+.floor-atlas-settings-reset {
+  min-block-size: 31px;
+  padding: 4px 7px;
+  border: 1px solid var(--floor-line, #51435e);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--floor-muted, #bdb2c8);
+  font: 600 11px/1.25 var(--sans, system-ui, sans-serif);
+}
+
+.floor-atlas-settings-reset:hover {
+  color: var(--floor-ink, #eee8f7);
+  border-color: var(--floor-accent, #e7bd75);
+}
+
+.floor-atlas-settings-group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 0 4px;
+  border: 0;
+}
+
+.floor-atlas-settings-group + .floor-atlas-settings-group {
+  margin-block-start: 9px;
+}
+
+.floor-atlas-settings-group legend {
+  inline-size: 100%;
+  padding: 0 0 5px;
+  border-block-end: 1px solid var(--floor-line, #51435e);
+  color: var(--floor-muted, #bdb2c8);
+  font: 650 11px/1.4 var(--sans, system-ui, sans-serif);
+}
+
+.floor-atlas-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-block-size: 32px;
+  padding: 2px 1px;
+  font: 550 12px/1.25 var(--sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.floor-atlas-settings-row:has(:disabled) {
+  color: var(--floor-muted, #bdb2c8);
+  cursor: default;
+}
+
+.floor-atlas-settings-row select {
+  min-block-size: 30px;
+  max-inline-size: 52%;
+  padding-inline: 7px;
+  border: 1px solid var(--floor-line, #51435e);
+  border-radius: 5px;
+  background: var(--chrome-ink, #10101a);
+  color: var(--floor-ink, #eee8f7);
+  font: inherit;
+}
+
+.floor-atlas-settings-row select:disabled {
+  opacity: .6;
+}
+
+.floor-atlas-settings-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(48px, 32%) 3.5ch;
+  column-gap: 9px;
+}
+
+.floor-atlas-settings-row input {
+  margin: 0;
+  accent-color: var(--floor-accent, #e7bd75);
+  cursor: pointer;
+}
+
+.floor-atlas-settings-row input[type='range'] {
+  inline-size: 100%;
+}
+
+.floor-atlas-settings-row input[type='checkbox'] {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.floor-atlas-settings-value {
+  color: var(--floor-accent, #e7bd75);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+@media (max-width: 690px) {
+  .floor-atlas-header:has(.floor-atlas-settings) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'title settings close' 'modes modes modes';
+  }
+
+  .floor-atlas-header:has(.floor-atlas-settings):not(:has(.floor-atlas-mode-group:not([hidden]))) {
+    grid-template-areas: 'title settings close';
+  }
+
+  .floor-atlas-settings {
+    grid-area: settings;
+  }
+
+  .floor-atlas-settings-panel {
+    inset-inline-end: -42px;
+    inline-size: min(310px, calc(100vw - 34px));
+    max-block-size: min(66dvh, 480px);
+  }
+
+  .floor-atlas-settings-trigger,
+  .floor-atlas-settings-row,
+  .floor-atlas-settings-reset {
+    min-block-size: 40px;
+  }
+}

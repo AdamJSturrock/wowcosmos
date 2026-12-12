@@ -1,0 +1,218 @@
+import { atlasNavigationUrl } from '../src/atlas-url.js';
+import { guidePath } from '../src/guide-links.js';
+import { fieldGuidePath, guidesPath, itemsPath, newsPath, tourPath, videoWatchPath } from '../src/library-paths.js';
+import { characterEntries } from './guides/characters.js';
+import { factionEntries } from './guides/factions.js';
+import { foreverGuides } from './guides/forever.js';
+import { mopGuides } from './guides/mop.js';
+import { retailGuides } from './guides/retail.js';
+import { tbcGuides } from './guides/tbc.js';
+import { rogueTalentGuide } from './guides/rogue.js';
+import { specializationGuide } from './guides/specialization.js';
+
+const topics = {
+  attunements: ['Attunements', 'entry requirements access unlock heroic keys'],
+  classes: ['Classes', 'specializations roles specs builds talents'],
+  'challenge-modes': ['Challenge Modes', 'timed dungeon gold silver bronze'],
+  'beast-mastery-hunter': ['Beast Mastery Hunter', 'bm hunter specialization rotation boss opener hunter talents build pet'],
+  'rogue-talents': ['Rogue Talent Planner', 'talent calculator rogue rogue talents build pve pvp glyphs assassination combat subtlety'],
+  delves: ['Delves', 'solo bountiful keys vault'],
+  dungeons: ['Dungeons', 'instances party heroic normal'],
+  gearing: ['Gearing', 'best in slot bis armor weapons pre raid loot upgrades'],
+  leveling: ['Leveling', 'levelling experience xp questing campaign'],
+  midnight: ['Midnight overview', 'retail expansion silvermoon campaign'],
+  'mythic-plus': ['Mythic+', 'mythic+ mythic plus m+ keystone affixes'],
+  overview: ['Forever overview', 'what is new getting started'],
+  'pet-battles': ['Pet Battles', 'companions collection menagerie'],
+  professions: ['Professions', 'gathering crafting recipes orders alchemy mining'],
+  pvp: ['PvP', 'arena battleground honor resilience'],
+  quests: ['Quests', 'questing campaign storyline'],
+  raids: ['Raids', 'raid bosses encounters'],
+  reputation: ['Reputation', 'factions dailies quartermasters'],
+  scenarios: ['Scenarios', 'story instances three player objectives'],
+  skyborne: ['Skyborne', 'race shendorei zephras isle unlock'],
+  systems: ['Systems', 'legacy rulesets campfires camping'],
+  'world-map': ['World Map', 'travel flight paths zones atlas coordinates'],
+};
+
+function model(label, slug) {
+  return [label, `/models/${slug}/`];
+}
+
+function tour(label, slug) {
+  return [label, tourPath(slug)];
+}
+
+const editions = [
+  {
+    id: 'retail', title: 'Retail · Midnight', short: 'Retail', art: '/src/home-card-midnight.webp',
+    scope: 'Midnight Season 2 · Patch 12.1.7',
+    description: 'Follow the Midnight campaign, prepare your character, and step into Delves, Mythic+ and raids.',
+    atlas: ['Quel’Thalas map', '/midnight/quelthalas/'],
+    cinematic: ['Midnight cinematic', videoWatchPath('SiIjThwKLaE')],
+    featured: ['midnight', 'delves', 'mythic-plus'],
+    links: {
+      midnight: [
+        ['Silvermoon City map', '/midnight/quelthalas/eversong-woods/silvermoon-city/'],
+        tour('Listen to the Midnight story', 'expansion-midnight'),
+        ['Warcraft updates', newsPath],
+      ],
+      leveling: [['Eversong Woods map', '/midnight/quelthalas/eversong-woods/'], ['Harandar map', '/midnight/quelthalas/harandar/']],
+      raids: [
+        ['The Voidspire instance map', '/atlas/retail/the-voidspire/'],
+        ['The Dreamrift instance map', '/atlas/retail/the-dreamrift/'],
+        ['March on Quel’Danas instance map', '/atlas/retail/march-on-queldanas/'],
+        model('Inspect Belo’ren in 3D', 'beloren-child-of-alar'),
+      ],
+    },
+    classFeature: specializationGuide.slug,
+    guides: [...retailGuides, specializationGuide],
+  },
+  {
+    id: 'forever', title: 'WoW Forever', short: 'Forever', art: '/src/home-card-forever.webp',
+    scope: 'Forever · Phase 1',
+    description: 'Find your footing in the reimagined Azeroth, from Zephras Isle and the Skyborne to Legacy progression and classic raids.',
+    atlas: ['Forever world map', '/forever/'],
+    cinematic: ['WoW Forever cinematic', videoWatchPath('xXaXYxcbA6A')],
+    featured: ['overview', 'skyborne', 'leveling'],
+    links: {
+      overview: [['Zephras Isle map', '/forever/zephras-isle/']],
+      leveling: [['Eastern Kingdoms map', '/forever/eastern-kingdoms/'], ['Kalimdor map', '/forever/kalimdor/']],
+      skyborne: [['Zephras Isle map', '/forever/zephras-isle/']],
+      'world-map': [['Eastern Kingdoms map', '/forever/eastern-kingdoms/'], ['Kalimdor map', '/forever/kalimdor/'], ['Zephras Isle map', '/forever/zephras-isle/']],
+      raids: [
+        ['Mount Hyjal map', '/forever/kalimdor/mount-hyjal/'],
+        ['Dustwallow Marsh map', '/forever/kalimdor/dustwallow-marsh/'],
+        ['Burning Steppes map', '/forever/eastern-kingdoms/burning-steppes/'],
+        model('Inspect Onyxia in 3D', 'onyxia'),
+      ],
+    },
+    guides: foreverGuides,
+  },
+  {
+    id: 'tbc-classic', title: 'Burning Crusade Classic', short: 'Burning Crusade', art: '/src/adventure-outland.webp',
+    scope: 'Anniversary realms · Zul’Aman phase',
+    description: 'Cross the Dark Portal and plan your Outland quests, dungeon runs, reputation and raid preparation.',
+    atlas: ['Outland map', '/burning-crusade/outland/'],
+    cinematic: ['The Burning Crusade cinematic', videoWatchPath('IBHL_-biMrQ')],
+    featured: ['attunements', 'gearing', 'dungeons'],
+    links: {
+      attunements: [
+        ['Hellfire Peninsula map', '/burning-crusade/outland/hellfire-peninsula/'],
+        tour('Listen to the story of Karazhan', 'raid-karazhan'),
+      ],
+      dungeons: [['Hellfire Ramparts instance map', atlasNavigationUrl('#retail/era/burning-crusade/hellfire-ramparts', '', 'en')]],
+      gearing: [['Browse items and loot sources', itemsPath]],
+      leveling: [['Hellfire Peninsula map', '/burning-crusade/outland/hellfire-peninsula/'], ['Nagrand map', '/burning-crusade/outland/nagrand/']],
+      quests: [['Hellfire Peninsula map', '/burning-crusade/outland/hellfire-peninsula/'], ['Nagrand map', '/burning-crusade/outland/nagrand/']],
+      raids: [
+        ['Karazhan instance map', atlasNavigationUrl('#retail/era/burning-crusade/karazhan', '', 'en')],
+        tour('Black Temple audio tour', 'raid-black-temple'),
+        model('Inspect Illidan in 3D', 'illidan-stormrage-black-temple'),
+      ],
+      reputation: [['Shattrath City map', '/burning-crusade/outland/terokkar-forest/shattrath-city/']],
+    },
+    guides: tbcGuides,
+  },
+  {
+    id: 'mop-classic', title: 'Mists of Pandaria Classic', short: 'Mists of Pandaria', art: '/src/adventure-pandaria.webp',
+    scope: 'Mists of Pandaria Classic · Siege of Orgrimmar',
+    description: 'Explore Pandaria through story quests, Scenarios, Pet Battles, raids and timed Challenge Modes.',
+    atlas: ['Pandaria map', '/mists-of-pandaria/pandaria/'],
+    cinematic: ['Mists of Pandaria cinematic', videoWatchPath('wvYXoyxLv64')],
+    featured: ['quests', 'challenge-modes', 'pet-battles'],
+    links: {
+      'challenge-modes': [
+        ['Temple of the Jade Serpent instance map', atlasNavigationUrl('#retail/era/mists/temple-of-the-jade-serpent', '', 'en')],
+        ['Gate of the Setting Sun instance map', atlasNavigationUrl('#retail/era/mists/gate-of-the-setting-sun', '', 'en')],
+      ],
+      dungeons: [['Temple of the Jade Serpent instance map', atlasNavigationUrl('#retail/era/mists/temple-of-the-jade-serpent', '', 'en')]],
+      professions: [['Valley of the Four Winds map', '/mists-of-pandaria/pandaria/valley-of-the-four-winds/']],
+      quests: [['The Jade Forest map', '/mists-of-pandaria/pandaria/the-jade-forest/'], tour('Listen to the story of Pandaria', 'pandaria-mists')],
+      raids: [
+        ['Isle of Thunder map', '/mists-of-pandaria/pandaria/isle-of-thunder/'],
+        tour('Throne of Thunder audio tour', 'raid-throne-of-thunder'),
+        model('Inspect Lei Shen in 3D', 'lei-shen'),
+      ],
+      reputation: [['Valley of the Four Winds map', '/mists-of-pandaria/pandaria/valley-of-the-four-winds/']],
+    },
+    classFeature: rogueTalentGuide.slug,
+    guides: [...mopGuides, rogueTalentGuide],
+  },
+];
+
+export const guideEditions = editions.map(({ guides, ...edition }) => ({
+  ...edition,
+  path: guidePath(edition.id),
+  guides: guides.map(guide => {
+    const [topic, keywords] = topics[guide.slug];
+    return { ...guide, topic, keywords, path: guidePath(edition.id, guide.slug) };
+  }),
+}));
+
+export const guideRoutes = new Map([[guidesPath, {}]]);
+for (const edition of guideEditions) {
+  guideRoutes.set(edition.path, { edition });
+  for (const guide of edition.guides) guideRoutes.set(guide.path, { edition, guide });
+}
+
+const atlasArt = {
+  'silvermoon-blood-elves': ['lady-liadrin', 'Lady Liadrin, leader of the Blood Knights'],
+  aldor: ['shattrath-city', 'Shattrath City'],
+  'shado-pan': ['taran-zhu', 'Taran Zhu of the Shado-Pan'],
+  darkspear: ['voljin', 'Vol’jin of the Darkspear'],
+  'lorthemar-theron': ['lorthemar-theron', 'Lor’themar Theron'],
+  khadgar: ['khadgar', 'Archmage Khadgar'],
+  onyxia: ['onyxia', 'Onyxia the Broodmother'],
+};
+const guideConnections = {
+  'silvermoon-blood-elves': ['retail', 'midnight', 'Midnight campaign guide'],
+  aldor: ['tbc-classic', 'reputation', 'Burning Crusade Classic reputation guide'],
+  'shado-pan': ['mop-classic', 'reputation', 'Mists of Pandaria Classic reputation guide'],
+  darkspear: ['forever', 'world-map', 'Forever world map guide'],
+  'lorthemar-theron': ['retail', 'midnight', 'Midnight campaign guide'],
+  khadgar: ['tbc-classic', 'quests', 'Outland questing guide'],
+  'chen-stormstout': ['mop-classic', 'quests', 'Pandaria questing guide'],
+  onyxia: ['forever', 'raids', 'Forever raid guide'],
+};
+const connectionsBetweenEntries = {
+  'silvermoon-blood-elves': ['characters', 'lorthemar-theron', 'Lor’themar Theron field entry'],
+  'lorthemar-theron': ['factions', 'silvermoon-blood-elves', 'Blood Elves of Silvermoon'],
+  aldor: ['characters', 'khadgar', 'Khadgar field entry'],
+  khadgar: ['factions', 'aldor', 'The Aldor of Shattrath'],
+};
+
+function fieldEntries(entries, collection) {
+  return entries.map(entry => {
+    const [edition, topic, guideLabel] = guideConnections[entry.slug];
+    const entryConnection = connectionsBetweenEntries[entry.slug];
+    const [file, caption] = atlasArt[entry.slug] ?? [];
+    return {
+      ...entry,
+      art: file
+        ? { src: `/src/audio-tours/art/${file}.webp`, caption, credit: 'Blizzard Entertainment' }
+        : { src: '/og/model/chen-stormstout.jpg', caption: 'Chen Stormstout in the WoWCosmos model viewer', credit: 'Game model by Blizzard Entertainment' },
+      links: [
+        ...(entryConnection ? [[entryConnection[2], `${fieldGuidePath}${entryConnection[0]}/${entryConnection[1]}/`]] : []),
+        ...entry.links,
+        [guideLabel, guidePath(edition, topic)],
+      ],
+      path: `${fieldGuidePath}${collection}/${entry.slug}/`,
+    };
+  });
+}
+
+const fieldGuide = {
+  path: fieldGuidePath,
+  title: 'Warcraft Field Guide',
+  description: 'Meet the people and factions that shaped Azeroth, and follow their stories to the places where they happened.',
+  collections: [
+    { id: 'factions', title: 'Factions', entries: fieldEntries(factionEntries, 'factions') },
+    { id: 'characters', title: 'Notable characters', entries: fieldEntries(characterEntries, 'characters') },
+  ],
+};
+
+guideRoutes.set(fieldGuide.path, { fieldGuide });
+for (const { entries } of fieldGuide.collections) {
+  for (const entry of entries) guideRoutes.set(entry.path, { fieldGuide, entry });
+}

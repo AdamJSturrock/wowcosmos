@@ -67,6 +67,21 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
     await streetView.waitFor({ state: 'hidden' });
     assert.equal(new URL(page.url()).searchParams.get('ref'), 'back');
 
+    await visit('/classic/kalimdor/?sv=ek-northshire-abbey&ref=language');
+    await streetView.waitFor();
+    await page.keyboard.press('Escape');
+    await streetView.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => !new URLSearchParams(location.search).has('sv'));
+    await page.locator('[data-lang-switcher] summary').press('Enter');
+    const frenchLink = page.locator('[data-lang-switcher] [data-locale-link="fr"]');
+    const translated = new URL(await frenchLink.getAttribute('href'), baseURL);
+    assert.equal(translated.searchParams.has('sv'), false);
+    assert.equal(translated.searchParams.get('ref'), 'language');
+    await frenchLink.press('Enter');
+    await page.waitForURL('**/fr/classic/kalimdor/?ref=language');
+    await page.waitForFunction(() => !document.documentElement.dataset.atlasBoot, undefined, { timeout: 30000 });
+    assert.equal(await streetView.count(), 0);
+
     assert.deepEqual(errors, []);
     console.log('PASS', name, 'Atlas era, tour and event URLs, and Street View history recovery');
   } finally {

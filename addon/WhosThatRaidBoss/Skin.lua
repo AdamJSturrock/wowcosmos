@@ -51,11 +51,17 @@ function Skin.Panel(frame, goldEdge)
 end
 
 function Skin.MainFrame(frame)
-  Fill(frame, "BACKGROUND", -8, 0.04, 0.03, 0.06, 0.98)
-  local art = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
-  art:SetAllPoints()
-  art:SetTexture(MEDIA .. "StageFrame")
-  frame.chassisTex = art
+  Skin.Panel(frame, true)
+  frame.bgTex:SetColorTexture(0.035, 0.027, 0.073, 0.98)
+  local header = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
+  header:SetPoint("TOPLEFT", 2, -2)
+  header:SetPoint("TOPRIGHT", -2, -2)
+  header:SetHeight(78)
+  header:SetColorTexture(0.08, 0.065, 0.15, 1)
+  if header.SetGradient and CreateColor then
+    header:SetColorTexture(1, 1, 1, 1)
+    header:SetGradient("HORIZONTAL", CreateColor(0.045, 0.085, 0.18, 1), CreateColor(0.17, 0.048, 0.108, 1))
+  end
 end
 
 function Skin.Button(parent, name, tone)

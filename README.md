@@ -21,7 +21,7 @@ The atlas combines in-game cartography with locations named or depicted across W
 - **Open Worlds.** Explore the Great Dark Beyond, Azeroth’s moons, Outland, Draenor, Argus, the elemental planes, the Shadowlands, and distant worlds known from lore. Visit **Ulduar Observatory** to see the bodies depicted by the Titans.
 - **Follow the routes.** Compare the Retail globe’s cartographic and lore layouts or use the travel overlays in the eras that support them. Use **Cinematic** for a full-window tour with slow camera movement and crossfades between stops.
 - **Find a destination.** Open **Finder**, or press **/**, to search across maps, worlds, sky records, and travel routes.
-- **Share a destination.** Open **Lore & places** and choose **Share** near the source links.
+- **Share a destination.** Open **Lore & places** and choose **Share**.
 - **Browse the books.** Open the [Warcraft Lore Library](https://wowcosmos.com/library/) from the atlas toolbar or next to Share in a Lore panel. Follow book references from the map to the matching book page and explore related places from there.
 - **Read the lore.** Open **Lore & places** for credited artwork and further reading. [See the Eversong Woods lore panel](docs/screenshots/eversong-lore.webp).
 
@@ -35,7 +35,7 @@ Open Finder or expand a realm group on your phone. Tap <strong>Map</strong> to s
 
 ## Contribute
 
-**Map alignment corrections go through pull requests.** Include the fix and before-and-after screenshots of the same view. Match the era, location, and zoom so reviewers can see what moved. Add the source you used when one is available.
+**Map alignment corrections go through pull requests.** Include the fix and before-and-after screenshots of the same view. Match the era, location, and zoom so reviewers can see what moved. Identify the landmarks you corrected.
 
 For a missing place, broken link, lore error, or app bug, [open an issue](https://github.com/AdamJSturrock/wowcosmos/issues/new). The [contributing guide](CONTRIBUTING.md) covers local setup and map review.
 
@@ -66,6 +66,8 @@ Reader ratings are snapshots of ISBN-matched records. When multiple sources are 
 
 ## Deploy
 
+Global search uses the static indexes in `dist/search-index/`. Run `npm run build` before testing search with `npm start`.
+
 Cloudflare Workers serves the generated site from `dist/` and handles `/published-map`. After `npm ci`, run `npm run build` and `npx wrangler@4.169.1 deploy` from the Cloudflare account that hosts WoWCosmos.
 
 ## Social previews
@@ -76,26 +78,18 @@ The static build includes a crawlable HTML page for each shareable map view and 
 
 The canonical origin defaults to `https://wowcosmos.com`. Set `SITE_ORIGIN` when building for a different public origin. The local server renders the same metadata and preview images on demand.
 
-The static build and local server publish `/sitemap.xml`, `/robots.txt` and `/llms.txt`. The sitemap lists the homepage, canonical share pages and the library, and `llms.txt` describes the atlas, key destinations and source material. Their site URLs use the same origin as the canonical page metadata.
+The static build and local server publish `/sitemap.xml`, `/robots.txt` and `/llms.txt`. The sitemap lists the homepage, canonical share pages and the library, and `llms.txt` describes the atlas, key destinations and map coverage. Their site URLs use the same origin as the canonical page metadata.
 
 ## Map coverage
 
-The charts use Blizzard game artwork. The edition catalogs link to their original public art sources, and the Retail globe uses the supplied *The War Within* world chart. Retail’s regional catalog includes newer art such as Midnight’s Quel’Thalas. Forever and Classic zone selection follows the printed art. Retail uses zone markers where a verified outline is unavailable. Scale and the shapes between destinations are approximate. The Worlds view uses illustrative positions, with no inferred planetary orbits beyond the depiction of Azeroth’s moons.
+The charts use Blizzard game artwork. The Retail globe uses *The War Within* world chart. Retail’s regional catalog includes newer art such as Midnight’s Quel’Thalas. Forever and Classic zone selection follows the printed art. Retail uses zone markers where a verified outline is unavailable. Scale and the shapes between destinations are approximate. The Worlds view uses illustrative positions, with no inferred planetary orbits beyond the depiction of Azeroth’s moons.
 
-[Map and travel research](RESEARCH.md) includes the Forever zone and travel sources and the background for the Worlds view. See the [license](LICENSE) for the atlas source code. World of Warcraft, its expansion logos, and Blizzard game artwork belong to Blizzard Entertainment. Third-party maps, project logos, and photographs are excluded from the source code license.
+[Map and travel coverage](RESEARCH.md) describes Forever’s zones and routes, the dungeon floor catalogue, and the Worlds view. See the [license](LICENSE) for the atlas source code. World of Warcraft, its expansion logos, and Blizzard game artwork belong to Blizzard Entertainment. Third-party maps, project logos, and photographs are excluded from the source code license.
 
 ## Expansion logos
 
 World of Warcraft and its expansion logos are trademarks of Blizzard Entertainment. Each timeline image retains the published artwork and its original proportions.
 
-- `classic.webp`: [source page](https://warcraft.wiki.gg/wiki/File:WoWlogo.png), [original image](https://warcraft.wiki.gg/images/WoWlogo.png)
-- `wrath.webp`: [source page](https://warcraft.wiki.gg/wiki/File:WrathLogo.png), [original image](https://warcraft.wiki.gg/images/WrathLogo.png)
-- `cataclysm.webp`: [source page](https://warcraft.wiki.gg/wiki/File:Cataclysmlogo.png), [original image](https://warcraft.wiki.gg/images/Cataclysmlogo.png)
-- `mists.webp`: [source page](https://warcraft.wiki.gg/wiki/File:MoPlogo.png), [original image](https://warcraft.wiki.gg/images/MoPlogo.png)
-- `warlords.webp`: [source page](https://warcraft.wiki.gg/wiki/File:WoDLogo.png), [original image](https://warcraft.wiki.gg/images/WoDLogo.png)
-- `legion.webp`: [source page](https://warcraft.wiki.gg/wiki/File:Legionlogo.png), [original image](https://warcraft.wiki.gg/images/Legionlogo.png)
-- `burning-crusade.webp`: [source page](https://warcraft.wiki.gg/wiki/File:TBCLogo.png), [original image](https://warcraft.wiki.gg/images/TBCLogo.png)
-- `battle-for-azeroth.webp`: [source page](https://warcraft.wiki.gg/wiki/File:Battle_for_Azeroth_logo.png), [original image](https://warcraft.wiki.gg/images/Battle_for_Azeroth_logo.png)
 - `forever.webp`: [source page](https://news.blizzard.com/en-gb/article/24301453/everything-announced-at-blizzcon-2026-opening-ceremony), [original image](https://bnetcmsus-a.akamaihd.net/cms/gallery/j3/J3RLTCKOODJ51789169243964.png)
 
 - [Shadowlands](https://blizzard.gamespress.com/World-of-Warcraft-Shadowlands-Launch)

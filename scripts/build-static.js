@@ -1,14 +1,31 @@
 import { rmSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
+import { archiveAliases } from '../src/archives-aliases.js';
+import { archivePaths, archiveWorkPath } from '../src/archives-catalog.js';
+import { renderArchiveRoute } from './archive-routes.js';
 import { libraryBooks, libraryIndexPath, renderLibraryIndex } from './library-catalog.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { renderLibraryPage } from './library-pages.js';
-import { coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
+import { coverPath, coverWidths, downloadableCover, renderCoverFallbackRedirects } from './library-cover-sources.js';
 import { renderCoverVariants } from './library-cover-images.js';
 import { renderAddonPage } from './addon-page.js';
 import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
+import { expansionReleasePaths, renderExpansionReleasePage } from './expansion-pages.js';
+import { renderFaqPage } from './faq-page.js';
+import { renderDataAtlasPage } from './data-atlas-page.js';
+import { buildDataAtlasReports } from './data-atlas-reports.js';
+import { questHelpPaths } from './quest-help-content.js';
+import { renderQuestHelpPage } from './quest-help-page.js';
+import { questChainPages } from './quest-chains.js';
+import { renderQuestChainsPage } from './quest-chains-page.js';
+import { guideRoutes } from './guide-catalogue.js';
+import { renderGuidesPage } from './guides-page.js';
+import { itemPaths, renderItemsPage } from './items-page.js';
+import { itemLootShards, renderItemLootPage } from './item-loot-page.js';
+import { renderItemComparePage } from './item-compare-page.js';
+import { newsPaths, renderAtlasNewsPage } from './atlas-news-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
 import { renderModelsEmbedDocsPage } from './models-embed-docs-page.js';
@@ -22,19 +39,22 @@ import { renderSpacePage } from './space-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderGalleryPage } from './gallery-page.js';
+import { renderTriviaPage } from './trivia-page.js';
 import { renderVideoWatchPage } from './video-watch-page.js';
 import { renderVideosPage } from './videos-page.js';
 import { loreVideos } from '../src/lore-videos.js';
 import {
-  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
-  tourPath, toursPath, videosPath, videoWatchPath,
+  tourPath, toursPath, triviaPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLandingCard, renderLibraryCard, renderSectionCard, renderSocialCard, renderTourCard, sectionSocialCards } from './render-social-card.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { siteDiscovery } from './site-discovery.js';
+import { buildSearchIndexes } from './build-search-index.js';
+import { renderSearchPage, searchPath } from './search-page.js';
 import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { atlasRedirectManifest } from '../server/atlas-redirect.js';
@@ -162,6 +182,50 @@ await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', out
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
 
+for (const [path, render] of [[faqPath, renderFaqPage], [triviaPath, renderTriviaPage]]) {
+  const directory = new URL(path.slice(1), output);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), render(origin));
+}
+
+const dataAtlasDirectory = new URL(dataAtlasPath.slice(1), output);
+await mkdir(dataAtlasDirectory, { recursive: true });
+await writeFile(new URL('index.html', dataAtlasDirectory), renderDataAtlasPage(origin, await buildDataAtlasReports()));
+
+await Promise.all([...questChainPages].map(async ([path, edition]) => {
+  const directory = new URL(path.slice(1), output);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), renderQuestChainsPage(origin, edition));
+}));
+
+await Promise.all([...guideRoutes.keys()].map(async path => {
+  const directory = new URL(path.slice(1), output);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), renderGuidesPage(path, origin));
+}));
+
+const lootDirectory = new URL(itemLootPath.slice(1), output);
+await mkdir(lootDirectory, { recursive: true });
+await writeFile(new URL('index.html', lootDirectory), renderItemLootPage(origin));
+await Promise.all([...itemLootShards()].map(async ([path, body]) => {
+  const file = new URL(path.slice(1), output);
+  await mkdir(new URL('./', file), { recursive: true });
+  await writeFile(file, body);
+}));
+
+for (const [paths, render] of [
+  [itemPaths, renderItemsPage],
+  [[itemComparePath], (_path, origin) => renderItemComparePage(origin)],
+  [newsPaths, renderAtlasNewsPage],
+  [expansionReleasePaths, renderExpansionReleasePage],
+]) {
+  for (const path of paths) {
+    const directory = new URL(path.slice(1), output);
+    await mkdir(directory, { recursive: true });
+    await writeFile(new URL('index.html', directory), render(path, origin));
+  }
+}
+
 for (const locale of LOCALES) {
   for (const path of policyPages.keys()) {
     const directory = new URL(localizePath(path, locale).slice(1), output);
@@ -184,11 +248,7 @@ await Promise.all([
     const videosDir = new URL(localizePath(videosPath, locale).slice(1), output);
     await mkdir(videosDir, { recursive: true });
     await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
-    await Promise.all(loreVideos.map(async video => {
-      const watchDir = new URL(videoWatchPath(video.id, locale).slice(1), output);
-      await mkdir(watchDir, { recursive: true });
-      await writeFile(new URL('index.html', watchDir), renderVideoWatchPage(video, origin, locale));
-    }));
+
     const galleryDir = new URL(localizePath(galleryPath, locale).slice(1), output);
     await mkdir(galleryDir, { recursive: true });
     await writeFile(new URL('index.html', galleryDir), renderGalleryPage(origin, locale));
@@ -201,6 +261,17 @@ await Promise.all([
     const modelsEmbedDocsDir = new URL(localizePath(modelsEmbedDocsPath, locale).slice(1), output);
     await mkdir(modelsEmbedDocsDir, { recursive: true });
     await writeFile(new URL('index.html', modelsEmbedDocsDir), renderModelsEmbedDocsPage(origin, locale));
+    for (const path of questHelpPaths) {
+      const directory = new URL(localizePath(path, locale).slice(1), output);
+      await mkdir(directory, { recursive: true });
+      await writeFile(new URL('index.html', directory), renderQuestHelpPage(path, origin, locale));
+    }
+    for (const archivePath of archivePaths) {
+      const archiveDir = new URL(localizePath(archivePath, locale).slice(1), output);
+      await mkdir(archiveDir, { recursive: true });
+      await writeFile(new URL('index.html', archiveDir), renderArchiveRoute(archivePath, origin, locale));
+    }
+
     const communityDir = new URL(localizePath(communityPath, locale).slice(1), output);
     await mkdir(communityDir, { recursive: true });
     await writeFile(new URL('index.html', communityDir), renderCommunityPage(origin, locale));
@@ -230,6 +301,13 @@ await Promise.all([
     '',
     '/*/models/embed/*',
     '  Content-Security-Policy: frame-ancestors *',
+    '',
+    '/search-thumbnails/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/search-index/*',
+    '  Cache-Control: public, max-age=300',
+    '  X-Robots-Tag: noindex',
     '',
     '/covers/*',
     '  Cache-Control: public, max-age=604800',
@@ -290,10 +368,25 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     optimizedCovers.add(book.id);
   }
 }));
+const archiveRedirects = LOCALES.flatMap(locale => [...archiveAliases].flatMap(([id, target]) => {
+  const source = archiveWorkPath(id, locale);
+  const destination = localizePath(target, locale);
+  return [source, source.slice(0, -1)].map(path => `${path} ${destination} 301\n`);
+})).join('');
+await writeFile(new URL('_redirects', output), archiveRedirects + renderCoverFallbackRedirects(libraryBooks, optimizedCovers));
 for (const locale of LOCALES) {
   const homeDir = new URL(localizePath('/', locale).slice(1), output);
   if (locale !== 'en') await mkdir(homeDir, { recursive: true });
   await writeFile(new URL('index.html', homeDir), renderHomePage(origin, locale, optimizedCovers));
+  const searchDirectory = new URL(localizePath(searchPath, locale).slice(1), output);
+  await mkdir(searchDirectory, { recursive: true });
+  await writeFile(new URL('index.html', searchDirectory), renderSearchPage(locale));
+
+  await Promise.all(loreVideos.map(async video => {
+    const watchDir = new URL(videoWatchPath(video.id, locale).slice(1), output);
+    await mkdir(watchDir, { recursive: true });
+    await writeFile(new URL('index.html', watchDir), renderVideoWatchPage(video, origin, locale, optimizedCovers));
+  }));
   await writeFile(new URL('404.html', homeDir), renderNotFoundPage(origin, locale));
   const storeDir = new URL(localizePath(storePath, locale).slice(1), output);
   await mkdir(storeDir, { recursive: true });
@@ -335,6 +428,8 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     await writeFile(new URL(path.slice(1), output), buffer);
   }
 }));
+const searchCounts = await buildSearchIndexes(output, origin);
+console.log(`Built search indexes (${Object.entries(searchCounts).map(([locale, count]) => `${locale}: ${count}`).join(', ')}).`);
 const verified = await verifyDist(output);
 await atomicPublishDist(output, finalOutput);
 published = true;

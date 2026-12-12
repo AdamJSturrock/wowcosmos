@@ -55,18 +55,19 @@ test('party answer recovery is idempotent and cannot submit a delayed vote to a 
     action: 'answer', playerId: host.playerId, token: host.token,
     matchNumber: started.room.matchNumber, roundIndex: 0, choiceId: started.room.round.choices[0].id,
   };
-  const stale = await engine.handleAction({ ...vote, matchNumber: vote.matchNumber - 1 }, now + 10);
+  const roundStart = engine.roundStartedAt;
+  const stale = await engine.handleAction({ ...vote, matchNumber: vote.matchNumber - 1 }, roundStart + 10);
   assert.equal(stale.status, 409);
   assert.equal(engine.roundAnswers.size, 0);
-  const first = await engine.handleAction(vote, now + 100, { includeSnapshot: false });
+  const first = await engine.handleAction(vote, roundStart + 100, { includeSnapshot: false });
   assert.equal(first.accepted, true);
-  const retry = await engine.handleAction(vote, now + 1300);
+  const retry = await engine.handleAction(vote, roundStart + 1300);
   assert.equal(retry.alreadyAnswered, true);
   assert.equal(retry.room.round.yourChoiceId, vote.choiceId);
   assert.equal(retry.answeredCount, 1);
   assert.equal(retry.activePlayerCount, 2);
   assert.equal(engine.roundAnswers.size, 1);
-  assert.equal(engine.roundAnswers.get(host.playerId).elapsedMs, now + 100 - engine.roundStartedAt);
+  assert.equal(engine.roundAnswers.get(host.playerId).elapsedMs, 100);
 });
 
 test('a slow catalog starts one match with a full timer and cannot revive a closed lobby', async (t) => {
@@ -515,6 +516,150 @@ test('concurrent creates with the same room code keep the winning session', asyn
   const state = await room.fetch(getReq(`/DUPE2/state?code=DUPE2&playerId=${winner.playerId}&token=${winner.token}`));
   assert.equal(state.status, 200);
   assert.equal((await state.json()).room.hostName, winner.assignedName);
+});
+
+test('a storage failure cannot confirm or broadcast an answer that was rolled back', async () => {
+  let saved = null;
+  let failWrite = false;
+  let failRead = false;
+  const messages = [];
+  let attachment;
+  const socket = {
+    deserializeAttachment: () => attachment,
+    send: (message) => messages.push(JSON.parse(message)),
+  };
+  const state = {
+    storage: {
+      sql: {
+        exec(query, _key, value) {
+          const statements = query.trimStart();
+          if (statements.startsWith('SELECT')) {
+            if (failRead) throw new Error('storage read unavailable');
+            return { toArray: () => saved == null ? [] : [{ v: saved }] };
+          }
+          if (statements.startsWith('INSERT')) {
+            if (failWrite) throw new Error('storage write unavailable');
+            saved = value;
+          }
+          return { toArray: () => [] };
+        },
+      },
+      async setAlarm() {},
+    },
+    getWebSockets: () => attachment ? [socket] : [],
+  };
+  const room = new BossQuizPartyRoom(state, {});
+  const created = await (await room.fetch(postJson('/TST14/create', { hostName: 'Tester' }))).json();
+  attachment = { code: 'TST14', playerId: created.playerId, token: created.token, isHost: true };
+  const started = await (await room.fetch(postJson('/TST14/action', { action: 'start', hostToken: created.hostToken }))).json();
+  const stateUrl = `/TST14/state?playerId=${created.playerId}&token=${created.token}`;
+  const answer = JSON.stringify({
+    action: 'answer', matchNumber: started.room.matchNumber, roundIndex: 0, choiceId: started.room.round.choices[0].id,
+  });
+
+  messages.length = 0;
+  failWrite = true;
+  await room.webSocketMessage(socket, answer);
+  assert.deepEqual(messages.map(message => message.type), ['error']);
+  const afterFailure = await (await room.fetch(getReq(stateUrl))).json();
+  assert.equal(afterFailure.room.status, 'question');
+  assert.equal(afterFailure.room.round.hasAnswered, false);
+  assert.equal(JSON.parse(saved).status, 'question');
+
+  failWrite = false;
+  messages.length = 0;
+  await room.webSocketMessage(socket, answer);
+  assert.ok(messages.some(message => message.event === 'round-reveal' && message.room.round.hasAnswered));
+  assert.equal(JSON.parse(saved).status, 'reveal');
+
+  failRead = true;
+  const restarted = new BossQuizPartyRoom(state, {});
+  assert.equal((await restarted.fetch(getReq(stateUrl))).status, 503);
+  assert.equal((await restarted.fetch(postJson('/TST14/create', { hostName: 'Second host' }))).status, 503);
+  failRead = false;
+  const recovered = await (await restarted.fetch(getReq(stateUrl))).json();
+  assert.equal(recovered.room.hostName, 'Tester');
+  assert.equal(recovered.room.status, 'reveal');
+});
+
+test('retrying an interrupted create recovers the same host and public room in local and durable routes', async () => {
+  let saved = null;
+  const objectIds = new Set();
+  const storage = {
+    sql: {
+      exec(query, _key, value) {
+        if (query.startsWith('INSERT')) saved = value;
+        return { toArray: () => saved == null ? [] : [{ v: saved }] };
+      },
+    },
+    async setAlarm() {},
+  };
+  const directory = new BossQuizPartyDirectory({});
+  let durableRoom = new BossQuizPartyRoom({ storage }, {});
+  const durable = {
+    PARTY_ROOMS: {
+      idFromName(name) { objectIds.add(name); return name; },
+      get() { return { fetch: (request) => durableRoom.fetch(request) }; },
+    },
+    PARTY_DIRECTORY: {
+      idFromName: name => name,
+      get: () => ({ fetch: (request) => directory.fetch(request) }),
+    },
+  };
+  for (const env of [{}, durable]) {
+    resetLocalPartyState();
+    const createRequestId = crypto.randomUUID();
+    const body = { hostName: 'One Host', visibility: 'public', createRequestId };
+    const route = `${PARTY_API_PREFIX}/rooms`;
+    const first = await handleBossQuizPartyRequest(postJson(route, body), env);
+    assert.equal(first.status, 201);
+    const original = await first.json();
+    durableRoom = new BossQuizPartyRoom({ storage }, {});
+    const replay = await handleBossQuizPartyRequest(postJson(route, body), env);
+    assert.equal(replay.status, 200);
+    const recovered = await replay.json();
+    assert.equal(recovered.code, original.code);
+    assert.equal(recovered.hostToken, original.hostToken);
+    assert.equal(recovered.playerId, original.playerId);
+    if (env === durable) {
+      assert.equal(objectIds.size, 1);
+    } else {
+      const listed = await (await handleBossQuizPartyRequest(getReq(route), env)).json();
+      assert.deepEqual(listed.rooms.map(room => room.code), [original.code]);
+    }
+  }
+});
+
+test('retrying a join after losing its response keeps the original seat after hibernation', async () => {
+  let saved = null;
+  const state = {
+    storage: {
+      sql: {
+        exec(query, _key, value) {
+          if (query.startsWith('INSERT')) saved = value;
+          return { toArray: () => saved == null ? [] : [{ v: saved }] };
+        },
+      },
+      async setAlarm() {},
+    },
+  };
+  const room = new BossQuizPartyRoom(state, {});
+  const created = await (await room.fetch(postJson('/JNA14/create', {
+    hostName: 'Host', maxPlayers: 2, allowLateSpectators: false,
+  }))).json();
+  const joinRequestId = crypto.randomUUID();
+  const first = await (await room.fetch(postJson('/JNA14/join', { name: 'Guest', joinRequestId }))).json();
+  await room.fetch(postJson('/JNA14/action', { action: 'start', hostToken: created.hostToken }));
+
+  const restarted = new BossQuizPartyRoom(state, {});
+  const retry = await restarted.fetch(postJson('/JNA14/join', { name: 'Guest', joinRequestId }));
+  assert.equal(retry.status, 200);
+  const replayed = await retry.json();
+  assert.equal(replayed.playerId, first.playerId);
+  assert.equal(replayed.token, first.token);
+  assert.equal(replayed.role, 'player');
+  assert.equal(replayed.room.playerCount, 2);
+  assert.equal(replayed.room.status, 'question');
 });
 
 test('BossQuizPartyRoom & BossQuizPartyDirectory survive Cloudflare DO hibernation & isolate eviction via SQLite', async () => {

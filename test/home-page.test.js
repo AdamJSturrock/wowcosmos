@@ -3,6 +3,13 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import sharp from 'sharp';
 import { homeSocialImagePath, renderHomePage } from '../scripts/home-page.js';
+import { renderArchiveRoute } from '../scripts/archive-routes.js';
+import { renderFaqPage } from '../scripts/faq-page.js';
+import { renderDataAtlasPage } from '../scripts/data-atlas-page.js';
+import { buildDataAtlasReports } from '../scripts/data-atlas-reports.js';
+import { renderGuidesPage } from '../scripts/guides-page.js';
+import { renderQuestHelpPage } from '../scripts/quest-help-page.js';
+import { renderTriviaPage } from '../scripts/trivia-page.js';
 import { renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { renderPlayPage } from '../scripts/play-page.js';
 import { renderToursPage } from '../scripts/tours-page.js';
@@ -46,6 +53,7 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   assert.match(html, /href="\/community\/"/);
   assert.match(html, /href="\/store\/"/);
   assert.match(html, /href="\/merchandise\/"/);
+  assert.match(html, /<a[^>]+href="\/trivia\/" hreflang="en">Play trivia/);
   assert.match(html, /<meta name="keywords" content="/);
   assert.match(html, /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">/);
   assert.match(html, /"@type":"Organization"/);
@@ -75,7 +83,12 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   );
   assert.doesNotMatch(html, /Hunt 8 Hidden Starships|Earn 57 Achievements|800 Achievement Points|174 Zones/);
   assert.match(html, /fetchpriority="high"/);
-  assert.match(html, /data-motion-toggle/);
+  const footer = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(footer);
+  assert.match(footer, /data-motion-toggle/);
+  assert.match(footer, /aria-label="YouTube"/);
+  assert.match(footer, /aria-label="Adam Sturrock on LinkedIn"/);
+  assert.match(footer, /aria-label="GitHub"/);
   assert.match(html, /data-lang-switcher/);
   assert.match(html, /popovertarget="site-nav-menu"/);
   assert.match(html, /id="site-nav-menu"/);
@@ -116,11 +129,17 @@ test('sitemaps include both the homepage (/) and interactive atlas (/atlas/)', (
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/atlas/</loc>'));
 });
 
-test('every non-atlas website page shares the same site-masthead nav without Digital or Merchandise links', () => {
+test('every non-atlas website page shares the same site-masthead nav without Digital or Merchandise links', async () => {
   const pages = [
     ['home', renderHomePage(productionOrigin, 'en'), null],
     ['play', renderPlayPage(productionOrigin, 'en'), '/wowguesser/'],
+    ['faq', renderFaqPage(productionOrigin), '/faq/'],
+    ['data atlas', renderDataAtlasPage(productionOrigin, await buildDataAtlasReports()), '/data/'],
+    ['quest help', renderQuestHelpPage('/quests/', productionOrigin), '/quests/'],
+    ['guides', renderGuidesPage('/guides/', productionOrigin), '/guides/'],
+    ['trivia', renderTriviaPage(productionOrigin), '/trivia/'],
     ['boss quiz', renderBossQuizPage(productionOrigin, 'en'), '/boss-quiz/'],
+    ['archives', renderArchiveRoute('/archives/', productionOrigin, 'en'), '/archives/'],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
     ['addon', renderAddonPage(productionOrigin, 'en'), '/addon/'],
@@ -156,11 +175,11 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
+      ['/atlas/', '/guides/', '/news/', '/tours/', '/archives/', '/library/', '/videos/', '/gallery/', '/trivia/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/quests/', '/data/', '/items/', '/quest-chains/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {
-      assert.match(navMenu, new RegExp(`href="${activeHref.replaceAll('/', '\\/')}" aria-current="page"`), `${label} marks active page`);
+      assert.match(navMenu, new RegExp(`href="${activeHref.replaceAll('/', '\\/')}"[^>]* aria-current="page"`), `${label} marks active page`);
     }
   }
 });

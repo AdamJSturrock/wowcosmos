@@ -196,6 +196,51 @@ export function wireCopyButton(button, getText) {
   });
 }
 
+export function createPreviewCameraCapture(frame, button, origin) {
+  let sequence = 0;
+  let pending = null;
+  let replyTimer;
+  let feedbackTimer;
+  const original = button?.innerHTML || '';
+
+  function cancel() {
+    clearTimeout(replyTimer);
+    pending = null;
+    if (button) button.disabled = false;
+  }
+
+  function feedback(html) {
+    if (!button) return;
+    clearTimeout(feedbackTimer);
+    button.innerHTML = html;
+    feedbackTimer = setTimeout(() => { button.innerHTML = original; }, 1600);
+  }
+
+  return {
+    request() {
+      if (!frame?.contentWindow || !button || pending !== null) return;
+      const requestId = ++sequence;
+      pending = requestId;
+      button.disabled = true;
+      replyTimer = setTimeout(() => {
+        cancel();
+        feedback('Preview unavailable. Try again.');
+      }, 900);
+      frame.contentWindow.postMessage({ type: 'wowcosmos-3d', action: 'getCamera', requestId }, origin);
+    },
+    matches(event) {
+      return Boolean(frame?.contentWindow && event.source === frame.contentWindow && event.origin === origin);
+    },
+    accept(data) {
+      if (pending === null || data.type !== 'wowcosmos-3d:camera' || data.requestId !== pending) return false;
+      cancel();
+      feedback(`${brandIcon('check', { size: 14 })} View Captured!`);
+      return true;
+    },
+    cancel,
+  };
+}
+
 function initEmbedDocs(root) {
   const embedPath = root.dataset.embedPath || '/models/embed/';
   const prodOrigin = root.dataset.productionOrigin || 'https://wowcosmos.com';
@@ -275,7 +320,7 @@ function initEmbedDocs(root) {
   };
 
   let latestPreviewCamera = { yaw: 8, pitch: 5, zoom: 1, panX: 0, panY: 0 };
-  let awaitingCapture = false;
+  const capture = createPreviewCameraCapture(iframeEl, captureCamBtn, new URL(embedPath, location.href).origin);
   let debounceTimer = 0;
 
   function syncPressed(buttons, attr, activeVal) {
@@ -368,6 +413,7 @@ function initEmbedDocs(root) {
     const applyFrame = () => {
       if (iframeEl && iframeEl.getAttribute('src') !== localUrl) {
         if (statusEl) statusEl.textContent = 'Reloading preview...';
+        capture.cancel();
         iframeEl.setAttribute('src', localUrl);
       }
     };
@@ -482,28 +528,9 @@ function initEmbedDocs(root) {
     syncPressed(cameraBtns, 'pgCamera', '');
     syncCameraSlidersFromValues(view);
     updateOutputs({ skipIframeReload: true });
-    if (captureCamBtn) {
-      const orig = captureCamBtn.dataset.origHtml || captureCamBtn.innerHTML;
-      captureCamBtn.dataset.origHtml = orig;
-      captureCamBtn.innerHTML = `${brandIcon('check', { size: 14 })} View Captured!`;
-      setTimeout(() => { captureCamBtn.innerHTML = orig; }, 1600);
-    }
   }
 
-  captureCamBtn?.addEventListener('click', () => {
-    if (iframeEl?.contentWindow) {
-      awaitingCapture = true;
-      iframeEl.contentWindow.postMessage({ type: 'wowcosmos-3d', action: 'getCamera' }, '*');
-      setTimeout(() => {
-        if (awaitingCapture) {
-          awaitingCapture = false;
-          applyCapturedCamera(latestPreviewCamera);
-        }
-      }, 220);
-    } else {
-      applyCapturedCamera(latestPreviewCamera);
-    }
-  });
+  captureCamBtn?.addEventListener('click', capture.request);
 
   resetCamBtn?.addEventListener('click', () => {
     state.camera = 'full';
@@ -693,33 +720,27 @@ function initEmbedDocs(root) {
     });
   }
 
-  window.addEventListener('message', (event) => {
+  window.addEventListener('message', event => {
     const data = event.data;
-    if (!data || typeof data !== 'object') return;
+    if (!capture.matches(event) || !data || typeof data !== 'object') return;
 
     if (data.type === 'wowcosmos-3d:camera') {
-      if (iframeEl && event.source === iframeEl.contentWindow) {
-        latestPreviewCamera = {
-          yaw: Number(data.yaw) || 0,
-          pitch: Number(data.pitch) || 0,
-          zoom: Number(data.zoom) || 1,
-          panX: Number(data.panX) || 0,
-          panY: Number(data.panY) || 0,
-        };
-        if (awaitingCapture) {
-          awaitingCapture = false;
-          applyCapturedCamera(latestPreviewCamera);
-        } else if (!state.useCustomCamera) {
-          syncCameraSlidersFromValues(latestPreviewCamera);
-        }
+      latestPreviewCamera = {
+        yaw: Number(data.yaw) || 0,
+        pitch: Number(data.pitch) || 0,
+        zoom: Number(data.zoom) || 1,
+        panX: Number(data.panX) || 0,
+        panY: Number(data.panY) || 0,
+      };
+      if (capture.accept(data)) {
+        applyCapturedCamera(latestPreviewCamera);
+      } else if (!state.useCustomCamera) {
+        syncCameraSlidersFromValues(latestPreviewCamera);
       }
       return;
     }
 
     if (data.type !== 'wowcosmos-3d:ready') return;
-    if (apiDemoFrame && event.source === apiDemoFrame.contentWindow) {
-      return;
-    }
     const clips = Array.isArray(data.animations) ? data.animations : [];
     if (data.cameraView) {
       latestPreviewCamera = data.cameraView;

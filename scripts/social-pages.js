@@ -7,6 +7,14 @@ import {
   tr,
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
+import { searchCopy } from '../src/search-copy.js';
+import * as archiveCatalog from '../src/archives-catalog.js';
+import { archiveText } from '../src/archives-copy.js';
+import { bookPath } from '../src/library-paths.js';
+import { mergeBookLinks } from '../src/library-links.js';
+import { placeBookIndex } from './library-catalog.js';
+import { atlasArchiveShelf } from '../src/atlas-archives.js';
+import { atlasTravelLabels } from '../src/atlas-travel-locales.js';
 import { canonicalSocialEntries, socialDestination, socialDestinationForPath, socialEntries, socialPath } from '../src/social-catalog.js';
 import * as locationLoreApi from '../src/location-lore.js';
 
@@ -15,7 +23,6 @@ const { locationLore, locationPageTitle, renderLocationLore } = locationLoreApi;
 export const productionOrigin = 'https://wowcosmos.com';
 export const socialCardWidth = 1200;
 export const socialCardHeight = 630;
-const siteDateModified = '2026-12-01';
 
 const cards = new Map();
 const canonicalByPath = new Map();
@@ -269,7 +276,6 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
         url: canonical,
         image,
         inLanguage: locale,
-        dateModified: siteDateModified,
         author: {
           '@type': 'Person',
           name: 'Adam Sturrock',
@@ -342,10 +348,10 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   socialHead.unshift(meta('name', 'atlas-locale', locale));
   if (!isHome) socialHead.unshift(meta('name', 'atlas-route', entry.hash));
 
-  let loreHtml = renderLocationLore(lore, locale);
+  let loreHtml = renderLocationLore(lore, locale, basePath);
   if (locale !== DEFAULT_LOCALE) {
     loreHtml = loreHtml
-      .replace(/href="(\/[^"]*)"/g, (_, href) => `href="${escapeHtml(localizePath(href, locale))}"`)
+      .replace(/href="(\/(?!guides\/)[^"]*)"/g, (_, href) => `href="${escapeHtml(localizePath(href, locale))}"`)
       .replace(/(<a\b[^>]*\bdata-atlas-route="([^"]+)"[^>]*>)([^<]*)(<\/a>)/g, (_, open, route, text, close) => {
         const dest = socialDestination(route);
         return `${open}${escapeHtml(dest ? tr(dest.title, locale) : text)}${close}`;
@@ -354,7 +360,15 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   }
 
   const childDirectoryHtml = renderChildDirectoryHtml(basePath, entry, isHome, locale);
-  const atlasSeoContent = `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${childDirectoryHtml}</article>`;
+  const archiveShelf = atlasArchiveShelf(archiveCatalog, lore.id, { edition: loreEntry.edition, expansion: loreEntry.expansion, locale });
+  const books = mergeBookLinks(placeBookIndex, lore.id).filter(book => {
+    const href = `href="${bookPath(book.id, locale)}"`;
+    return !loreHtml.includes(href) && !archiveShelf.includes(href);
+  });
+  const reading = books.length ? `<section><h3>${escapeHtml(tr('On the bookshelf', locale))}</h3>
+    <ul>${books.map(book => `<li><a href="${escapeHtml(bookPath(book.id, locale))}">${escapeHtml(tr(book.title, locale))}</a>
+      <p>${escapeHtml(tr(book.note, locale))}</p></li>`).join('')}</ul></section>` : '';
+  const atlasSeoContent = `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${archiveShelf}${reading}${childDirectoryHtml}</article>`;
 
   const desktopSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'atlas' });
   const mobileSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'overflow' });
@@ -365,7 +379,8 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   if (locale !== DEFAULT_LOCALE) {
     html = html
       .replace(/(<a\b[^>]*\bclass="[^"]*\batlas-brand\b[^"]*"[^>]*\bhref=")\//g, `$1${escapeHtml(localizePath('/', locale))}`)
-      .replace(/\bhref="\/(tours|models|addon|store|library|videos|gallery|wowguesser|play|merchandise|community|terms|privacy)\/(#analytics)?"/g, (_, segment, hash = '') => `href="${escapeHtml(localizePath(`/${segment}/`, locale))}${hash}"`);
+      .replace(/\bhref="\/(tours|models|addon|store|library|videos|archives|gallery|wowguesser|play|merchandise|community|terms|privacy)\/(#analytics)?"/g, (_, segment, hash = '') => `href="${escapeHtml(localizePath(`/${segment}/`, locale))}${hash}"`)
+      .replace('>Azeroth Archives</a>', `>${escapeHtml(archiveText('Azeroth Archives', locale))}</a>`);
   }
   if (html.includes('<!--LANGUAGE_SWITCHER-->')) {
     html = html.replace('<!--LANGUAGE_SWITCHER-->', () => desktopSwitcher);
@@ -377,8 +392,12 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   } else if (!html.includes('lang-switcher-inline')) {
     html = html.replace(/(<div id="atlas-overflow"[^>]*>[\s\S]*?)(<\/div>)/, (_, inner, close) => `${inner}  ${mobileSwitcher}\n        ${close}`);
   }
+  if (lore.travelAnswer) {
+    html = html.replaceAll('>Read more lore</button>', `>${escapeHtml(atlasTravelLabels(locale).action)}</button>`);
+  }
   return html
     .replace('<!--ATLAS_SEO_CONTENT-->', () => atlasSeoContent)
+    .replace('<!--SITE_SEARCH_LINK-->', () => `<a href="${escapeHtml(localizePath('/search/', locale))}">${escapeHtml(searchCopy(locale).title)}</a>`)
     .replace('<h1 id="map-title"></h1>', () => `<h1 id="map-title">${escapeHtml(isHome ? tr('Great Dark Beyond', locale) : entryTitle)}</h1>`)
     .replace('<p id="map-description"></p>', () => `<p id="map-description">${escapeHtml(description)}</p>`)
     .replace('aria-label="Map location"></nav>', () => `aria-label="${escapeHtml(tr('Map location', locale))}">${breadcrumbs}</nav>`)

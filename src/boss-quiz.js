@@ -28,6 +28,7 @@ import {
   getPoolForDifficulty,
   maxPossibleScore,
   msUntilNextUtcMidnight,
+  quizTimeRemaining,
   scoreBossAnswer,
   selectRoundBosses,
   silhouetteYawTwist,
@@ -220,6 +221,35 @@ function escHtml(str) {
 
 // ── Main App Bootstrap ──────────────────────────────────────────────────────
 
+export async function waitForQuizAsset(asset, timeoutMs = 8000) {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new DOMException('Quiz asset timed out.', 'TimeoutError')), timeoutMs);
+  });
+  try {
+    return await Promise.race([asset, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadQuizPreview(img, url) {
+  if (!img || !url) return false;
+  img.src = url;
+  try {
+    if (typeof img.decode === 'function') await waitForQuizAsset(img.decode(), 3000);
+    return img.complete && img.naturalWidth > 0;
+  } catch {
+    return false;
+  }
+}
+
+export function isPracticeDailyChallenge(challenge, date = new Date()) {
+  return challenge?.mode === 'daily'
+    && ((challenge.dailyNum != null && challenge.dailyNum !== dailyNumberForDate(date))
+      || challenge.seed !== dailySeedForDate(date, challenge.difficulty, challenge.variant));
+}
+
 function initBossQuiz() {
   const shell = document.querySelector('[data-bq-shell]');
   if (!shell) return;
@@ -282,6 +312,8 @@ function initBossQuiz() {
     fallbackImg: qs('[data-fallback-img]'),
     modelLoader: qs('[data-model-loader]'),
     loaderText: qs('[data-loader-text]'),
+    loaderRing: qs('[data-loader-ring]'),
+    retryQuizLoad: qs('[data-retry-quiz-load]'),
     stageTools: qs('[data-stage-tools]'),
     toggleComicBtn: qs('[data-toggle-comic]'),
     replayRoarBtn: qs('[data-replay-roar]'),
@@ -365,6 +397,8 @@ function initBossQuiz() {
   let stage3D = null;
   let stage3DLoading = null;
   let stage3DFailed = false;
+  let retryQuizLoad = null;
+  let startPreparedQuestion = null;
   const globalLbByFilter = new Map();
   const globalLbRequests = new Map();
 
@@ -394,6 +428,7 @@ function initBossQuiz() {
 
     seed: 1,
     dailyNum: dailyNumberForDate(),
+    practiceDaily: false,
     dateKey: utcDateKey(),
     items: [],
     usedIds: new Set(),
@@ -403,6 +438,7 @@ function initBossQuiz() {
     currentChoices: [],
     currentPres: null,
     currentResolved: null,
+    hasRoundModel: false,
     score: 0,
     streak: 0,
     bestStreak: 0,
@@ -658,7 +694,9 @@ function initBossQuiz() {
       if (ch) {
         const dLabel = BOSS_QUIZ_DIFFICULTIES[ch.difficulty]?.label || ch.difficulty;
         const cvMeta = QUIZ_VARIANTS[ch.variant] || QUIZ_VARIANTS['raid-boss'];
-        const mLabel = ch.mode === 'daily' ? 'Daily Challenge' : 'Ranked 10-Round';
+        const mLabel = ch.mode === 'daily'
+          ? isPracticeDailyChallenge(ch) ? 'Daily Practice Challenge' : 'Daily Challenge'
+          : ch.mode === 'endless' ? 'Endless Challenge' : 'Ranked 10-Round';
         if (els.challengeHeadline) {
           els.challengeHeadline.textContent = ch.rivalName
             ? `${ch.rivalName} challenged you to ${cvMeta.title}`
@@ -874,17 +912,29 @@ function initBossQuiz() {
 
   // ── Match Lifecycle ─────────────────────────────────────────────────────
 
+  function showQuizLoading(text, retry = null) {
+    startPreparedQuestion = null;
+    retryQuizLoad = retry;
+    if (els.modelLoader) els.modelLoader.hidden = false;
+    if (els.loaderText) els.loaderText.textContent = text;
+    if (els.loaderRing) els.loaderRing.hidden = Boolean(retry);
+    if (els.retryQuizLoad) els.retryQuizLoad.hidden = !retry;
+    if (retry) announce(text);
+  }
+
   async function startMatch({
     variant = state.variant,
     mode = state.mode,
     difficulty = state.difficulty,
-    seedOverride = null,
+    challenge = null,
   } = {}) {
     state.variant = QUIZ_VARIANTS[variant] ? variant : 'raid-boss';
     state.mode = mode;
     state.difficulty = BOSS_QUIZ_DIFFICULTIES[difficulty] ? difficulty : 'medium';
-    state.dateKey = utcDateKey();
-    state.dailyNum = dailyNumberForDate();
+    const startedAt = new Date();
+    state.dateKey = utcDateKey(startedAt);
+    state.practiceDaily = isPracticeDailyChallenge(challenge, startedAt);
+    state.dailyNum = state.practiceDaily ? challenge.dailyNum ?? null : dailyNumberForDate(startedAt);
 
     const vMeta = QUIZ_VARIANTS[state.variant];
     const modeCfg = BOSS_QUIZ_MODES[state.mode] || BOSS_QUIZ_MODES.ranked;
@@ -897,33 +947,26 @@ function initBossQuiz() {
       els.summaryLogo.src = vMeta.logoSrc;
       els.summaryLogo.alt = vMeta.logoAlt;
     }
-    if (els.loaderText) {
-      els.loaderText.textContent = `Summoning ${vMeta.nounSingular}...`;
-    }
-
     const seq = ++state.loadSequence;
     state.phase = 'loading';
     switchView('play');
-    if (els.modelLoader) els.modelLoader.hidden = false;
+    showQuizLoading(`Summoning ${vMeta.nounSingular}...`);
     if (els.lifelineBtn) els.lifelineBtn.disabled = true;
     if (els.revealDock) els.revealDock.hidden = true;
     els.choices?.replaceChildren();
 
     // Ensure shard pool is loaded for World Bosses / Battle Pets
-    const fullPool = await ensureVariantPool(state.variant);
+    const fullPool = await waitForQuizAsset(ensureVariantPool(state.variant)).catch(() => null);
     if (seq !== state.loadSequence || state.view !== 'play') return;
-    if (!fullPool.length) {
-      switchView('lobby');
-      syncLobbyUI();
-      els.variantStatus?.scrollIntoView({ block: 'center' });
-      announce(els.variantStatus?.textContent);
+    if (!fullPool?.length) {
+      showQuizLoading('Could not load the quiz catalog.', () => startMatch({ variant, mode, difficulty, challenge }));
       return;
     }
 
-    if (seedOverride != null) {
-      state.seed = seedOverride >>> 0;
+    if (challenge) {
+      state.seed = challenge.seed;
     } else if (state.mode === 'daily') {
-      state.seed = dailySeedForDate(new Date(), state.difficulty, state.variant);
+      state.seed = dailySeedForDate(startedAt, state.difficulty, state.variant);
     } else {
       state.seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
     }
@@ -1009,9 +1052,8 @@ function initBossQuiz() {
 
     const step = (now) => {
       if (state.phase !== 'mystery' || state.view !== 'play') return;
-      const elapsed = now - state.roundStartedAt;
-      const remainingMs = Math.max(0, totalMs - elapsed);
-      const remainingSec = remainingMs / 1000;
+      const remainingSec = quizTimeRemaining(diff.timerSec, state.roundStartedAt, now);
+      const remainingMs = remainingSec * 1000;
       state.timeRemainingSec = remainingSec;
 
       const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
@@ -1063,6 +1105,7 @@ function initBossQuiz() {
 
     state.phase = 'loading';
     state.currentItem = item;
+    state.hasRoundModel = false;
     state.lifelineUsedRound = false;
     state.currentChoices = buildQuestionChoices(item, state.difficulty, state.seed + state.roundIndex * 31, fullPool);
     voice.preloadName(item.name);
@@ -1075,7 +1118,8 @@ function initBossQuiz() {
     if (els.revealLockup) els.revealLockup.hidden = true;
     if (els.revealDock) els.revealDock.hidden = true;
     if (els.stageTools) els.stageTools.hidden = true;
-    if (els.modelLoader) els.modelLoader.hidden = false;
+    showQuizLoading(`Summoning ${vMeta.nounSingular}...`);
+    els.modelHost?.classList.remove('is-unavailable');
     if (els.fallbackImg) els.fallbackImg.hidden = true;
     requestAnimationFrame(() => stage3D?.resize());
 
@@ -1101,10 +1145,11 @@ function initBossQuiz() {
     updateHud();
     announce(`Round ${state.roundIndex + 1}. ${vMeta.title}`);
 
-    const [resolved, stage] = await Promise.all([
+    const assetDeadline = performance.now() + 8000;
+    const [resolved, stage] = await waitForQuizAsset(Promise.all([
       resolveItem3D(item).catch(() => null),
       ensure3DStage(),
-    ]);
+    ])).catch(() => [null, null]);
     if (seq !== state.loadSequence || state.view !== 'play') return;
 
     state.currentResolved = resolved;
@@ -1137,10 +1182,10 @@ function initBossQuiz() {
         stage.setTurntable(false);
         stage.applyStyleMode('classic');
         stage.setSilhouette(true, { animate: false });
-        await stage.loadModel(resolved, {
+        await waitForQuizAsset(stage.loadModel(resolved, {
           triggerSplash: false,
           lighting: state.currentPres?.lighting || 'gold',
-        });
+        }), Math.max(1, assetDeadline - performance.now()));
         if (seq !== state.loadSequence || state.view !== 'play') return;
 
         const clip = resolved.splashClip || 'Roar';
@@ -1155,28 +1200,42 @@ function initBossQuiz() {
           }
         });
         loaded3D = true;
-      } catch {
-        loaded3D = false;
+      } catch (error) {
+        if (error?.name === 'TimeoutError' && seq === state.loadSequence && stage3D === stage) {
+          stage3D = null;
+          stage.dispose();
+        }
       }
     }
 
     if (seq !== state.loadSequence || state.view !== 'play') return;
-    if (!loaded3D && els.fallbackImg && item.renderUrl) {
-      els.fallbackImg.src = item.renderUrl;
+    state.hasRoundModel = loaded3D;
+    if (!loaded3D) {
+      els.modelHost?.classList.add('is-unavailable');
+      const hasPreview = await loadQuizPreview(els.fallbackImg, item.renderUrl);
+      if (seq !== state.loadSequence || state.view !== 'play') return;
+      if (!hasPreview) {
+        showQuizLoading('Could not load the silhouette.', loadCurrentRound);
+        return;
+      }
       els.fallbackImg.hidden = false;
     }
 
-    state.phase = 'mystery';
-    if (els.lifelineBtn) els.lifelineBtn.disabled = !diff.allowFiftyFifty || state.lifelineUsedMatch;
     if (els.modelLoader) els.modelLoader.hidden = true;
-
-    qsa('.bq-choice-btn').forEach((btn) => {
-      btn.disabled = false;
-    });
-    sfx.playQuestionSting();
-    voice.announceQuestion(state.variant);
-    startTimer();
-    prefetchNextModel();
+    const startQuestion = () => {
+      if (seq !== state.loadSequence || state.view !== 'play') return;
+      state.phase = 'mystery';
+      if (els.lifelineBtn) els.lifelineBtn.disabled = !diff.allowFiftyFifty || state.lifelineUsedMatch;
+      qsa('.bq-choice-btn').forEach((btn) => { btn.disabled = false; });
+      sfx.playQuestionSting();
+      voice.announceQuestion(state.variant);
+      startTimer();
+      prefetchNextModel();
+    };
+    // If the asset finished in a background tab, give the player the full
+    // timer once the question can be seen. An already-started timer still runs.
+    if (document.hidden) startPreparedQuestion = startQuestion;
+    else startQuestion();
   }
 
   function renderChoiceButtons() {
@@ -1227,8 +1286,10 @@ function initBossQuiz() {
     const item = state.currentItem;
     const vMeta = QUIZ_VARIANTS[state.variant] || QUIZ_VARIANTS['raid-boss'];
     const diff = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
-    const picked = state.currentChoices.find((c) => c.bossId === selectedId) || null;
-    const correct = Boolean(picked?.isCorrect) && !timedOut;
+    state.timeRemainingSec = quizTimeRemaining(diff.timerSec, state.roundStartedAt, performance.now());
+    timedOut = timedOut || state.timeRemainingSec <= 0;
+    const picked = timedOut ? null : state.currentChoices.find((c) => c.bossId === selectedId) || null;
+    const correct = Boolean(picked?.isCorrect);
     const timeTakenSec = Math.max(0.1, Math.min(diff.timerSec, diff.timerSec - state.timeRemainingSec));
 
     if (correct) {
@@ -1321,10 +1382,11 @@ function initBossQuiz() {
     if (els.mysteryLockup) els.mysteryLockup.hidden = true;
     if (els.stageTimerDock) els.stageTimerDock.hidden = true;
     if (els.revealLockup) els.revealLockup.hidden = false;
-    if (els.stageTools) els.stageTools.hidden = !stage3D && !voice.hasNameAudio(item.name);
+    if (els.stageTools) els.stageTools.hidden = !state.hasRoundModel && !voice.hasNameAudio(item.name);
+    if (els.replayRoarBtn) els.replayRoarBtn.hidden = !state.hasRoundModel;
     if (els.replayVoiceBtn) els.replayVoiceBtn.hidden = !voice.hasNameAudio(item.name);
 
-    if (stage3D) {
+    if (state.hasRoundModel && stage3D) {
       // Force layout flush so the Reveal stage's fresh aspect ratio is measured immediately
       void els.stage?.offsetHeight;
       applyQuizCameraFraming('reveal');
@@ -1485,7 +1547,7 @@ function initBossQuiz() {
 
     const bestKey = `${state.variant}:${state.difficulty}`;
     const prevBest = store.bestByDifficulty[bestKey];
-    if (!prevBest || state.score > prevBest.score) {
+    if (!state.practiceDaily && (!prevBest || state.score > prevBest.score)) {
       store.bestByDifficulty[bestKey] = {
         score: state.score,
         accuracy,
@@ -1506,7 +1568,7 @@ function initBossQuiz() {
       }
     }
 
-    if (state.mode === 'daily') {
+    if (state.mode === 'daily' && !state.practiceDaily) {
       const dKey = state.variant === 'raid-boss'
         ? `${state.dateKey}:${state.difficulty}`
         : `${state.dateKey}:${state.variant}:${state.difficulty}`;
@@ -1522,22 +1584,24 @@ function initBossQuiz() {
     }
 
     const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    store.leaderboard.push({
-      id: runId,
-      callsign,
-      variant: state.variant,
-      mode: state.mode,
-      difficulty: state.difficulty,
-      score: Math.round(state.score),
-      maxScore: Math.round(maxScore),
-      accuracy,
-      bestStreak: state.bestStreak,
-      rankTitle: rank.title,
-      dateKey: state.dateKey,
-      dailyNum: state.mode === 'daily' ? state.dailyNum : null,
-    });
-    store.leaderboard.sort((a, b) => b.score - a.score);
-    store.leaderboard = store.leaderboard.slice(0, 60);
+    if (!state.practiceDaily) {
+      store.leaderboard.push({
+        id: runId,
+        callsign,
+        variant: state.variant,
+        mode: state.mode,
+        difficulty: state.difficulty,
+        score: Math.round(state.score),
+        maxScore: Math.round(maxScore),
+        accuracy,
+        bestStreak: state.bestStreak,
+        rankTitle: rank.title,
+        dateKey: state.dateKey,
+        dailyNum: state.mode === 'daily' ? state.dailyNum : null,
+      });
+      store.leaderboard.sort((a, b) => b.score - a.score);
+      store.leaderboard = store.leaderboard.slice(0, 60);
+    }
     saveStore(store);
 
     const quizAchEvents = ['quiz-first-match', `quiz-variant:${state.variant}`];
@@ -1550,7 +1614,7 @@ function initBossQuiz() {
     });
 
     const modeLabel = state.mode === 'daily'
-      ? `DAILY #${state.dailyNum}`
+      ? [state.dailyNum == null ? 'DAILY' : `DAILY #${state.dailyNum}`, state.practiceDaily ? 'PRACTICE' : ''].filter(Boolean).join(' · ')
       : state.mode === 'endless'
         ? `ENDLESS · ${correctCount} CORRECT`
         : 'RANKED 10-ROUND';
@@ -1677,6 +1741,7 @@ function initBossQuiz() {
       bestStreak: state.bestStreak,
       rankTitle: rank.title,
       dateKey: state.dateKey,
+      practiceDaily: state.practiceDaily,
       isNewPb,
       renderMatchRows,
       renderSummaryHofRows,
@@ -1687,35 +1752,37 @@ function initBossQuiz() {
     }
     if (els.claimTagStatus) els.claimTagStatus.textContent = '';
 
-    // Submit the score without delaying the match summary.
-    submitGlobalScore({
-      game: 'boss-quiz',
-      callsign,
-      variant: state.variant,
-      mode: state.mode,
-      difficulty: state.difficulty,
-      score: Math.round(state.score),
-      maxScore: Math.round(maxScore),
-      accuracy,
-      bestStreak: state.bestStreak,
-      rankTitle: rank.title,
-      dateKey: state.dateKey,
-    }).then((res) => {
-      if (lastCompletedRun?.runId !== runId) return;
-      if (res.ok) {
-        refreshBoardsAfterScore(lastCompletedRun);
-        if (res.entries.length) renderSummaryHofRows(res.entries, true);
-      }
-      if (!els.summaryPb) return;
-      els.summaryPb.hidden = false;
-      const prefix = isNewPb ? '★ NEW PERSONAL BEST · ' : '';
-      const category = `${modeLabel}, ${diff.label}`;
-      els.summaryPb.textContent = !res.ok
-        ? prefix + (res.offline ? 'Global leaderboard unavailable' : 'Could not post score')
-        : res.rank == null
-          ? prefix + `Outside the top 50 for ${category}`
-          : `${prefix}Global #${res.rank} · ${category}`;
-    });
+    if (!state.practiceDaily) {
+      // Submit the score without delaying the match summary.
+      submitGlobalScore({
+        game: 'boss-quiz',
+        callsign,
+        variant: state.variant,
+        mode: state.mode,
+        difficulty: state.difficulty,
+        score: Math.round(state.score),
+        maxScore: Math.round(maxScore),
+        accuracy,
+        bestStreak: state.bestStreak,
+        rankTitle: rank.title,
+        dateKey: state.dateKey,
+      }).then((res) => {
+        if (lastCompletedRun?.runId !== runId) return;
+        if (res.ok) {
+          refreshBoardsAfterScore(lastCompletedRun);
+          if (res.entries.length) renderSummaryHofRows(res.entries, true);
+        }
+        if (!els.summaryPb) return;
+        els.summaryPb.hidden = false;
+        const prefix = isNewPb ? '★ NEW PERSONAL BEST · ' : '';
+        const category = `${modeLabel}, ${diff.label}`;
+        els.summaryPb.textContent = !res.ok
+          ? prefix + (res.offline ? 'Global leaderboard unavailable' : 'Could not post score')
+          : res.rank == null
+            ? prefix + `Outside the top 50 for ${category}`
+            : `${prefix}Global #${res.rank} · ${category}`;
+      });
+    }
 
     if (els.summaryRounds) {
       els.summaryRounds.innerHTML = state.rounds.map((r, idx) => {
@@ -1810,7 +1877,7 @@ function initBossQuiz() {
     const challengeUrl = encodeBossChallengeUrl(productionOrigin, {
       seed: state.seed,
       difficulty: state.difficulty,
-      mode: state.mode === 'daily' ? 'daily' : 'ranked',
+      mode: state.mode,
       variant: state.variant,
       rivalScore: state.score,
       rivalMax: state.mode === 'endless' ? null : maxTotal,
@@ -1923,6 +1990,22 @@ function initBossQuiz() {
 
   // ── Event Wiring ────────────────────────────────────────────────────────
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || state.view !== 'play') return;
+    if (startPreparedQuestion) {
+      const start = startPreparedQuestion;
+      startPreparedQuestion = null;
+      start();
+      return;
+    }
+    if (state.phase !== 'mystery') return;
+    const { timerSec } = BOSS_QUIZ_DIFFICULTIES[state.difficulty];
+    if (quizTimeRemaining(timerSec, state.roundStartedAt, performance.now()) <= 0) {
+      handleAnswer(null, true);
+    }
+  });
+
+
   const applyCallsignChange = (raw, { isCustom = true, sourceEl = null } = {}) => {
     const cleaned = saveCallsign(raw, { isCustom });
     if (!cleaned) return '';
@@ -1989,6 +2072,10 @@ function initBossQuiz() {
           .slice(0, 6);
         run.renderSummaryHofRows(hofLocal, false);
         syncSummaryShareHub();
+        if (run.practiceDaily) {
+          reportClaimTagStatus(`✓ Scorecard updated to "${updated}"!`);
+          return;
+        }
 
         const res = await submitGlobalScore({
           game: 'boss-quiz',
@@ -2070,12 +2157,16 @@ function initBossQuiz() {
   els.challengeAccept?.addEventListener('click', () => {
     const ch = state.incomingChallenge;
     if (!ch) return;
-    startMatch({ variant: ch.variant, mode: ch.mode, difficulty: ch.difficulty, seedOverride: ch.seed });
+    startMatch({ variant: ch.variant, mode: ch.mode, difficulty: ch.difficulty, challenge: ch });
   });
 
   els.challengeDismiss?.addEventListener('click', () => {
     state.incomingChallenge = null;
     syncLobbyUI();
+  });
+
+  els.retryQuizLoad?.addEventListener('click', () => {
+    if (state.view === 'play') retryQuizLoad?.();
   });
 
   els.quitBtn?.addEventListener('click', () => {
@@ -2113,6 +2204,11 @@ function initBossQuiz() {
   });
 
   els.playAgainBtn?.addEventListener('click', () => {
+    const ch = state.incomingChallenge;
+    if (ch) {
+      startMatch({ variant: ch.variant, mode: ch.mode, difficulty: ch.difficulty, challenge: ch });
+      return;
+    }
     startMatch({
       variant: state.variant,
       mode: state.mode === 'daily' ? 'ranked' : state.mode,
@@ -2257,8 +2353,10 @@ function initBossQuiz() {
   setInterval(updateCountdown, 1000);
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initBossQuiz);
-} else {
-  initBossQuiz();
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBossQuiz);
+  } else {
+    initBossQuiz();
+  }
 }

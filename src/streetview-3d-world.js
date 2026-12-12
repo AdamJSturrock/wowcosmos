@@ -5214,7 +5214,12 @@ export function createLive3DWorldStage(container, {
       didDragMove = true;
       velYaw = velPitch = 0;
     }
-    if (activePointers.size < 2) lastPinchDist = 0;
+    if (activePointers.size < 2) {
+      lastPinchDist = 0;
+    } else if (activePointers.size === 2) {
+      const [first, second] = activePointers.values();
+      lastPinchDist = Math.hypot(first.x - second.x, first.y - second.y);
+    }
     if (activePointers.size === 0) {
       isDragging = false;
       container?.classList.remove('is-dragging');

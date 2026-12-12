@@ -1,3 +1,4 @@
+import { canRecordModelVideo, recordModelVideo } from './models-recording.js';
 import { brandIcon } from './brand-icons.js';
 import {
   CAMERA_PRESETS,
@@ -17,11 +18,12 @@ import {
 import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
 import { audioTourById } from './audio-tours-data.js';
-import { tourPath } from './library-paths.js';
+import { modelAtlasPath, tourPath } from './library-paths.js';
+import { itemPageForModel } from './items-data.js';
 import { canonicalSlugForModelParam, modelVariantFromSelection, resolveModelPathSlug } from './model-slugs.js';
-import { modelAppearance, readCompareAppearance, writeComparison } from './models-view-state.js';
+import { createModelGraphicsNotice, modelAppearance, readCompareAppearance, writeComparison } from './models-view-state.js';
 import { bossRowKey, showcaseRowKey, visibleShardCount } from './model-catalog-counts.js';
-import { applyPreviewFrameSize, buildEmbedUrl, buildIframeSnippet, copyModelText, wireCopyButton } from './models-embed-docs.js';
+import { applyPreviewFrameSize, buildEmbedUrl, buildIframeSnippet, copyModelText, createPreviewCameraCapture, wireCopyButton } from './models-embed-docs.js';
 import {
   PLINTH_GROUPS,
   SIMPLE_FINISH_BY_ID,
@@ -693,6 +695,7 @@ async function initModelsStudio(root) {
     scrubbing: false,
     recording: false,
     cancelRecording: null,
+    contextLost: false,
     stage: null,
     loadSeq: 0,
   };
@@ -913,6 +916,7 @@ async function initModelsStudio(root) {
     if (isMobileForgeOpen()) setMobileForgeOpen(false);
   });
 
+  const graphicsNotice = createModelGraphicsNotice(errorEl, retryBtn, retryGraphics);
   // Start downloading Three.js engine in parallel with manifests and chamber backdrops
   const stageWarmup = ensureStage().catch(() => null);
   const [showcaseManifest, bossManifest, chamberApi, shardsIndex] = await Promise.all([
@@ -1806,6 +1810,33 @@ async function initModelsStudio(root) {
     syncPlinthUI();
   }
 
+  function setGraphicsLost(lost) {
+    state.contextLost = lost;
+    if (graphicsNotice) graphicsNotice.hidden = !lost;
+    if (lost) state.cancelRecording?.();
+  }
+
+  async function retryGraphics() {
+    if (!state.contextLost) return;
+    const stage = state.stage;
+    const camera = stage?.getCameraState();
+    const compare = state.compareItem;
+    const compareAppearance = modelAppearance(state.compareResolved);
+    state.stage = null;
+    state.stagePromise = null;
+    stage?.dispose();
+    setGraphicsLost(false);
+    if (!state.activeItem) {
+      location.reload();
+      return;
+    }
+    const reload = retryActiveModel();
+    const seq = state.loadSeq;
+    if (!(await reload) || seq !== state.loadSeq) return;
+    if (compare) await startCompareWith(compare, { ...compareAppearance, updateHistory: false });
+    if (camera && seq === state.loadSeq) state.stage?.setCameraView({ ...camera.view, fov: camera.fov });
+  }
+
   async function ensureStage() {
     if (state.stage) return state.stage;
     if (!state.stagePromise) {
@@ -1816,6 +1847,7 @@ async function initModelsStudio(root) {
         transparent: state.transparent,
         particles: state.particles,
         onStateChange: syncDockState,
+        onContextChange: setGraphicsLost,
         onCameraChange: (view) => {
           state.customCameraView = view;
           if (state.cameraPreset === 'custom') {
@@ -1824,6 +1856,7 @@ async function initModelsStudio(root) {
         },
       }).then(stage => {
         state.stage = stage;
+        stage.setSuspended(document.hidden);
         return stage;
       }).catch(err => {
         state.stagePromise = null;
@@ -1865,6 +1898,7 @@ async function initModelsStudio(root) {
       url.searchParams.delete('yaw');
       url.searchParams.delete('pitch');
       url.searchParams.delete('zoom');
+      url.searchParams.delete('fov');
       url.searchParams.delete('panX');
       url.searchParams.delete('panY');
       if (state.cameraPreset && state.cameraPreset !== 'full' && VALID_CAMERAS.has(state.cameraPreset)) {
@@ -1945,10 +1979,9 @@ async function initModelsStudio(root) {
 
     if (dossierLinksEl) {
       const linksFrag = document.createDocumentFragment();
-      const atlasRoute = dossier?.atlas || item.atlasRoute || '';
       const atlasLink = document.createElement('a');
       atlasLink.className = 'model-dossier-action model-dossier-action--primary';
-      atlasLink.href = atlasRoute ? `${atlasHref}${atlasRoute}` : atlasHref;
+      atlasLink.href = modelAtlasPath(dossier, locale, item.atlasRoute);
       const atlasText = document.createElement('span');
       atlasText.textContent = d.labelViewAtlas || 'View in Atlas';
       const atlasArrow = document.createElement('span');
@@ -1956,6 +1989,15 @@ async function initModelsStudio(root) {
       atlasArrow.textContent = '→';
       atlasLink.append(atlasText, atlasArrow);
       linksFrag.appendChild(atlasLink);
+
+      const itemGuide = locale === 'en' && itemPageForModel(item.slug);
+      if (itemGuide) {
+        const guideLink = document.createElement('a');
+        guideLink.className = 'model-dossier-action';
+        guideLink.href = itemGuide;
+        guideLink.textContent = 'How to get it';
+        linksFrag.appendChild(guideLink);
+      }
 
       const tourId = dossier?.tourId || resolveAudioTourForItem(item)?.id || '';
       if (tourId) {
@@ -2037,7 +2079,7 @@ async function initModelsStudio(root) {
         cmpBtn.dataset.dossierCompare = isHumanTarget ? 'arthas-lich-king' : 'anduin-high-king';
         cmpBtn.textContent = isHumanTarget ? 'Compare vs Lich King' : 'Compare vs Human';
         heightFrag.append(heightSpan, cmpBtn);
-        addFact('True Warcraft Height', heightFrag, 'model-dossier-fact-height');
+        addFact('In-game model height', heightFrag, 'model-dossier-fact-height');
       }
 
       const liveClips = Array.isArray(loaded?.clips) && loaded.clips.length
@@ -2139,6 +2181,7 @@ async function initModelsStudio(root) {
       const entry = (canonSlug && dossiers && Object.hasOwn(dossiers, canonSlug))
         ? dossiers[canonSlug]
         : null;
+      if (atlasLinkEl) atlasLinkEl.href = modelAtlasPath(entry, locale, item.atlasRoute);
       renderModelDossier(item, entry, resolved, loaded);
     });
   }
@@ -2562,7 +2605,9 @@ async function initModelsStudio(root) {
 
   // ── True-Scale Side-by-Side Comparison Mode ──────────────────────────────
   function exitCompareMode({ updateHistory = true } = {}) {
+    state.cancelRecording?.();
     ++state.compareSeq;
+    state.loadingCompare = false;
     if (!state.loadingModel && loadingEl) loadingEl.hidden = true;
     state.compareItem = null;
     state.compareResolved = null;
@@ -2625,8 +2670,10 @@ async function initModelsStudio(root) {
   }
 
   async function startCompareWith(item, { updateHistory = true, variantIndex = 0, tintIndex = 0, wieldMode = null } = {}) {
-    if (!item || !state.stage || !state.activeResolved || state.loadingModel) return;
+    if (!item || !state.stage || !state.activeResolved || state.loadingModel || state.contextLost) return;
+    state.cancelRecording?.();
     const seq = ++state.compareSeq;
+    state.loadingCompare = true;
     if (state.splashing) {
       state.splashSticky = false;
       state.stage.exitSplash?.({ animate: false, animateCamera: false });
@@ -2659,7 +2706,10 @@ async function initModelsStudio(root) {
       if (loadingEl) loadingEl.hidden = true;
       exitCompareMode({ updateHistory });
     } finally {
-      if (seq === state.compareSeq && loadingEl) loadingEl.hidden = true;
+      if (seq === state.compareSeq) {
+        state.loadingCompare = false;
+        if (loadingEl) loadingEl.hidden = true;
+      }
     }
   }
 
@@ -2902,26 +2952,55 @@ async function initModelsStudio(root) {
     }
   }
 
+  const mediaStatus = document.createElement('p');
+  mediaStatus.className = 'models-media-status';
+  mediaStatus.setAttribute('role', 'status');
+  mediaStatus.hidden = true;
+  stageEl?.append(mediaStatus);
+  let mediaStatusTimer;
+
+  function announceMediaStatus(message) {
+    clearTimeout(mediaStatusTimer);
+    mediaStatus.textContent = message;
+    mediaStatus.hidden = false;
+    mediaStatusTimer = setTimeout(() => { mediaStatus.hidden = true; }, 3000);
+  }
+
+  function downloadModelImage(url, filename) {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    try { link.click(); } finally { link.remove(); }
+  }
+
   async function downloadSplashPoster() {
-    const canvas = state.stage?.getCanvas?.();
-    const pres = state.activeSplashPresentation;
-    if (!canvas || !pres) {
-      const slug = state.activeItem?.param || 'wowcosmos-3d';
-      state.stage?.snapshotPNG(`wowcosmos-${slug}.png`);
+    const stage = state.stage;
+    if (!stage?.canCapture() || !state.activeResolved || state.loadingModel || state.loadingCompare) {
+      announceMediaStatus('Wait for the model to load');
       return;
     }
-    // Render a fresh frame before compositing poster with bottom-left WoWCosmos logo
-    state.stage?.captureDataURL?.('image/png');
-    const subjectBounds = state.stage?.getSplashBoundsReport?.({ settled: true }) || null;
-    const dataUrl = await renderSplashPosterDataURLAsync(canvas, pres, { width: 1920, height: 1080, subjectBounds });
-    if (!dataUrl) return;
+    const canvas = stage.getCanvas();
+    const pres = state.activeSplashPresentation;
     const slug = state.activeItem?.param || 'wowcosmos-3d';
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `wowcosmos-${slug}-splash.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    try {
+      if (!pres) {
+        if (!stage.snapshotPNG(`wowcosmos-${slug}.png`)) throw new Error('PNG unavailable');
+        return;
+      }
+      // The font and logo can finish loading after the selected model has changed.
+      stage.renderCaptureFrame();
+      const frame = document.createElement('canvas');
+      frame.width = canvas.width;
+      frame.height = canvas.height;
+      frame.getContext('2d').drawImage(canvas, 0, 0);
+      const subjectBounds = stage.getSplashBoundsReport({ settled: true }) || null;
+      const dataUrl = await renderSplashPosterDataURLAsync(frame, pres, { width: 1920, height: 1080, subjectBounds });
+      if (!dataUrl) throw new Error('Poster unavailable');
+      downloadModelImage(dataUrl, `wowcosmos-${slug}-splash.png`);
+    } catch {
+      announceMediaStatus('Poster could not be saved. Try again.');
+    }
   }
 
   const splashIdle = createSplashIdleController(stageEl, {
@@ -2974,7 +3053,7 @@ async function initModelsStudio(root) {
       expEl.textContent = item.expansionName || '';
       expEl.hidden = !item.expansionName;
     }
-    if (atlasLinkEl) {
+    if (atlasLinkEl && !isSameItem) {
       atlasLinkEl.href = item.atlasRoute ? `${atlasHref}${item.atlasRoute}` : atlasHref;
     }
     renderEraSwitcher(item);
@@ -3100,35 +3179,33 @@ async function initModelsStudio(root) {
     selectItem(next, 0);
   }
 
-  // ── One-Click 360° Turntable Video Export (WebM, 0 KB deps) ─────────────
+  const recordButtons = [record360Btn, mobileProxyRecordBtn].filter(Boolean);
+  const recordLabels = [recordLabelEl, mobileProxyRecordLabel].filter(Boolean);
+  const initialRecordLabels = recordLabels.map(label => label.textContent);
+  let recordStatusTimer;
+
+  function restoreRecordLabels() {
+    recordLabels.forEach((label, index) => { label.textContent = initialRecordLabels[index]; });
+  }
+
+  function showRecordStatus(message) {
+    clearTimeout(recordStatusTimer);
+    for (const label of recordLabels) label.textContent = message;
+    recordStatusTimer = setTimeout(restoreRecordLabels, 2200);
+    announceMediaStatus(message);
+  }
+
   async function record360TurntableVideo() {
     if (state.recording) {
       state.cancelRecording?.();
       return;
     }
     const stage = state.stage;
-    const webglCanvas = stage?.getCanvas?.();
-    if (!stage || !webglCanvas) return;
-
-    if (typeof MediaRecorder === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
-      if (recordLabelEl) {
-        const prev = recordLabelEl.textContent;
-        recordLabelEl.textContent = 'WebM unsupported';
-        if (mobileProxyRecordLabel) mobileProxyRecordLabel.textContent = 'WebM unsupported';
-        setTimeout(() => {
-          recordLabelEl.textContent = prev;
-          if (mobileProxyRecordLabel) mobileProxyRecordLabel.textContent = prev;
-        }, 2200);
-      }
+    const webglCanvas = stage?.getCanvas();
+    if (!stage?.canCapture() || !state.activeResolved || state.loadingModel || state.loadingCompare) {
+      showRecordStatus('Wait for the model to load');
       return;
     }
-
-    const mimeCandidates = [
-      'video/webm;codecs=vp9',
-      'video/webm;codecs=vp8',
-      'video/webm',
-    ];
-    const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
 
     const rect = webglCanvas.getBoundingClientRect();
     const aspect = Math.max(0.5, Math.min(2.4, (rect.width || 1280) / Math.max(1, rect.height || 720)));
@@ -3139,38 +3216,26 @@ async function initModelsStudio(root) {
     compCanvas.width = outW;
     compCanvas.height = outH;
     const ctx = compCanvas.getContext('2d');
-    if (!ctx) return;
-
-    const stream = compCanvas.captureStream(30);
-    let recorder;
-    try {
-      recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_500_000 })
-        : new MediaRecorder(stream);
-    } catch {
-      recorder = new MediaRecorder(stream);
+    if (!ctx || !canRecordModelVideo(compCanvas)) {
+      showRecordStatus('Recording unavailable');
+      return;
     }
 
-    const chunks = [];
-    recorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
-    };
-
-    const prevTurntable = state.turntable;
+    const controller = new AbortController();
     const camStart = stage.getCameraState();
-    stage.setTurntable(false);
-
+    const prevTurntable = state.turntable;
+    const loadSeq = state.loadSeq;
+    const compareSeq = state.compareSeq;
     const { backdrop, image: bgImage } = chamberBackdropLayer.getState();
+    const isTransparent = state.transparent;
     const modelLabel = state.activeItem?.name || 'WoWCosmos 3D';
     const fileSlug = (state.activeItem?.param || 'wowcosmos-3d').replace(/[^a-z0-9-_]+/gi, '-');
 
+    clearTimeout(recordStatusTimer);
     state.recording = true;
-    let cancelled = false;
-    state.cancelRecording = () => { cancelled = true; };
-
-    record360Btn?.setAttribute('aria-pressed', 'true');
-    mobileProxyRecordBtn?.setAttribute('aria-pressed', 'true');
-    const origLabel = recordLabelEl?.textContent || 'Record 360°';
+    state.cancelRecording = () => controller.abort();
+    for (const btn of recordButtons) btn.setAttribute('aria-pressed', 'true');
+    let feedback = '';
 
     const drawCompositedFrame = () => {
       ctx.clearRect(0, 0, outW, outH);
@@ -3187,7 +3252,7 @@ async function initModelsStudio(root) {
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, outW, outH);
 
-      if (bgImage && bgImage.complete && bgImage.naturalWidth > 0 && !state.transparent) {
+      if (bgImage && bgImage.complete && bgImage.naturalWidth > 0 && !isTransparent) {
         const imgAspect = bgImage.naturalWidth / bgImage.naturalHeight;
         let dw = outW;
         let dh = outH;
@@ -3215,7 +3280,13 @@ async function initModelsStudio(root) {
       }
 
       // 2. Live WebGL 3D canvas
-      ctx.drawImage(webglCanvas, 0, 0, outW, outH);
+      const sourceWidth = webglCanvas.width;
+      const sourceHeight = webglCanvas.height;
+      if (!sourceWidth || !sourceHeight) throw new Error('Model frame unavailable');
+      const scale = Math.min(outW / sourceWidth, outH / sourceHeight);
+      const width = sourceWidth * scale;
+      const height = sourceHeight * scale;
+      ctx.drawImage(webglCanvas, (outW - width) / 2, (outH - height) / 2, width, height);
 
       // 3. Subtle WoWCosmos corner stamp
       ctx.save();
@@ -3231,7 +3302,8 @@ async function initModelsStudio(root) {
       ctx.strokeStyle = 'rgba(239, 201, 142, 0.45)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect?.(bx, by, boxW, boxH, 999) ?? ctx.rect(bx, by, boxW, boxH);
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, boxW, boxH, 999);
+      else ctx.rect(bx, by, boxW, boxH);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#f8e6c1';
@@ -3240,77 +3312,53 @@ async function initModelsStudio(root) {
       ctx.restore();
     };
 
-    const durationMs = 4000;
-    const stopPromise = new Promise(resolve => {
-      recorder.onstop = () => resolve();
-    });
-    recorder.start(100);
-
-    const startTime = performance.now();
-    await new Promise(resolve => {
-      const step = (now) => {
-        if (cancelled) {
-          resolve();
-          return;
+    try {
+      stage.setTurntable(false);
+      const result = await recordModelVideo(compCanvas, {
+        signal: controller.signal,
+        draw(progress) {
+          if (!stage.canCapture()) throw new Error('Model frame unavailable');
+          const label = `Recording… ${Math.round(progress * 100)}%`;
+          for (const el of recordLabels) el.textContent = label;
+          stage.setCameraAngle({ ...camStart, yaw: camStart.yaw + progress * Math.PI * 2 });
+          drawCompositedFrame();
+        },
+      });
+      if (!controller.signal.aborted) {
+        const url = URL.createObjectURL(result.blob);
+        try {
+          downloadModelImage(url, `${fileSlug}-360.${result.extension}`);
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
         }
-        const t = Math.min(1, (now - startTime) / durationMs);
-        const pct = Math.round(t * 100);
-        if (recordLabelEl) recordLabelEl.textContent = `Recording 360°… ${pct}%`;
-        if (mobileProxyRecordLabel) mobileProxyRecordLabel.textContent = `Recording… ${pct}%`;
-
-        stage.setCameraAngle({
-          yaw: camStart.yaw + t * Math.PI * 2,
-          pitch: camStart.pitch,
-          distScale: camStart.distScale,
-          targetYOffset: camStart.targetYOffset,
-          fov: camStart.fov,
-        });
-        drawCompositedFrame();
-
-        if (t < 1) {
-          requestAnimationFrame(step);
-        } else {
-          resolve();
-        }
-      };
-      requestAnimationFrame(step);
-    });
-
-    if (recorder.state !== 'inactive') {
-      recorder.stop();
-    }
-    await stopPromise;
-    stream.getTracks().forEach(t => t.stop());
-
-    // Restore camera & turntable
-    stage.setCameraAngle({
-      yaw: camStart.yaw,
-      pitch: camStart.pitch,
-      distScale: camStart.distScale,
-      targetYOffset: camStart.targetYOffset,
-      fov: camStart.fov,
-    });
-    stage.setTurntable(prevTurntable);
-
-    state.recording = false;
-    state.cancelRecording = null;
-    record360Btn?.setAttribute('aria-pressed', 'false');
-    mobileProxyRecordBtn?.setAttribute('aria-pressed', 'false');
-    if (recordLabelEl) recordLabelEl.textContent = origLabel;
-    if (mobileProxyRecordLabel) mobileProxyRecordLabel.textContent = origLabel;
-
-    if (!cancelled && chunks.length) {
-      const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = `${fileSlug}-360.webm`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      }
+    } catch {
+      feedback = controller.signal.aborted ? 'Recording cancelled' : 'Recording failed. Try again.';
+    } finally {
+      state.recording = false;
+      state.cancelRecording = null;
+      for (const btn of recordButtons) btn.setAttribute('aria-pressed', 'false');
+      restoreRecordLabels();
+      if (state.stage === stage) {
+        stage.setTurntable(prevTurntable);
+        if (loadSeq === state.loadSeq && compareSeq === state.compareSeq) stage.restoreCameraState(camStart);
+      }
+      if (feedback) showRecordStatus(feedback);
     }
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) state.cancelRecording?.();
+    state.stage?.setSuspended(document.hidden);
+  });
+  window.addEventListener('pagehide', event => {
+    state.cancelRecording?.();
+    if (!event.persisted) {
+      state.stage?.dispose();
+      state.stage = null;
+    }
+  });
+  window.addEventListener('pageshow', () => state.stage?.setSuspended(document.hidden));
 
   record360Btn?.addEventListener('click', record360TurntableVideo);
 
@@ -3343,17 +3391,18 @@ async function initModelsStudio(root) {
     btn.addEventListener('click', pickRandomItem);
   }
 
-  retryBtn?.addEventListener('click', () => {
+  function retryActiveModel() {
     if (!state.activeItem) {
       location.reload();
       return;
     }
-    selectItem(state.activeItem, state.activeVariantIndex, {
+    return selectItem(state.activeItem, state.activeVariantIndex, {
       updateHistory: false,
       tintIndex: state.activeTintIndex,
       wieldMode: state.activeWieldMode,
     });
-  });
+  }
+  retryBtn?.addEventListener('click', retryActiveModel);
 
   function buildCurrentShareUrl({ includeView = true } = {}) {
     const canonSlug = state.activeItem ? canonicalSlugForModelParam(state.activeItem.param) : null;
@@ -3376,7 +3425,8 @@ async function initModelsStudio(root) {
       if (state.backdropMode && state.backdropMode !== 'obsidian') shareUrl.searchParams.set('bg', state.backdropMode);
       const plinthParam = serializePlinthParam();
       if (plinthParam) shareUrl.searchParams.set('plinth', plinthParam);
-      const liveView = state.stage?.getCameraView?.();
+      const liveCamera = state.stage?.getCameraState();
+      const liveView = liveCamera?.view;
       if (state.cameraPreset && state.cameraPreset !== 'full' && VALID_CAMERAS.has(state.cameraPreset)) {
         shareUrl.searchParams.set('camera', state.cameraPreset);
       } else if (liveView) {
@@ -3384,6 +3434,7 @@ async function initModelsStudio(root) {
         shareUrl.searchParams.set('yaw', String(liveView.yaw));
         shareUrl.searchParams.set('pitch', String(liveView.pitch));
         shareUrl.searchParams.set('zoom', String(liveView.zoom));
+        if (liveCamera.fov !== 36) shareUrl.searchParams.set('fov', String(liveCamera.fov));
         if (liveView.panX !== 0) shareUrl.searchParams.set('panX', String(liveView.panX));
         if (liveView.panY !== 0) shareUrl.searchParams.set('panY', String(liveView.panY));
       }
@@ -3497,11 +3548,13 @@ async function initModelsStudio(root) {
 
   shareNativeBtn?.addEventListener('click', async () => {
     if (typeof navigator.share !== 'function') return;
+    const { title, text, url } = buildSharePayload();
     try {
-      const { title, text, url } = buildSharePayload();
       await navigator.share({ title, text, url });
       hidePopoverSafe(sharePopover);
-    } catch {}
+    } catch (error) {
+      if (error?.name !== 'AbortError') selectShareLink(url);
+    }
   });
 
   // ── Interactive </> Embed Builder Modal ──────────────────────────────────
@@ -3534,7 +3587,7 @@ async function initModelsStudio(root) {
   };
   let embedFrameTimer = 0;
   let embedLatestCamera = { yaw: 8, pitch: 5, zoom: 1, panX: 0, panY: 0 };
-  let embedAwaitingCapture = false;
+  const embedCapture = createPreviewCameraCapture(embedPreview, embedCaptureCamBtn, new URL(embedBasePath, location.href).origin);
 
   function syncEmbedButtons(buttons, dataKey, activeValue) {
     for (const btn of buttons) {
@@ -3579,6 +3632,7 @@ async function initModelsStudio(root) {
     const localPreviewUrl = buildEmbedUrl(embedState, embedBasePath);
     const applySrc = () => {
       if (embedDialog.open && embedPreview.getAttribute('src') !== localPreviewUrl) {
+        embedCapture.cancel();
         embedPreview.setAttribute('src', localPreviewUrl);
       }
     };
@@ -3719,7 +3773,7 @@ async function initModelsStudio(root) {
     embedDialog.addEventListener('close', () => {
       embedDialog.returnValue = '';
       clearTimeout(embedFrameTimer);
-      embedAwaitingCapture = false;
+      embedCapture.cancel();
       if (embedPreview) embedPreview.setAttribute('src', 'about:blank');
     });
 
@@ -3805,28 +3859,9 @@ async function initModelsStudio(root) {
       syncEmbedButtons(embedCameraBtns, 'embedOptCamera', '');
       syncEmbedCameraSliders(view);
       updateEmbedBuilder({ skipIframeReload: true });
-      if (embedCaptureCamBtn) {
-        const orig = embedCaptureCamBtn.dataset.origHtml || embedCaptureCamBtn.innerHTML;
-        embedCaptureCamBtn.dataset.origHtml = orig;
-        embedCaptureCamBtn.innerHTML = `${brandIcon('check', { size: 14 })} View Captured!`;
-        setTimeout(() => { embedCaptureCamBtn.innerHTML = orig; }, 1600);
-      }
     };
 
-    embedCaptureCamBtn?.addEventListener('click', () => {
-      if (embedPreview?.contentWindow && embedDialog.open) {
-        embedAwaitingCapture = true;
-        embedPreview.contentWindow.postMessage({ type: 'wowcosmos-3d', action: 'getCamera' }, '*');
-        setTimeout(() => {
-          if (embedAwaitingCapture) {
-            embedAwaitingCapture = false;
-            applyCapturedEmbedCamera(embedLatestCamera);
-          }
-        }, 220);
-      } else {
-        applyCapturedEmbedCamera(embedLatestCamera);
-      }
-    });
+    embedCaptureCamBtn?.addEventListener('click', embedCapture.request);
 
     embedResetCamBtn?.addEventListener('click', () => {
       embedState.camera = 'full';
@@ -3869,7 +3904,7 @@ async function initModelsStudio(root) {
     }
 
     window.addEventListener('message', (event) => {
-      if (!embedDialog.open || !embedPreview || event.source !== embedPreview.contentWindow) return;
+      if (!embedDialog.open || !embedCapture.matches(event)) return;
       const data = event.data;
       if (!data || typeof data !== 'object') return;
       if (data.type === 'wowcosmos-3d:camera') {
@@ -3880,8 +3915,7 @@ async function initModelsStudio(root) {
           panX: Number(data.panX) || 0,
           panY: Number(data.panY) || 0,
         };
-        if (embedAwaitingCapture) {
-          embedAwaitingCapture = false;
+        if (embedCapture.accept(data)) {
           applyCapturedEmbedCamera(embedLatestCamera);
         } else if (!embedState.useCustomCamera) {
           syncEmbedCameraSliders(embedLatestCamera);
@@ -3978,7 +4012,8 @@ async function initModelsStudio(root) {
   }
 
   function toggleSplashMode() {
-    if (!state.stage) return;
+    if (!state.stage || state.contextLost) return;
+    state.cancelRecording?.();
     if (state.splashing) {
       state.splashSticky = false;
       state.stage.exitSplash?.({ animate: true, animateCamera: true });
@@ -4004,7 +4039,8 @@ async function initModelsStudio(root) {
   }
 
   function replaySplashSlam() {
-    if (!state.stage) return;
+    if (!state.stage || state.contextLost) return;
+    state.cancelRecording?.();
     if (state.compareItem) exitCompareMode();
     state.splashSticky = true;
     updateSplashBanner(state.activeItem, state.activeResolved);
@@ -4034,8 +4070,16 @@ async function initModelsStudio(root) {
       downloadSplashPoster();
       return;
     }
+    if (!state.stage?.canCapture() || !state.activeResolved || state.loadingModel || state.loadingCompare) {
+      announceMediaStatus('Wait for the model to load');
+      return;
+    }
     const slug = state.activeItem?.param || 'wowcosmos-3d';
-    state.stage?.snapshotPNG(`wowcosmos-${slug}.png`);
+    try {
+      if (!state.stage.snapshotPNG(`wowcosmos-${slug}.png`)) throw new Error('PNG unavailable');
+    } catch {
+      announceMediaStatus('Snapshot could not be saved. Try again.');
+    }
   });
 
   const getFullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
@@ -4317,12 +4361,14 @@ async function initModelsStudio(root) {
     yaw: parseOptNum('yaw'),
     pitch: parseOptNum('pitch'),
     zoom: parseOptNum('zoom'),
+    fov: parseOptNum('fov'),
     panX: parseOptNum('panX') ?? parseOptNum('panx'),
     panY: parseOptNum('panY') ?? parseOptNum('pany'),
   };
   const hasInitialCustomCam = initialCamView.yaw != null
     || initialCamView.pitch != null
     || initialCamView.zoom != null
+    || initialCamView.fov != null
     || initialCamView.panX != null
     || initialCamView.panY != null;
 
@@ -4365,12 +4411,6 @@ async function initModelsStudio(root) {
   if (initialLighting && VALID_LIGHTINGS.has(initialLighting)) {
     state.stage?.applyLighting(initialLighting);
   }
-  if (hasInitialCustomCam) {
-    state.stage?.setCameraView(initialCamView, { animate: false });
-  } else if (initialCamera && VALID_CAMERAS.has(initialCamera) && initialCamera !== 'full') {
-    state.stage?.setCameraPreset(initialCamera, { animate: false });
-  }
-
   // Apply optional ?plinth= URL param (none | simple | simple:<finish> | themed | auto | <themed-id>)
   const rawPlinthParam = (params.get('plinth') || '').trim().toLowerCase();
   if (rawPlinthParam) {
@@ -4411,6 +4451,15 @@ async function initModelsStudio(root) {
       const appearance = readCompareAppearance(params);
       appearance.variantIndex = modelVariantFromSelection(rawCompareParam, params.get('cvariant'));
       await startCompareWith(compareTarget, { ...appearance, updateHistory: false });
+    }
+  }
+
+  // Comparison layout reframes the scene, so apply the shared camera after it loads.
+  if (state.loadSeq === initialSeq) {
+    if (hasInitialCustomCam) {
+      state.stage?.setCameraView(initialCamView, { animate: false });
+    } else if (initialCamera && VALID_CAMERAS.has(initialCamera) && initialCamera !== 'full') {
+      state.stage?.setCameraPreset(initialCamera, { animate: false });
     }
   }
 }

@@ -22,6 +22,39 @@ export function atlasRoute(path = location.pathname, hash = location.hash, saved
   return entry?.hash || '';
 }
 
+export function instanceFloorFromSearch(search) {
+  const value = new URLSearchParams(search).get('floor');
+  if (!/^[1-9]\d*$/.test(value ?? '')) return null;
+  const floor = Number(value);
+  return Number.isSafeInteger(floor) ? floor : null;
+}
+
+export function instanceFloorSearch(search, floor) {
+  const params = new URLSearchParams(search);
+  if (Number.isSafeInteger(floor) && floor > 1) {
+    if (params.get('floor') === String(floor) && params.getAll('floor').length === 1) return search;
+    params.set('floor', String(floor));
+  } else {
+    if (!params.has('floor')) return search;
+    params.delete('floor');
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
+export function questIdFromSearch(search) {
+  const [value, duplicate] = new URLSearchParams(search).getAll('quest');
+  return duplicate === undefined && /^[1-9]\d{0,8}$/.test(value ?? '') ? Number(value) : null;
+}
+
+export function clearQuestSearch(search) {
+  const params = new URLSearchParams(search);
+  if (!params.has('quest')) return search;
+  params.delete('quest');
+  const query = params.toString();
+  return query ? '?' + query : '';
+}
+
 export function tourSearch(search = '', tourId = null, stopId = null) {
   const params = new URLSearchParams(search);
   if (tourId) {

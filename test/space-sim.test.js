@@ -18,6 +18,9 @@ import {
 } from '../src/space-sim/flight-physics.js';
 import { createProgressionManager, TALENT_TREES, SHIP_UPGRADES } from '../src/space-sim/progression.js';
 import { createFlightAxes } from '../src/space-sim/controls.js';
+import { createCampaignProgress, readActiveSortie, readCompletedSortie, saveActiveSortie, saveCompletedSortie } from '../src/space-sim/session-state.js';
+import { createCombatSystem } from '../src/space-sim/combat.js';
+import { getSectorThreat } from '../src/space-sim/sector-threat.js';
 import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute, fetchSpaceLeaderboard, submitSpaceScore } from '../src/space-sim/sortie.js';
 import { createMemoryKv, handleLeaderboardRequest } from '../server/leaderboard-api.js';
 import { handleSpaceMpRequest } from '../server/space-mp-room.js';
@@ -79,6 +82,67 @@ test('Space Sim catalog defines 8 playable ships, 12 star systems, 55+ worlds, 1
   }
 });
 
+test('Azeroth patrols stay local and break pursuit outside their patrol area', () => {
+  const combat = createCombatSystem({ THREE, scene: new THREE.Scene() });
+  const patrol = combat.spawnEnemy('fighter', new THREE.Vector3(), {
+    threat: getSectorThreat(getSystemById('azeroth-system').threatLevel),
+  });
+  const updateAt = x => combat.update(1 / 60, { playerPos: new THREE.Vector3(x, 0, 0) });
+
+  updateAt(1050);
+  assert.equal(patrol.patrol.engaged, false);
+  updateAt(700);
+  assert.equal(patrol.patrol.engaged, true);
+  updateAt(1050);
+  assert.equal(patrol.patrol.engaged, true);
+  updateAt(1600);
+  assert.equal(patrol.patrol.engaged, false);
+  combat.clearAll();
+});
+
+test('Argus fighter pairs flank and punish steady flight without extra hull', t => {
+  t.mock.method(Math, 'random', () => 0.5);
+
+  function flyPastPair(systemId) {
+    let damageTaken = 0;
+    const combat = createCombatSystem({
+      THREE,
+      scene: new THREE.Scene(),
+      audio: {},
+      onPlayerDamaged(damage) { damageTaken += damage; },
+    });
+    const threat = getSectorThreat(getSystemById(systemId).threatLevel);
+    const fighters = combat.spawnWave({ center: new THREE.Vector3(0, 0, 420), count: 2, threat });
+    fighters.forEach((fighter, i) => {
+      fighter.position.set(i === 0 ? -100 : 100, 0, 420);
+      fighter.strafeSeed = 0;
+      fighter.fireCooldown = 0;
+    });
+    const input = {
+      playerPos: new THREE.Vector3(),
+      playerVelocity: new THREE.Vector3(42, 0, 0),
+      playerQuat: new THREE.Quaternion(),
+      playerRadius: 12,
+    };
+    combat.update(1 / 60, input);
+    const openingFire = fighters.map(fighter => fighter.fireCooldown > 0);
+    for (let frame = 1; frame < 600; frame += 1) {
+      input.playerPos.addScaledVector(input.playerVelocity, 1 / 60);
+      combat.update(1 / 60, input);
+    }
+    const result = { openingFire, damageTaken, hull: fighters[0].maxHp };
+    combat.clearAll();
+    return result;
+  }
+
+  const azeroth = flyPastPair('azeroth-system');
+  const argus = flyPastPair('argus-system');
+  assert.deepEqual(azeroth.openingFire, [true, true]);
+  assert.deepEqual(argus.openingFire, [true, false]);
+  assert.equal(argus.hull, azeroth.hull);
+  assert.ok(argus.damageTaken > azeroth.damageTaken * 2, 'Argus should punish a steady flight path');
+});
+
 test('6DOF quaternion flight controller accelerates, boosts, rolls, and computes exact lead intercept', () => {
   const ship = getShipById('the-vindicaar');
   const ctrl = createFlightController(THREE, ship);
@@ -134,6 +198,90 @@ test('space leaderboard keeps an offline score out of live standings and times o
   const posted = await submitSpaceScore(run);
   assert.equal(posted.ok, true);
   assert.equal(posted.rank, null);
+});
+
+function memoryStorage(entries = {}) {
+  const values = new Map(Object.entries(entries));
+  return {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key),
+  };
+}
+
+test('campaign reload retains directives, earlier scans, collected relics and partial progress', () => {
+  const storage = memoryStorage();
+  const campaign = createCampaignProgress(storage);
+  campaign.visitSystem('outland-nether');
+  campaign.scanBody('outland');
+  campaign.collectRelic('azeroth-system::relic-1');
+  campaign.advance();
+  campaign.advance(2);
+  const restored = createCampaignProgress(storage);
+  assert.equal(restored.mission.objectiveType, 'destroy-enemies');
+  assert.equal(restored.progress, 2);
+  assert.ok(restored.chartedSystems.has('outland-nether'));
+  assert.ok(restored.scannedBodies.has('outland'));
+  assert.ok(restored.collectedRelics.has('azeroth-system::relic-1'));
+  assert.equal(restored.advance().objectiveType, 'destroy-enemies');
+  assert.equal(restored.mission.objectiveType, 'collect-anomalies');
+});
+
+test('sortie checkpoint preserves its date and objectives across UTC midnight and can be cleared on completion', () => {
+  const storage = memoryStorage();
+  const startedAt = Date.parse('2026-12-07T23:55:00Z');
+  const spec = getDailySortie(startedAt);
+  const session = {
+    spec, startedAt, shipId: 'the-fel-hammer', kills: 5,
+    relicIds: new Set([`${spec.systemId}::relic-0`, `${spec.systemId}::relic-2`]),
+    scannedTarget: true, bossDefeated: false, completed: false,
+  };
+  const pauseAt = Date.parse('2026-12-07T23:57:00Z');
+  const resumeAt = Date.parse('2026-12-08T00:05:00Z');
+  saveActiveSortie(session, storage, pauseAt);
+  assert.deepEqual(readActiveSortie(storage, resumeAt), {
+    ...session,
+    startedAt: resumeAt - (pauseAt - startedAt),
+  });
+  assert.equal(readActiveSortie(storage, Date.parse('2026-12-09T00:05:00Z')), null);
+  saveActiveSortie({ ...session, completed: true }, storage);
+  assert.equal(readActiveSortie(storage, Date.parse('2026-12-08T00:05:00Z')), null);
+
+  const outcome = { sortie: spec, shipId: session.shipId, elapsedSec: 210, result: { total: 5500, rankTitle: 'Grand Artificer' } };
+  saveCompletedSortie(outcome, storage);
+  assert.deepEqual(readCompletedSortie(storage).sortie, spec);
+  assert.deepEqual(readCompletedSortie(storage).result, outcome.result);
+});
+
+test('offline sortie standings retain a recent lower score and preserve a better tied run', async t => {
+  const oldRows = Array.from({ length: 50 }, (_, i) => ({
+    game: 'space-sim', mode: 'daily', variant: 'the-vindicaar',
+    dateKey: new Date(Date.UTC(2026, 7, i + 1)).toISOString().slice(0, 10),
+    submittedAt: new Date(Date.UTC(2026, 7, i + 1)).toISOString(),
+    difficulty: 'standard', score: 6000,
+  }));
+  const key = 'wowcosmos-space-sortie-scores-v1';
+  const storage = memoryStorage({ [key]: JSON.stringify(oldRows) });
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: false, offline: true }));
+  const entry = { score: 200, callsign: 'Pilot', dateKey: '2026-12-07', elapsedSec: 150 };
+  const first = await submitSpaceScore(entry);
+  assert.equal(first.localBest.elapsedSec, 150);
+  const repeat = await submitSpaceScore({ ...entry, elapsedSec: 160 });
+  assert.equal(repeat.improved, false);
+  assert.equal(repeat.localBest.elapsedSec, 150);
+  const board = await fetchSpaceLeaderboard({ dateKey: entry.dateKey });
+  assert.deepEqual(board.entries.map(row => row.score), [200]);
+
+  await submitSpaceScore({ ...entry, mode: 'sortie' });
+  await submitSpaceScore({ ...entry, mode: 'sortie', dateKey: '2026-12-08', score: 250 });
+  const standings = await fetchSpaceLeaderboard({ mode: 'sortie' });
+  assert.deepEqual(standings.entries.map(row => row.score), [250]);
 });
 
 test('releasing one input preserves other held controls, and losing focus releases all', () => {

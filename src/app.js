@@ -1,7 +1,7 @@
 import './about.js';
 import './report-issue.js';
 import { recordAtlasView, recordAudioTourEvent } from './analytics.js';
-import { atlasNavigationUrl, atlasRoute, atlasUrl, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from './atlas-url.js';
+import { atlasNavigationUrl, atlasRoute, atlasUrl, clearQuestSearch, instanceFloorFromSearch, instanceFloorSearch, questIdFromSearch, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from './atlas-url.js';
 import { waitForAtlasArtwork } from './atlas-loading.js';
 import { createFinder } from './finder.js';
 import { createMobileUx } from './mobile-ux.js';
@@ -31,9 +31,12 @@ import { adjacentExpansion, cinematicScaleBand, cinematicSurfaceKey, tourStops }
 import { placeLore } from './place-lore.js';
 import { renderPlaceBookLinks } from './library-links.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
+import { renderAtlasArchiveShelf } from './atlas-archives.js';
+import { archiveText } from './archives-copy.js';
 import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
-import { createLocationLoreDialog, locationMetaDescription, locationPageTitle } from './location-lore.js';
+import { atlasTravelAnswer, createLocationLoreDialog, locationMetaDescription, locationPageTitle } from './location-lore.js';
+import { atlasTravelLabels } from './atlas-travel-locales.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
@@ -53,7 +56,6 @@ import { landmarkChartPoint, resolveWorldLandmark } from './world-landmarks.js';
 import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-map.js';
 import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation, resolveTimelineEvent } from './launch-events.js';
 import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById, resolveInstanceFloorStack, resolveInstanceForPlace, splitChartForInstanceFloor } from './instances.js';
-import { openInstanceFloorView } from './instance-floor-view.js';
 import { renderInstanceSidebar } from './instance-sidebar.js';
 import { defaultGatheringState, getCachedShard, shardForState } from './gathering.js';
 import { createGatheringController, loadSavedGatheringPrefs, searchWorldDiscovery } from './gathering-ui.js';
@@ -634,6 +636,7 @@ function translateStaticShell(locale) {
   setText('#atlas-overflow a[href$="/addon/"]', 'WoW Addon');
   setText('#atlas-overflow a[href$="/library/"]', 'Library');
   setText('#atlas-overflow a[href$="/videos/"]', 'Videos');
+  setText('#atlas-overflow a[href$="/archives/"]', archiveText('Azeroth Archives', locale));
   setText('#atlas-overflow a[href$="/gallery/"]', 'Gallery');
   setText('#atlas-overflow a[href$="/store/"]', 'Store');
   setText('.atlas-tour-shop span', 'Store');
@@ -981,7 +984,8 @@ function syncAudioTourUrl(tourId, stopId) {
 
 function clearAudioTourUrl() {
   const resolvedRoute = activeTourRoute || shareHash() || atlasRoute();
-  const nextUrl = tourExitUrl(resolvedRoute, location.search);
+  const floor = resolvedRoute === currentMapRoute() ? instanceFloorFor(activeInstanceChart(state), state.instanceFloor)?.floor : null;
+  const nextUrl = tourExitUrl(resolvedRoute, instanceFloorSearch(location.search, floor));
   if (nextUrl && nextUrl !== location.pathname + location.search + location.hash) {
     history.replaceState({ ...history.state, atlasRoute: resolvedRoute, audioTour: undefined }, '', nextUrl);
   }
@@ -1266,7 +1270,10 @@ mobileAudioTours?.addEventListener('click', () => {
   closeAtlasOverflow();
 });
 const shareElement = loreFooter.querySelector('.atlas-share');
-const share = createAtlasShare(shareElement, shareHash);
+const share = createAtlasShare(shareElement, shareHash, () => {
+  if (state.audioTour?.tour || state.cinematic || state.launchEvent) return null;
+  return instanceFloorFor(activeInstanceChart(state), state.instanceFloor)?.floor;
+});
 const locationLoreElement = document.querySelector('#location-lore');
 const locationLoreDialog = createLocationLoreDialog(locationLoreElement, {
   selectWorld,
@@ -1274,6 +1281,13 @@ const locationLoreDialog = createLocationLoreDialog(locationLoreElement, {
 });
 const [mapLoreButton, drawerLoreButton] = document.querySelectorAll('[data-open-location-lore]');
 const inspectorLoreButton = mapLoreButton.cloneNode(true);
+function updateTravelLoreLabel(entry) {
+  const action = atlasTravelAnswer(entry, activeLocale)
+    ? atlasTravelLabels(activeLocale).action
+    : label('Read more lore', activeLocale);
+  mapLoreButton.textContent = action;
+  drawerLoreButton.textContent = action;
+}
 function cosmicDestinationsForState() {
   const availableWorlds = worldsForExpansion(state.catalog, state.expansion);
   const loreDestinations = cosmicMapIds.filter(id => {
@@ -1828,6 +1842,7 @@ function shareHash() {
 function syncLaunchEventPageMeta() {
   const activeHash = shareHash();
   const entry = socialDestination(activeHash);
+  updateTravelLoreLabel(entry);
   const localizedDesc = entry.loreSummary ? locationMetaDescription(entry, getLocale()) : '';
   if (localizedDesc) {
     const descEl = document.querySelector('#map-description');
@@ -1850,8 +1865,8 @@ function pathFor(kind, id, edition = state.edition, expansion = expansionAt(edit
   return atlasPath(kind, id, edition, expansion);
 }
 
-function replaceAtlasPath(path) {
-  history.replaceState({ ...history.state, atlasRoute: path }, '', atlasNavigationUrl(path, location.search));
+function replaceAtlasPath(path, search = location.search) {
+  history.replaceState({ ...history.state, atlasRoute: path }, '', atlasNavigationUrl(path, search));
 }
 
 function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = false, { tourNavigation = false, eventNavigation = false, initialFloor = null } = {}) {
@@ -1943,23 +1958,31 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   state.city = city?.kind === 'capital' && city.zone === state.zone ? capital :
     detail?.kind === 'capital' && detail.region === state.region ? zone : null;
   const nextLocationKey = [state.edition, state.expansion.id, state.region, state.zone, state.city].join('/');
-  if (prevLocationKey !== nextLocationKey) {
-    const instChart = activeInstanceChart(state);
+  const locationChanged = prevLocationKey !== nextLocationKey;
+  const requestedFloor = initialFloor ?? (updateBrowserUrl ? instanceFloorFromSearch(location.search) : null);
+  const mapFloor = instanceFloorFor(activeInstanceChart(state), requestedFloor)?.floor;
+  const nextFloor = locationChanged || updateBrowserUrl || requestedFloor != null
+    ? mapFloor ?? 1
+    : state.instanceFloor;
+  if (locationChanged || state.instanceFloor !== nextFloor) {
     state.selectedInstanceBossId = null;
+    state.locatedBossId = null;
     if (instanceFloorDialog?.open) instanceFloorDialog.close();
-    state.instanceFloor = Number.isInteger(initialFloor) && initialFloor > 0
-      ? (instChart ? instanceFloorFor(instChart, initialFloor).floor : initialFloor)
-      : 1;
+  }
+  state.instanceFloor = nextFloor;
+  if (locationChanged) {
     closeInstanceHub();
     if (!lorePanel.hidden) setPlaceLore(false, false);
-  } else if (Number.isInteger(initialFloor) && initialFloor > 0) {
-    const instChart = activeInstanceChart(state);
-    state.instanceFloor = instChart ? instanceFloorFor(instChart, initialFloor).floor : initialFloor;
+  }
+  if (updateBrowserUrl) {
+    const search = instanceFloorSearch(location.search, mapFloor);
+    if (search !== location.search) replaceAtlasPath(atlasRoute(), search);
   }
   state.route = null;
   currentDetail = null;
   setMapStatus();
   const ready = renderPage(true, cinematicCut);
+  if (updateBrowserUrl && !state.cinematic) restoreQuestLink();
   if (!hash && !state.cinematic) worldsScene.showMap();
   return ready;
 }
@@ -1983,7 +2006,7 @@ function followPath(path, immediate = false, { tourNavigation = false, initialFl
   if (atlasRoute() !== path) {
     if (!lorePanel.hidden) setPlaceLore(false, false);
     ++streetViewRequest;
-    const search = streetViewSearch(tourSearch(location.search));
+    const search = instanceFloorSearch(streetViewSearch(tourSearch(clearQuestSearch(location.search))), initialFloor);
     history.pushState({ atlasRoute: path }, '', atlasNavigationUrl(path, search));
     if (!keepIndexOpen) directory.scrollTop = 0;
     if (immediate && worldHandoff) clearWorldHandoff();
@@ -2270,6 +2293,7 @@ function renderContext() {
     ? textLabel('Drag to orbit · Pinch to zoom')
     : textLabel('Drag to orbit · Shift-drag to pan · Scroll to zoom');
   const entry = socialDestination(shareHash());
+  updateTravelLoreLabel(entry);
   const localizedDesc = entry.loreSummary ? locationMetaDescription(entry, activeLocale) : '';
   document.querySelector('#map-description').textContent = localizedDesc
     ? (isMurlocMode() ? murlocize(localizedDesc) : localizedDesc)
@@ -2428,6 +2452,7 @@ function renderPlaceLore() {
     });
   }
   renderPlaceMusic(lorePanel.querySelector('.lore-music'), id, state.edition, expansion?.id);
+  renderAtlasArchiveShelf(loreFooter.querySelector('[data-atlas-archives]'), id, { edition: state.edition, expansion: expansion?.id, locale: activeLocale });
   renderPlaceVideos(loreFooter.querySelector('.lore-videos'), id, { edition: state.edition, expansion: expansion?.id });
   renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references, activeLocale);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;
@@ -2695,6 +2720,7 @@ function renderPage(reset = false, cinematicCut = false) {
   if (!state.worlds && !marker) worldsScene.closeInspector?.();
   globeElement.hidden = state.worlds;
   if (earthControlsHost) earthControlsHost.hidden = Boolean(state.worlds);
+  syncInstanceEarthControls();
   if (marker) {
     prepareWorldHandoff(atlasRoute());
     globeElement.dataset.handoff = 'preparing';
@@ -2815,9 +2841,8 @@ function selectPlacementRegion(id) {
   renderPlacementTools();
 }
 
-function installRetailPlacement(draft) {
-  placementDraft = draft;
-  saveRetailPlacement(retailLayout, draft);
+function installRetailPlacement(changes, options) {
+  placementDraft = saveRetailPlacement(retailLayout, changes, options);
   retailCatalog = buildRetailCatalog();
   state.catalog = state.edition === 'retail' ? catalogForExpansion(retailCatalog, state.expansion) : state.catalog;
   renderPlacementTools();
@@ -2825,19 +2850,19 @@ function installRetailPlacement(draft) {
 }
 
 function moveRetailRegion(id, dx, dy) {
-  const { offset: [x, y], scale } = retailCatalog.placement[id];
+  const { offset: [x, y], scale } = readRetailPlacement(retailLayout)[id] ?? placementDefaults[id];
   selectPlacementRegion(id);
-  installRetailPlacement({ ...placementDraft, [id]: { offset: [x + dx, y + dy], scale } });
+  installRetailPlacement({ [id]: { offset: [x + dx, y + dy], scale } }, { merge: true });
 }
 
 function scaleRetailRegion(factor) {
   const id = placementRegion.value;
   const region = retailPlacementPlace(retailCatalog, id);
-  const { offset: [x, y], scale } = retailCatalog.placement[id];
+  const { offset: [x, y], scale } = readRetailPlacement(retailLayout)[id] ?? placementDefaults[id];
   const [minimum, maximum] = placementScaleLimit;
   const next = Math.max(minimum, Math.min(maximum, Math.round((scale + factor) * 100) / 100));
   const shift = constrainRetailScale(region, scale, next);
-  installRetailPlacement({ ...placementDraft, [id]: { offset: [x, y + shift], scale: next } });
+  installRetailPlacement({ [id]: { offset: [x, y + shift], scale: next } }, { merge: true });
 }
 
 projectionSelect.addEventListener('change', () => {
@@ -2965,6 +2990,20 @@ function instanceViewOptions(stack) {
   };
 }
 
+function selectInstanceMapFloor(floor) {
+  if (floor === state.instanceFloor) return false;
+  ++streetViewRequest;
+  const route = atlasRoute();
+  const search = instanceFloorSearch(streetViewSearch(location.search), floor);
+  history.pushState({ ...history.state, atlasRoute: route }, '', atlasNavigationUrl(route, search));
+  state.instanceFloor = floor;
+  state.locatedBossId = null;
+  setMapStatus();
+  updateLanguageSwitchers(route);
+  share.refresh();
+  return true;
+}
+
 function showInstanceFloor(floor, { bossId = null, fromSidebar = false } = {}) {
   const chart = currentInstanceStack()?.chart;
   if (!chart) return;
@@ -2972,36 +3011,73 @@ function showInstanceFloor(floor, { bossId = null, fromSidebar = false } = {}) {
     const kind = state.catalog.zoneById.has(floor.mapId) ? 'zone' : 'region';
     followPath(pathFor(kind, floor.mapId), true, { initialFloor: floor.mapFloor, keepIndexOpen: fromSidebar });
   } else {
-    state.instanceFloor = floor.mapFloor;
+    selectInstanceMapFloor(floor.mapFloor);
   }
   state.selectedInstanceBossId = bossId;
   renderInstanceFloorBar();
   globe.refresh();
 }
 
-function openCurrentInstanceStack() {
+let instanceFloorViewModule;
+
+async function openCurrentInstanceStack() {
   const stack = currentInstanceStack();
   if (!stack) return;
+  const origin = location.href;
+  instanceFloorViewModule ??= import('./instance-floor-view.js');
+  const { openInstanceFloorView } = await instanceFloorViewModule;
+  if (location.href !== origin || !currentInstanceStack()) return;
+  const options = instanceViewOptions(stack);
   openInstanceFloorView(instanceFloorDialog, {
-    ...instanceViewOptions(stack),
+    ...options,
+    onStreetView: options.onStreetView ? floor => {
+      showInstanceFloor(floor);
+      options.onStreetView();
+    } : null,
+    instanceId: stack.instance?.id,
+    edition: state.edition,
+    expansionId: state.expansion?.id,
+    retailJournalInstanceId: retailJournalForStack(stack),
+    runScope: runScopeForStack(stack),
+    onRunChange: () => {
+      const current = currentInstanceStack();
+      if (current) renderCurrentInstanceSidebar(current);
+    },
     onOpenFloor: showInstanceFloor,
     onSelectBoss: (boss, floor) => {
       showInstanceFloor(floor, { bossId: String(boss.id) });
       focusBossInLore(boss.id);
     },
+    hasBossModel: async boss => Boolean((await loadInstanceBossModels())[boss.id]),
+    onOpenBossModel: boss => openInspect3DOverlay({ boss, bossId: boss.id, instance: stack.instance }),
   });
 }
 
 let instanceBossModels;
+let instanceBossModelsPromise;
+
+function loadInstanceBossModels() {
+  instanceBossModelsPromise ??= load3DUI().then(ui => ui.getBoss3DManifestMap()).then(manifest => {
+    instanceBossModels = manifest.entries || {};
+    return instanceBossModels;
+  }).catch(() => (instanceBossModels = {}));
+  return instanceBossModelsPromise;
+}
+
+function retailJournalForStack(stack) {
+  return state.edition === 'retail' && state.expansion.id === 'midnight' ? stack.instance?.journalId : null;
+}
+
+function runScopeForStack(stack) {
+  return stack.instance ? `${state.edition}:${state.expansion.id}:${stack.instance.id}` : null;
+}
 
 function renderCurrentInstanceSidebar(stack) {
-  if (state.selectedInstanceBossId != null && !instanceBossModels) {
-    instanceBossModels = {};
-    load3DUI().then(ui => ui.getBoss3DManifestMap()).then(manifest => {
-      instanceBossModels = manifest.entries;
+  if (state.selectedInstanceBossId != null && !instanceBossModelsPromise) {
+    loadInstanceBossModels().then(() => {
       const current = currentInstanceStack();
       if (current && state.selectedInstanceBossId != null) renderCurrentInstanceSidebar(current);
-    }).catch(() => { /* Keep portrait and encounter details available. */ });
+    });
   }
   const selectFloor = (floor, boss) => showInstanceFloor(floor, {
     bossId: boss ? String(boss.id) : null,
@@ -3009,6 +3085,8 @@ function renderCurrentInstanceSidebar(stack) {
   });
   renderInstanceSidebar(instanceSidebar, {
     ...instanceViewOptions(stack),
+    retailJournalInstanceId: retailJournalForStack(stack),
+    runScope: runScopeForStack(stack),
     selectedBossId: state.selectedInstanceBossId,
     onOpenStack: openCurrentInstanceStack,
     onSelectFloor: floor => selectFloor(floor),
@@ -3133,24 +3211,32 @@ locationLoreElement.addEventListener('wowcosmos:locate-boss', event => {
   const { instanceId, bossId, floor } = event.detail || {};
   if (bossId == null) return;
   const targetFloor = Number(floor);
-  let chart = activeInstanceChart(state);
-  const currentHasBoss = Boolean(chart?.instanceBosses?.some(b => String(b.id) === String(bossId)));
-  if (!currentHasBoss && instanceId) {
-    const splitId = Number.isFinite(targetFloor) ? splitChartForInstanceFloor(instanceId, targetFloor) : null;
-    const targetId = splitId || instanceId;
-    if (state.catalog.zoneById.has(targetId)) {
-      go('zone', targetId);
-    } else if (state.catalog.regionById.has(targetId)) {
-      go('region', targetId);
+  const id = String(bossId);
+  const stack = currentInstanceStack();
+  const instance = resolveInstanceForPlace(instanceId);
+  const sameInstance = !instanceId || (instance && instance.id === stack?.instance?.id);
+  const stackFloor = sameInstance && stack?.floors.find(item => item.bosses.some(boss => String(boss.id) === id));
+  if (stackFloor) {
+    showInstanceFloor(stackFloor, { bossId: id });
+  } else {
+    if (instanceId) {
+      const splitId = splitChartForInstanceFloor(instance?.id || instanceId, targetFloor);
+      const targetId = splitId || instanceId;
+      const zone = state.catalog.zoneById.get(targetId);
+      const chart = zone || state.catalog.regionById.get(targetId);
+      if (chart) {
+        const selectedFloor = instanceFloorFor(chart, targetFloor)?.floor;
+        followPath(pathFor(zone ? 'zone' : 'region', targetId), true, { initialFloor: selectedFloor });
+      }
     }
-    chart = activeInstanceChart(state);
+    const chart = activeInstanceChart(state);
+    if (chart?.instanceFloors?.length > 1 && Number.isFinite(targetFloor)) {
+      selectInstanceMapFloor(instanceFloorFor(chart, targetFloor).floor);
+    }
+    state.selectedInstanceBossId = id;
+    renderInstanceFloorBar();
   }
-  if (chart?.instanceFloors?.length > 1 && Number.isFinite(targetFloor) && targetFloor !== state.instanceFloor) {
-    state.instanceFloor = targetFloor;
-  }
-  state.selectedInstanceBossId = String(bossId);
-  renderInstanceFloorBar();
-  state.locatedBossId = String(bossId);
+  state.locatedBossId = id;
   clearTimeout(locatedBossTimer);
   locatedBossTimer = setTimeout(() => {
     if (state.locatedBossId === String(bossId)) {
@@ -3177,8 +3263,7 @@ instanceFloorBar?.addEventListener('click', event => {
   const btn = event.target.closest('[data-floor]');
   if (!btn) return;
   const nextFloor = Number(btn.dataset.floor);
-  if (!Number.isFinite(nextFloor) || nextFloor === state.instanceFloor) return;
-  state.instanceFloor = nextFloor;
+  if (!Number.isFinite(nextFloor) || !selectInstanceMapFloor(nextFloor)) return;
   state.selectedInstanceBossId = null;
   renderInstanceFloorBar();
   globe.refresh();
@@ -3711,7 +3796,7 @@ function openLaunchEvent(eventId) {
   if (cinematic.active) cinematic.exit?.();
   const eventRoute = eventAtlasPath(ev);
   if (eventRoute && atlasRoute() !== eventRoute) {
-    history.pushState({ atlasRoute: eventRoute }, '', atlasUrl(eventRoute, location.search));
+    history.pushState({ atlasRoute: eventRoute }, '', atlasUrl(eventRoute, instanceFloorSearch(location.search)));
   }
   readPath(true, eventViewPath(ev, ev.phases?.[0]?.cameraFocus), false, { eventNavigation: true });
   launchEventController.open(eventId);
@@ -3899,7 +3984,7 @@ const cinematic = createCinematicMode({
     mapShell.inert = false;
     if (explore) {
       const view = globe.captureView();
-      if (atlasRoute() !== explore.path) history.pushState({ atlasRoute: explore.path }, '', atlasNavigationUrl(explore.path, location.search));
+      if (atlasRoute() !== explore.path) history.pushState({ atlasRoute: explore.path }, '', atlasNavigationUrl(explore.path, instanceFloorSearch(location.search)));
       readPath(true, atlasRoute(), true);
       globe.restoreView(view);
       focusPlaceLore();
@@ -4077,20 +4162,46 @@ let streetViewCatalogPromise = null;
 let preserveStreetViewUrl = false;
 function ensureStreetViewCatalog() {
   if (!streetViewCatalogPromise) {
-    streetViewCatalogPromise = loadStreetViewCatalog().then(cat => {
+    const pending = loadStreetViewCatalog().then(cat => {
+      if (cat.incomplete && streetViewCatalogPromise === pending) streetViewCatalogPromise = null;
+      if (cat.source === 'fallback' && streetViewCatalog.source === 'merged') return streetViewCatalog;
       streetViewCatalog = cat;
       return cat;
+    }, () => {
+      if (streetViewCatalogPromise === pending) streetViewCatalogPromise = null;
+      return streetViewCatalog;
     });
+    streetViewCatalogPromise = pending;
   }
   return streetViewCatalogPromise;
+}
+
+function instanceMapChart() {
+  return activeInstanceChart(state, { includeOverview: true });
+}
+
+function openCurrentInstanceStreetView() {
+  const entry = resolveInstanceStreetViewEntry(instanceMapChart(), state);
+  if (entry) return openInstanceStreetView(entry);
+}
+
+function syncInstanceEarthControls() {
+  const chart = instanceMapChart();
+  const hasStreetView = Boolean(resolveInstanceStreetViewEntry(chart, state));
+  if (chart || state.worlds) pegmanController?.exitAllModes();
+  earthControls?.update({
+    flightSimHidden: Boolean(chart),
+    pegmanHidden: Boolean(chart) && !hasStreetView,
+    pegmanOpensDialog: hasStreetView,
+  });
 }
 
 async function openInstanceStreetView(entry) {
   const route = atlasRoute();
   const request = ++streetViewRequest;
-  const catalog = await ensureStreetViewCatalog();
+  await waitForAtlasArtwork(ensureStreetViewCatalog());
   if (request !== streetViewRequest || route !== atlasRoute()) return;
-  streetViewViewer.open(resolveAnyStreetViewEntry(entry.id, catalog) || entry, { navMode: 'walk' });
+  streetViewViewer.open(resolveAnyStreetViewEntry(entry.id, streetViewCatalog) || entry, { navMode: 'walk' });
 }
 
 function syncStreetViewUrl(node = null) {
@@ -4102,6 +4213,7 @@ function syncStreetViewUrl(node = null) {
   try {
     history.replaceState(history.state, '', location.pathname + search + location.hash);
   } catch { /* Browsing still works when history writes are restricted. */ }
+  updateLanguageSwitchers(atlasRoute());
 }
 
 const streetViewCoverage = createStreetViewCoverageLayer({ container: globeElement });
@@ -4277,6 +4389,7 @@ const earthControls = earthControlsHost ? createEarthControls({
     ensureStreetViewCatalog().then(() => pegmanController?.renderCoverage?.());
     pegmanController?.toggleCoverageMode();
   },
+  onPegmanOpen: openCurrentInstanceStreetView,
   onRecenter: () => updateMap(true),
   onToggle3D: () => {
     const active = globe.toggle3D();
@@ -4329,17 +4442,18 @@ pegmanController = createPegmanController({
   getProjector: () => (u, v, node) => globe.projectWorldUv(u, v, node),
   getViewport: () => globe.getEarthPose(),
   getActiveEra: () => state.expansion?.id || 'midnight',
-  resolveAnywhereDrop: (clientX, clientY) => globe.resolveCascDropAtScreen(clientX, clientY),
+  resolveAnywhereDrop: (clientX, clientY) => instanceMapChart() ? null : globe.resolveCascDropAtScreen(clientX, clientY),
   onEnterStreetView: (node, { dive = false } = {}) => {
-    if (!node) return;
+    if (!node || instanceMapChart()) return;
     const origin = atlasRoute();
     const request = ++streetViewRequest;
     const current = () => request === streetViewRequest && atlasRoute() === origin;
     waitForAtlasArtwork(ensureStreetViewCatalog()).then(() => {
       if (!current()) return;
-      const openNow = () => {
+      // Let the release gesture finish before opening the light-dismissible dialog.
+      const openNow = () => requestAnimationFrame(() => {
         if (current()) streetViewViewer.open(streetViewCatalog.nodeById.get(node.id) || node);
-      };
+      });
       if (dive && Array.isArray(node.worldUv)) {
         globe.diveToWorldUv(node.worldUv[0], node.worldUv[1], openNow, node);
       } else {
@@ -4380,7 +4494,17 @@ function restoreStreetView() {
   const params = new URLSearchParams(location.search);
   const initialSvId = params.get('sv');
   const initialSv3d = params.get('sv3d');
-  if (initialSv3d) {
+  const chart = instanceMapChart();
+  if (chart && (params.has('sv') || params.has('sv3d'))) {
+    const entrance = resolveInstanceStreetViewEntry(chart, state);
+    if (!entrance || entrance.id !== initialSvId) {
+      streetViewViewer.close();
+      syncStreetViewUrl();
+      return;
+    }
+    if (params.has('sv3d')) syncStreetViewUrl(entrance);
+  }
+  if (!chart && initialSv3d) {
     const parsed = decodeStreetView3DParam(initialSv3d);
     if (parsed) {
       const { regionId, reg, worldX, worldY, yawDeg, pitchDeg, worldZ, fov, navMode } = parsed;
@@ -4422,9 +4546,11 @@ function restoreStreetView() {
 
   const openPano = () => {
     const current = new URLSearchParams(location.search);
-    if (request !== streetViewRequest || current.get('sv') !== initialSvId || current.get('sv3d') !== initialSv3d) return;
+    if (request !== streetViewRequest || current.get('sv') !== initialSvId || (!chart && current.get('sv3d') !== initialSv3d)) return;
     const node = resolveAnyStreetViewEntry(initialSvId, streetViewCatalog);
-    if (node) streetViewViewer.open(node, streetViewPanoOptions(current));
+    const options = streetViewPanoOptions(current);
+    if (chart) options.navMode = 'walk';
+    if (node) streetViewViewer.open(node, options);
     else streetViewViewer.close();
   };
 
@@ -4453,6 +4579,7 @@ window.addEventListener('keydown', event => {
   if (document.querySelector('dialog[open]') || state.worlds || state.cinematic || state.audioTour?.tour || state.flightSim) return;
   const step = event.shiftKey ? 0.26 : 0.09;
   if (event.key === 'f' || event.key === 'F') {
+    if (instanceMapChart()) return;
     event.preventDefault();
     openFlightSimulator().catch(() => {});
   } else if (event.key === 'n' || event.key === 'N') {
@@ -4470,7 +4597,12 @@ window.addEventListener('keydown', event => {
   } else if (event.key === '3') {
     globe.toggle3D();
   } else if (event.key === 'v' || event.key === 'V') {
-    ensureStreetViewCatalog().then(() => pegmanController?.toggleCoverageMode());
+    if (instanceMapChart()) {
+      openCurrentInstanceStreetView();
+    } else {
+      ensureStreetViewCatalog().then(() => pegmanController?.renderCoverage());
+      pegmanController?.toggleCoverageMode();
+    }
   }
 });
 indexOpen.addEventListener('click', () => setIndex(true, true));
@@ -4495,6 +4627,15 @@ window.addEventListener('keydown', event => {
   }
   if (event.key === 'Escape' && !document.querySelector('dialog[open]') && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });
+function restoreQuestLink() {
+  const params = new URLSearchParams(location.search);
+  const url = location.href;
+  const mapIsAvailable = state.region && !state.audioTour?.tour && !activeInstanceChart(state);
+  const otherOverlay = params.has('sv') || params.has('sv3d') || params.get('flight') === '1' || params.get('hunt') === '1';
+  const questId = mapIsAvailable && !otherOverlay ? questIdFromSearch(params) : null;
+  gatheringUI?.restoreLinkedQuest(questId, () => location.href === url && !state.cinematic && !state.audioTour?.tour);
+}
+
 function clearInvalidTourUrl() {
   if (!new URLSearchParams(location.search).has('tour')) return;
   const search = tourSearch(location.search);
@@ -4615,6 +4756,7 @@ if (!launchDeepLinkTour(pendingDeepLinkTour)) {
     try {
       history.replaceState(history.state, '', cleanUrl);
     } catch { /* ignore history errors */ }
+    updateLanguageSwitchers(atlasRoute());
     // Launch Flight Simulator immediately (zero rAF delay) while the frame-0 atmospheric veil masks boot
     openFlightSimulator({
       autoStart: true,

@@ -685,10 +685,19 @@ export async function loadCatalogShard(shardId) {
       }
       const ver = meta.generatedAt ? `?v=${encodeURIComponent(meta.generatedAt)}` : '';
       const url = `${idx.baseUrl}/${meta.file.replace(/^\//, '')}${ver}`;
+      const controller = new AbortController();
+      let timer;
+      const deadline = new Promise(resolve => {
+        timer = setTimeout(() => {
+          controller.abort();
+          resolve(null);
+        }, 8000);
+      });
       try {
-        const res = await fetch(url, { mode: 'cors' });
-        if (!res.ok) return { shardId, baseUrl: idx.baseUrl, entries: {} };
-        const json = await res.json();
+        const json = await Promise.race([deadline, (async () => {
+          const res = await fetch(url, { mode: 'cors', signal: controller.signal });
+          return res.ok ? res.json() : null;
+        })()]);
         const rawEntries = json?.entries;
         if (!rawEntries || typeof rawEntries !== 'object' || Array.isArray(rawEntries)) {
           return { shardId, baseUrl: idx.baseUrl, entries: {} };
@@ -708,6 +717,8 @@ export async function loadCatalogShard(shardId) {
         };
       } catch {
         return { shardId, baseUrl: idx.baseUrl, entries: {} };
+      } finally {
+        clearTimeout(timer);
       }
     })();
     catalogShardPromises.set(shardId, request);
@@ -3858,10 +3869,28 @@ export async function createBoss3DStage(container, options = {}) {
 
   const canvas = renderer.domElement;
   canvas.className = 'boss-3d-canvas';
+  let contextLost = false;
   const handleContextLost = event => {
     event.preventDefault();
+    if (disposed || contextLost) return;
+    contextLost = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+    options.onContextChange?.(true);
+  };
+  const handleContextRestored = () => {
+    if (disposed || !contextLost) return;
+    contextLost = false;
+    if (!suspended && !rafId) {
+      clock.getDelta();
+      tick();
+    } else {
+      renderFrame();
+    }
+    options.onContextChange?.(false);
   };
   canvas.addEventListener('webglcontextlost', handleContextLost, false);
+  canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
   container.innerHTML = '';
   container.appendChild(canvas);
 
@@ -3992,6 +4021,7 @@ export async function createBoss3DStage(container, options = {}) {
   }
 
   function renderFrame() {
+    if (disposed || contextLost) return;
     let appliedRoll = 0;
     if (Math.abs(currentSplashRoll) > 0.0004) {
       appliedRoll = currentSplashRoll;
@@ -4793,11 +4823,30 @@ export async function createBoss3DStage(container, options = {}) {
     onCameraChange(getCameraView());
   }
 
+  const interactionPosition = new THREE.Vector3();
+  const interactionTarget = new THREE.Vector3();
+  let interacting = false;
+
+  function handleControlsStart() {
+    cancelCameraTween();
+    interactionPosition.copy(camera.position);
+    interactionTarget.copy(controls.target);
+    interacting = true;
+  }
+
   function handleControlsEnd() {
+    const moved = interacting && (interactionPosition.distanceToSquared(camera.position) > 1e-7
+      || interactionTarget.distanceToSquared(controls.target) > 1e-7);
+    interacting = false;
     if (cameraTween) return;
+    if (moved && activeCameraPreset !== 'custom') {
+      activeCameraPreset = 'custom';
+      emitState();
+    }
     emitCameraView();
   }
 
+  controls.addEventListener?.('start', handleControlsStart);
   controls.addEventListener?.('end', handleControlsEnd);
 
   function getModelSpanY() {
@@ -4901,7 +4950,7 @@ export async function createBoss3DStage(container, options = {}) {
     };
   }
 
-  function setCameraView({ yaw, pitch, zoom, panX, panY } = {}, { animate = false } = {}) {
+  function setCameraView({ yaw, pitch, zoom, panX, panY, fov } = {}, { animate = false } = {}) {
     const current = getCameraView();
     // URL parsers use null for omitted fields. Number(null) would reset the
     // other axes and push a partial view straight into the minimum zoom.
@@ -4928,8 +4977,9 @@ export async function createBoss3DStage(container, options = {}) {
     const dist = Math.max(0.22, defaultDist * safeZoom);
     const pos = computeCameraPosition(yawRad, pitchRad, dist, new THREE.Vector3(), target);
 
+    const fieldOfView = Number(fov ?? 36);
     activeCameraPreset = 'custom';
-    animateCameraTo(pos, target, 36, { animate });
+    animateCameraTo(pos, target, Number.isFinite(fieldOfView) ? clamp(fieldOfView, 18, 80) : 36, { animate });
     if (!animate) {
       billboardController?.update(camera);
       compareBillboardController?.update(camera);
@@ -4951,7 +5001,11 @@ export async function createBoss3DStage(container, options = {}) {
       pitch,
       dist,
       distScale: defaultDist > 0 ? dist / defaultDist : 1,
+      targetXOffset: controls.target.x - defaultTarget.x,
       targetYOffset: controls.target.y - defaultTarget.y,
+      targetZOffset: controls.target.z - defaultTarget.z,
+      position: camera.position.toArray(),
+      target: controls.target.toArray(),
       fov: camera.fov,
       preset: activeCameraPreset,
       view: getCameraView(),
@@ -4978,7 +5032,9 @@ export async function createBoss3DStage(container, options = {}) {
     yaw = defaultYaw,
     pitch = defaultPitch,
     distScale = 1,
+    targetXOffset = 0,
     targetYOffset = 0,
+    targetZOffset = 0,
     fov = 36,
     refit = false,
     viewportFracX = 1,
@@ -5021,14 +5077,16 @@ export async function createBoss3DStage(container, options = {}) {
       controls.maxDistance = Math.max(9, baseDist * 3.4);
     }
 
+    const targetX = defaultTarget.x + targetXOffset;
     const targetY = defaultTarget.y + targetYOffset;
+    const targetZ = defaultTarget.z + targetZOffset;
     const dist = Math.max(0.55, baseDist * distScale);
     const cosPitch = Math.cos(pitch);
-    controls.target.set(defaultTarget.x, targetY, defaultTarget.z);
+    controls.target.set(targetX, targetY, targetZ);
     camera.position.set(
-      defaultTarget.x + Math.sin(yaw) * cosPitch * dist,
+      targetX + Math.sin(yaw) * cosPitch * dist,
       targetY + Math.sin(pitch) * dist,
-      defaultTarget.z + Math.cos(yaw) * cosPitch * dist,
+      targetZ + Math.cos(yaw) * cosPitch * dist,
     );
     controls.update();
     billboardController?.update(camera);
@@ -5036,6 +5094,18 @@ export async function createBoss3DStage(container, options = {}) {
     particleSystem?.update(0, camera, activeClipName);
     compareParticleSystem?.update(0, camera, '');
     renderFrame();
+  }
+
+  function restoreCameraState(view) {
+    cameraTween = null;
+    activeCameraPreset = view.preset;
+    camera.position.fromArray(view.position);
+    controls.target.fromArray(view.target);
+    camera.fov = view.fov;
+    camera.updateProjectionMatrix();
+    controls.update();
+    renderFrame();
+    emitCameraView();
   }
 
   function clearSplashPending() {
@@ -5412,17 +5482,23 @@ export async function createBoss3DStage(container, options = {}) {
     enterSplash({ autoExit, holdMs, returnStyle, animateEnter, onSplashStart, onSplashEnd });
   }
 
-  function captureDataURL(mimeType = 'image/png') {
+  function renderCaptureFrame() {
+    if (disposed || contextLost || !rootGroup) return false;
     billboardController?.update(camera);
     compareBillboardController?.update(camera);
     particleSystem?.update(0, camera, activeClipName);
     compareParticleSystem?.update(0, camera, '');
     renderFrame();
-    return canvas.toDataURL(mimeType);
+    return true;
+  }
+
+  function captureDataURL(mimeType = 'image/png') {
+    return renderCaptureFrame() ? canvas.toDataURL(mimeType) : null;
   }
 
   function snapshotPNG(filename = 'wowcosmos-boss.png') {
     const dataUrl = captureDataURL('image/png');
+    if (!dataUrl) return null;
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = filename;
@@ -5436,6 +5512,7 @@ export async function createBoss3DStage(container, options = {}) {
     if (!group) return;
     scene.remove(group);
     group.traverse(obj => {
+      obj.skeleton?.dispose?.();
       if (obj.geometry) obj.geometry.dispose();
       const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
       for (const m of mats) {
@@ -5624,6 +5701,16 @@ export async function createBoss3DStage(container, options = {}) {
     });
   }
 
+  async function loadGltfPair(primary, companion, allowMissingCompanion = false) {
+    const [a, b] = await Promise.allSettled([primary, companion]);
+    if (a.status === 'rejected' || (b.status === 'rejected' && !allowMissingCompanion)) {
+      disposeModelHierarchy(a.value?.scene);
+      disposeModelHierarchy(b.value?.scene);
+      throw a.reason ?? b.reason;
+    }
+    return [a.value, b.value || null];
+  }
+
   async function loadMirrorGltfPair(url) {
     if (typeof fetch === 'function' && typeof loader.parse === 'function') {
       try {
@@ -5633,14 +5720,13 @@ export async function createBoss3DStage(container, options = {}) {
           const parseOnce = (ab) => new Promise((resolve, reject) => {
             loader.parse(ab, '', resolve, reject);
           });
-          const [g1, g2] = await Promise.all([parseOnce(buf.slice(0)), parseOnce(buf.slice(0))]);
-          return [g1, g2];
+          return await loadGltfPair(parseOnce(buf.slice(0)), parseOnce(buf.slice(0)));
         }
       } catch {
         /* Fallback to standard loader.load below */
       }
     }
-    return Promise.all([loadGltfUrl(url), loadGltfUrl(url)]);
+    return loadGltfPair(loadGltfUrl(url), loadGltfUrl(url));
   }
 
   function tetherFloatingClipOrbit(clip, { maxDrift = 0.25, damp = 0.04 } = {}) {
@@ -5844,16 +5930,15 @@ export async function createBoss3DStage(container, options = {}) {
       [gltf, companionGltf] = await loadMirrorGltfPair(primaryUrl);
     } else if (dualPres?.mode === 'pair' && dualPres.offhandUrl) {
       const offUrl = cacheBustedModelUrl({ ...(dualPres.offhandEntry || {}), url: dualPres.offhandUrl });
-      const [g1, g2] = await Promise.all([
-        loadGltfUrl(primaryUrl),
-        loadGltfUrl(offUrl).catch(() => null),
-      ]);
-      gltf = g1;
-      companionGltf = g2;
+      [gltf, companionGltf] = await loadGltfPair(loadGltfUrl(primaryUrl), loadGltfUrl(offUrl), true);
     } else {
       gltf = await loadGltfUrl(primaryUrl);
     }
-    if (disposed || token !== loadToken) return null;
+    if (disposed || token !== loadToken) {
+      disposeModelHierarchy(gltf?.scene);
+      disposeModelHierarchy(companionGltf?.scene);
+      return null;
+    }
     if (keepPreviousWhileLoading) {
       clearCurrentModel();
       currentEntry = entry;
@@ -6288,7 +6373,10 @@ export async function createBoss3DStage(container, options = {}) {
     const gltf = await new Promise((resolve, reject) => {
       loader.load(cacheBustedModelUrl(entry), resolve, undefined, reject);
     });
-    if (disposed || token !== compareLoadToken || !rootGroup) return null;
+    if (disposed || token !== compareLoadToken || !rootGroup) {
+      disposeModelHierarchy(gltf?.scene);
+      return null;
+    }
 
     compareEntry = entry;
     const model = gltf.scene;
@@ -6769,7 +6857,7 @@ export async function createBoss3DStage(container, options = {}) {
 
   let frameCounter = 0;
   function tick() {
-    if (disposed || suspended) {
+    if (disposed || suspended || contextLost) {
       rafId = 0;
       return;
     }
@@ -6939,7 +7027,7 @@ export async function createBoss3DStage(container, options = {}) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
-    } else if (!disposed && !rafId) {
+    } else if (!disposed && !contextLost && !rafId) {
       clock.getDelta();
       tick();
     }
@@ -6948,6 +7036,7 @@ export async function createBoss3DStage(container, options = {}) {
   tick();
 
   function dispose() {
+    if (disposed) return;
     disposed = true;
     suspended = true;
     clearSplashPending();
@@ -6957,6 +7046,8 @@ export async function createBoss3DStage(container, options = {}) {
     canvas.removeEventListener('pointerdown', cancelCameraTween);
     canvas.removeEventListener('wheel', cancelCameraTween);
     canvas.removeEventListener('webglcontextlost', handleContextLost, false);
+    canvas.removeEventListener('webglcontextrestored', handleContextRestored, false);
+    controls.removeEventListener?.('start', handleControlsStart);
     controls.removeEventListener?.('end', handleControlsEnd);
     ro?.disconnect();
     clearCurrentModel();
@@ -7013,7 +7104,9 @@ export async function createBoss3DStage(container, options = {}) {
     getCameraView,
     setCameraView,
     getCameraState,
+    restoreCameraState,
     getCanvas,
+    canCapture: () => Boolean(rootGroup && !contextLost && !disposed),
     enterSplash,
     exitSplash,
     setSplash,
@@ -7023,6 +7116,7 @@ export async function createBoss3DStage(container, options = {}) {
     getSplashBoundsReport,
     isSplashing: () => splashActive,
     playBorderlandsSplash,
+    renderCaptureFrame,
     captureDataURL,
     snapshotPNG,
     resize,

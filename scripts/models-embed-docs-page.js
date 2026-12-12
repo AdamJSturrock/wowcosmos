@@ -8,7 +8,6 @@ import {
   tr,
 } from '../src/i18n.js';
 import {
-  atlasRootPath,
   modelsEmbedDocsPath,
   modelsEmbedPath,
   modelsPath,
@@ -16,6 +15,7 @@ import {
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { formatTemplate } from './catalogue-page.js';
+import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
 
@@ -541,9 +541,6 @@ export function renderModelsEmbedDocsPage(origin = productionOrigin, locale = DE
   const ogImage = new URL(modelsEmbedDocsSocialImagePath, origin).href;
   const locModels = localizePath(modelsPath, locale);
   const locEmbed = localizePath(modelsEmbedPath, locale);
-  const locAtlas = localizePath(atlasRootPath, locale);
-  const locTerms = localizePath('/terms/', locale);
-  const locPrivacy = localizePath('/privacy/', locale);
 
   const title = formatTemplate(
     'models.embedDocs.title',
@@ -616,6 +613,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
   <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/site-footer.css">
   <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/models-embed-docs.css">
   <script type="module" src="/src/analytics.js"></script>
@@ -1189,18 +1187,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     </section>
   </main>
 
-  <footer class="docs-footer">
-    <div class="docs-footer-inner">
-      <p>WoWCosmos 3D Studio · ${totalUnique3DModels}+ Interactive World of Warcraft Models</p>
-      <nav class="docs-footer-links" aria-label="Footer links">
-        <a href="${escape(locModels)}">3D Model Viewer</a>
-        <a href="${escape(locAtlas)}">Interactive Atlas</a>
-        <a href="${escape(locTerms)}">Terms</a>
-        <a href="${escape(locPrivacy)}">Privacy</a>
-        <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">Report an issue</button>
-      </nav>
-    </div>
-  </footer>
+  ${renderSiteFooter({ locale, basePath: modelsEmbedDocsPath })}
 </body>
 </html>\n`;
 }

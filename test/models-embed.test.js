@@ -24,6 +24,7 @@ import {
   buildEmbedUrl,
   buildIframeSnippet,
   copyModelText,
+  createPreviewCameraCapture,
   getPreviewFrameGeometry,
 } from '../src/models-embed-docs.js';
 import worker from '../server/worker.js';
@@ -513,4 +514,29 @@ test('embed resolves canonical boss names and legacy suffixes to the same varian
   assert.equal(explicitPrimary.variant, 0);
   assert.equal(parseEmbedParams('?model=boss-154-1').variant, 1);
   assert.equal(parseEmbedParams('?model=boss-154-1&variant=0').variant, 0);
+});
+
+test('preview camera capture waits for its own response and reports an unavailable preview', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const origin = 'https://wowcosmos.com';
+  const requests = [];
+  const windowRef = { postMessage(data, target) { requests.push({ ...data, target }); } };
+  const button = { innerHTML: 'Use Preview Angle', disabled: false };
+  const capture = createPreviewCameraCapture({ contentWindow: windowRef }, button, origin);
+  assert.equal(capture.matches({ source: windowRef, origin }), true);
+  assert.equal(capture.matches({ source: {}, origin }), false);
+
+  capture.request();
+  assert.equal(requests[0].target, origin);
+  assert.equal(button.disabled, true);
+  assert.equal(capture.accept({ type: 'wowcosmos-3d:camera' }), false);
+  t.mock.timers.tick(900);
+  assert.equal(button.disabled, false);
+  assert.match(button.innerHTML, /Preview unavailable/);
+
+  capture.request();
+  assert.equal(capture.accept({ type: 'wowcosmos-3d:camera', requestId: requests[0].requestId }), false);
+  assert.equal(capture.accept({ type: 'wowcosmos-3d:camera', requestId: requests[1].requestId }), true);
+  assert.equal(button.disabled, false);
+  assert.match(button.innerHTML, /View Captured/);
 });

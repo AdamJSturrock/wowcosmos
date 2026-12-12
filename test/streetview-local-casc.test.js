@@ -822,7 +822,9 @@ test('a failed replacement folder leaves the current local CASC files available'
   }
 });
 
-test('disconnect cancels a pending CASC product switch and prevents the folder from being saved again', async () => {
+for (const disconnect of [false, true]) test(disconnect
+  ? 'disconnect cancels a pending CASC switch and removes its saved folder'
+  : 'abandoning a CASC switch preserves the original reader and saved product', async () => {
   const previous = globalThis.indexedDB;
   globalThis.indexedDB = createMockIndexedDB();
   const install = createSyntheticWowInstall();
@@ -843,17 +845,24 @@ test('disconnect cancels a pending CASC product switch and prevents the folder f
   }
   try {
     assert.equal((await connectLocalCascDirectory(install.rootDirHandle, { persist: true, useCache: false })).ok, true);
-    const pending = switchLocalCascProduct('wow_classic');
+    const controller = new AbortController();
+    const pending = switchLocalCascProduct('wow_classic', { signal: controller.signal });
     await readStarted;
     assert.deepEqual(await fetchLocalCascFile(775971), install.retailAdtPayload);
-    await disconnectLocalCasc();
+    if (disconnect) await disconnectLocalCasc();
+    else controller.abort();
+    assert.equal(getLocalCascStatus().indexing, false);
     release();
     const result = await pending;
     assert.equal(result.cancelled, true);
-    assert.equal(getLocalCascStatus().connected, false);
-    assert.equal(getLocalCascStatus().product, null);
-    assert.equal(await hasSavedLocalCascHandle(), false);
-    assert.equal(await fetchLocalCascFile(775971), null);
+    assert.equal(getLocalCascStatus().connected, !disconnect);
+    assert.equal(getLocalCascStatus().product, disconnect ? null : 'wow');
+    assert.equal(await hasSavedLocalCascHandle(), !disconnect);
+    assert.deepEqual(await fetchLocalCascFile(775971), disconnect ? null : install.retailAdtPayload);
+    if (!disconnect) {
+      const restored = await reconnectSavedLocalCasc({ interactive: false });
+      assert.equal(restored.status.product, 'wow');
+    }
   } finally {
     release();
     await disconnectLocalCasc();
@@ -911,6 +920,16 @@ test('isLocalCascSupported and pickAndConnectLocalCasc integrate with window.sho
 
     // User picks valid WoW folder
     const { rootDirHandle, retailM2Payload } = createSyntheticWowInstall();
+    let finishPicker;
+    globalThis.window.showDirectoryPicker = () => new Promise(resolve => { finishPicker = resolve; });
+    const cancelPicker = new AbortController();
+    const abandoned = pickAndConnectLocalCasc({ signal: cancelPicker.signal });
+    cancelPicker.abort();
+    finishPicker(rootDirHandle);
+    assert.equal((await abandoned).cancelled, true);
+    assert.equal(getLocalCascStatus().connected, false);
+    assert.equal(getLocalCascStatus().indexing, false);
+
     globalThis.window = {
       async showDirectoryPicker(opts) {
         assert.equal(opts.mode, 'read');

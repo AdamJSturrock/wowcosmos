@@ -687,6 +687,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               </div>
               <div class="space-sortie-cta-col">
                 <button type="button" class="space-btn space-btn--gold" data-launch-sortie>Launch Daily Sortie →</button>
+                <button type="button" class="space-btn space-btn--ghost space-btn--sm" data-launch-fresh-sortie hidden>Start Today’s Sortie Instead</button>
                 <button type="button" class="space-btn space-btn--ghost space-btn--sm" data-spawn-boss-now>Engage Sector Boss</button>
               </div>
             </div>
@@ -706,6 +707,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <h3>Global Pilot Leaderboard</h3>
                 <div class="space-lb-toggle">
                   <button type="button" class="space-chip" data-lb-scope="daily" aria-pressed="true">Today</button>
+                  <button type="button" class="space-chip" data-lb-scope="result" aria-pressed="false" hidden>Result Date</button>
                   <button type="button" class="space-chip" data-lb-scope="alltime" aria-pressed="false">All-Time</button>
                 </div>
               </div>

@@ -8,12 +8,25 @@ local Comms = {}
 WTRB.GuildComms = Comms
 
 local PREFIX = "WTRB1"
-Comms.entries = {} -- [shortName] = { name, score, streak, variant, rank, ts, isSelf }
+Comms.entries = {} -- [character-realm] = { name, score, streak, variant, rank, ts }
+local LADDER_TTL_SEC = 7 * 86400
 
-local function ShortName(fullName)
-  if not fullName then return "Champion" end
-  local dash = string.find(fullName, "-", 1, true)
-  return dash and string.sub(fullName, 1, dash - 1) or fullName
+local function NormalizeName(name)
+  if not name or name == "" then return "Champion" end
+  local character, realm = name:match("^([^%-]+)%-(.+)$")
+  if not realm then return name end
+  return character .. "-" .. realm:gsub("[%s%-]", "")
+end
+
+local function MyName()
+  local name, realm
+  if UnitFullName then name, realm = UnitFullName("player") end
+  name = name or (UnitName and UnitName("player")) or "Champion"
+  if name:find("-", 1, true) then return NormalizeName(name) end
+  if not realm or realm == "" then
+    realm = (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName and GetRealmName())
+  end
+  return NormalizeName(realm and realm ~= "" and (name .. "-" .. realm) or name)
 end
 
 function Comms:Init()
@@ -23,27 +36,30 @@ function Comms:Init()
     pcall(RegisterAddonMessagePrefix, PREFIX)
   end
 
-  -- Seed from persisted guildLadder (keep recent 7 days)
+  self.entries = {}
+  local me = MyName()
   if WTRB.db and type(WTRB.db.guildLadder) == "table" then
-    local cutoff = time() - 7 * 86400
-    for k, v in pairs(WTRB.db.guildLadder) do
-      if type(v) == "table" and (v.ts or 0) >= cutoff then
-        self.entries[k] = v
+    local cutoff = time() - LADDER_TTL_SEC
+    for name, record in pairs(WTRB.db.guildLadder) do
+      if type(record) == "table" and (tonumber(record.ts) or 0) >= cutoff then
+        local key = NormalizeName(name)
+        record.name = key
+        record.isSelf = key == me
+        self.entries[key] = record
       else
-        WTRB.db.guildLadder[k] = nil
+        WTRB.db.guildLadder[name] = nil
       end
     end
   end
 
-  -- Ensure current player is present
-  local me = ShortName(UnitName("player"))
   if not self.entries[me] and WTRB.db then
+    local best = self:GetBestPersonalScore()
     self.entries[me] = {
       name = me,
-      score = self:GetBestPersonalScore(),
+      score = best.score,
       streak = WTRB.db.bestStreak or 0,
-      variant = WTRB.db.variant or "raid-boss",
-      rank = "Raider",
+      variant = best.variant or WTRB.db.variant or "raid-boss",
+      rank = best.rank or "Raider",
       ts = time(),
       isSelf = true,
     }
@@ -51,11 +67,12 @@ function Comms:Init()
 end
 
 function Comms:GetBestPersonalScore()
-  local best = 0
+  local best = { score = 0 }
   if WTRB.db and type(WTRB.db.highScores) == "table" then
-    for _, rec in pairs(WTRB.db.highScores) do
-      if type(rec) == "table" and (rec.score or 0) > best then
-        best = rec.score
+    for key, rec in pairs(WTRB.db.highScores) do
+      local score = type(rec) == "table" and tonumber(rec.score)
+      if score and score > best.score then
+        best = { score = score, rank = rec.rank, variant = tostring(key):match("^([^:]+):") }
       end
     end
   end
@@ -63,23 +80,30 @@ function Comms:GetBestPersonalScore()
 end
 
 function Comms:RecordEntry(senderName, score, streak, variant, rank, isSelf)
-  local short = ShortName(senderName)
-  local prev = self.entries[short]
-  local nextScore = math.max(tonumber(score) or 0, prev and (prev.score or 0) or 0)
-  local nextStreak = math.max(tonumber(streak) or 0, prev and (prev.streak or 0) or 0)
-
+  local me = MyName()
+  local name = isSelf and me or NormalizeName(senderName)
+  local now = time()
+  local prev = self.entries[name]
+  if prev and name ~= me and (tonumber(prev.ts) or 0) < now - LADDER_TTL_SEC then prev = nil end
+  score = tonumber(score) or 0
+  streak = tonumber(streak) or 0
   local rec = {
-    name = short,
-    score = nextScore,
-    streak = nextStreak,
+    name = name,
+    score = score,
+    streak = math.max(streak, prev and (tonumber(prev.streak) or 0) or 0),
     variant = variant or "raid-boss",
     rank = rank or "Raider",
-    ts = time(),
-    isSelf = isSelf or (short == ShortName(UnitName("player"))),
+    ts = now,
+    isSelf = name == me,
   }
-  self.entries[short] = rec
+  if prev and (tonumber(prev.score) or 0) >= score then
+    rec.score = tonumber(prev.score) or 0
+    rec.variant = prev.variant or rec.variant
+    rec.rank = prev.rank or rec.rank
+  end
+  self.entries[name] = rec
   if WTRB.db and WTRB.db.guildLadder then
-    WTRB.db.guildLadder[short] = rec
+    WTRB.db.guildLadder[name] = rec
   end
   WTRB:Fire("LADDER_UPDATED")
 end
@@ -104,8 +128,7 @@ local function SendAddonSafe(payload, channel)
 end
 
 function Comms:BroadcastScore(score, streak, variant, rank)
-  local me = ShortName(UnitName("player"))
-  self:RecordEntry(me, score, streak, variant, rank, true)
+  self:RecordEntry(MyName(), score, streak, variant, rank, true)
 
   if not WTRB.db or not WTRB.db.shareGuildScores then return end
   if WTRB.QueueCompanion and WTRB.QueueCompanion.IsAddonCommsRestricted and WTRB.QueueCompanion:IsAddonCommsRestricted() then
@@ -134,8 +157,14 @@ end
 
 function Comms:GetSortedLadder(limit)
   local list = {}
-  for _, rec in pairs(self.entries) do
-    table.insert(list, rec)
+  local cutoff = time() - LADDER_TTL_SEC
+  for name, rec in pairs(self.entries) do
+    if rec.isSelf or (tonumber(rec.ts) or 0) >= cutoff then
+      table.insert(list, rec)
+    else
+      self.entries[name] = nil
+      if WTRB.db and WTRB.db.guildLadder then WTRB.db.guildLadder[name] = nil end
+    end
   end
 
   -- If solo or small guild, include friendly Lore Rival benchmarks so the ladder always feels alive
@@ -200,8 +229,12 @@ function Comms:ShareMatchToChat(match)
   end
 
   if channel and SendChatMessage then
-    pcall(SendChatMessage, msg, channel)
-    WTRB:Print("Shared your result to " .. channel .. " chat!")
+    local ok, sent = pcall(SendChatMessage, msg, channel)
+    if ok and sent ~= false then
+      WTRB:Print("Shared your result to " .. channel .. " chat!")
+    else
+      WTRB:Print("Could not share to " .. channel .. " chat.")
+    end
   else
     WTRB:Print(msg)
   end

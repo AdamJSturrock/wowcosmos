@@ -510,8 +510,9 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <div class="bq-model-host" data-model-host aria-label="${escape(tr('3D Silhouette Stage', locale))}"></div>
           <img class="bq-fallback-img" data-fallback-img alt="" hidden>
           <div class="bq-model-loader" data-model-loader>
-            <div class="bq-loader-ring" aria-hidden="true"></div>
+            <div class="bq-loader-ring" data-loader-ring aria-hidden="true"></div>
             <span data-loader-text>${escape(tr('Summoning Silhouette...', locale))}</span>
+            <button type="button" class="bq-mini-pill" data-retry-quiz-load hidden>${escape(tr('Retry', locale))}</button>
           </div>
           <div class="bq-stage-tools" data-stage-tools hidden>
             <button type="button" class="bq-mini-pill" data-toggle-comic aria-pressed="true">${escape(tr('Comic Ink', locale))}</button>

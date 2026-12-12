@@ -1,6 +1,6 @@
 import { escape } from '../src/cartography.js';
-import { DEFAULT_LOCALE, localizePath, t, tr } from '../src/i18n.js';
-import { atlasRootPath, storePath } from '../src/library-paths.js';
+import { DEFAULT_LOCALE, t } from '../src/i18n.js';
+import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 
 export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT_LOCALE) {
@@ -12,7 +12,7 @@ export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT
   ));
 }
 
-export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOCALE, head, assets = '', body }) {
+export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOCALE, localized = true, head, assets = '', body }) {
   return `<!doctype html>
 <html lang="${escape(locale)}">
 <head>
@@ -31,18 +31,15 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/src/library.css">
   <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/site-footer.css">
   <script type="module" src="/src/analytics.js"></script>
   <script type="module" src="/src/site-nav.js"></script>
   ${assets}
 </head>
 <body>
-  ${renderSiteHeader({ page, basePath, locale })}
+  ${renderSiteHeader({ page, basePath, locale, localized })}
   <main>${body}</main>
-  <footer class="library-footer">
-    <nav aria-label="${escape(tr('Site information', locale))}"><a href="${escape(localizePath(atlasRootPath, locale))}">${escape(tr('WoWCosmos atlas', locale))}</a> · <a href="${escape(localizePath(storePath, locale))}">${escape(tr('Store', locale))}</a> · <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a> · <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a> · <a href="${escape(`${localizePath('/privacy/', locale)}#analytics`)}">${escape(tr('Analytics & Privacy', locale))}</a> · <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${escape(tr('Report an issue', locale))}</button></nav>
-    <p>${escape(tr('Warcraft and its artwork belong to Blizzard Entertainment and their respective rights holders.', locale))}</p>
-    <p>${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))} ${escape(tr('WoWCosmos also participates in the Awin affiliate network.', locale))}</p>
-  </footer>
+  ${renderSiteFooter({ locale, basePath, affiliateDisclosure: true })}
 </body>
 </html>\n`;
 }

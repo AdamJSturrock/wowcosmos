@@ -1,4 +1,6 @@
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
+import { archiveContextForPath, renderArchiveExhibitLink } from './archive-destination-context.js';
+import { renderArchivesShelf } from './archives-shelf.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localeMeta, localizePath, tr } from '../src/i18n.js';
 import {
@@ -10,7 +12,8 @@ import { tourFallbackArt, tourRecommendedBooks } from '../src/audio-tour-stage.j
 import { bookPreviews, bookTopics, booksById, libraryBooks, libraryCategories, libraryCategoryLabels, placesForBook } from './library-catalog.js';
 import { libraryHead, libraryTitle } from './library-metadata.js';
 import { readerRating } from './library-ratings.js';
-import { coverGeometry, coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
+import { coverGeometry, coverPath, coverWidths, downloadableCover, renderBookThumbnail } from './library-cover-sources.js';
+import { renderRelatedBookVideos } from './video-watch-resources.js';
 import { merchandise } from './merchandise-page.js';
 
 const audioToursById = new Map(audioTours.map(tour => [tour.id, tour]));
@@ -168,15 +171,6 @@ function bookTile(book, optimizedCovers, locale = DEFAULT_LOCALE) {
   </li>`;
 }
 
-function renderPathBookThumb(book, optimizedCovers, locale = DEFAULT_LOCALE) {
-  const media = coverGeometry(book.id);
-  const [, , faceWidth, faceHeight] = media?.crop || [0, 0, media?.width || 256, media?.height || 384];
-  const optimized = optimizedCovers ? optimizedCovers.has(book.id) : Boolean(downloadableCover(book));
-  const src = optimized ? coverPath(book.id, coverWidths[0]) : (book.cover?.panels?.[0]?.thumbnail || book.cover?.url);
-  if (!src) return '';
-  return `<img src="${escape(src)}" alt="" width="${faceWidth || 256}" height="${faceHeight || 384}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
-}
-
 function renderCuratedLorePaths(optimizedCovers, locale = DEFAULT_LOCALE) {
   return `<section class="library-paths" aria-labelledby="library-paths-title">
       <div class="library-paths-head">
@@ -207,7 +201,7 @@ function renderCuratedLorePaths(optimizedCovers, locale = DEFAULT_LOCALE) {
                 const listing = amazonListing(book, locale);
                 const audible = audibleListing(book, locale);
                 return `<li class="library-path-book">
-                  <a class="library-path-book-thumb" href="${escape(bookHref)}" aria-label="${escape(bookTitle)}">${renderPathBookThumb(book, optimizedCovers, locale)}</a>
+                  <a class="library-path-book-thumb" href="${escape(bookHref)}" aria-label="${escape(bookTitle)}">${renderBookThumbnail(book, optimizedCovers)}</a>
                   <div class="library-path-book-info">
                     <a class="library-path-book-title" href="${escape(bookHref)}">${escape(bookTitle)}</a>
                     <div class="library-path-book-links">
@@ -248,6 +242,7 @@ function libraryHome(optimizedCovers, locale = DEFAULT_LOCALE) {
         ${featured.map((book, index) => `<a href="${escape(localizePath(bookPath(book.id), locale))}" aria-label="${escape(tr(book.title, locale))}">${cover(book, optimizedCovers, index === 1 ? 'hero-primary' : 'hero', locale)}</a>`).join('')}
       </div>
     </header>
+    ${renderArchivesShelf('comics', locale)}
     ${renderCuratedLorePaths(optimizedCovers, locale)}
     <div class="library-content" id="bookshelves">
       <div class="library-controls" hidden>
@@ -384,7 +379,13 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
   const { amazonName } = localeMeta(locale);
   const listing = amazonListing(book, locale);
   const audible = audibleListing(book, locale);
-  const places = placesForBook(book).map(place => ({
+  const { work: archiveWork, exhibit } = archiveContextForPath(bookPath(book.id));
+  const bookPlaces = placesForBook(book);
+  const placeHrefs = new Set(bookPlaces.map(place => place.href));
+  const archivePlaces = (archiveWork?.places || [])
+    .filter(place => !placeHrefs.has(place.path))
+    .map(place => ({ name: place.label, href: place.path, note: '' }));
+  const places = [...archivePlaces, ...bookPlaces].map(place => ({
     ...place,
     name: tr(place.name, locale),
     note: tr(place.note, locale),
@@ -428,6 +429,7 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
           <h1>${escape(tr(book.title, locale))}</h1>
           ${bookRating(book, locale)}
           ${book.description ? `<p class="book-description">${escape(tr(book.description, locale))}</p>` : ''}
+          ${renderArchiveExhibitLink(exhibit, locale)}
           <dl class="book-edition">
             ${book.authors.length ? `<div><dt>${escape(tr(book.authors.length > 1 ? 'Authors' : 'Author', locale))}</dt><dd>${book.authors.map(author => browseShelf('author', author, locale, false)).join(', ')}</dd></div>` : ''}
             ${credits.map(([key, value]) => `<div><dt>${escape(key)}</dt><dd>${escape(value)}</dd></div>`).join('')}
@@ -461,6 +463,7 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
         <p class="library-preview-status" role="status"></p>
         <a class="library-preview-source" href="${escape(preview.url)}" target="_blank" rel="noopener noreferrer">${escape(tr(preview.provider === 'google' ? 'Open in Google Books' : 'Open publisher preview', locale))} <span aria-hidden="true">↗</span></a>
       </dialog>` : ''}
+      ${renderRelatedBookVideos(book, locale)}
       ${renderBookCrossSell(book, locale)}
       ${topics.length ? `<section class="book-topics" aria-labelledby="book-topics-title">
         <h2 id="book-topics-title">${escape(tr('Explore related books', locale))}</h2>
@@ -468,7 +471,7 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
       </section>` : ''}
       ${places.length ? `<section class="book-places" aria-labelledby="book-places-title">
         <h2 id="book-places-title">${escape(tr('Places in this book', locale))}</h2>
-        <ul>${places.map(({ name, href, note }) => `<li><a href="${escape(href)}">${escape(name)} <span aria-hidden="true">↗</span></a><p>${escape(note)}</p></li>`).join('')}</ul>
+        <ul>${places.map(({ name, href, note }) => `<li><a href="${escape(href)}">${escape(name)} <span aria-hidden="true">↗</span></a>${note ? `<p>${escape(note)}</p>` : ''}</li>`).join('')}</ul>
       </section>` : ''}
     </div>`;
 }
@@ -477,7 +480,7 @@ export function renderLibraryPage(origin, book, optimizedCovers, locale = DEFAUL
   const assets = [
     '<script type="module" src="/src/library-covers.js"></script>',
     book ? '<script type="module" src="/src/library-share.js"></script>'
-      : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>',
+      : '<link rel="stylesheet" href="/src/library-browse.css"><link rel="stylesheet" href="/src/archives-shelf.css"><script type="module" src="/src/library-page.js"></script>',
     book && bookPreviews[book.id] ? '<script type="module" src="/src/library-preview.js"></script>' : '',
   ].filter(Boolean).join('\n  ');
   return renderCataloguePage({

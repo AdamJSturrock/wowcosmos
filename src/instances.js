@@ -6,6 +6,8 @@ import {
   raidInstances,
 } from './instances-data.js';
 
+import { availableAtExpansion } from './expansion-timeline.js';
+
 export { dungeonInstances, instanceById, instanceCatalog, raidInstances };
 
 const direMaulMembers = [
@@ -244,12 +246,12 @@ export function enrichInstanceZone(zone) {
   };
 }
 
-export function activeInstanceChart(state) {
+export function activeInstanceChart(state, { includeOverview = false } = {}) {
   if (!state?.catalog) return null;
   const zone = state.catalog.zoneById.get(state.city || state.zone);
   if (zone?.instanceFloors?.length) return zone;
   if (state.zone || state.city) return null;
-  if (state.region === 'firelands') return null;
+  if (!includeOverview && state.region === 'firelands') return null;
   const region = state.catalog.regionById.get(state.region);
   if (region?.instanceFloors?.length) return region;
   return null;
@@ -275,8 +277,7 @@ export function bossesForFloor(chart, floorNumber) {
 
 export function resolveInstanceFloorStack(state) {
   // Firelands' overview can open the raid stack while keeping its existing outdoor atlas rendering.
-  const overview = state?.region === 'firelands' && !state.zone && !state.city;
-  const chart = activeInstanceChart(state) || (overview ? state.catalog?.regionById.get('firelands') : null);
+  const chart = activeInstanceChart(state, { includeOverview: true });
   if (!chart) return null;
   const instance = resolveInstanceForPlace(chart.id);
   const chartById = id => state.catalog.zoneById.get(id) || state.catalog.regionById.get(id);
@@ -284,17 +285,19 @@ export function resolveInstanceFloorStack(state) {
   const activeFloor = chart.instanceFixedFloor ?? instanceFloorFor(chart, state.instanceFloor).floor;
   const floors = source.instanceFloors.map(floor => {
     const number = source.instanceFixedFloor ?? floor.floor;
-    // The Firelands region is the outdoor overview. Its playable raid floors are separate charts.
-    const splitId = source.id === 'firelands' || chart.instanceParentId
-      ? splitChartForInstanceFloor(instance?.id, number)
-      : null;
-    const target = (splitId && chartById(splitId)) || source;
+    const splitId = splitChartForInstanceFloor(instance?.id, number);
+    const split = splitId && chartById(splitId);
+    const target = split && (!state.expansion || availableAtExpansion(state.expansion, split.region || split.id))
+      ? split
+      : source;
+    const mapFloor = target.instanceFixedFloor ? 1 : floor.floor;
     return {
       ...floor,
+      image: instanceFloorFor(target, mapFloor)?.image || floor.image,
       floor: number,
       bosses: bossesForFloor(source, floor.floor),
       mapId: target.id,
-      mapFloor: target.instanceFixedFloor ? 1 : floor.floor,
+      mapFloor,
     };
   });
   return { chart, instance, activeFloor, floors };

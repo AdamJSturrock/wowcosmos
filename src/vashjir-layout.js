@@ -1,6 +1,4 @@
-// UI map 203 is linked to Eastern Kingdoms (13); its three children are
-// 201, 204, and 205. Bounds are from Retail 12.1.5.70448 UiMapAssignment.
-// https://wago.tools/db2/UiMapAssignment?build=12.1.5.70448
+// Map 203 links to Eastern Kingdoms and contains maps 201, 204, and 205.
 import { blurCanvas, supportsCanvasFilter } from './canvas-filter-fallback.js';
 const artwork = id => `https://wow.zamimg.com/images/wow/maps/enus/original/${id}.jpg`;
 

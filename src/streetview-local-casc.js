@@ -1445,13 +1445,25 @@ function supersededOperation() {
   return { ok: false, cancelled: true, status: getLocalCascStatus(), error: null };
 }
 
-function beginLocalOperation(onProgress, initialProgress = 0) {
+function beginLocalOperation(onProgress, initialProgress = 0, signal) {
   const id = ++operationId;
-  const isCurrent = () => id === operationId;
+  const isCurrent = () => id === operationId && !signal?.aborted;
+  const resetProgress = () => {
+    if (id !== operationId) return;
+    state.indexing = false;
+    state.progress = state.connected ? 1 : 0;
+  };
   state.indexing = true;
   state.progress = initialProgress;
+  signal?.addEventListener('abort', resetProgress, { once: true });
   return {
     isCurrent,
+    assertCurrent() {
+      if (!isCurrent()) throw new DOMException('The local folder operation was cancelled.', 'AbortError');
+    },
+    dispose() {
+      signal?.removeEventListener('abort', resetProgress);
+    },
     progress(text, fraction) {
       if (!isCurrent()) return;
       state.progress = fraction;
@@ -1459,8 +1471,7 @@ function beginLocalOperation(onProgress, initialProgress = 0) {
     },
     fail(error) {
       if (!isCurrent()) return supersededOperation();
-      state.indexing = false;
-      state.progress = 0;
+      resetProgress();
       return { ok: false, status: getLocalCascStatus(), error };
     },
   };
@@ -1643,12 +1654,13 @@ async function readAndParseEncodingFromLocalCasc(runtime, encodingEKeyHex) {
   });
 }
 
-async function indexDataDirectory(dataDir, onProgress) {
+async function indexDataDirectory(dataDir, onProgress, assertCurrent) {
   const dataFileHandles = new Map();
   const bucketedIdx = new Map(); // bucketHex -> { gen, name, handle }
   const extraIdx = [];
 
   for await (const [name, handle] of dataDir.entries()) {
+    assertCurrent();
     if (handle.kind !== 'file') continue;
     const dataMatch = /^data\.(\d+)$/i.exec(name);
     if (dataMatch) {
@@ -1682,6 +1694,7 @@ async function indexDataDirectory(dataDir, onProgress) {
 
   const idxBuffers = [];
   for (let i = 0; i < idxItems.length; i++) {
+    assertCurrent();
     reportProgress(
       onProgress,
       `Indexing local CASC archives (${i + 1}/${idxItems.length})...`,
@@ -1690,6 +1703,7 @@ async function indexDataDirectory(dataDir, onProgress) {
     idxBuffers.push(await readBytesFromHandle(idxItems[i].handle));
   }
 
+  assertCurrent();
   const idxTable = CompactIdxTable.fromIdxBuffers(idxBuffers);
   if (idxTable.count === 0) {
     throw new Error(
@@ -1705,12 +1719,13 @@ async function indexDataDirectory(dataDir, onProgress) {
   };
 }
 
-async function loadProductTables(runtime, selectedProduct, { onProgress, useCache = true } = {}) {
+async function loadProductTables(runtime, selectedProduct, { onProgress, assertCurrent, useCache = true }) {
   const buildKey = selectedProduct.buildKey;
   const preferredLocale = detectLocaleFromTags(selectedProduct.tags);
   reportProgress(onProgress, `Reading build config (${selectedProduct.label})...`, 0.42);
 
   const buildCfgText = await readConfigFileByHash(runtime.configDir, buildKey);
+  assertCurrent();
   if (!buildCfgText) {
     throw new Error(
       `Build config Data/config/${buildKey.slice(0, 2)}/${buildKey.slice(2, 4)}/${buildKey} not found for ${selectedProduct.label}.`,
@@ -1732,6 +1747,7 @@ async function loadProductTables(runtime, selectedProduct, { onProgress, useCach
   const encCacheKey = `enc:${buildKey}`;
   if (useCache) {
     const cachedEnc = await idbGet(STORE_CACHE, encCacheKey);
+    assertCurrent();
     if (cachedEnc && cachedEnc.cKeySection instanceof Uint8Array) {
       encoding = createEncodingLookup(cachedEnc);
       reportProgress(onProgress, 'Loaded encoding table from browser cache...', 0.68);
@@ -1741,6 +1757,7 @@ async function loadProductTables(runtime, selectedProduct, { onProgress, useCach
   if (!encoding) {
     reportProgress(onProgress, 'Decoding local CASC encoding table...', 0.5);
     encoding = await readAndParseEncodingFromLocalCasc(runtime, encodingEKey);
+    assertCurrent();
     if (!encoding) {
       throw new Error(
         `Could not read encoding file (${encodingEKey.slice(0, 12)}...) from local CASC (${runtime.idxTable?.count ?? 0} indexed entries across ${runtime.idxCount} .idx files).`,
@@ -1770,6 +1787,7 @@ async function loadProductTables(runtime, selectedProduct, { onProgress, useCach
       : `root:${buildKey}:${preferredLocale}`;
   if (useCache) {
     const cachedRoot = await idbGet(STORE_CACHE, rootCacheKey);
+    assertCurrent();
     if (
       cachedRoot &&
       cachedRoot.fids instanceof Uint32Array &&
@@ -1793,6 +1811,7 @@ async function loadProductTables(runtime, selectedProduct, { onProgress, useCach
 
     let rootBytes = null;
     for (const candidateEKey of candidateRootEKeys) {
+      assertCurrent();
       try {
         const decoded = await readAndDecodeByEKeyHex(runtime, candidateEKey);
         if (decoded) {
@@ -1803,6 +1822,7 @@ async function loadProductTables(runtime, selectedProduct, { onProgress, useCach
         console.warn(`[LocalCASC] Failed decoding root EKey ${candidateEKey.slice(0, 12)}...:`, err);
       }
     }
+    assertCurrent();
     if (!rootBytes) {
       throw new Error(
         `Could not read root file (${candidateRootEKeys[0].slice(0, 12)}...) from local CASC.`,
@@ -1836,13 +1856,14 @@ async function loadProductTables(runtime, selectedProduct, { onProgress, useCach
  */
 export async function connectLocalCascDirectory(
   dirHandle,
-  { onProgress, product, persist = false, useCache = true } = {},
+  { onProgress, product, persist = false, useCache = true, signal } = {},
 ) {
+  if (signal?.aborted) return supersededOperation();
   if (!dirHandle) {
     return { ok: false, status: getLocalCascStatus(), error: 'No directory handle provided.' };
   }
 
-  const operation = beginLocalOperation(onProgress);
+  const operation = beginLocalOperation(onProgress, 0, signal);
   try {
     reportProgress(operation.progress, 'Validating World of Warcraft folder...', 0.05);
     const layout = await resolveWowLayout(dirHandle);
@@ -1857,7 +1878,7 @@ export async function connectLocalCascDirectory(
     let indexed = null;
     if (!products) {
       // For Data/ selections, discover build configs using the local archives.
-      indexed = await indexDataDirectory(layout.dataDir, operation.progress);
+      indexed = await indexDataDirectory(layout.dataDir, operation.progress, operation.assertCurrent);
       products = await discoverProductsFromConfigDir(layout.configDir, indexed.idxTable);
     }
     if (!operation.isCurrent()) return supersededOperation();
@@ -1868,7 +1889,7 @@ export async function connectLocalCascDirectory(
     const selected = products.find(p => p.product === product)
       || products.find(p => p.product === 'wow') || products[0];
     reportProgress(operation.progress, `Found ${selected.label} (${selected.version || selected.buildKey.slice(0, 8)})...`, 0.12);
-    indexed ??= await indexDataDirectory(layout.dataDir, operation.progress);
+    indexed ??= await indexDataDirectory(layout.dataDir, operation.progress, operation.assertCurrent);
     if (!operation.isCurrent()) return supersededOperation();
 
     // Keep the active reader available until the replacement build is validated.
@@ -1882,6 +1903,7 @@ export async function connectLocalCascDirectory(
     };
     const { encoding, root, buildVersion } = await loadProductTables(next, selected, {
       onProgress: operation.progress,
+      assertCurrent: operation.assertCurrent,
       useCache,
     });
     if (!operation.isCurrent()) return supersededOperation();
@@ -1906,6 +1928,8 @@ export async function connectLocalCascDirectory(
     const message = err instanceof Error ? err.message : String(err);
     console.error('[LocalCASC] Failed to connect local WoW folder:', message);
     return operation.fail(message);
+  } finally {
+    operation.dispose();
   }
 }
 
@@ -1951,7 +1975,8 @@ export function getLocalCascStatus() {
  * Opens the browser folder picker (`showDirectoryPicker`), validates the WoW
  * install, persists the handle in IndexedDB, and builds the local CASC index.
  */
-export async function pickAndConnectLocalCasc({ onProgress, product } = {}) {
+export async function pickAndConnectLocalCasc({ onProgress, product, signal } = {}) {
+  if (signal?.aborted) return supersededOperation();
   if (!isLocalCascSupported()) {
     return {
       ok: false,
@@ -1969,8 +1994,8 @@ export async function pickAndConnectLocalCasc({ onProgress, product } = {}) {
       mode: 'read',
     });
   } catch (err) {
-    if (err && err.name === 'AbortError') {
-      return { ok: false, cancelled: true, status: getLocalCascStatus(), error: null };
+    if (signal?.aborted || id !== operationId || err?.name === 'AbortError') {
+      return supersededOperation();
     }
     return {
       ok: false,
@@ -1979,8 +2004,8 @@ export async function pickAndConnectLocalCasc({ onProgress, product } = {}) {
     };
   }
 
-  if (id !== operationId) return supersededOperation();
-  return connectLocalCascDirectory(dirHandle, { onProgress, product, persist: true });
+  if (signal?.aborted || id !== operationId) return supersededOperation();
+  return connectLocalCascDirectory(dirHandle, { onProgress, product, persist: true, signal });
 }
 
 /**
@@ -1988,10 +2013,11 @@ export async function pickAndConnectLocalCasc({ onProgress, product } = {}) {
  * Checks `queryPermission({ mode: 'read' })` and, when `interactive` is true,
  * prompts via `requestPermission({ mode: 'read' })`.
  */
-export async function reconnectSavedLocalCasc({ onProgress, product, interactive = true } = {}) {
+export async function reconnectSavedLocalCasc({ onProgress, product, interactive = true, signal } = {}) {
+  if (signal?.aborted) return supersededOperation();
   const id = operationId;
   const saved = await idbGet(STORE_HANDLES, HANDLE_RECORD_KEY);
-  if (id !== operationId) return supersededOperation();
+  if (signal?.aborted || id !== operationId) return supersededOperation();
   if (!saved || !saved.dirHandle) {
     return {
       ok: false,
@@ -2008,7 +2034,7 @@ export async function reconnectSavedLocalCasc({ onProgress, product, interactive
         ? await dirHandle.queryPermission({ mode: 'read' })
         : 'granted';
 
-    if (id !== operationId) return supersededOperation();
+    if (signal?.aborted || id !== operationId) return supersededOperation();
     if (perm !== 'granted') {
       if (!interactive) {
         return {
@@ -2022,6 +2048,7 @@ export async function reconnectSavedLocalCasc({ onProgress, product, interactive
         typeof dirHandle.requestPermission === 'function'
           ? await dirHandle.requestPermission({ mode: 'read' })
           : 'denied';
+      if (signal?.aborted || id !== operationId) return supersededOperation();
       if (perm !== 'granted') {
         return {
           ok: false,
@@ -2032,6 +2059,7 @@ export async function reconnectSavedLocalCasc({ onProgress, product, interactive
       }
     }
   } catch (err) {
+    if (signal?.aborted || id !== operationId) return supersededOperation();
     return {
       ok: false,
       status: getLocalCascStatus(),
@@ -2040,11 +2068,12 @@ export async function reconnectSavedLocalCasc({ onProgress, product, interactive
     };
   }
 
-  if (id !== operationId) return supersededOperation();
+  if (signal?.aborted || id !== operationId) return supersededOperation();
   const res = await connectLocalCascDirectory(dirHandle, {
     onProgress,
     product: product || saved.product,
     persist: true,
+    signal,
   });
   return { ...res, needsPermission: false };
 }
@@ -2054,7 +2083,8 @@ export async function reconnectSavedLocalCasc({ onProgress, product, interactive
  * Classic Era `wow_classic_era`) within the currently connected folder without
  * re-indexing `.idx` files.
  */
-export async function switchLocalCascProduct(product, { onProgress } = {}) {
+export async function switchLocalCascProduct(product, { onProgress, signal } = {}) {
+  if (signal?.aborted) return supersededOperation();
   if (!state.connected || !state.dirHandle || !state.configDir || !state.idxTable) {
     return {
       ok: false,
@@ -2077,10 +2107,11 @@ export async function switchLocalCascProduct(product, { onProgress } = {}) {
   }
 
   const current = state;
-  const operation = beginLocalOperation(onProgress, 0.4);
+  const operation = beginLocalOperation(onProgress, 0.4, signal);
   try {
     const { encoding, root, buildVersion } = await loadProductTables(current, target, {
       onProgress: operation.progress,
+      assertCurrent: operation.assertCurrent,
       useCache: true,
     });
     if (!operation.isCurrent()) return supersededOperation();
@@ -2106,6 +2137,8 @@ export async function switchLocalCascProduct(product, { onProgress } = {}) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[LocalCASC] Failed switching to product "${product}":`, message);
     return operation.fail(message);
+  } finally {
+    operation.dispose();
   }
 }
 

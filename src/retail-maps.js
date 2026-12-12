@@ -61,10 +61,7 @@ export const retailRegions = regions.map(([id, name, subtitle, anchor, bounds, a
     ...(id === 'niskara' ? { description: 'The Burning Legion held prisoners on this world in the Twisting Nether.' } : {}) };
 });
 
-// Zone art uses AreaTable IDs. Positioned regions are registered with
-// UiMapAssignment and UiMapLink from the Retail 12.1.5.70448 client.
-// https://wago.tools/db2/UiMapAssignment?build=12.1.5.70448
-// https://wago.tools/db2/UiMapLink?build=12.1.5.70448
+// Zone artwork uses area IDs. Positions describe the image bounds.
 const zoneGroups = {
   "kalimdor": [
     ["Durotar", 14, [.5171, .428, .6608, .5717]],

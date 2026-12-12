@@ -1,3 +1,4 @@
+import { archivesPath } from '../src/archives-catalog.js';
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import {
@@ -25,6 +26,7 @@ import {
   storePath,
   tourPath,
   toursPath,
+  triviaPath,
   videosPath,
 } from '../src/library-paths.js';
 import { audioTours } from '../src/audio-tours-data.js';
@@ -41,6 +43,7 @@ import { booksById, libraryBooks } from './library-catalog.js';
 import { coverPath, downloadableCover } from './library-cover-sources.js';
 import { merchandise } from './merchandise-page.js';
 import { formatTemplate } from './catalogue-page.js';
+import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
 
@@ -170,6 +173,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   const locShipHunt = localizePath(shipHuntPath, locale);
   const locLibrary = localizePath(libraryPath, locale);
   const locVideos = localizePath(videosPath, locale);
+  const locArchives = localizePath(archivesPath, locale);
   const locStore = localizePath(storePath, locale);
   const locDigital = localizePath(storeDigitalPath, locale);
   const locMerch = localizePath(merchandisePath, locale);
@@ -265,7 +269,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
           '@type': 'SearchAction',
           target: {
             '@type': 'EntryPoint',
-            urlTemplate: `${new URL(locLibrary, origin).href}?q={search_term_string}`,
+            urlTemplate: `${new URL(localizePath('/search/', locale), origin).href}?q={search_term_string}`,
           },
           'query-input': 'required name=search_term_string',
         },
@@ -273,6 +277,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
           { '@type': 'WebApplication', name: tr('WoWCosmos Interactive Atlas', locale), url: new URL(locAtlas, origin).href },
           { '@type': 'WebApplication', name: tr('WoWGuesser', locale), url: new URL(locPlay, origin).href },
           { '@type': 'WebApplication', name: tr("Who's That Raid Boss?!", locale), url: new URL(locBossQuiz, origin).href },
+          { '@type': 'WebApplication', name: 'WoWCosmos Trivia', url: new URL(triviaPath, origin).href, inLanguage: 'en' },
           { '@type': 'WebApplication', name: tr('Great Dark Beyond', locale), url: new URL(locSpace, origin).href },
           { '@type': 'WebApplication', name: tr('WoWCosmos 3D Model Viewer', locale), url: new URL(locModels, origin).href },
           { '@type': 'SoftwareApplication', name: tr('WoW Addon', locale), url: new URL(locAddon, origin).href },
@@ -345,6 +350,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <link rel="stylesheet" href="/src/home.css">
   <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/site-footer.css">
   <script type="module" src="/src/analytics.js"></script>
   <script type="module" src="/src/site-nav.js"></script>
   <script type="module" src="/src/home.js"></script>
@@ -569,10 +575,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       <div class="home-section-inner">
         <header class="section-header reveal-item">
           <p class="section-kicker">${escape(tr('Playable Warcraft Arcade', locale))}</p>
-          <h2 id="games-arcade-heading">${escape(tr('Four Original Warcraft Games. Play Instantly.', locale))}</h2>
-          <p>${escape(tr('Test your raid knowledge in 3D silhouette duels, drop into 360° Azeroth geography challenges, pilot iconic starships through the Great Dark Beyond, and hunt hidden Draenei vessels across the atlas.', locale))}</p>
+          <h2 id="games-arcade-heading">${escape(tr('Play five free Warcraft games', locale))}</h2>
+          <p>${escape(tr('Play Warcraft trivia, guess raid bosses in 3D, pinpoint locations in Azeroth, fly a starship or hunt hidden Draenei vessels.', locale))}</p>
           <div class="arcade-ribbon" aria-label="${escape(tr('Arcade highlights', locale))}">
-            <span><strong>4</strong> ${escape(tr('Playable Games', locale))}</span>
+            <span><strong>5</strong> ${escape(tr('Playable Games', locale))}</span>
             <span><strong>4</strong> ${escape(tr('Quiz Variants', locale))}</span>
             <span><strong>Daily</strong> ${escape(tr('& Ranked Leaderboards', locale))}</span>
             <span><strong>100%</strong> ${escape(tr('Free in Browser', locale))}</span>
@@ -580,6 +586,22 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         </header>
 
         <div class="games-arcade-grid">
+          <article class="arcade-card arcade-card--violet arcade-card--trivia reveal-item" lang="en">
+            <div class="arcade-card-backdrop" aria-hidden="true">
+              <img src="/src/home-hero-cosmos.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-stage">
+              <img class="arcade-logo" src="/src/trivia-wordmark.webp" alt="" width="768" height="426" loading="lazy" decoding="async">
+            </div>
+            <div class="arcade-card-body">
+              <h3>WoWCosmos Trivia</h3>
+              <p>Draw cards from six Warcraft decks and earn a seal for each one. Start as a Tavern Regular or take on the Loremaster tier.</p>
+              <div class="arcade-actions">
+                <a class="arcade-cta arcade-cta--violet" href="${triviaPath}" hreflang="en">Play trivia <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </article>
+
           <!-- Game 1: Who's That Raid Boss?! -->
           <article class="arcade-card arcade-card--crimson reveal-item">
             <div class="arcade-card-backdrop" aria-hidden="true">
@@ -901,6 +923,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Includes the Warcraft lore podcast spotlight and direct links to matching Library volumes.', locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
+                <a class="btn-secondary" href="${escape(locArchives)}">${escape(tr('Azeroth Archives', locale))} <span aria-hidden="true">→</span></a>
                 <a class="btn-primary" href="${escape(locVideos)}">${escape(tr('Watch Lore Videos', locale))} <span aria-hidden="true">→</span></a>
               </div>
             </div>
@@ -998,38 +1021,17 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     </section>
   </main>
 
-  <footer class="home-footer">
-    <div class="home-footer-inner">
-      <nav aria-label="${escape(tr('Site information', locale))}">
-        <a href="${escape(locAtlas)}">${escape(tr('Interactive Atlas', locale))}</a>
-        <a href="${escape(locPlay)}">${escape(tr('WoWGuesser', locale))}</a>
-        <a href="${escape(locBossQuiz)}">${escape(tr("Who's That Raid Boss?!", locale))}</a>
-        <a href="${escape(locTours)}">${escape(tr('Audio Tours', locale))}</a>
-        <a href="${escape(locModels)}">${escape(tr('3D Models', locale))}</a>
-        <a href="${escape(locAddon)}">${escape(tr('WoW Addon', locale))}</a>
-        <a href="${escape(locLibrary)}">${escape(tr('Library', locale))}</a>
-        <a href="${escape(locVideos)}">${escape(tr('Videos', locale))}</a>
-        <a href="${escape(locStore)}">${escape(tr('Store', locale))}</a>
-        <a href="${escape(locCommunity)}">${escape(tr('Community', locale))}</a>
-        <a href="${escape(localizePath('/terms/', locale))}">${escape(tr('Terms', locale))}</a>
-        <a href="${escape(localizePath('/privacy/', locale))}">${escape(tr('Privacy', locale))}</a>
-        <a href="${escape(`${localizePath('/privacy/', locale)}#analytics`)}">${escape(tr('Analytics', locale))}</a>
-        <a href="https://github.com/AdamJSturrock/wowcosmos" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${escape(tr('Report an issue', locale))}</button>
-      </nav>
-      <div class="home-footer-controls">
-        <button type="button" class="motion-toggle" data-motion-toggle
-          aria-pressed="false"
-          data-pause-label="${escape(tr('Pause motion', locale))}"
-          data-resume-label="${escape(tr('Resume motion', locale))}">
-          <span aria-hidden="true">✦</span>
-          <span data-motion-label>${escape(tr('Pause motion', locale))}</span>
-        </button>
-      </div>
-      <p>${escape(tr('WoWCosmos is an independent fan project. World of Warcraft, its expansion logos, and Blizzard game artwork belong to Blizzard Entertainment.', locale))}</p>
-      <p>${escape(tr('As an Amazon Associate we earn from qualifying purchases.', locale))}</p>
-    </div>
-  </footer>
+  ${renderSiteFooter({
+    locale,
+    affiliateDisclosure: true,
+    controls: `<button type="button" class="motion-toggle" data-motion-toggle
+      aria-pressed="false"
+      data-pause-label="${escape(tr('Pause motion', locale))}"
+      data-resume-label="${escape(tr('Resume motion', locale))}">
+      <span aria-hidden="true">✦</span>
+      <span data-motion-label>${escape(tr('Pause motion', locale))}</span>
+    </button>`,
+  })}
 </body>
 </html>\n`;
 }

@@ -848,6 +848,10 @@ export function silhouetteYawTwist(difficultyId, itemId, seed) {
 
 // ── Scoring, Streaks & Rank Tiers ───────────────────────────────────────────
 
+export function quizTimeRemaining(timerSec, startedAt, now) {
+  return Math.max(0, Math.min(timerSec, timerSec - (now - startedAt) / 1000));
+}
+
 export function scoreBossAnswer({
   correct = false,
   difficultyId = 'medium',
@@ -1108,7 +1112,7 @@ export function encodeBossChallengeUrl(
   } = {},
 ) {
   const d = BOSS_QUIZ_DIFFICULTIES[difficulty] ? difficulty : 'medium';
-  const m = mode === 'daily' ? 'daily' : 'ranked';
+  const m = Object.hasOwn(BOSS_QUIZ_MODES, mode) ? mode : 'ranked';
   const vr = QUIZ_VARIANTS[variant] ? variant : 'raid-boss';
   const s = (typeof seed === 'number' && Number.isFinite(seed)) ? (seed >>> 0) : hashSeed(seed ?? Date.now());
 
@@ -1174,7 +1178,7 @@ export function decodeBossChallengeParams(search) {
     const seed = Number(raw.s);
     if (!Number.isFinite(seed)) return null;
     const difficulty = BOSS_QUIZ_DIFFICULTIES[raw.d] ? raw.d : 'medium';
-    const mode = raw.m === 'daily' ? 'daily' : 'ranked';
+    const mode = Object.hasOwn(BOSS_QUIZ_MODES, raw.m) ? raw.m : 'ranked';
     const variant = QUIZ_VARIANTS[raw.vr] ? raw.vr : 'raid-boss';
     const result = {
       seed: seed >>> 0,

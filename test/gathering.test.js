@@ -17,6 +17,7 @@ import {
   getZoneMatchingNodes,
   getZoneMatchingPois,
   isGatheringActive,
+  loadQuestShard,
   matchesNodeFilter,
   resolvePlaceRect,
   resolveRoutePlan,
@@ -265,6 +266,19 @@ test('all 4 quest dossier shards have valid coordinates, real objectives, 3D mod
   assert.equal(stealing?.s?.[5], 24111, 'Stealing Their Thunder should preserve Defender Mordun NPC ID for Wowhead link');
 });
 
+test('Lost in Battle uses an interaction objective with the original map pin', async t => {
+  t.mock.method(globalThis, 'fetch', async url => ({
+    ok: true,
+    json: async () => loadJson(url.split('/').at(-1)),
+  }));
+  for (const edition of ['classic', 'forever']) {
+    const quest = getQuestById(await loadQuestShard(edition), 4921);
+    const corpse = quest.o.find(objective => objective.n === 'Beaten Corpse');
+    assert.equal(corpse.k, 'obj');
+    assert.deepEqual(corpse.p, [493, 503]);
+  }
+});
+
 test('era-aware Ground vs Flying travel mode and CASC A* terrain router detour around cliffs and water', () => {
   assert.equal(defaultTravelMode('forever', 'forever', 'eastern-kingdoms', 'dun-morogh'), 'ground');
   assert.equal(defaultTravelMode('classic', 'classic', 'kalimdor', 'durotar'), 'ground');
@@ -436,7 +450,8 @@ test('resolvePlaceRect aligns capital cities with localZoneChart in both artwork
 
 test('wowheadUrl generates era-accurate links for Forever, Classic, TBC, Wrath, Cataclysm, MoP, and Retail WoD-Midnight', () => {
   assert.equal(wowheadUrl, wowheadUrlUi, 'wowheadUrl should be exported identically from gathering.js and gathering-ui.js');
-  assert.equal(wowheadUrl('quest', 176, 'forever', 'forever'), 'https://www.wowhead.com/classic/quest=176');
+  assert.equal(wowheadUrl('quest', 176, 'forever', 'forever'), '');
+  assert.equal(wowheadUrl('item', 2589, 'forever'), '');
   assert.equal(wowheadUrl('npc', 448, 'classic', { id: 'classic' }), 'https://www.wowhead.com/classic/npc=448');
   assert.equal(wowheadUrl('quest', 10000, 'retail', 'burning-crusade'), 'https://www.wowhead.com/tbc/quest=10000');
   assert.equal(wowheadUrl('npc', 19641, 'retail', { id: 'burning-crusade' }), 'https://www.wowhead.com/tbc/npc=19641');

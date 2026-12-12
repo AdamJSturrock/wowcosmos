@@ -1,0 +1,66 @@
+.guide-class-chooser {
+  margin-block: 2rem;
+}
+
+.guide-class-chooser [hidden] {
+  display: none;
+}
+
+.guide-class-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem 1rem;
+  margin-block: .75rem 1rem;
+}
+
+.guide-class-filter {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  font-weight: 700;
+}
+
+.guide-class-filter select {
+  min-height: 44px;
+  padding: .45rem .7rem;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: .4rem;
+  background: var(--guide-panel, #1e1929);
+  color: inherit;
+  font: inherit;
+}
+
+.guide-class-controls [role="status"] {
+  font-size: .88rem;
+}
+
+.guide-class-chooser .guide-class-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  gap: .55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-class-card {
+  padding: .8rem .95rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: .5rem;
+  background: var(--guide-panel, #1e1929);
+}
+
+.guide-class-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.guide-class-card p {
+  margin: .35rem 0 0;
+  font-size: .9rem;
+}
+
+.guide-class-card .guide-class-roles {
+  font-weight: 700;
+}

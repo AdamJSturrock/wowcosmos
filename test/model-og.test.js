@@ -109,7 +109,7 @@ test('rewriteModelsPageOgHtml rewrites title, lore description, canonical, 5-loc
     anims: ['Stand', 'Ready', 'Attack', 'Cast', 'Roar', 'Death'],
     emitters: 4,
     file: 'bosses/1636.glb',
-    atlas: '#retail/icecrown-citadel',
+    atlas: '?floor=2&view=map#retail/icecrown-citadel',
     tourId: 'arthas-menethil',
     tourTitle: 'Arthas Menethil',
     related: [{ s: 'sindragosa', n: 'Sindragosa', c: 'raid' }],
@@ -137,6 +137,7 @@ test('rewriteModelsPageOgHtml rewrites title, lore description, canonical, 5-loc
   assert.ok(rewritten.includes('NO KING RULES FOREVER.'));
   assert.ok(rewritten.includes('/models/sindragosa/'));
   assert.ok(rewritten.includes('data-initial-model="boss-1636"'));
+  assert.match(rewritten, /class="model-dossier-link model-dossier-link--primary" href="\/atlas\/\?floor=2&amp;view=map#retail\/icecrown-citadel"/);
 
   // Boss with double quotes in name ("Captain" Cookie -> boss-93)
   const cookie = resolveModelOgMeta('boss-93');
@@ -202,6 +203,7 @@ test('worker serves 200 OK dedicated /models/<slug>/ SSR pages across locales an
   assert.ok(bossSlugBody.includes('<meta property="og:image" content="https://wowcosmos.com/og/model/boss-1636.jpg">'));
   assert.ok(bossSlugBody.includes('"@type":"3DModel"'));
   assert.ok(bossSlugBody.includes('Icecrown Citadel'));
+  assert.match(bossSlugBody, /class="model-dossier-link model-dossier-link--primary" href="\/atlas\/retail\/icecrown-citadel\/"/);
 
   // Dedicated localized showcase page (/fr/models/frostmourne/) -> 200 OK
   const resFrSlug = await worker.fetch(new Request('https://wowcosmos.com/fr/models/frostmourne/'), env, {});
@@ -210,6 +212,11 @@ test('worker serves 200 OK dedicated /models/<slug>/ SSR pages across locales an
   assert.ok(frSlugBody.includes('<link rel="canonical" href="https://wowcosmos.com/fr/models/frostmourne/">'));
   assert.ok(frSlugBody.includes('<meta property="og:image" content="https://wowcosmos.com/og/model/frostmourne.jpg">'));
   assert.ok(frSlugBody.includes('hreflang="en" href="https://wowcosmos.com/models/frostmourne/"'));
+  assert.match(frSlugBody, /class="model-dossier-link model-dossier-link--primary" href="\/fr\/atlas\/retail\/icecrown-citadel\/"/);
+
+  const resAlexstrasza = await worker.fetch(new Request('https://wowcosmos.com/de/models/alexstrasza/'), env, {});
+  assert.equal(resAlexstrasza.status, 200);
+  assert.match(await resAlexstrasza.text(), /href="\/de\/dragonflight\/dragon-isles\/thaldraszus\/valdrakken\/#retail\/dragon-isles\/thaldraszus\/valdrakken"/);
 
   // Legacy query URL (/models/?model=boss-1636) -> 200 OK with canonical pointing to /models/the-lich-king/
   const resLegacyQuery = await worker.fetch(new Request('https://wowcosmos.com/models/?model=boss-1636'), env, {});

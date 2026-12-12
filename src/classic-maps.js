@@ -1,6 +1,4 @@
-// Classic Era client 1.15.9.70576. The UI assignments are artwork extents,
-// not gameplay borders. Images are publicly displayed in Guild Order's Era atlas.
-// https://wago.tools/db2/UiMapAssignment/csv?build=1.15.9.70576
+// Map bounds describe artwork extents.
 const imageBase = 'https://cdn.guildorder.com/static/game-data/wow_classic_era/maps/';
 const viewerBase = 'https://guildorder.com/games/wow_classic/maps/era';
 

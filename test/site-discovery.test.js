@@ -2,19 +2,27 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
 import { libraryPaths } from '../scripts/library-catalog.js';
+import { expansionReleasePaths } from '../scripts/expansion-pages.js';
+import { guideRoutes } from '../scripts/guide-catalogue.js';
+import { questChainPaths } from '../scripts/quest-chains.js';
 import { bossQuizSocialImagePath, renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { playSocialImagePath, renderPlayPage } from '../scripts/play-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
 import { siteDiscovery, modelDetailPaths } from '../scripts/site-discovery.js';
+import { itemPaths } from '../scripts/items-page.js';
+import { newsPaths } from '../scripts/atlas-news-page.js';
 import { renderSpacePage, spaceSocialImagePath } from '../scripts/space-page.js';
 import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
+import { archiveAliases } from '../src/archives-aliases.js';
+import { archiveDestinationPath, archiveWorkById, archivePaths, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
+import { questHelpPaths } from '../src/quest-help-links.js';
 import {
-  addonPath, bossQuizPath, communityPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
-  playPath, spacePath, storeDigitalPath, storePath, videosPath, videoWatchPath,
+  addonPath, bossQuizPath, bossQuizPartyPath, communityPath, dataAtlasPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
+  playPath, spacePath, storeDigitalPath, storePath, triviaPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
@@ -31,27 +39,29 @@ test('the sitemap index references every per-language sitemap with all canonical
       ...LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
       ...LOCALES.map(locale => new URL(`/sitemap-models-${locale}.xml`, productionOrigin).href),
       `${productionOrigin}/sitemap-videos.xml`,
+      `${productionOrigin}/sitemap-gallery.xml`,
     ],
   );
-  const indexLastmods = [...index.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
-  assert.equal(indexLastmods.length, LOCALES.length * 2 + 1);
+  assert.doesNotMatch(index, /<lastmod\b/);
 
   const basePaths = [
-    '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, spacePath, addonPath,
+    '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, bossQuizPartyPath, spacePath, addonPath,
     ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath,
     ...loreVideos.map(video => videoWatchPath(video.id)), merchandisePath, storePath, storeDigitalPath,
-    communityPath, '/terms/', '/privacy/',
+    communityPath, ...archivePaths, ...questHelpPaths, '/terms/', '/privacy/',
   ];
   for (const locale of LOCALES) {
     const sitemap = siteDiscovery.get(`/sitemap-${locale}.xml`).render(productionOrigin);
     assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
+    if (locale === 'en') {
+      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
+    }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.every(url => !new URL(url).hash));
-    const lastmods = [...sitemap.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
-    assert.equal(lastmods.length, urls.length);
+    assert.doesNotMatch(sitemap, /<lastmod\b/);
     assert.ok(sitemap.includes('hreflang="x-default"'));
     for (const alt of LOCALES) {
       assert.ok(sitemap.includes(`hreflang="${alt}"`));
@@ -62,6 +72,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     assert.equal(modelUrls.length, modelDetailPaths.length);
     assert.ok(modelUrls.length > 1200, 'model sitemap contains 1,200+ canonical model pages');
     assert.equal(new Set(modelUrls).size, modelUrls.length, 'model sitemap URLs are unique');
+    assert.doesNotMatch(modelsSitemap, /<lastmod\b/);
     assert.ok(modelsSitemap.includes(`<loc>${new URL(localizePath('/models/frostmourne/', locale), productionOrigin).href}</loc>`));
     assert.ok(modelsSitemap.includes(`<loc>${new URL(localizePath('/models/the-lich-king/', locale), productionOrigin).href}</loc>`));
     assert.ok(modelsSitemap.includes('hreflang="x-default"'));
@@ -71,6 +82,8 @@ test('the sitemap index references every per-language sitemap with all canonical
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/classic/kalimdor/</loc>'));
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/forever/kalimdor/</loc>'));
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/models/embed-docs/</loc>'));
+  assert.match(enSitemap, /<url><loc>https:\/\/wowcosmos\.com\/faq\/<\/loc><\/url>/);
+  assert.match(enSitemap, /<url><loc>https:\/\/wowcosmos\.com\/trivia\/<\/loc><\/url>/);
 });
 
 test('video sitemap lists each watch page with a crawlable player and matching thumbnail', async () => {
@@ -82,7 +95,10 @@ test('video sitemap lists each watch page with a crawlable player and matching t
   assert.ok(sitemap.includes('The History of Netherstorm &amp; Warcraft’s Deleted Zone'));
 
   const urls = [...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<video:video>([\s\S]*?)<\/video:video>\s*<\/url>/g)];
-  assert.equal(urls.length, LOCALES.length * loreVideos.length);
+  const eligibleArchives = archiveWorks.filter(work => work.published
+    && work.destinations.some(destination => destination.type === 'watch' && destination.videoId));
+  assert.ok(eligibleArchives.length > 0);
+  assert.equal(urls.length, LOCALES.length * (loreVideos.length + eligibleArchives.length));
   const metadataByUrl = new Map(urls.map(([, url, metadata]) => [url, metadata]));
   assert.equal(metadataByUrl.size, urls.length);
   for (const locale of LOCALES) {
@@ -93,6 +109,21 @@ test('video sitemap lists each watch page with a crawlable player and matching t
       assert.ok(metadata.includes(`<video:player_loc>https://www.youtube-nocookie.com/embed/${video.id}</video:player_loc>`));
       assert.ok(metadata.includes(`<video:thumbnail_loc>https://i.ytimg.com/vi/${video.id}/hqdefault.jpg</video:thumbnail_loc>`));
       if (video.uploadDate) assert.ok(metadata.includes(`<video:publication_date>${video.uploadDate}</video:publication_date>`));
+      assert.doesNotMatch(metadata, /<video:content_loc>/);
+    }
+    for (const work of archiveWorks) {
+      const url = new URL(archiveWorkPath(work.id, locale), productionOrigin).href;
+      const metadata = metadataByUrl.get(url);
+      if (!eligibleArchives.includes(work)) {
+        assert.equal(metadata, undefined, url);
+        continue;
+      }
+      const { videoId } = work.destinations.find(destination => destination.type === 'watch' && destination.videoId);
+      assert.ok(metadata, url);
+      assert.ok(metadata.includes(`<video:player_loc>https://www.youtube-nocookie.com/embed/${videoId}</video:player_loc>`));
+      assert.ok(metadata.includes(`<video:thumbnail_loc>https://i.ytimg.com/vi/${videoId}/hqdefault.jpg</video:thumbnail_loc>`));
+      assert.ok(metadata.includes(`<video:publication_date>${work.published}</video:publication_date>`));
+      if (work.durationSeconds) assert.ok(metadata.includes(`<video:duration>${work.durationSeconds}</video:duration>`));
       assert.doesNotMatch(metadata, /<video:content_loc>/);
     }
   }
@@ -122,7 +153,10 @@ test('robots.txt and the atlas guide link to the sitemap and pages on the config
   assert.match(guide, /^# WoWCosmos\n\n> /);
   assert.ok(guide.includes('[WoWCosmos home](https://atlas.example/)'));
   assert.ok(guide.includes('[WoWCosmos atlas](https://atlas.example/atlas/)'));
+  assert.ok(guide.includes('[World of Warcraft FAQ](https://atlas.example/faq/)'));
+  assert.ok(guide.includes('[WoWCosmos Trivia](https://atlas.example/trivia/)'));
   assert.ok(guide.includes('[Sitemap](https://atlas.example/sitemap.xml)'));
+  assert.doesNotMatch(guide, /RESEARCH\.md/i);
 
   const allLocaleSitemaps = LOCALES.map(locale => siteDiscovery.get(`/sitemap-${locale}.xml`).render(origin)).join('\n');
   const destinations = [...guide.matchAll(/\]\((https:\/\/atlas\.example\/[^)]*)\)/g)]
@@ -130,6 +164,24 @@ test('robots.txt and the atlas guide link to the sitemap and pages on the config
     .filter(url => url !== `${origin}/sitemap.xml`);
   assert.equal(new Set(destinations).size, destinations.length);
   assert.ok(destinations.every(url => enSitemap.includes(`<loc>${url}</loc>`) || allLocaleSitemaps.includes(`<loc>${url}</loc>`)));
+});
+
+test('archive companions resolve directly to localized canonical works', async () => {
+  assert.equal(archiveAliases.size, 5);
+  for (const locale of LOCALES) {
+    for (const [id, canonical] of archiveAliases) {
+      const legacy = archiveWorkPath(id, locale);
+      const target = localizePath(canonical, locale);
+      assert.equal(archiveDestinationPath(archiveWorkById.get(id), locale), target);
+      assert.ok(!archivePaths.includes(archiveWorkPath(id)));
+      for (const path of [legacy, legacy.slice(0, -1)]) {
+        const response = await worker.fetch(new Request(productionOrigin + path + '?ref=atlas'), {});
+        assert.equal(response.status, 301);
+        assert.equal(response.headers.get('Location'), productionOrigin + target + '?ref=atlas');
+      }
+    }
+  }
+  assert.ok(archivePaths.includes('/archives/the-burdens-of-shaohao/'));
 });
 
 test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths while preserving query strings', async () => {
@@ -180,6 +232,7 @@ test('section social cards render valid 1200x630 PNG images for all hub sections
   assert.deepEqual(
     sectionSocialCards.map(card => card.path),
     [
+      '/social/gallery.png',
       '/social/models.png',
       '/social/models-embed-docs.png',
       '/social/videos.png',
@@ -187,6 +240,7 @@ test('section social cards render valid 1200x630 PNG images for all hub sections
       '/social/store.png',
       '/social/digital-store.png',
       '/social/boss-quiz.png',
+      '/social/trivia.png',
       '/social/wowguesser.png',
       '/social/space.png',
       '/social/merchandise.png',

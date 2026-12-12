@@ -5,7 +5,9 @@ import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localeFlagSvg, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { amazonListing, atlasRootPath, audibleListing, storeDigitalPath, tourPath, toursPath } from '../src/library-paths.js';
+import { raidResourceLinks } from '../src/raid-resource-links.js';
 import { socialDestination, socialPath } from '../src/social-catalog.js';
+import { archiveContextForPath, renderArchiveExhibitLink } from './archive-destination-context.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { booksById } from './library-catalog.js';
 import { productionOrigin, socialCardHeight, socialCardWidth } from './social-pages.js';
@@ -233,7 +235,8 @@ function tourCardTile(tour, locale = DEFAULT_LOCALE) {
   const href = tourPath(tour.id, locale);
   const launchHref = tourAtlasLaunchHref(tour, null, locale);
   const thumb = tourSocialImagePath(tour);
-  return `<li class="tour-card" data-tour-category="${escape(tour.category)}" data-tour-id="${escape(tour.id)}" data-tour-stops="${tour.stops.length}">
+  return `<li class="tour-card" data-tour-category="${escape(tour.category)}" data-tour-id="${escape(tour.id)}"
+    data-tour-stops="${tour.stops.length}" data-tour-stop-ids="${escape(tour.stops.map(stop => stop.id).join(' '))}">
     <a class="tour-card-thumb" href="${escape(href)}" aria-label="${escape(tr(tour.title, locale))}">
       <img src="${escape(thumb)}" width="1200" height="630" alt="${escape(tr(tour.title, locale))}" loading="lazy" decoding="async">
     </a>
@@ -241,7 +244,7 @@ function tourCardTile(tour, locale = DEFAULT_LOCALE) {
       <div class="tour-card-top">
         <div class="tour-card-kicker">${escape(categoryLabel(tour.category, locale))}</div>
         <div class="tour-card-badges">
-          <span class="tour-progress-badge" data-tour-progress hidden></span>
+          <span class="tour-progress-badge" data-tour-progress data-label="${escape(formatTemplate('audio.heardProgress', '{heard} / {total} heard', { heard: '{heard}', total: '{total}' }, locale))}" hidden></span>
           <span class="tour-lang-badge" title="${escape(tr('English audio', locale))}">${localeFlagSvg('en')}<span>${escape(tr('English audio', locale))}</span></span>
         </div>
       </div>
@@ -359,6 +362,8 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
   const cutoutLayout = presentation.cutoutLayout === 'wide' ? 'wide' : 'tall';
   const heroStyle = `--tour-accent: ${presentation.accent}; --tour-glow: ${presentation.glow};`;
   const related = relatedToursFor(tour, 3);
+  const raidResources = raidResourceLinks(tour.raidId, locale);
+  const { exhibit } = archiveContextForPath(tourPath(tour.id));
 
   return `
     <header class="tours-hero tours-hero--detail${hasCutout ? ' tours-hero--has-character' : ''}" style="${escape(heroStyle)}">
@@ -392,6 +397,7 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
               ${escape(tr('Start Audio Tour in Atlas', locale))}
             </a>
             <a class="tours-cta-secondary" href="#chapters">${escape(tr('Browse Chapters', locale))} (${tour.stops.length})</a>
+            ${renderArchiveExhibitLink(exhibit, locale)}
           </div>
           <div class="tours-preview-bar" data-tour-preview="${escape(firstStop.audio)}" data-tour-id="${escape(tour.id)}">
             <button type="button" class="tours-preview-btn" data-preview-play aria-pressed="false" aria-label="${escape(tr('Play chapter preview', locale))}"
@@ -404,7 +410,7 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
                 <span class="tours-preview-time" data-preview-time>0:00 / 0:00</span>
               </div>
               <input class="tours-preview-range" data-preview-range type="range" min="0" max="1000" value="0" aria-label="${escape(tr('Seek chapter preview', locale))}" disabled>
-              <p class="tours-preview-status" data-preview-status role="status" data-error-label="${escape(tr('Preview unavailable. Try again.', locale))}"></p>
+              <p class="tours-preview-status" data-preview-status role="status" data-loading-label="${escape(tr('Loading audio…', locale))}" data-error-label="${escape(tr('Preview unavailable. Try again.', locale))}"></p>
             </div>
           </div>
           ${tour.category === 'expansion-story' ? `
@@ -447,6 +453,16 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
         `).join('')}
       </ol>
     </section>
+    ${raidResources ? `
+    <section class="tours-section" aria-labelledby="tour-models-heading">
+      <div class="tours-section-head">
+        <h2 id="tour-models-heading">${escape(tr('3D Models', locale))}</h2>
+        <a class="tours-cta-secondary" href="${escape(raidResources.atlasHref)}">${escape(tr('Raid Map', locale))}</a>
+      </div>
+      <div class="tours-actions">
+        ${raidResources.models.map(model => `<a class="tours-cta-secondary" href="${escape(model.href)}">${escape(model.label)}</a>`).join('')}
+      </div>
+    </section>` : ''}
     ${renderCompanionBooksShelf(tour, locale)}
     ${related.length ? `
     <section class="tours-section">

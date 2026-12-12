@@ -95,7 +95,9 @@ function loadResumeMap() {
   }
 }
 
-function saveResumeMap(map) {
+function saveResumeChapter(map, tourId, index) {
+  // Another atlas tab may have played a different tour since this player opened.
+  Object.assign(map, loadResumeMap(), { [tourId]: index });
   try {
     localStorage.setItem(RESUME_KEY, JSON.stringify(map));
   } catch {
@@ -833,6 +835,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
 
   function renderPicker() {
     const locale = getLocale();
+    Object.assign(resumeMap, loadResumeMap());
     renderTabs();
     const visible = activeCategory === 'all'
       ? audioTours
@@ -990,6 +993,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   }
 
   function updateCaptionsAndScrubber({ fromSeek = false } = {}) {
+    if (!open || !activeTour) return;
     const duration = audio.duration;
     const current = audio.currentTime;
     const ratio = Number.isFinite(duration) && duration > 0 ? Math.min(1, Math.max(0, current / duration)) : 0;
@@ -1350,8 +1354,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     const prevStop = isTourSwitch ? null : currentStop();
     const prevIndex = isTourSwitch ? -1 : stopIndex;
     stopIndex = Math.max(0, Math.min(activeTour.stops.length - 1, index));
-    resumeMap[activeTour.id] = stopIndex;
-    saveResumeMap(resumeMap);
+    saveResumeChapter(resumeMap, activeTour.id, stopIndex);
     const stop = currentStop();
     statusMessage = '';
     pendingZoneDive = null;
@@ -1495,6 +1498,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       pendingZoneDive = null;
     }
     setOpen(true);
+    Object.assign(resumeMap, loadResumeMap());
     let targetIndex = 0;
     if (stopId) {
       const found = tour.stops.findIndex(s => s.id === stopId);
@@ -1551,6 +1555,21 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
     activeStopBoss = undefined;
     onTourStateChange?.(null);
     setOpen(false);
+  }
+
+  function reopenPlayer() {
+    setOpen(true);
+    const stop = currentStop();
+    if (stop) {
+      navigateStop?.({
+        ...stop,
+        route: activeStopRoute || stop.route,
+        placeName: stop.routeCues?.[activeRouteCueIndex]?.placeName || stop.placeName,
+        floor: activeStopFloor ?? stop.floor,
+        bossFocus: activeBossCueIndex < 0 ? stop.bossFocus : activeStopBoss ? [activeStopBoss] : [],
+      }, activeTour, { stopIndex, animateJourney: false });
+    }
+    renderPlayer();
   }
 
   function dismissPanel() {
@@ -1680,9 +1699,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       applyVolume(volume > 0 ? 0 : (lastNonZeroVolume > 0 ? lastNonZeroVolume : 1));
     } else if (action === 'play') {
       if (musicPhase === 'intro' || musicPhase === 'transition') {
-        cancelMusicTimers();
-        stage?.hideTitleCard?.();
-        playNarrationNow();
+        pause();
       } else if (musicPhase === 'outro') {
         stopTheme();
         updatePlayState();
@@ -1730,17 +1747,17 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
 
   for (const eventName of ['play', 'pause']) {
     audio.addEventListener(eventName, () => {
-      if (!primingNarration) updatePlayState();
+      if (open && activeTour && !primingNarration) updatePlayState();
     });
   }
   audio.addEventListener('waiting', () => {
-    if (primingNarration || audio.paused) return;
+    if (!open || !activeTour || primingNarration || audio.paused) return;
     statusMessage = tr('Loading audio…', getLocale());
     statusEl.textContent = statusMessage;
     armStallGuard();
   });
   audio.addEventListener('playing', () => {
-    if (primingNarration) return;
+    if (!open || !activeTour || primingNarration) return;
     clearStallGuard();
     audioLoadFailed = false;
     if (statusMessage) {
@@ -1967,8 +1984,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
       if (open) dismissPanel();
       else {
         opener = button;
-        setOpen(true);
-        renderPlayer();
+        reopenPlayer();
         if (activeTour) focusPlayer();
         else panel.querySelector('.audio-tours-picker [data-audio-tour="close"]')?.focus?.({ preventScroll: true });
       }
@@ -2042,7 +2058,7 @@ export function createAudioTours({ panel, openButtons = [], beacon, mapShell, st
   }
 
   return {
-    open: () => { setOpen(true); renderPlayer(); },
+    open: reopenPlayer,
     close: () => setOpen(false),
     pause,
     stop,

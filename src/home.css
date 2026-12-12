@@ -55,12 +55,6 @@ img { max-width: 100%; }
   outline-offset: 4px;
 }
 
-.home-footer-controls {
-  display: flex;
-  justify-content: center;
-  margin: 14px 0 12px;
-}
-
 .motion-toggle {
   display: inline-flex;
   align-items: center;
@@ -1361,41 +1355,6 @@ img { max-width: 100%; }
   gap: 12px;
 }
 
-.home-footer {
-  padding: 32px 0 42px;
-  border-top: 1px solid #79678f2e;
-  background: #0a0812;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13.5px;
-}
-.home-footer-inner {
-  width: var(--container);
-  margin: auto;
-}
-.home-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 18px;
-  margin-bottom: 14px;
-}
-.home-footer nav a {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 500;
-}
-.home-footer nav a:is(:hover, :focus-visible) {
-  color: var(--gold-bright);
-  text-decoration: underline;
-}
-.home-footer p {
-  margin: 6px auto 0;
-  max-width: 68ch;
-  font-size: 12.5px;
-  color: #9b8fae;
-}
-
 /* ── Responsive Breakpoints (320 / 390 / 768 / 1440) ───────────────────── */
 @media (max-width: 980px) {
   .world-triptych {
@@ -2008,6 +1967,28 @@ img { max-width: 100%; }
   --arcade-glow: #9b59ff52;
   --arcade-edge: #c88cff7a;
   border-color: #b47cff52;
+}
+
+.arcade-card--trivia {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 921px) {
+  .arcade-card--trivia {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .arcade-card--trivia .arcade-card-stage {
+    flex: 0 0 clamp(210px, 28%, 300px);
+    min-block-size: 217px;
+    padding-block: 18px;
+  }
+
+  .arcade-card--trivia .arcade-card-body {
+    max-inline-size: 600px;
+    padding: 28px 36px 28px 0;
+  }
 }
 
 .arcade-card:is(:hover, :focus-within) {

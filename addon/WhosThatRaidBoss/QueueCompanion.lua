@@ -13,8 +13,9 @@ QC.queueStart = 0
 QC.inCombat = false
 QC.inEncounter = false
 QC.inChallengeMode = false
-QC.wasAutoHidden = false
 QC.wasPausedByUrgent = false
+QC.lfgProposal = false
+QC.pvpProposal = false
 
 function QC:IsAddonCommsRestricted()
   if self.inEncounter or self.inChallengeMode then
@@ -86,18 +87,24 @@ function QC:CheckQueues()
   end
 
   local wasQueued = self.inQueue
+  local previousLabel = self.queueLabel
   self.inQueue = foundLabel ~= nil
   self.queueLabel = foundLabel
 
   if self.inQueue and not wasQueued then
     self.queueStart = GetTime()
-    self:OnQueueEntered(foundLabel)
+    self.pendingQueuePrompt = true
+    WTRB:Fire("QUEUE_CHANGED", true, foundLabel, 0)
   elseif not self.inQueue and wasQueued then
     self.queueStart = 0
+    self.pendingQueuePrompt = false
+    if WTRB.HideQueueToast then WTRB:HideQueueToast() end
     WTRB:Fire("QUEUE_CHANGED", false, nil, 0)
   elseif self.inQueue then
+    if previousLabel ~= foundLabel and WTRB.UpdateQueueToast then WTRB:UpdateQueueToast(foundLabel) end
     WTRB:Fire("QUEUE_CHANGED", true, self.queueLabel, math.max(0, GetTime() - self.queueStart))
   end
+  self:MaybeShowQueuePrompt()
 end
 
 function QC:GetWaitSeconds()
@@ -112,9 +119,15 @@ function QC:FormatTime(sec)
   return string.format("%02d:%02d", m, s)
 end
 
-function QC:OnQueueEntered(label)
-  WTRB:Fire("QUEUE_CHANGED", true, label, 0)
-  if self.inCombat or self.inEncounter or self.inChallengeMode or not WTRB.db then return end
+function QC:HasQueuePop()
+  return WTRB.db and WTRB.db.pauseOnQueuePop and (self.lfgProposal or self.pvpProposal)
+end
+
+function QC:MaybeShowQueuePrompt()
+  if not self.pendingQueuePrompt or not self.inQueue or not WTRB.db then return end
+  if self.inCombat or self.inEncounter or self.inChallengeMode or self.lfgProposal or self.pvpProposal then return end
+
+  self.pendingQueuePrompt = false
   local behavior = WTRB.db.queueAutoBehavior or "toast"
   if behavior == "open" then
     if WTRB.ShowMainFrame and not (WTRB.mainFrame and WTRB.mainFrame:IsShown()) then
@@ -122,7 +135,7 @@ function QC:OnQueueEntered(label)
     end
   elseif behavior == "toast" then
     if WTRB.ShowQueueToast and not (WTRB.mainFrame and WTRB.mainFrame:IsShown()) then
-      WTRB:ShowQueueToast(label)
+      WTRB:ShowQueueToast(self.queueLabel)
     end
   end
 end
@@ -131,7 +144,6 @@ function QC:PauseAndHideForUrgent(reason)
   if WTRB.HideQueueToast then WTRB:HideQueueToast() end
   if WTRB.HidePartyToast then WTRB:HidePartyToast() end
   if WTRB.mainFrame and WTRB.mainFrame:IsShown() then
-    self.wasAutoHidden = true
     self.wasPausedByUrgent = true
     if WTRB.SetPaused then WTRB:SetPaused(true, reason) end
     WTRB.mainFrame:Hide()
@@ -142,9 +154,29 @@ function QC:PauseAndHideForUrgent(reason)
 end
 
 function QC:MaybeResumeAfterUrgent()
-  if (self.wasAutoHidden or self.wasPausedByUrgent) and not self.inCombat and not self.inEncounter and not self.inChallengeMode then
+  if self.wasPausedByUrgent and not self.inCombat and not self.inEncounter
+    and not self.inChallengeMode and not self:HasQueuePop() then
     self.wasPausedByUrgent = false
     if WTRB.SetPaused then WTRB:SetPaused(false) end
+  end
+  self:MaybeShowQueuePrompt()
+end
+
+function QC:SyncPvPProposal()
+  local wasPending = self.pvpProposal
+  self.pvpProposal = false
+  if GetBattlefieldStatus then
+    local maxQueues = GetMaxBattlefieldID and GetMaxBattlefieldID() or 3
+    for i = 1, maxQueues do
+      local ok, status = pcall(GetBattlefieldStatus, i)
+      if ok and status == "confirm" then
+        self.pvpProposal = true
+        break
+      end
+    end
+  end
+  if self.pvpProposal and not wasPending and self:HasQueuePop() then
+    self:PauseAndHideForUrgent("PvP queue popped!")
   end
 end
 
@@ -166,8 +198,11 @@ pcall(frame.RegisterEvent, frame, "LFG_QUEUE_STATUS_UPDATE")
 
 frame:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_ENTERING_WORLD" then
+    QC.lfgProposal = false
     QC:SyncEncounterFlags()
+    QC:SyncPvPProposal()
     QC:CheckQueues()
+    QC:MaybeResumeAfterUrgent()
   elseif event == "PLAYER_REGEN_DISABLED" then
     QC.inCombat = true
     if WTRB.HidePartyToast then WTRB:HidePartyToast() end
@@ -196,22 +231,16 @@ frame:SetScript("OnEvent", function(_, event)
     WTRB:Fire("ENCOUNTER_STATE_CHANGED", false, "challenge")
     QC:MaybeResumeAfterUrgent()
   elseif event == "LFG_PROPOSAL_SHOW" then
-    if WTRB.db and WTRB.db.pauseOnQueuePop then
-      QC:PauseAndHideForUrgent("Queue popped!")
-    end
-  elseif event == "UPDATE_BATTLEFIELD_STATUS" then
-    -- Check if any PvP queue is now "confirm" (popped!)
-    if GetBattlefieldStatus and WTRB.db and WTRB.db.pauseOnQueuePop then
-      local maxQueues = GetMaxBattlefieldID and GetMaxBattlefieldID() or 3
-      for i = 1, maxQueues do
-        local ok, status = pcall(GetBattlefieldStatus, i)
-        if ok and status == "confirm" then
-          QC:PauseAndHideForUrgent("PvP queue popped!")
-          break
-        end
-      end
-    end
+    QC.lfgProposal = true
+    if QC:HasQueuePop() then QC:PauseAndHideForUrgent("Queue popped!") end
+  elseif event == "LFG_PROPOSAL_FAILED" or event == "LFG_PROPOSAL_SUCCEEDED" then
+    QC.lfgProposal = false
     QC:CheckQueues()
+    QC:MaybeResumeAfterUrgent()
+  elseif event == "UPDATE_BATTLEFIELD_STATUS" then
+    QC:SyncPvPProposal()
+    QC:CheckQueues()
+    QC:MaybeResumeAfterUrgent()
   else
     QC:CheckQueues()
   end

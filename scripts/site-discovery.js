@@ -1,25 +1,41 @@
+import { archivePaths, archivesPath, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { audioTours } from '../src/audio-tours-data.js';
+import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { escape as escapeXml } from '../src/cartography.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { DEFAULT_LOCALE, LOCALES, localizePath, tr } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
+import { expansionReleasePaths } from './expansion-pages.js';
+import { guideRoutes } from './guide-catalogue.js';
+import { questChainPaths } from './quest-chains.js';
+import { itemPaths } from './items-page.js';
+import { newsPaths } from './atlas-news-page.js';
 import { policyPages } from './policy-pages.js';
+import { questHelpPath, questHelpPaths } from './quest-help-content.js';
 import {
   addonPath,
   bossQuizPath,
+  bossQuizPartyPath,
   communityPath,
+  dataAtlasPath,
+  expansionsPath,
+  faqPath,
+  guidesPath,
   galleryPath,
+  itemsPath,
   libraryPath,
   merchandisePath,
   modelsEmbedDocsPath,
   modelsPath,
+  newsPath,
   playPath,
   spacePath,
   storeDigitalPath,
   storePath,
   toursPath,
+  triviaPath,
   videosPath,
   videoWatchPath,
 } from '../src/library-paths.js';
@@ -28,6 +44,7 @@ import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
 const videoSitemapPath = '/sitemap-videos.xml';
+const gallerySitemapPath = '/sitemap-gallery.xml';
 
 const totalUnique3DModels = new Set([
   ...Object.values(boss3DManifest).map(entry => entry.file),
@@ -36,18 +53,13 @@ const totalUnique3DModels = new Set([
 
 export const modelDetailPaths = canonicalModelEntries.map(entry => `${modelsPath}${entry.slug}/`);
 
-function buildDate() {
-  const value = process.env.BUILD_DATE;
-  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  return new Date().toISOString().slice(0, 10);
-}
-
 function canonicalPaths() {
   return [
     '/',
     ...canonicalSocialEntries().map(socialPath),
     playPath,
     bossQuizPath,
+    bossQuizPartyPath,
     spacePath,
     addonPath,
     ...tourPaths,
@@ -61,12 +73,14 @@ function canonicalPaths() {
     storePath,
     storeDigitalPath,
     communityPath,
+    ...archivePaths,
+    ...questHelpPaths,
     ...policyPages.keys(),
   ];
 }
 
-function renderUrlset(origin, locale, paths) {
-  const lastmod = buildDate();
+function renderUrlset(origin, locale, paths, monolingualPaths = []) {
+  // A new build does not establish when each page's content last changed.
   const urls = paths.map(path => {
     const loc = escapeXml(new URL(localizePath(path, locale), origin).href);
     const alternates = [
@@ -76,27 +90,28 @@ function renderUrlset(origin, locale, paths) {
       }),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(new URL(localizePath(path, DEFAULT_LOCALE), origin).href)}"/>`,
     ];
-    return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alternates.join('\n')}\n  </url>`;
+    return `  <url>\n    <loc>${loc}</loc>\n${alternates.join('\n')}\n  </url>`;
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ...urls,
+    ...monolingualPaths.map(path => `  <url><loc>${escapeXml(new URL(path, origin).href)}</loc></url>`),
     '</urlset>',
     '',
   ].join('\n');
 }
 
 function renderSitemapIndex(origin) {
-  const lastmod = buildDate();
   const paths = [
     ...LOCALES.map(locale => `/sitemap-${locale}.xml`),
     ...LOCALES.map(locale => `/sitemap-models-${locale}.xml`),
     videoSitemapPath,
+    gallerySitemapPath,
   ];
   const sitemaps = paths.map(path => {
     const loc = escapeXml(new URL(path, origin).href);
-    return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
+    return `  <sitemap><loc>${loc}</loc></sitemap>`;
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -108,16 +123,50 @@ function renderSitemapIndex(origin) {
 }
 
 function renderLocaleSitemap(origin, locale) {
-  return renderUrlset(origin, locale, canonicalPaths());
+  return renderUrlset(origin, locale, canonicalPaths(),
+    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, modelDetailPaths);
 }
 
+function renderGallerySitemap(origin) {
+  const images = getArtworkGalleryCatalog().map(({ src }) =>
+    `    <image:image><image:loc>${escapeXml(new URL(src, origin).href)}</image:loc></image:image>`);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    '  <url>',
+    `    <loc>${escapeXml(new URL(galleryPath, origin).href)}</loc>`,
+    ...images,
+    '  </url>',
+    '</urlset>',
+    '',
+  ].join('\n');
+}
+
 function renderVideoSitemap(origin) {
-  const entries = LOCALES.flatMap(locale => loreVideos.map(video => {
-    const url = new URL(localizePath(videoWatchPath(video.id), locale), origin).href;
+  const archiveVideos = archiveWorks.flatMap(work => {
+    const video = work.destinations.find(destination => destination.type === 'watch' && destination.videoId);
+    if (!/^[A-Za-z0-9_-]{11}$/.test(video?.videoId ?? '')
+      || !/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(work.published ?? '')
+      || Number.isNaN(Date.parse(work.published))) return [];
+    return [{
+      id: video.videoId,
+      path: archiveWorkPath(work.id),
+      title: work.title,
+      summary: work.description,
+      uploadDate: work.published,
+      durationSeconds: work.durationSeconds,
+    }];
+  });
+  const videos = [
+    ...loreVideos.map(video => ({ ...video, path: videoWatchPath(video.id) })),
+    ...archiveVideos,
+  ];
+  const entries = LOCALES.flatMap(locale => videos.map(video => {
+    const url = new URL(localizePath(video.path, locale), origin).href;
     return [
       '  <url>',
       `    <loc>${escapeXml(url)}</loc>`,
@@ -126,6 +175,8 @@ function renderVideoSitemap(origin) {
       `      <video:title>${escapeXml(tr(video.title, locale))}</video:title>`,
       `      <video:description>${escapeXml(tr(video.summary, locale))}</video:description>`,
       `      <video:player_loc>${escapeXml(youtubePlayerUrl(video.id))}</video:player_loc>`,
+      ...(Number.isInteger(video.durationSeconds) && video.durationSeconds > 0 && video.durationSeconds <= 28800
+        ? [`      <video:duration>${video.durationSeconds}</video:duration>`] : []),
       ...(video.uploadDate ? [`      <video:publication_date>${escapeXml(video.uploadDate)}</video:publication_date>`] : []),
       '    </video:video>',
       '  </url>',
@@ -153,7 +204,7 @@ Use the timeline to switch between Classic, Retail expansion eras, and World of 
 
 Retail offers cartographic and lore layouts for Azeroth. Supported eras have travel overlays, and Cinematic mode tours selected locations. Where available, Published map opens the source chart. In Lore & places, use Share to copy a link that preserves the destination and its edition or era.
 
-The atlas combines Blizzard's in-game cartography with destinations documented in Warcraft lore. Some worlds and landmarks are illustrated from descriptions. Positions, scale, distances and connections can be approximate. Check a destination's published chart or the map research for source details. WoWCosmos is a fan project. World of Warcraft, its expansion logos and Blizzard game artwork belong to Blizzard Entertainment.
+The atlas combines Blizzard's in-game cartography with destinations documented in Warcraft lore. Some worlds and landmarks are illustrated from descriptions. Positions, scale, distances and connections can be approximate. WoWCosmos is a fan project. World of Warcraft, its expansion logos and Blizzard game artwork belong to Blizzard Entertainment.
 
 ## Language editions
 
@@ -183,8 +234,17 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [White Lady](${page('#retail/worlds/moon/white-lady')}): Inspect the larger, pale moon of Azeroth.
 - [Blue Child](${page('#retail/worlds/moon/blue-child')}): Inspect Azeroth's smaller, blue moon.
 
-## Sources and contributions
+## Games, guides and tools
 
+- [World of Warcraft Guides](${new URL(guidesPath, origin).href}): Browse game-edition guides and the illustrated Warcraft Field Guide to factions and notable characters.
+- [Azeroth by the Numbers](${new URL(dataAtlasPath, origin).href}): Explore atlas records, modeled settlement populations, expansion history, and the Barrens before and after the Shattering.
+- [World of Warcraft expansion and patch history](${new URL(expansionsPath, origin).href}): Browse the launch timeline and content patches, with playable atlas destinations and additions by release.
+- [Quest help](${new URL(questHelpPath, origin).href}): Find quest objectives, map waypoints, and answers for missing NPCs or blocked steps.
+- [Quest Chains](${new URL(questChainPaths[0], origin).href}): Follow the Defias Brotherhood in Classic Era or WoW: Forever with coordinate maps and in-game waypoints.
+- [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
+- [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.
+- [Warcraft News](${new URL(newsPath, origin).href}): Read player-facing game updates with links to affected atlas locations.
+- [WoWCosmos Trivia](${new URL(triviaPath, origin).href}): Play a free World of Warcraft quiz across six categories and three difficulties, with explanations and links to the atlas, lore and models.
 - [WoWGuesser](${new URL(playPath, origin).href}): Play the 360-degree Azeroth GeoGuessr-style geography challenge across Normal, Heroic, and Mythic tiers, Daily Azeroth seeds, Lore Rivals, and shareable friend challenges.
 - [Who's That Raid Boss?!](${new URL(bossQuizPath, origin).href}): Guess World of Warcraft Raid Bosses, World Bosses, Heroes, and Battle Pets from live 3D silhouettes across Easy, Medium, Hard, and Insane modes with Daily Challenges, Ranked Leaderboards, and Borderlands comic reveals.
 - [Great Dark Beyond Space Sim](${new URL(spacePath, origin).href}): Pilot iconic Warcraft starships across Azeroth, Argus, Outland, Draenor, and K'aresh in a 3D space flight simulator.
@@ -198,9 +258,9 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [WoWCosmos Store](${new URL(storePath, origin).href}): Browse the unified store hub for Warcraft books, physical collectibles, and digital game keys.
 - [Digital Store](${new URL(storeDigitalPath, origin).href}): Compare Battle.net gift cards, World of Warcraft game time, and expansion keys.
 - [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to the Blizzard Gear Store and Amazon.
+- [Azeroth Archives](${new URL(archivesPath, origin).href}): Explore original Warcraft comics, fan films, audio stories, and player history through the places they connect to.
 - [Warcraft Community Hub](${new URL(communityPath, origin).href}): Browse top World of Warcraft influencers, lore creators, ranked fan-made websites, and interactive Azeroth maps.
 - [Sitemap](${sitemap}): Sitemap index linking to five core language sitemaps, five dedicated 3D model sitemaps, and a video sitemap covering all five languages.
-- [Map and travel research](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/RESEARCH.md): Source references and notes on map coverage, travel data and the Worlds view.
 - [Contributing guide](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/CONTRIBUTING.md): Local setup, map review and contribution guidance.
 `;
 }
@@ -216,6 +276,7 @@ export const siteDiscovery = new Map([
     { contentType: 'application/xml; charset=utf-8', render: origin => renderModelsLocaleSitemap(origin, locale) },
   ]),
   [videoSitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderVideoSitemap }],
+  [gallerySitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderGallerySitemap }],
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
     render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\nDisallow: /models-dossier.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,

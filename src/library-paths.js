@@ -1,6 +1,18 @@
 import { DEFAULT_LOCALE, localeMeta, localizePath, t } from './i18n.js';
 
 export const atlasRootPath = '/atlas/';
+export const expansionsPath = '/expansions/';
+export const faqPath = '/faq/';
+export const dataAtlasPath = '/data/';
+export const questHelpPath = '/quests/';
+export const questChainsPath = '/quest-chains/';
+export const guidesPath = '/guides/';
+export const fieldGuidePath = `${guidesPath}field-guide/`;
+export const itemsPath = '/items/';
+export const itemComparePath = `${itemsPath}compare/`;
+export const itemLootPath = `${itemsPath}loot/`;
+export const newsPath = '/news/';
+export const triviaPath = '/trivia/';
 export const playPath = '/wowguesser/';
 export const bossQuizPath = '/boss-quiz/';
 export const bossQuizPartyPath = '/boss-quiz/party/';
@@ -23,6 +35,11 @@ export const storeDigitalPath = '/store/digital/';
 export const tourPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${toursPath}${id}/`, locale);
 export const bookPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${libraryPath}${id}/`, locale);
 export const videoWatchPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${videosPath}${id}/`, locale);
+
+export function modelAtlasPath(dossier, locale = DEFAULT_LOCALE, fallbackRoute = '') {
+  const path = dossier?.atlasPath || `${atlasRootPath}${dossier?.atlas || fallbackRoute}`;
+  return localizePath(path, locale);
+}
 
 export const AWIN_PUBLISHER_ID = '3173066';
 export const AWIN_MERCHANTS = {

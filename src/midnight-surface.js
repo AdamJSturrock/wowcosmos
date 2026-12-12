@@ -1,6 +1,4 @@
-// Layout from the Retail 12.1.5.70448 client. Quel'Thalas (2537) and the
-// Eastern Kingdoms (13) share instance 0 and use the same physical coordinates.
-// https://wago.tools/db2/UiMapAssignment?build=12.1.5.70448
+// These areas share the Eastern Kingdoms coordinate system.
 const chartSize = [1024, 683];
 const mainlandFrame = [.4659, -.00383, .83679, .36708];
 
@@ -22,7 +20,7 @@ export function registerQuelThalas(region, easternKingdoms) {
   return { ...region, detailBounds, layoutAnchor: within(detailBounds, [.33, .52]) };
 }
 
-// Trace the shores on the Midnight plates in normalized 1024 × 683 source pixels.
+// The shoreline coordinates use a 1024 × 683 chart frame.
 const queldanas = '220,61 235,55 249,41 258,42 266,53 277,64 284,60 295,47 313,43 322,47 326,60 324,73 314,85 305,94 302,108 297,119 299,129 291,147 286,162 275,168 266,158 262,149 257,138 252,125 242,118 236,110 224,107 219,100 221,88 217,80';
 const sunstrider = '181,200 187,192 193,190 204,182 215,182 224,188 232,194 238,203 243,205 244,213 235,222 232,230 222,231 211,224 203,224 197,217 185,216 177,213';
 const northernSkerry = '180,231 187,225 198,225 205,230 210,239 205,249 196,253 186,249 179,243';

@@ -513,7 +513,7 @@ function readLocalScores() {
 
 function writeLocalScores(entries) {
   const trimmed = [...entries]
-    .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))
+    .sort((a, b) => String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')))
     .slice(0, MAX_LOCAL_ENTRIES);
   memoryLocalScores = trimmed;
   const storage = getSafeStorage();
@@ -528,33 +528,38 @@ function writeLocalScores(entries) {
 }
 
 function localEntryKey(entry) {
-  return `${entry.mode || 'daily'}|${entry.dateKey || 'all'}|${entry.variant || 'all'}|${entry.difficulty || 'standard'}`;
+  const mode = entry.mode || 'daily';
+  const dateKey = mode === 'daily' ? entry.dateKey || 'all' : 'all';
+  return `${mode}|${dateKey}|${entry.variant || 'all'}|${entry.difficulty || 'standard'}`;
+}
+
+function compareLocalScores(a, b) {
+  return (Number(b.score) || 0) - (Number(a.score) || 0)
+    || (Number(b.accuracy) || 0) - (Number(a.accuracy) || 0)
+    || (Number(b.bestStreak) || 0) - (Number(a.bestStreak) || 0)
+    || (Number(a.elapsedSec) || Infinity) - (Number(b.elapsedSec) || Infinity)
+    || String(a.submittedAt || '').localeCompare(String(b.submittedAt || ''));
+}
+
+function localBestScores(entries) {
+  const best = new Map();
+  for (const entry of entries) {
+    const key = localEntryKey(entry);
+    const existing = best.get(key);
+    if (!existing || compareLocalScores(entry, existing) < 0) best.set(key, entry);
+  }
+  return best;
 }
 
 function upsertLocalScore(newEntry) {
-  const current = readLocalScores();
+  const current = localBestScores(readLocalScores());
   const key = localEntryKey(newEntry);
-  const idx = current.findIndex((item) => localEntryKey(item) === key);
-  let improved = true;
-  let winning = newEntry;
+  const existing = current.get(key);
+  const improved = !existing || compareLocalScores(newEntry, existing) < 0;
+  const winning = improved ? newEntry : { ...existing, callsign: newEntry.callsign || existing.callsign };
+  current.set(key, winning);
 
-  if (idx >= 0) {
-    const existing = current[idx];
-    if ((Number(newEntry.score) || 0) >= (Number(existing.score) || 0)) {
-      current[idx] = newEntry;
-    } else {
-      improved = false;
-      winning = existing;
-      if (newEntry.callsign && newEntry.callsign !== existing.callsign) {
-        existing.callsign = newEntry.callsign;
-        current[idx] = existing;
-      }
-    }
-  } else {
-    current.push(newEntry);
-  }
-
-  const saved = writeLocalScores(current);
+  const saved = writeLocalScores(current.values());
   return { entries: saved, winning, improved };
 }
 
@@ -567,15 +572,7 @@ function filterAndSortEntries(entries, { mode, dateKey, variant, difficulty, lim
     return true;
   });
 
-  filtered.sort((a, b) => {
-    const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
-    if (scoreDiff !== 0) return scoreDiff;
-    const accDiff = (Number(b.accuracy) || 0) - (Number(a.accuracy) || 0);
-    if (accDiff !== 0) return accDiff;
-    const streakDiff = (Number(b.bestStreak) || 0) - (Number(a.bestStreak) || 0);
-    if (streakDiff !== 0) return streakDiff;
-    return String(a.submittedAt || '').localeCompare(String(b.submittedAt || ''));
-  });
+  filtered.sort(compareLocalScores);
 
   return {
     total: filtered.length,
@@ -622,7 +619,7 @@ export async function fetchSpaceLeaderboard({
   const resolvedDateKey =
     dateKey || (resolvedMode === 'daily' ? getUtcDateKey() : 'all');
   const resolvedLimit = Math.max(1, Math.min(50, Math.floor(Number(limit) || 15)));
-  const localScores = readLocalScores();
+  const localScores = [...localBestScores(readLocalScores()).values()];
   const filterOpts = {
     mode: resolvedMode,
     dateKey: resolvedDateKey,
@@ -736,7 +733,7 @@ export async function submitSpaceScore({
   timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) {
   const resolvedMode = mode || 'daily';
-  const resolvedDateKey = getUtcDateKey(dateKey || new Date());
+  const resolvedDateKey = resolvedMode === 'daily' ? getUtcDateKey(dateKey || new Date()) : 'all';
   const cleanCallsign =
     sanitizeCallsignLocal(callsign) ||
     getPlayerCallsign('Starlight Pilot');
@@ -809,7 +806,7 @@ export async function submitSpaceScore({
       score: cleanScore,
       bestStreak: cleanKills,
       rankTitle: cleanRankTitle,
-      dateKey: resolvedDateKey,
+      dateKey: resolvedMode === 'daily' ? resolvedDateKey : getUtcDateKey(dateKey || new Date()),
       clientId,
     };
     if (Number.isFinite(Number(maxScore))) {

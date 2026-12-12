@@ -28,11 +28,12 @@ export function libraryBookForPath(path) {
   return book && booksById.get(book[1]);
 }
 
+export const placeBookIndex = Object.fromEntries(Object.entries(placeBooks).map(([place, entries]) => [
+  place, entries.map(({ bookId, note }) => ({ id: bookId, title: booksById.get(bookId).title, note })),
+]));
+
 export function renderLibraryIndex() {
-  const index = Object.fromEntries(Object.entries(placeBooks).map(([place, entries]) => [
-    place, entries.map(({ bookId, note }) => ({ id: bookId, title: booksById.get(bookId).title, note })),
-  ]));
-  return `export default ${JSON.stringify(index)};\n`;
+  return `export default ${JSON.stringify(placeBookIndex)};\n`;
 }
 
 function atlasDestination(id) {

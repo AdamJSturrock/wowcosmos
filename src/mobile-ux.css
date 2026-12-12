@@ -602,6 +602,17 @@
   .map-shell > .instance-floor-bar { bottom: 62px; max-width: calc(100% - 128px); }
   .map-shell > .murloc-mode-banner { bottom: 62px; }
 
+  /* Keep the quest sheet in the map row, above the edition dock. */
+  .map-shell > .gathering-node-card.is-quest-dossier {
+    --quest-dossier-bottom: 10px;
+    position: absolute;
+    bottom: var(--quest-dossier-bottom) !important;
+    max-height: min(76%, calc(100% - var(--mux-below-bar) - var(--quest-dossier-bottom)));
+  }
+  .workspace[data-mobile-clean="true"] .map-shell > .gathering-node-card.is-quest-dossier {
+    --quest-dossier-bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 50px);
+  }
+
   /* ── 5. Compact era dock ───────────────────────────────────────────── */
   .workspace:not([data-cinematic]) .map-panel > .era-timeline {
     position: relative;
@@ -788,7 +799,7 @@
 
 /* ── Integration polish: era tray & lore sheet stacking on mobile ── */
 @media (max-width: 780px) {
-  .map-panel:has(.era-timeline[data-mobile-era="expanded"]) .map-shell > :is(.map-controls, .map-title, .legend) {
+  .map-panel:has(.era-timeline[data-mobile-era="expanded"]) .map-shell > :is(.map-controls, .map-title, .legend, .is-quest-dossier) {
     visibility: hidden;
   }
 

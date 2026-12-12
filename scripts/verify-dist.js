@@ -2,13 +2,23 @@ import { readdir, rename, rm, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
-import { LOCALES } from '../src/i18n.js';
-import { tourPath, toursPath, videoWatchPath } from '../src/library-paths.js';
+import { archivePaths } from '../src/archives-catalog.js';
+import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
+import { LOCALES, localizePath } from '../src/i18n.js';
+import { dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
+import { expansionReleasePaths } from './expansion-pages.js';
+import { guideRoutes } from './guide-catalogue.js';
+import { questChainPaths } from './quest-chains.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
+import { itemPaths } from './items-page.js';
+import { itemLootShards } from './item-loot-page.js';
+import { newsImagePaths, newsPaths } from './atlas-news-page.js';
+import { questHelpPaths } from './quest-help-content.js';
 import { sectionSocialCards } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
+import { searchPath } from './search-page.js';
 import { socialCards } from './social-pages.js';
 import { tourCards, tourSocialImagePath } from './tours-page.js';
 
@@ -19,9 +29,67 @@ export function expectedDistPaths() {
     '/index.html',
     '/404.html',
     '/_headers',
+    '/_redirects',
     '/favicon.ico',
     '/models-dossier.json',
     '/src/atlas-bundle.css',
+    `${dataAtlasPath}index.html`,
+    '/src/data-atlas.css',
+    '/src/data-atlas.js',
+    '/src/data-atlas-signals.js',
+    '/src/data-atlas-observatory.webp',
+    ...LOCALES.flatMap(locale => [`${localizePath(searchPath, locale)}index.html`, `/search-index/${locale}.json`]),
+    '/src/search-copy.js',
+    '/src/search-dialog.css',
+    '/src/search-dialog.js',
+    '/src/search-page.css',
+    '/src/search-page.js',
+    '/src/site-search.js',
+    `${faqPath}index.html`,
+    '/src/faq.css',
+    '/src/faq.js',
+    '/src/quest-help.css',
+    '/src/quest-help.js',
+    '/src/quest-help-links.js',
+    ...LOCALES.flatMap(locale => questHelpPaths.map(path => `${localizePath(path, locale)}index.html`)),
+    ...questChainPaths.map(path => `${path}index.html`),
+    '/src/quest-chains.css',
+    '/src/quest-chains.js',
+    '/src/guides.css',
+    '/src/guides.js',
+    '/src/guide-class-chooser.css',
+    '/src/guide-class-chooser.js',
+    '/src/rogue-talent-planner.css',
+    '/src/rogue-talent-planner.js',
+    '/src/guide-links.js',
+    ...[...guideRoutes.keys()].map(path => `${path}index.html`),
+    ...[...itemPaths, ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),
+    `${itemLootPath}index.html`,
+    `${itemComparePath}index.html`,
+    '/src/item-gear.js',
+    '/src/item-gear.css',
+    '/src/item-compare.js',
+    '/src/item-icon-nerubian-cloth-chest.webp',
+    '/src/item-loot.js',
+    '/src/item-loot.css',
+    ...itemLootShards().keys(),
+    '/src/items.css',
+    '/src/atlas-news.css',
+    '/src/atlas-news.js',
+    ...newsImagePaths,
+    '/src/expansion-pages.css',
+    `${triviaPath}index.html`,
+    '/src/trivia.css',
+    '/src/trivia.js',
+    '/src/trivia-crest.webp',
+    '/src/trivia-card-art.webp',
+    '/src/trivia-effects.js',
+    '/src/trivia-table.webp',
+    '/src/trivia-wordmark.webp',
+    '/src/trivia-game.js',
+    '/src/trivia-questions-bosses.js',
+    '/src/trivia-questions-lore.js',
+    '/src/trivia-questions-places.js',
     '/src/gathering/catalog.json',
     '/src/gathering/icons-atlas.json',
     '/src/gathering/icons-atlas.webp',
@@ -38,6 +106,27 @@ export function expectedDistPaths() {
     '/src/gathering/quests-tbc-wrath.json',
     '/src/gathering/quests-retail.json',
     ...siteDiscovery.keys(),
+    ...LOCALES.map(locale => `${localizePath(galleryPath, locale)}index.html`),
+    ...getArtworkGalleryCatalog().map(item => item.src),
+    '/src/gallery-page.js',
+    '/src/gallery.css',
+    ...LOCALES.flatMap(locale => archivePaths.map(path => `${localizePath(path, locale)}index.html`)),
+    '/src/archives.css',
+    '/src/archives-browse.css',
+    '/src/archives-detail.css',
+    '/src/archives-editorial.js',
+    '/src/archives-cover.webp',
+    '/src/archives-library-800.webp',
+    '/src/archive-work-thumbnail.js',
+    '/src/archives-machinima-order.js',
+    '/src/archives-machinima-classic.js',
+    '/src/archives-machinima-modern.js',
+    '/src/archives-page.js',
+    '/src/archives-catalog.js',
+    '/src/archives-works.js',
+    '/src/archive-submit.js',
+    '/src/archive-submit.css',
+    '/src/archives-shelf.css',
     ...LOCALES.flatMap(locale => loreVideos.map(video => `${videoWatchPath(video.id, locale)}index.html`)),
   ];
 

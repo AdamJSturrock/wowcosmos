@@ -1122,3 +1122,87 @@
 .atlas-lore-index-article a:hover {
   color: #fff;
 }
+
+.atlas-archive-shelf {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid var(--chrome-subtle-edge);
+  border-radius: 8px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--chrome-hover) 70%, var(--chrome-ink)), var(--chrome-ink));
+}
+.place-lore .atlas-archive-shelf {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--chrome-subtle-edge);
+}
+.atlas-archive-shelf h3 {
+  margin: 0 0 8px;
+  font: 650 14px/1.25 var(--title);
+}
+.atlas-archive-shelf h3 a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 8px;
+  color: var(--chrome-accent);
+  text-decoration: none;
+}
+.atlas-archive-shelf :is(h3 a, .atlas-archive-shelf-work):is(:hover, :focus-visible) {
+  color: var(--chrome-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.atlas-archive-shelf ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atlas-archive-shelf li { margin: 0; }
+.atlas-archive-shelf .atlas-archive-shelf-work {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: 8px;
+  min-height: 48px;
+  height: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--chrome-subtle-edge);
+  border-radius: 5px;
+  background: var(--chrome-panel);
+  color: var(--chrome-text);
+  text-decoration: none;
+}
+.atlas-archive-shelf-work:is(:hover, :focus-visible) {
+  border-color: var(--chrome-accent);
+  background: var(--chrome-hover);
+}
+.atlas-archive-shelf-icon {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--chrome-hover);
+  color: var(--chrome-accent);
+}
+.atlas-archive-shelf-thumbnail {
+  width: 64px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.atlas-archive-shelf-copy {
+  display: grid;
+  gap: 2px;
+  font: 650 13px/1.25 var(--sans);
+  overflow-wrap: anywhere;
+}
+.atlas-archive-shelf-copy > span {
+  color: var(--chrome-muted);
+  font: 500 11px/1.25 var(--sans);
+}
+.atlas-archive-shelf-arrow { color: var(--chrome-accent); }

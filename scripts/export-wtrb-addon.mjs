@@ -277,6 +277,8 @@ async function buildMediaTgas() {
   await Promise.all([
     writeTga(join(ROOT, 'addon/art/wtrb-stage-frame.webp'), join(MEDIA_DIR, 'StageFrame.tga'), 1024, 1024, 'fill'),
     writeTga(join(ROOT, 'addon/art/wtrb-stage-sunburst.webp'), join(MEDIA_DIR, 'StageSunburst.tga'), 1024, 512, 'cover'),
+    writeTga(join(ROOT, 'addon/art/wtrb-stage-comic.webp'), join(MEDIA_DIR, 'StageComic.tga'), 1024, 512, 'cover'),
+    writeTga(join(ROOT, 'addon/art/wtrb-stage-comic-reveal.webp'), join(MEDIA_DIR, 'StageComicReveal.tga'), 1024, 512, 'cover'),
     writeTga(join(ROOT, 'addon/art/wtrb-icon.webp'), join(MEDIA_DIR, 'AddonIcon.tga'), 256, 256, 'cover'),
     writeTga(join(ROOT, 'src/brand-masthead.webp'), join(MEDIA_DIR, 'BrandMasthead.tga'), 256, 128, 'contain'),
     writeTga(join(ROOT, 'src/quiz-logo-raid-boss.webp'), join(MEDIA_DIR, 'LogoRaidBoss.tga'), 512, 512, 'contain'),
@@ -672,7 +674,7 @@ async function main() {
   await buildMediaTgas();
   await buildListingAssets(stats);
   console.log(`[wtrb-export] Exported RosterData.lua (${stats.total} entries: ${stats.raidBosses} raids, ${stats.worldBosses} world bosses, ${stats.heroes} heroes, ${stats.battlePets} pets)`);
-  console.log('[wtrb-export] Generated 8 power-of-two 32-bit TGA textures + listing assets.');
+  console.log('[wtrb-export] Generated power-of-two 32-bit TGA textures and listing assets.');
 
   if (shouldPackage) {
     const { zipPath, sizeBytes } = await packageZip();

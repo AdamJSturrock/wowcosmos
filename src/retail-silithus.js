@@ -1,5 +1,4 @@
 // Midnight's UiMap 81 contains old terrain and phase 9491 (The Wound).
-// https://wago.tools/db2/UiMapXMapArt?build=12.1.5.70448
 const woundArtwork = new URL('./retail-silithus-wound.webp', import.meta.url).href;
 const historicalId = 'silithus-before-the-wound';
 

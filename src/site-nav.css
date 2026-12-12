@@ -1,3 +1,5 @@
+@import "./search-dialog.css";
+
 /* ── Shared Site Masthead & Responsive Navigation ──────────────────────── */
 .site-masthead {
   --nav-text: #eee8f7;
@@ -552,6 +554,7 @@
 
 .site-masthead.is-wide .site-nav-dropdown-list:not(:is(:popover-open, .\:popover-open)) {
   display: none;
+  pointer-events: none;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] {
@@ -581,6 +584,11 @@
     0 1px 0 #ffe5b826 inset;
 }
 
+.site-masthead.is-wide .site-nav-dropdown-list[popover]:not([data-nav-positioned]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .site-masthead.is-wide .site-nav-dropdown-list[popover]::backdrop {
   pointer-events: none;
 }
@@ -591,7 +599,7 @@
   gap: 12px;
 }
 
-/* Wide layout: Lore & Tools dropdowns render as crisp vertical icon-card lists */
+/* Wide layout: horizontal icon cards for Lore and Tools. */
 .site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] {
   inline-size: min(92vw, 356px);
   padding: 10px;
@@ -601,6 +609,18 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 7px;
+}
+
+.site-masthead.is-wide #site-tools-menu[popover] {
+  inline-size: min(92vw, 720px);
+}
+
+.site-masthead.is-wide #site-tools-menu[popover]:is(:popover-open, .\:popover-open) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.site-masthead.is-wide #site-tools-menu[popover] > li {
+  display: grid;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] a.site-nav-dropdown-link {
@@ -721,6 +741,55 @@
   max-inline-size: 28ch;
 }
 
+.site-masthead.is-wide .site-nav-dropdown-list[popover] > .site-nav-game-featured {
+  grid-column: 1 / -1;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured a.site-nav-dropdown-link {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-block-size: 108px;
+  gap: 20px;
+  text-align: start;
+  background:
+    radial-gradient(ellipse 60% 150% at 14% 18%, #a05be647, transparent 76%),
+    linear-gradient(145deg, #282035, #171122 72%);
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured a.site-nav-dropdown-link::after {
+  display: block;
+  inset: 0 0 0 40%;
+  height: auto;
+  background:
+    linear-gradient(90deg, #180f2300, #180f2344),
+    url('/src/trivia-table.webp') center 15% / cover;
+  mask-image: linear-gradient(90deg, transparent 5%, #000 70%);
+  pointer-events: none;
+  opacity: .48;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-logo-wrap {
+  flex: 0 0 min(178px, 33%);
+  inline-size: min(178px, 33%);
+  block-size: 84px;
+  padding: 0;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-logo {
+  max-inline-size: 100%;
+  max-block-size: 84px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-copy {
+  position: relative;
+  z-index: 1;
+  align-items: flex-start;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-desc {
+  max-inline-size: none;
+}
+
 .site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-badge {
   inset-block-start: 10px;
   inset-inline-end: 10px;
@@ -766,13 +835,13 @@
     transition-behavior: allow-discrete;
   }
 
-  .site-masthead.is-wide .site-nav-dropdown-list[popover]:is(:popover-open, .\:popover-open) {
+  .site-masthead.is-wide .site-nav-dropdown-list[popover][data-nav-positioned]:is(:popover-open, .\:popover-open) {
     opacity: 1;
     translate: 0 0;
   }
 
   @starting-style {
-    .site-masthead.is-wide .site-nav-dropdown-list[popover]:is(:popover-open, .\:popover-open) {
+    .site-masthead.is-wide .site-nav-dropdown-list[popover][data-nav-positioned]:is(:popover-open, .\:popover-open) {
       opacity: 0;
       translate: 0 -6px;
     }
@@ -1010,35 +1079,6 @@
   font: inherit;
   text-decoration: none;
   cursor: pointer;
-}
-
-.home-footer nav .footer-report-issue {
-  color: var(--accent, #ddd0ff);
-  font-weight: 500;
-}
-
-.home-footer nav .footer-report-issue:is(:hover, :focus-visible) {
-  color: var(--gold-bright, #ffe5b8);
-  text-decoration: underline;
-}
-
-.library-footer nav .footer-report-issue,
-.policy-footer nav .footer-report-issue {
-  color: inherit;
-}
-
-.library-footer nav .footer-report-issue:is(:hover, :focus-visible),
-.policy-footer nav .footer-report-issue:is(:hover, :focus-visible) {
-  color: var(--gold, #efc98e);
-  text-decoration: underline;
-}
-
-.docs-footer-links .footer-report-issue {
-  color: var(--docs-gold, #efc98e);
-}
-
-.docs-footer-links .footer-report-issue:is(:hover, :focus-visible) {
-  text-decoration: underline;
 }
 
 /* ── High-Contrast / Forced Colors ─────────────────────────────────────── */

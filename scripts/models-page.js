@@ -8,7 +8,7 @@ import {
   ogLocaleMetaHtml,
   tr,
 } from '../src/i18n.js';
-import { atlasRootPath, modelsEmbedDocsPath, modelsEmbedPath, modelsPath, tourPath, toursPath } from '../src/library-paths.js';
+import { atlasRootPath, modelAtlasPath, modelsEmbedDocsPath, modelsEmbedPath, modelsPath, tourPath, toursPath } from '../src/library-paths.js';
 import { expansions } from '../src/expansion-timeline.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
@@ -16,6 +16,7 @@ import { bossRowKey, visibleShardCount } from '../src/model-catalog-counts.js';
 import { getShowcaseLore } from '../src/model-lore.js';
 import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
 import { formatTemplate } from './catalogue-page.js';
+import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
 
@@ -87,7 +88,7 @@ function dossierCategoryLabel(cat, locale) {
   return tr('Dungeon Boss', locale);
 }
 
-function renderDefaultModelDossier(locale, { locAtlas, locModels }) {
+function renderDefaultModelDossier(locale, locModels) {
   const manifestEntry = showcase3DManifest[DEFAULT_DOSSIER_SLUG] || {};
   const fallbackLore = getShowcaseLore(DEFAULT_DOSSIER_SLUG) || {};
   const rec = defaultDossierRecord || {
@@ -122,7 +123,7 @@ function renderDefaultModelDossier(locale, { locAtlas, locModels }) {
   const emittersText = emitters > 0
     ? `${emitters} ${tr(emitters === 1 ? 'emitter' : 'emitters', locale)}`
     : tr('None', locale);
-  const atlasUrl = rec.atlas ? `${locAtlas}${rec.atlas}` : locAtlas;
+  const atlasUrl = modelAtlasPath(rec, locale);
   const wikiSlug = String(rec.wiki || '').trim();
   const tourId = String(rec.tourId || '').trim();
   const related = Array.isArray(rec.related) ? rec.related : [];
@@ -184,7 +185,7 @@ function renderDefaultModelDossier(locale, { locAtlas, locModels }) {
               <dd>${escape(factionText)}</dd>
             </div>` : ''}
             ${heightText ? `<div class="model-dossier-fact">
-              <dt>${escape(tr('True Warcraft Height', locale))}</dt>
+              <dt>${escape(tr('In-game model height', locale))}</dt>
               <dd class="model-dossier-fact-height">
                 <span>${escape(heightText)}</span>
                 <button type="button" class="model-dossier-compare-btn" data-dossier-compare="anduin-high-king">${escape(tr('Compare vs Human', locale))}</button>
@@ -405,6 +406,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
   <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/site-footer.css">
   <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/models.css">
   <script type="module" src="/src/analytics.js"></script>
@@ -1407,8 +1409,9 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </dialog>
   </main>
+  ${renderSiteFooter({ locale, basePath: modelsPath })}
 
-  ${renderDefaultModelDossier(locale, { locAtlas, locModels })}
+  ${renderDefaultModelDossier(locale, locModels)}
 </body>
 </html>\n`;
 }

@@ -102,8 +102,12 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
     if (await panel.isVisible()) await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'hidden' });
     assert.ok(await isFocused(launcher));
+    assert.equal(new URL(page.url()).searchParams.has('tour'), false);
+    await launcher.press('Enter');
+    await page.waitForURL(url => url.searchParams.get('tour') === tourId && url.searchParams.get('stop') === 'stratholme-culling');
+    assert.equal(await play.getAttribute('data-playing'), 'false', 'reopen restores the chapter while keeping playback paused');
     assert.deepEqual(errors, []);
-    console.log(`PASS ${name} missing chapter audio recovers on Play and Escape restores focus`);
+    console.log(`PASS ${name} audio retries, keyboard focus returns, and reopening restores the paused chapter`);
   } finally {
     await browser.close();
   }

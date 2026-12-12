@@ -1,19 +1,30 @@
+import { archivesPath } from '../src/archives-catalog.js';
 import { escape } from '../src/cartography.js';
+import { searchCopy } from '../src/search-copy.js';
+import { renderSearchDialog } from './search-dialog.js';
 import { DEFAULT_LOCALE, localizePath, renderLanguageSwitcher, tr } from '../src/i18n.js';
 import {
   addonPath,
   atlasRootPath,
   bossQuizPath,
   communityPath,
+  dataAtlasPath,
+  faqPath,
+  questChainsPath,
+  guidesPath,
   galleryPath,
+  itemsPath,
   libraryPath,
   modelsEmbedDocsPath,
   modelsPath,
+  newsPath,
   playPath,
+  questHelpPath,
   shipHuntPath,
   spacePath,
   storePath,
   toursPath,
+  triviaPath,
   videosPath,
 } from '../src/library-paths.js';
 
@@ -29,11 +40,28 @@ const NAV_DROPDOWN_ICONS = {
 
 export const SITE_LORE_ITEMS = [
   {
+    key: 'Warcraft News',
+    label: 'Warcraft News',
+    desc: 'Game updates and the places they affect',
+    path: newsPath,
+    englishOnly: true,
+    icon: 'book',
+    accent: 'gold',
+  },
+  {
     key: 'Audio Tours',
     label: 'Audio Tours',
     desc: '106 narrated lore journeys & boss-by-boss raid tours',
     path: toursPath,
     icon: 'headphones',
+    accent: 'gold',
+  },
+  {
+    key: 'Archives',
+    label: 'Azeroth Archives',
+    desc: 'Comics, machinima, audio stories & player culture',
+    path: archivesPath,
+    icon: 'book',
     accent: 'gold',
   },
   {
@@ -63,6 +91,16 @@ export const SITE_LORE_ITEMS = [
 ];
 
 export const SITE_GAMES_ITEMS = [
+  {
+    key: 'WoWCosmos Trivia',
+    label: 'WoWCosmos Trivia',
+    desc: 'Draw cards and collect six seals in Warcraft trivia',
+    path: triviaPath,
+    englishOnly: true,
+    featured: true,
+    logo: '/src/trivia-wordmark.webp',
+    accent: 'violet',
+  },
   {
     key: 'Ship Hunt',
     label: 'Draenei Ship Hunt',
@@ -103,6 +141,50 @@ export const SITE_GAMES_ITEMS = [
 
 export const SITE_TOOLS_ITEMS = [
   {
+    key: 'Quest Help',
+    label: 'Quest Help',
+    desc: 'Find quest objectives and get past stuck steps',
+    path: questHelpPath,
+    icon: 'book',
+    accent: 'gold',
+  },
+  {
+    key: 'Azeroth by the Numbers',
+    label: 'Azeroth by the Numbers',
+    desc: 'Explore city populations, world records and changes across eras',
+    path: dataAtlasPath,
+    englishOnly: true,
+    icon: 'book',
+    accent: 'violet',
+  },
+  {
+    key: 'Items',
+    label: 'Items & Mounts',
+    desc: 'Find loot sources, routes and 3D appearances',
+    path: itemsPath,
+    englishOnly: true,
+    icon: 'cube',
+    accent: 'gold',
+  },
+  {
+    key: 'Quest Chains',
+    label: 'Quest Chains',
+    desc: 'Follow quests in order and copy in-game waypoints',
+    path: questChainsPath,
+    englishOnly: true,
+    icon: 'book',
+    accent: 'gold',
+  },
+  {
+    key: 'WoW FAQ',
+    label: 'WoW FAQ',
+    desc: 'Find answers about quests, maps and Warcraft lore',
+    path: faqPath,
+    englishOnly: true,
+    icon: 'book',
+    accent: 'violet',
+  },
+  {
     key: '3D Models',
     label: '3D Model Viewer',
     desc: 'Inspect 5,000+ live 3D raid bosses, heroes, mounts & pets',
@@ -132,6 +214,7 @@ export const SITE_TOOLS_ITEMS = [
 
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
+  { key: 'WoW Guides', label: 'Guides', path: guidesPath, englishOnly: true },
   { key: 'Lore', label: 'Lore', id: 'site-lore-menu', layout: 'list', children: SITE_LORE_ITEMS },
   { key: 'Games', label: 'Games', id: 'site-games-menu', layout: 'games', children: SITE_GAMES_ITEMS },
   { key: 'Tools', label: 'Tools', id: 'site-tools-menu', layout: 'list', children: SITE_TOOLS_ITEMS },
@@ -139,7 +222,7 @@ export const SITE_NAV_ITEMS = [
   { key: 'Store', label: 'Store', path: storePath },
 ];
 
-export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE } = {}) {
+export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE, localized = true } = {}) {
   const homeHref = localizePath('/', locale);
   const itemsHtml = SITE_NAV_ITEMS.map((item) => {
     if (Array.isArray(item.children)) {
@@ -147,7 +230,8 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
       const layout = item.layout || 'games';
       const hasCurrent = item.children.some((child) => child.key === page);
       const childrenHtml = item.children.map((child) => {
-        const href = localizePath(child.path, locale);
+        const href = child.englishOnly ? child.path : localizePath(child.path, locale);
+        const languageAttr = child.englishOnly ? ' lang="en" hreflang="en"' : '';
         const currentAttr = page === child.key ? ' aria-current="page"' : '';
         const accentAttr = child.accent ? ` data-game-accent="${escape(child.accent)}"` : '';
         const badgeHtml = child.badge
@@ -158,8 +242,8 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
           : (child.icon && NAV_DROPDOWN_ICONS[child.icon]
             ? `<span class="site-nav-item-icon" aria-hidden="true">${NAV_DROPDOWN_ICONS[child.icon]}</span>`
             : '');
-        return `<li>
-              <a class="site-nav-dropdown-link" href="${escape(href)}"${currentAttr}${accentAttr}>
+        return `<li${child.featured ? ' class="site-nav-game-featured"' : ''}>
+              <a class="site-nav-dropdown-link" href="${escape(href)}"${languageAttr}${currentAttr}${accentAttr}>
                 ${badgeHtml}
                 ${mediaHtml}
                 <span class="site-nav-game-copy">
@@ -189,11 +273,12 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
           </li>`;
     }
 
-    const { key, label, path, cta } = item;
-    const href = localizePath(path, locale);
+    const { key, label, path, cta, englishOnly } = item;
+    const href = englishOnly ? path : localizePath(path, locale);
+    const languageAttr = englishOnly ? ' lang="en" hreflang="en"' : '';
     const classAttr = cta ? ' class="site-nav-atlas-cta"' : '';
     const currentAttr = page === key ? ' aria-current="page"' : '';
-    return `<li><a${classAttr} href="${escape(href)}"${currentAttr}>${escape(tr(label, locale))}</a></li>`;
+    return `<li><a${classAttr} href="${escape(href)}"${languageAttr}${currentAttr}>${escape(tr(label, locale))}</a></li>`;
   }).join('\n          ');
 
   return `<header class="site-masthead">
@@ -218,6 +303,11 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
         <ul id="site-nav-menu" class="site-nav-menu" popover="auto">
           ${itemsHtml}
         </ul>
+        <a class="site-search-trigger" data-site-search href="${escape(localizePath('/search/', locale))}" aria-label="${escape(searchCopy(locale).title)}" title="${escape(searchCopy(locale).title)}"${page === 'Search' ? ' aria-current="page"' : ''}>
+          <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.6 12.6 4 4"/></svg>
+          <span data-search-label>${escape(searchCopy(locale).search)}</span>
+          <kbd data-search-shortcut aria-hidden="true"></kbd>
+        </a>
         <button
           type="button"
           class="site-report-issue-btn"
@@ -232,8 +322,9 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
             <path d="M8 4.4 6.5 2.75M12 4.4l1.5-1.65M3 9.25h3.5M13.5 9.25H17M3.75 13l2.75-1.25M16.25 13l-2.75-1.25M3.75 5.75 6.5 7M16.25 5.75 13.5 7"/>
           </svg>
         </button>
-        ${renderLanguageSwitcher({ basePath, locale, variant: 'catalogue' })}
+        ${localized ? renderLanguageSwitcher({ basePath, locale, variant: 'catalogue' }) : ''}
       </nav>
     </div>
-  </header>`;
+  </header>
+  ${renderSearchDialog(locale)}`;
 }

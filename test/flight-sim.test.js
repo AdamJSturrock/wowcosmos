@@ -453,6 +453,45 @@ test('createEarthControls renders optional Flight Simulator button next to Pegma
   }
 });
 
+test('instance dock hides Flight Simulator and switches Pegman to an interior action', () => {
+  const { doc } = createMockDom();
+  const events = [];
+  const controls = createEarthControls({
+    container: doc.createElement('div'),
+    onFlightSim: () => events.push('flight'),
+    onPegmanPointerDown: () => events.push('drag'),
+    onPegmanToggle: () => events.push('coverage'),
+    onPegmanOpen: () => events.push('open instance'),
+  });
+  const { flightSim, pegman } = controls.buttons;
+  try {
+    controls.update({ flightSimHidden: true, pegmanOpensDialog: true });
+    assert.equal(flightSim.hidden, true);
+    assert.equal(pegman.getAttribute('aria-pressed'), null);
+    assert.equal(pegman.getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(pegman.getAttribute('aria-controls'), 'streetview-dialog');
+    assert.equal(pegman.getAttribute('title'), 'Open instance Street View');
+    flightSim.click();
+    pegman.dispatchEvent({ type: 'pointerdown', button: 0 });
+    pegman.click();
+    assert.deepEqual(events, ['open instance']);
+
+    controls.update({ pegmanHidden: true, pegmanOpensDialog: false });
+    pegman.dispatchEvent({ type: 'pointerdown', button: 0 });
+    pegman.click();
+    assert.deepEqual(events, ['open instance']);
+
+    controls.update({ flightSimHidden: false, pegmanHidden: false });
+    assert.equal(pegman.getAttribute('aria-haspopup'), null);
+    pegman.dispatchEvent({ type: 'pointerdown', button: 0 });
+    pegman.click();
+    flightSim.click();
+    assert.deepEqual(events, ['open instance', 'drag', 'coverage', 'flight']);
+  } finally {
+    controls.dispose();
+  }
+});
+
 test('stopping during world selection cancels takeoff and a failed retry leaves the atlas usable', async t => {
   const { doc } = createMockDom();
   const status = doc.createElement('p');

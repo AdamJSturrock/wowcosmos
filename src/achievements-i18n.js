@@ -1,8 +1,13 @@
 import { getLocale, tr } from './i18n.js';
 
+export const unsavedProgressNotice = 'Progress could not be saved. Changes only apply in this tab.';
+export const resetSaveFailureNotice = 'Could not update saved progress. Try again.';
+
 export const achievementsTranslations = {
   fr: {
     Achievements: 'Hauts faits',
+    [unsavedProgressNotice]: 'La progression n’a pas pu être enregistrée. Les changements s’appliquent uniquement à cet onglet.',
+    [resetSaveFailureNotice]: 'Impossible de modifier la progression enregistrée. Réessayez.',
     'Close achievements': 'Fermer les hauts faits',
     'Achievement Earned': 'Haut fait accompli',
     'Achievement notifications': 'Notifications de hauts faits',
@@ -225,6 +230,8 @@ export const achievementsTranslations = {
     progressLabel: (cur, max) => `${cur} / ${max}`,
   },
   es: {
+    [unsavedProgressNotice]: 'No se ha podido guardar el progreso. Los cambios solo se aplican en esta pestaña.',
+    [resetSaveFailureNotice]: 'No se ha podido actualizar el progreso guardado. Inténtalo de nuevo.',
     Achievements: 'Logros',
     'Close achievements': 'Cerrar logros',
     'Achievement Earned': 'Logro obtenido',
@@ -448,6 +455,8 @@ export const achievementsTranslations = {
     progressLabel: (cur, max) => `${cur} / ${max}`,
   },
   de: {
+    [unsavedProgressNotice]: 'Der Fortschritt konnte nicht gespeichert werden. Änderungen gelten nur in diesem Tab.',
+    [resetSaveFailureNotice]: 'Der gespeicherte Fortschritt konnte nicht geändert werden. Versuche es erneut.',
     Achievements: 'Erfolge',
     'Close achievements': 'Erfolge schließen',
     'Achievement Earned': 'Erfolg errungen',
@@ -671,6 +680,8 @@ export const achievementsTranslations = {
     progressLabel: (cur, max) => `${cur} / ${max}`,
   },
   it: {
+    [unsavedProgressNotice]: 'Impossibile salvare i progressi. Le modifiche valgono solo in questa scheda.',
+    [resetSaveFailureNotice]: 'Impossibile aggiornare i progressi salvati. Riprova.',
     Achievements: 'Imprese',
     'Close achievements': 'Chiudi imprese',
     'Achievement Earned': 'Impresa compiuta',

@@ -1,6 +1,8 @@
 // Space Combat, AI Squadrons, Authentic WoW glTF Animations & AAA 10/10 Shattering VFX
 // for Great Dark Beyond.
 
+import { computeLeadPosition } from './flight-physics.js';
+
 // Reusable glTF AnimationMixer controller supporting authentic WoW clips:
 // Stand (loop), Attack, Cast, Roar, Death (one-shots with clean crossfade back to Stand).
 export function createModelAnimController(THREE, root, animations = []) {
@@ -1378,6 +1380,7 @@ export function createCombatSystem({
   const flares = [];
   const wingmen = [];
 
+  let elapsedCombat = 0;
   let nextEnemyId = 1;
   let lockedTargetId = null;
 
@@ -2020,7 +2023,7 @@ export function createCombatSystem({
   }
 
   // ── SPAWN ENEMY VESSEL ────────────────────────────────────────────────
-  function spawnEnemy(type = 'fighter', position = new THREE.Vector3(0, 0, -240), { withWarp = false } = {}) {
+  function spawnEnemy(type = 'fighter', position = new THREE.Vector3(0, 0, -240), { withWarp = false, threat = null } = {}) {
     const spec = ENEMY_SPECS[type] || ENEMY_SPECS.fighter;
     const root = new THREE.Group();
     root.position.copy(position);
@@ -2073,6 +2076,8 @@ export function createCombatSystem({
       damage: spec.damage,
       score: spec.score,
       debrisCount: spec.debrisCount,
+      patrol: threat ? { threat, home: position.clone(), engaged: false } : null,
+      wingPair: null,
       alive: true,
       state: 'active', // 'active' | 'dying' | 'dead'
       deathTimer: 0,
@@ -2130,7 +2135,7 @@ export function createCombatSystem({
     return enemy;
   }
 
-  function spawnWave({ center, count = 4, includeBattleship = false, includeCorvette = true } = {}) {
+  function spawnWave({ center, count = 4, includeBattleship = false, includeCorvette = true, threat = null } = {}) {
     const origin = center ? center.clone() : new THREE.Vector3(0, 0, -280);
     const spawned = [];
     for (let i = 0; i < count; i++) {
@@ -2142,11 +2147,21 @@ export function createCombatSystem({
         origin.z + Math.sin(angle) * dist,
       );
       const type = includeCorvette && i === 0 && count >= 3 ? 'corvette' : 'fighter';
-      spawned.push(spawnEnemy(type, pos, { withWarp: true }));
+      spawned.push(spawnEnemy(type, pos, { withWarp: true, threat }));
     }
     if (includeBattleship) {
       const capPos = origin.clone().add(new THREE.Vector3(0, 32, -160));
-      spawned.push(spawnEnemy('battleship', capPos, { withWarp: true }));
+      spawned.push(spawnEnemy('battleship', capPos, { withWarp: true, threat }));
+    }
+    if (threat?.attackRun) {
+      const fighters = spawned.filter(enemy => enemy.type === 'fighter');
+      for (let i = 0; i + 1 < fighters.length; i += 2) {
+        const first = fighters[i];
+        const second = fighters[i + 1];
+        const pair = { first, second, startedAt: null };
+        first.wingPair = pair;
+        second.wingPair = pair;
+      }
     }
     return spawned;
   }
@@ -3515,9 +3530,29 @@ export function createCombatSystem({
   }
 
   // ── MAIN COMBAT UPDATE LOOP ───────────────────────────────────────────
+  function advanceEnemy(e, desiredDir, dt, speed, obstacles) {
+    if (obstacles) {
+      applyObstacleAvoidanceToDir(e.position, desiredDir, obstacles, e.radius);
+    }
+    if (forwardAxis.dot(desiredDir) < -0.999) {
+      tmpQuat.setFromAxisAngle(upAxis, Math.PI);
+    } else {
+      tmpQuat.setFromUnitVectors(forwardAxis, desiredDir);
+    }
+    e.quaternion.slerp(tmpQuat, 1 - Math.exp(-e.turnRate * (e.patrol?.threat.turnBoost ?? 1) * dt));
+    const forward = tmpV2.set(0, 0, -1).applyQuaternion(e.quaternion);
+    e.velocity.copy(forward).multiplyScalar(speed);
+    e.position.addScaledVector(e.velocity, dt);
+    if (obstacles) {
+      clampOutsideObstacles(e.position, e.velocity, obstacles, e.radius);
+    }
+    return forward;
+  }
+
   function update(dt, {
     playerPos,
     playerQuat,
+    playerVelocity = null,
     playerRadius = 9,
     paused = false,
     obstacles = [],
@@ -3530,6 +3565,8 @@ export function createCombatSystem({
       ? Math.min(0.05, Math.max(0.001, rawDt))
       : safeDt;
     const hasObstacles = Array.isArray(obstacles) && obstacles.length > 0;
+    const flightObstacles = hasObstacles ? obstacles : null;
+    elapsedCombat += safeDt;
 
     if (killSlowMoTimer > 0) {
       killSlowMoTimer = Math.max(0, killSlowMoTimer - realDt);
@@ -3857,9 +3894,24 @@ export function createCombatSystem({
 
       // Active AI Flight Behavior (Battleship, Corvette, Fighter)
       if (playerPos) {
-        tmpV1.copy(playerPos).sub(e.position);
-        const dist = tmpV1.length();
-        const dirToPlayer = dist > 1e-4 ? tmpV1.normalize() : tmpV1.set(0, 0, -1);
+        const dirToPlayer = tmpV5.copy(playerPos).sub(e.position);
+        const dist = dirToPlayer.length();
+        if (dist > 1e-4) dirToPlayer.divideScalar(dist);
+        else dirToPlayer.set(0, 0, -1);
+
+        const patrol = e.patrol;
+        const threat = patrol?.threat;
+        if (patrol) {
+          const range = patrol.engaged ? threat.pursuitRange : threat.detectionRange;
+          patrol.engaged = playerPos.distanceToSquared(patrol.home) <= range * range;
+          if (!patrol.engaged) {
+            const angle = elapsedCombat * 0.31 + e.strafeSeed;
+            const course = tmpV3.set(Math.cos(angle) * 145, Math.sin(angle * 0.5) * 30, Math.sin(angle) * 145)
+              .add(patrol.home).sub(e.position).normalize();
+            advanceEnemy(e, course, safeDt, e.speed * 0.55, flightObstacles);
+            continue;
+          }
+        }
 
         if (e.type === 'battleship') {
           // Capital ship circles majestically at broadside range & launches Fel Meteor bombardments
@@ -3920,10 +3972,31 @@ export function createCombatSystem({
             }
           }
         } else {
-          // Fighter & Corvette swarming dogfight AI (dive, strafe, break away when close)
+          const pair = e.wingPair;
+          let flanking = false;
+          if (pair?.first.alive && pair?.second.alive) {
+            pair.startedAt ??= elapsedCombat;
+            const run = (elapsedCombat - pair.startedAt) / threat.attackRun;
+            const firstAttacks = Math.floor(run) % 2 === 0;
+            flanking = (e === pair.first) !== firstAttacks && run % 1 < 0.42;
+          }
+
+          const fireRange = threat?.fireRange ?? 560;
+          const aimDir = tmpV4.copy(dirToPlayer);
+          if (threat?.aimLead && playerVelocity && dist < fireRange) {
+            const lead = computeLeadPosition(e.position, e.projectileSpeed, playerPos, playerVelocity);
+            aimDir.set(lead.x, lead.y, lead.z).lerp(playerPos, 1 - threat.aimLead).sub(e.position).normalize();
+          }
+
           e.strafeSeed += safeDt * 1.3;
-          const desiredDir = dirToPlayer.clone();
-          if (dist < 115) {
+          const desiredDir = tmpV3.copy(aimDir);
+          if (flanking) {
+            const side = e === pair.first ? -1 : 1;
+            desiredDir.set(side * 250, 30, 230);
+            if (playerQuat) desiredDir.applyQuaternion(playerQuat);
+            desiredDir.add(playerPos).sub(e.position).normalize();
+          } else if (dist < (threat?.breakRange ?? 115)) {
+            desiredDir.copy(dirToPlayer);
             // Break off into dramatic banking evasion weave
             desiredDir.negate();
             desiredDir.x += Math.cos(e.strafeSeed) * 0.75;
@@ -3934,34 +4007,19 @@ export function createCombatSystem({
             desiredDir.y += Math.cos(e.strafeSeed * 0.9) * 0.18;
             desiredDir.normalize();
           }
-          if (hasObstacles) {
-            applyObstacleAvoidanceToDir(e.position, desiredDir, obstacles, e.radius);
-          }
+          const fwd = advanceEnemy(e, desiredDir, safeDt, e.speed, flightObstacles);
 
-          if (forwardAxis.dot(desiredDir) < -0.999) {
-            tmpQuat.setFromAxisAngle(upAxis, Math.PI);
-          } else {
-            tmpQuat.setFromUnitVectors(forwardAxis, desiredDir);
-          }
-          e.quaternion.slerp(tmpQuat, 1 - Math.exp(-e.turnRate * safeDt));
-          const fwd = tmpV2.set(0, 0, -1).applyQuaternion(e.quaternion);
-          e.velocity.copy(fwd).multiplyScalar(e.speed);
-          e.position.addScaledVector(e.velocity, safeDt);
-          if (hasObstacles) {
-            clampOutsideObstacles(e.position, e.velocity, obstacles, e.radius);
-          }
-
-          // Fire emerald fel / Sunfury bolts when facing player
+          // The flanking ship holds fire while it moves into position for the second pass.
           e.fireCooldown -= safeDt;
-          if (e.fireCooldown <= 0 && dist < 560 && fwd.dot(dirToPlayer) > 0.72) {
-            e.fireCooldown = e.fireRate * (0.8 + Math.random() * 0.5);
+          if (!flanking && e.fireCooldown <= 0 && dist < fireRange && fwd.dot(aimDir) > 0.72) {
+            e.fireCooldown = e.fireRate * (threat?.fireInterval ?? 1) * (0.8 + Math.random() * 0.5);
             const shots = e.type === 'corvette' ? [-4, 4] : [0];
             const isSunfury = e.name && (e.name.includes('Sunfury') || e.name.includes('Tempest'));
             const boltColor = isSunfury ? 0xf294ff : 0x4eff78;
             for (const offset of shots) {
               fireProjectile({
                 origin: e.position.clone().add(new THREE.Vector3(offset, 0, 0)),
-                direction: dirToPlayer.clone().add(new THREE.Vector3(
+                direction: aimDir.clone().add(new THREE.Vector3(
                   (Math.random() - 0.5) * 0.05,
                   (Math.random() - 0.5) * 0.05,
                   (Math.random() - 0.5) * 0.05,
@@ -3979,7 +4037,7 @@ export function createCombatSystem({
           if (e.type === 'corvette') {
             e.barrageCooldown -= safeDt;
             if (e.barrageCooldown <= 0 && dist < 680 && fwd.dot(dirToPlayer) > 0.6) {
-              e.barrageCooldown = 7.5 + Math.random() * 3.5;
+              e.barrageCooldown = (7.5 + Math.random() * 3.5) * (threat?.missileInterval ?? 1);
               fireEnemySeekerMissile({
                 origin: e.position.clone(),
                 direction: dirToPlayer.clone(),
@@ -4671,6 +4729,7 @@ export function createCombatSystem({
     clearWingmen();
     resetDamageCallouts();
     killSlowMoTimer = 0;
+    elapsedCombat = 0;
     wingmanChatterCooldown = 0;
     lockedTargetId = null;
   }

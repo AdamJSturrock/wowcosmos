@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import opentype from 'opentype.js';
 import { libraryCoverLayer } from './library-card-cover.js';
+import { gallerySocialCard } from './gallery-page.js';
 import { audioTours, voiceForTour } from '../src/audio-tours-data.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
@@ -796,6 +797,7 @@ export async function renderTourCard(tour, projectRoot) {
 }
 
 export const sectionSocialCards = [
+  gallerySocialCard,
   {
     path: '/social/models.png',
     kicker: 'INTERACTIVE 3D STUDIO',
@@ -847,6 +849,14 @@ export const sectionSocialCards = [
     backdrop: 'src/audio-tours/art/raid-icecrown-frozen-throne.webp',
   },
   {
+    path: '/social/trivia.png',
+    kicker: 'WORLD OF WARCRAFT QUIZ',
+    title: 'WoWCosmos Trivia',
+    subtitle: 'Six categories. Three difficulties.',
+    backdrop: 'src/home-hero-cosmos.webp',
+    hero: 'src/trivia-crest.webp',
+  },
+  {
     path: '/social/wowguesser.png',
     layout: 'wowguesser',
     kicker: '360° AZEROTH CHALLENGE',
@@ -879,6 +889,7 @@ const SECTION_THEMES = {
   '/social/store.png': themes.astral,
   '/social/digital-store.png': themes.ember,
   '/social/boss-quiz.png': themes.ember,
+  '/social/trivia.png': themes.gilded,
   '/social/wowguesser.png': themes.gilded,
   '/social/space.png': themes.tide,
   '/social/merchandise.png': themes.verdant,
@@ -1237,19 +1248,20 @@ export async function renderSectionCard(section, projectRoot) {
   if (section.layout === 'space-sim') return renderSpaceSimCard(section, root, cache);
   const theme = SECTION_THEMES[section.path] || themeFor({ title: section.title || '', kicker: section.kicker || '' });
 
-  const [logo, font, backdrop] = await Promise.all([
+  const [logo, font, backdrop, hero] = await Promise.all([
     cache.logo,
     cache.font,
     section.backdrop ? realmBackdrop(section, root, cache).catch(() => null) : null,
+    section.hero ? loadLogoContain(root, section.hero, 392, 392) : null,
   ]);
 
   const title = section.title || 'WoWCosmos';
   const kickerText = (section.kicker || 'WARCRAFT OBSERVATORY').toUpperCase();
   const titleSize = title.length < 18 ? 76 : title.length < 24 ? 68 : 62;
-  const heading = layoutType(font, title, { size: titleSize, width: 740, height: 170 });
-  const kicker = layoutType(font, kickerText, { size: 22, width: 680, height: 28, tracking: 2.8 });
+  const heading = layoutType(font, title, { size: titleSize, width: hero ? 660 : 740, height: 170 });
+  const kicker = layoutType(font, kickerText, { size: 22, width: hero ? 620 : 680, height: 28, tracking: 2.8 });
   const subtitle = section.subtitle
-    ? layoutType(font, section.subtitle, { size: 25, width: 720, height: 70, tracking: 0.5 })
+    ? layoutType(font, section.subtitle, { size: 25, width: hero ? 650 : 720, height: 70, tracking: 0.5 })
     : null;
 
   const gapKicker = 22;
@@ -1300,11 +1312,14 @@ export async function renderSectionCard(section, projectRoot) {
     ? sharp(backdrop)
     : sharp(cosmos(theme, section.path || title, false));
 
-  return base
-    .composite([
-      { input: overlay, top: 0, left: 0 },
-      { input: logo, left: 68, top: 52 },
-    ])
-    .png(pngOptions)
-    .toBuffer();
+  const layers = [
+    { input: overlay, top: 0, left: 0 },
+    { input: logo, left: 68, top: 52 },
+  ];
+  if (hero) layers.push({
+    input: hero.data,
+    left: 962 - Math.round(hero.info.width / 2),
+    top: 315 - Math.round(hero.info.height / 2),
+  });
+  return base.composite(layers).png(pngOptions).toBuffer();
 }

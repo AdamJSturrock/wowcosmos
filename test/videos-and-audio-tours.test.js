@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { booksById } from '../scripts/library-catalog.js';
+import { renderLibraryPage } from '../scripts/library-pages.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
+import { watchDetails } from '../scripts/video-watch-details.js';
+import { transcriptFor } from '../scripts/video-watch-transcripts.js';
 import { renderVideoWatchPage } from '../scripts/video-watch-page.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTourCategoryLabel, audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
@@ -20,8 +23,8 @@ import {
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
 import { catalogForExpansion, editions } from '../src/editions.js';
 import { availableAtExpansion, expansionAt, expansionById, expansions } from '../src/expansion-timeline.js';
-import { LOCALES } from '../src/i18n.js';
-import { videoWatchPath } from '../src/library-paths.js';
+import { LOCALES, loadAllLocales } from '../src/i18n.js';
+import { bookPath, videoWatchPath } from '../src/library-paths.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
   videosForPlace, youtubeEmbedUrl, youtubePlayerUrl, youtubeThumbUrl,
@@ -82,7 +85,8 @@ test('videos page renders click-to-load facades, consistent site navigation, and
   assert.ok(videosForPlace('icecrown').length > 0);
 });
 
-test('watch pages publish one prominent player with matching video metadata in every locale', () => {
+test('watch pages publish one prominent player with matching video metadata in every locale', async () => {
+  await loadAllLocales(['core', 'catalogue', 'videos']);
   const origin = 'https://atlas.example';
   for (const locale of LOCALES) {
     for (const video of loreVideos) {
@@ -105,8 +109,52 @@ test('watch pages publish one prominent player with matching video metadata in e
       assert.match(metadata.author.url, /^https:\/\/www\.youtube\.com\/@/);
       assert.equal(metadata.author.url, creatorById.get(video.creator).channelUrl);
       assert.ok(!Object.hasOwn(metadata, 'contentUrl'));
+      const { durationSeconds, chapters, loreNotes, transcriptAvailable } = watchDetails(video, locale);
+      if (durationSeconds) assert.equal(metadata.duration, `PT${durationSeconds}S`);
+      if (chapters.length && durationSeconds >= 30) {
+        assert.equal(metadata.hasPart?.length, chapters.length, canonical);
+        for (const [index, chapter] of chapters.entries()) {
+          const clip = metadata.hasPart[index];
+          assert.equal(clip.startOffset, chapter.start);
+          assert.equal(clip.endOffset, chapters[index + 1]?.start ?? durationSeconds);
+          assert.equal(clip.url, `${canonical}?t=${chapter.start}`);
+          assert.ok(html.includes(`href="?t=${chapter.start}" data-video-start="${chapter.start}"`));
+        }
+      }
+      const transcript = transcriptFor(video.id, locale);
+      assert.equal(html.includes('id="watch-transcript"'), Boolean(transcript), canonical);
+      assert.equal(html.includes('id="watch-transcript-title"'), !transcript && transcriptAvailable, canonical);
+      assert.equal(html.includes('id="watch-lore-notes-title"'), loreNotes.length > 0, canonical);
+      assert.equal(html.includes('id="watch-reading-title"'), Boolean(video.books?.length), canonical);
+      for (const id of video.books || []) {
+        assert.ok(html.includes(`class="watch-book-card" href="${bookPath(id, locale)}"`), id);
+      }
     }
   }
+});
+
+test('lore guides show timestamped transcripts, illustrated reading and connections to the atlas', async () => {
+  await loadAllLocales(['core', 'catalogue', 'videos']);
+  const featuredVideo = loreVideos.find(video => video.featured);
+  const featured = renderVideoWatchPage(featuredVideo, 'https://atlas.example', 'fr', new Set(featuredVideo.books));
+  assert.match(featured, /href="\/fr\/library\/chronicle-volume-1\/"/);
+  assert.match(featured, /\/covers\/chronicle-volume-1-256\.webp/);
+  assert.match(featured, /<details class="watch-transcript-reader" id="watch-transcript">/);
+  assert.match(featured, /<ol lang="en">/);
+  assert.doesNotMatch(featured, /id="watch-transcript-title"/);
+  assert.match(featured, /data-video-start="4431"/);
+  assert.match(featured, /Pourquoi regarder \?/);
+  assert.match(featured, /À lire ensuite/);
+
+  const arthas = renderVideoWatchPage(loreVideos.find(video => video.id === 'b3pro8KJfuw'), 'https://atlas.example', 'fr');
+  assert.ok(arthas.includes('href="/fr/models/arthas-lich-king/"'));
+  assert.ok(arthas.includes('href="/fr/tours/arthas-menethil/"'));
+  const shadowmoon = renderVideoWatchPage(loreVideos.find(video => video.id === 'Wg6R73QpKtA'), 'https://atlas.example');
+  assert.ok(shadowmoon.includes('href="/atlas/retail/black-temple/"'));
+
+  const reciprocal = renderLibraryPage('https://atlas.example', booksById.get('the-demon-soul'), new Set(), 'es');
+  assert.match(reciprocal, /Vídeos relacionados/);
+  assert.ok(reciprocal.includes(`href="${videoWatchPath('QHBwFlFPDDY', 'es')}"`));
 });
 
 test('official expansion trailers cover every WoW era on /videos/ and prioritize into relevant continent and zone lore modals', () => {
@@ -870,11 +918,13 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
     controller.selectStop(1);
     assert.equal(analyticsEvents.at(-1).eventName, 'audio_tour_stop');
     assert.equal(analyticsEvents.at(-1).params.stop_index, 2);
+    storage.set('wowcosmos-audio-resume-v1', JSON.stringify({ 'arthas-menethil': 1, 'sylvanas-windrunner': 3 }));
 
     const speedButton = selectors.get('[data-audio-tour="speed"]');
     speedButton.dataset.audioTour = 'speed';
     panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? speedButton : null) } });
     controller.selectStop(2);
+    assert.deepEqual(JSON.parse(storage.get('wowcosmos-audio-resume-v1')), { 'arthas-menethil': 2, 'sylvanas-windrunner': 3 });
     assert.equal(narrationAudio.defaultPlaybackRate, 1.25, 'changing media source must preserve the speed preference');
 
     narrationAudio.currentTime = 40;
@@ -898,6 +948,11 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
     panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? backAction : null) } });
     controller.startTour('arthas-menethil', null, { autoplay: false });
     assert.equal(narrationAudio.currentTime, 40, 'switching back to the loaded chapter should resume at its current position');
+    const replayAction = { dataset: { audioTour: 'replay' } };
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? replayAction : null) } });
+    assert.equal(controller.isPlaying, true, 'the intro is playing');
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? playButton : null) } });
+    assert.equal(controller.isPlaying, false, 'Pause during the intro does not start the chapter');
     controller.stop();
   } finally {
     globalThis.Audio = origAudio;
@@ -1247,6 +1302,18 @@ test('createAudioTours fires sentence-synced routeCues during timeupdate and rev
         '#retail/era/legion/argus',
       ],
     );
+
+    controller.close();
+    const position = narrationAudio.currentTime;
+    narrationAudio.currentTime = 0;
+    narrationAudio.dispatch('loadedmetadata');
+    assert.equal(navigated.length, 5, 'late metadata cannot move the atlas after closing the tour');
+    narrationAudio.currentTime = position;
+    controller.open();
+    assert.equal(navigated.at(-1).route, '#retail/era/legion/argus', 'reopening restores the current route cue');
+    assert.equal(navigated.length, 6);
+    assert.equal(narrationAudio.paused, true);
+    assert.equal(narrationAudio.currentTime, position);
 
     // 2. Scrubbing back to before the first cue reverts cleanly to Xoroth
     scrubber.value = '50';

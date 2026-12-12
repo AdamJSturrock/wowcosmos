@@ -124,7 +124,10 @@ export function wowheadUrl(kind, id, edition = 'retail', expansion = null) {
   const cleanKind = encodeURIComponent(String(kind));
   const cleanId = encodeURIComponent(String(id));
   const expId = typeof expansion === 'string' ? expansion : expansion?.id;
-  if (edition === 'classic' || edition === 'forever' || expId === 'classic' || expId === 'forever') {
+  if (edition === 'forever' || expId === 'forever') {
+    return '';
+  }
+  if (edition === 'classic' || expId === 'classic') {
     return `https://www.wowhead.com/classic/${cleanKind}=${cleanId}`;
   }
   if (expId === 'burning-crusade') return `https://www.wowhead.com/tbc/${cleanKind}=${cleanId}`;
@@ -355,6 +358,9 @@ export async function loadQuestShard(shardId, baseUrl = '/src/gathering/') {
         return res.json();
       })
       .then(data => {
+        // Lost in Battle advances by inspecting the body at the objective pin.
+        const corpse = getQuestById(data, 4921)?.o?.find(obj => obj.k === 'kill' && obj.n === 'Beaten Corpse');
+        if (corpse) corpse.k = 'obj';
         questShardCache.set(shardId, data);
         pendingQuestFetches.delete(shardId);
         notifyAssetChange();

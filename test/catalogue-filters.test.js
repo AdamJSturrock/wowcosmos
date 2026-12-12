@@ -65,6 +65,106 @@ test('tour search restores deep links and keeps category, query and browser navi
   assert.deepEqual(cards.map(c => c.hidden), [false, false, true]);
 });
 
+test('tour catalogue counts distinct current chapters and refreshes after another tab or a cached return', async t => {
+  const badge = element({ label: '{heard} / {total} heard' });
+  const card = Object.assign(element({ tourCategory: 'character-saga', tourId: 'arthas', tourStopIds: 'first second' }), {
+    querySelector: () => badge,
+  });
+  let saved = { audioTourStops: ['arthas/first', 'arthas/first', 'arthas/removed'] };
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => originalStorage ? Object.defineProperty(globalThis, 'localStorage', originalStorage) : delete globalThis.localStorage);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => JSON.stringify(saved) } });
+  catalogue(t, '/tours/', { '[data-tour-category]': [card] });
+  await import('../src/tours-preview.js?progress');
+  assert.equal(badge.textContent, '1 / 2 heard');
+  saved.audioTourStops.push('arthas/second');
+  window.dispatchEvent(Object.assign(new Event('storage'), { key: 'wowcosmos-achievements-v1' }));
+  assert.equal(badge.textContent, '2 / 2 heard');
+  saved = {};
+  window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+  assert.equal(badge.hidden, true);
+});
+
+test('a stalled standalone tour preview exposes retry and keeps its position', async t => {
+  const play = element({ pauseLabel: 'Pause' });
+  play['aria-label'] = 'Play preview';
+  play.getAttribute = key => play[key];
+  const range = element();
+  const time = element();
+  const status = element({ loadingLabel: 'Loading', errorLabel: 'Try again' });
+  const controls = { '[data-preview-play]': play, '[data-preview-range]': range, '[data-preview-time]': time, '[data-preview-status]': status };
+  const preview = Object.assign(element({ tourPreview: '/fixture.mp3' }), { querySelector: selector => controls[selector] });
+  catalogue(t, '/tours/arthas/', { '[data-tour-preview]': preview });
+  const originalAudio = globalThis.Audio;
+  t.after(() => { globalThis.Audio = originalAudio; });
+  let audio;
+  globalThis.Audio = class extends EventTarget {
+    paused = true;
+    duration = 60;
+    currentTime = 32;
+    constructor() { super(); audio = this; }
+    load() { this.currentTime = 0; }
+    play() { this.paused = false; this.dispatchEvent(new Event('play')); return Promise.resolve(); }
+    pause() { this.paused = true; this.dispatchEvent(new Event('pause')); }
+  };
+  let onTimeout;
+  const schedule = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (handler, delay) => {
+    if (delay === 12_000) { onTimeout = handler; return 1; }
+    return schedule(handler, delay);
+  });
+  await import('../src/tours-preview.js?stall');
+  play.dispatchEvent(new Event('click'));
+  audio.dispatchEvent(new Event('waiting'));
+  assert.equal(status.textContent, 'Loading');
+  onTimeout();
+  assert.equal(status.textContent, 'Try again');
+  assert.equal(play['aria-pressed'], 'false');
+  play.dispatchEvent(new Event('click'));
+  assert.equal(audio.currentTime, 32);
+  assert.equal(audio.paused, false);
+});
+
+test('standalone preview only seeks when a dragged slider is released', async t => {
+  const play = Object.assign(element({ pauseLabel: 'Pause' }), { getAttribute: () => 'Play' });
+  const range = element();
+  const time = element();
+  const status = element();
+  const controls = { '[data-preview-play]': play, '[data-preview-range]': range, '[data-preview-time]': time, '[data-preview-status]': status };
+  const preview = Object.assign(element({ tourPreview: '/fixture.mp3' }), { querySelector: selector => controls[selector] });
+  catalogue(t, '/tours/arthas/', { '[data-tour-preview]': preview });
+
+  const originalAudio = globalThis.Audio;
+  t.after(() => { globalThis.Audio = originalAudio; });
+  let audio;
+  globalThis.Audio = class extends EventTarget {
+    duration = 60;
+    currentTime = 10;
+    constructor() { super(); audio = this; }
+  };
+  const pointer = (type, pointerId) => Object.assign(new Event(type), { pointerId, isPrimary: true, button: 0 });
+  await import('../src/tours-preview.js?scrub');
+  assert.equal(time.textContent, '0:10 / 1:00');
+  range.dispatchEvent(pointer('pointerdown', 2));
+  range.value = '700';
+  range.dispatchEvent(new Event('input'));
+  audio.dispatchEvent(new Event('timeupdate'));
+  assert.equal(range.value, '700');
+  assert.equal(audio.currentTime, 10);
+  assert.equal(time.textContent, '0:42 / 1:00');
+  window.dispatchEvent(pointer('pointerup', 3));
+  assert.equal(audio.currentTime, 10);
+  window.dispatchEvent(pointer('pointerup', 2));
+  assert.equal(audio.currentTime, 42);
+
+  audio.duration = 50;
+  audio.dispatchEvent(new Event('durationchange'));
+  assert.equal(time.textContent, '0:42 / 0:50');
+  range.value = '400';
+  range.dispatchEvent(new Event('input'));
+  assert.equal(audio.currentTime, 20);
+});
+
 test('gallery reset removes stale deep link filters and leaves unrelated URL parameters intact', async t => {
   const search = element();
   const reset = element();

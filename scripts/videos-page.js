@@ -7,6 +7,7 @@ import {
   youtubeThumbUrl, youtubeWatchUrl,
 } from '../src/lore-videos.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
+import { renderArchivesShelf } from './archives-shelf.js';
 import { booksById } from './library-catalog.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 
@@ -109,6 +110,7 @@ export function renderVideosPage(origin, locale = DEFAULT_LOCALE) {
     undefined,
     locale,
   );
+  const fanFilms = renderArchivesShelf('machinima', locale);
   const featured = loreVideos.find(video => video.featured) || loreVideos[0];
   const featuredCreator = creatorById.get(featured.creator);
   const featuredCreatorName = featuredCreator ? tr(featuredCreator.name, locale) : '';
@@ -212,7 +214,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     basePath: videosPath,
     locale,
     head,
-    assets: '<link rel="stylesheet" href="/src/brand-icons.css"><link rel="stylesheet" href="/src/videos.css"><script type="module" src="/src/videos-page.js"></script>',
+    assets: `<link rel="stylesheet" href="/src/brand-icons.css"><link rel="stylesheet" href="/src/videos.css">${fanFilms ? '<link rel="stylesheet" href="/src/archives-shelf.css">' : ''}<script type="module" src="/src/videos-page.js"></script>`,
     body: `<header class="videos-hero">
       <div class="videos-hero-grid">
         <div class="videos-hero-copy">
@@ -220,6 +222,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
           <h1>${escape(tr('Warcraft lore videos', locale))}</h1>
           <p>${heroLead}</p>
           <nav aria-label="${escape(tr('Video collections', locale))}">${shelves.map(shelf => `<a href="#${escape(shelf.id)}">${escape(shelf.title)}</a>`).join('')}</nav>
+          ${fanFilms ? `<a class="videos-fan-films-jump" href="#archives-machinima">${escape(tr('Machinima & fan films', locale))} <span aria-hidden="true">↓</span></a>` : ''}
         </div>
         <div class="videos-spotlight">
           <p class="videos-spotlight-label">${escape(spotlightLabel)}</p>
@@ -235,10 +238,11 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </header>
     <div class="library-content videos-content">
+      ${fanFilms}
       <section class="videos-controls" data-close-player="${escape(tr('Close video player', locale))}" aria-label="${escape(tr('Filter lore videos', locale))}">
         <div class="videos-controls-top">
           <div class="library-search">
-            <label for="videos-search">${escape(tr('Search videos, creators, zones, or books', locale))}</label>
+            <label for="videos-search">${escape(tr('Search lore videos, creators, zones, or books', locale))}</label>
             <input id="videos-search" type="search" placeholder="${escape(tr('e.g. Arthas, Stormwind, Old Gods, Nobbel87...', locale))}" autocomplete="off">
           </div>
           <label class="videos-select">

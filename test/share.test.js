@@ -48,3 +48,13 @@ test('a patch event share produces its clean patch URL and relive caption', () =
   assert.equal(frPayload.url, `${origin}/fr/cataclysm/patch-4-2/`);
   assert.match(frPayload.post, /patch 4\.2/i);
 });
+
+test('copying an instance on a non-default floor preserves the floor and historical route', () => {
+  const hash = '#retail/era/burning-crusade/karazhan';
+  const entry = socialDestination(hash);
+  const floor = new URL(sharePayload(entry, origin, 'es', { floor: 4 }).url);
+  assert.equal(atlasRoute(floor.pathname, floor.hash, null), hash);
+  assert.equal(floor.searchParams.get('floor'), '4');
+  const ground = new URL(sharePayload(entry, origin, 'es', { floor: 1 }).url);
+  assert.equal(ground.search, '');
+});

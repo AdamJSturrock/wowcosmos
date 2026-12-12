@@ -17,6 +17,8 @@ local PREFIX = "WTRB1"
 local PROTO_VER = 1
 local MAX_PAYLOAD = 240
 local LOBBY_TTL_SEC = 90
+local JOIN_TIMEOUT_SEC = 8
+local ANSWER_DELIVERY_GRACE_SEC = 2
 local HEARTBEAT_INTERVAL_SEC = 22
 local REVEAL_HOLD_SEC = 5.5
 
@@ -324,11 +326,14 @@ local function SendAddonRaw(channel, payload)
     payload = string.sub(payload, 1, 250)
   end
   if C_ChatInfo and C_ChatInfo.SendAddonMessage then
-    local ok = pcall(C_ChatInfo.SendAddonMessage, PREFIX, payload, channel)
-    return ok and true or false
+    local ok, result = pcall(C_ChatInfo.SendAddonMessage, PREFIX, payload, channel)
+    if ok and type(result) == "number" and Enum and Enum.SendAddonMessageResult then
+      return result == Enum.SendAddonMessageResult.Success
+    end
+    return ok and result ~= false
   elseif SendAddonMessage then
-    local ok = pcall(SendAddonMessage, PREFIX, payload, channel)
-    return ok and true or false
+    local ok, result = pcall(SendAddonMessage, PREFIX, payload, channel)
+    return ok and result ~= false
   end
   return false
 end
@@ -357,7 +362,7 @@ function Party:GetOpenLobbies()
   for gid, lob in pairs(self.lobbies) do
     if (now - (lob.lastSeen or 0)) > LOBBY_TTL_SEC then
       self.lobbies[gid] = nil
-    elseif not lob.locked then
+    elseif not lob.locked and self:IsChannelAvailable(lob.channel) then
       table.insert(list, lob)
     end
   end
@@ -493,7 +498,12 @@ function Party:HostLobby(channelOverride, variantOverride, diffOverride, roundsO
   table.insert(s.playerOrder, me)
   self.session = s
 
-  self:BroadcastOpen()
+  if not self:BroadcastOpen() then
+    self.session = nil
+    WTRB:Print("Could not announce the lobby. Try again in a moment.")
+    WTRB:Fire("PARTY_UPDATED")
+    return false
+  end
   self:BroadcastRoster()
   WTRB:Print(string.format("Hosted Live Party (%s) in |cFFFFD836%s|r! Waiting for players to join...", gameId, self.CHANNEL_LABELS[channel] or channel))
   WTRB:Fire("PARTY_UPDATED")
@@ -520,7 +530,7 @@ end
 
 function Party:KickPlayer(targetName)
   local s = self.session
-  if not s or s.role ~= "host" or not targetName then return end
+  if not s or s.role ~= "host" or s.phase ~= "lobby" or not targetName then return end
   local short = ShortName(targetName)
   if short == s.host then return end
   s.kicked[short] = true
@@ -565,8 +575,9 @@ function Party:BroadcastOpen()
     s.maxExpRank or WTRB:GetClientMaxExpansionRank(),
     s.locked and 1 or 0
   )
-  SendAddonRaw(s.channel, payload)
+  local sent = SendAddonRaw(s.channel, payload)
   s.lastHeartbeatAt = GetTime and GetTime() or 0
+  return sent
 end
 
 function Party:BroadcastRoster()
@@ -622,7 +633,8 @@ end
 
 function Party:JoinLobby(gameId)
   local lob = self.lobbies[gameId]
-  if not lob then
+  local now = GetTime and GetTime() or 0
+  if not lob or now - (lob.lastSeen or 0) > LOBBY_TTL_SEC then
     WTRB:Print("That party lobby is no longer open.")
     return false
   end
@@ -689,12 +701,18 @@ function Party:JoinLobby(gameId)
     myLastDelta = 0,
     myLastCorrect = false,
     pausedForEncounter = false,
+    joinDeadline = now + JOIN_TIMEOUT_SEC,
+    lastHostPacketAt = now,
   }
 
   if WTRB.HidePartyToast then WTRB:HidePartyToast() end
   local payload = string.format("P|JOIN|%s|%s|%d", lob.gameId, SanitizeToken(WTRB.version or "1.1.0"), myMaxExp)
-  SendAddonRaw(lob.channel, payload)
-  WTRB:Print("Joined " .. tostring(lob.host) .. "'s Live Party (" .. tostring(self.CHANNEL_LABELS[lob.channel] or lob.channel) .. ")!")
+  if not SendAddonRaw(lob.channel, payload) then
+    self.session = nil
+    WTRB:Print("Could not send the join request. Try again in a moment.")
+    WTRB:Fire("PARTY_UPDATED")
+    return false
+  end
   WTRB:Fire("PARTY_UPDATED")
   return true
 end
@@ -856,6 +874,7 @@ function Party:HostStartMatch()
     return false
   end
 
+  if s.phase == "podium" then self:HostRematch() end
   s.locked = true
   s.phase = "playing"
   s.hostDeck = deck
@@ -882,9 +901,8 @@ function Party:HostStartMatch()
   SendAddonRaw(s.channel, string.format("P|START|%s|%d", s.gameId, s.totalRounds))
   WTRB:Fire("PARTY_UPDATED")
 
-  local gid = s.gameId
   DelayCall(0.35, function()
-    if Party.session and Party.session.gameId == gid and Party.session.role == "host" and Party.session.phase == "playing" then
+    if Party.session == s and s.hostDeck == deck and s.phase == "playing" and s.roundIdx == 0 then
       Party:HostLaunchRound(1)
     end
   end)
@@ -893,7 +911,7 @@ end
 
 function Party:HostRematch()
   local s = self.session
-  if not s or s.role ~= "host" then return false end
+  if not s or s.role ~= "host" or s.phase ~= "podium" then return false end
   if self:IsCommsRestricted() then
     WTRB:Print("Wait until after the encounter to rematch.")
     return false
@@ -911,6 +929,14 @@ function Party:HostRematch()
   s.pendingReveal = false
   s.pendingEnd = false
   s.pendingLaunchRound = nil
+  s.hostDeck = nil
+  s.revealAt = 0
+  s.nextRoundAt = 0
+  s.leaderName = nil
+  s.leaderScore = 0
+  s.standings = {}
+  s.pausedForEncounter = false
+  s.pauseStartedAt = 0
   SendAddonRaw(s.channel, "P|REMATCH|" .. s.gameId)
   self:BroadcastOpen()
   self:BroadcastRoster()
@@ -923,7 +949,10 @@ function Party:HostLaunchRound(roundIdx)
   local s = self.session
   if not s or s.role ~= "host" or not s.hostDeck then return end
   if self:IsCommsRestricted() then
-    s.pausedForEncounter = true
+    if not s.pausedForEncounter then
+      s.pausedForEncounter = true
+      s.pauseStartedAt = GetTime and GetTime() or 0
+    end
     s.pendingLaunchRound = roundIdx
     WTRB:Fire("PARTY_UPDATED")
     return
@@ -941,7 +970,7 @@ function Party:HostLaunchRound(roundIdx)
   s.answeredCount = 0
   s.roundStartTime = GetTime and GetTime() or 0
   s.roundTimerSec = spec.timerSec
-  s.revealAt = s.roundStartTime + spec.timerSec + 1.25
+  s.revealAt = s.roundStartTime + spec.timerSec + ANSWER_DELIVERY_GRACE_SEC
   s.nextRoundAt = 0
   s.pendingLaunchRound = nil
 
@@ -978,9 +1007,25 @@ end
 
 -- ── Local Round Presentation & Answer Submission ────────────────────────────
 
+function Party:GetRoundTimeLeft()
+  local s = self.session
+  if not s or not s.currentRound then return 0 end
+  local now = s.pausedForEncounter and s.pauseStartedAt or GetTime()
+  return math.max(0, s.roundTimerSec - math.max(0, now - s.roundStartTime))
+end
+
 function Party:ApplyIncomingRound(roundIdx, targetIdx, choiceIndices, timerSec, facingInt)
   local s = self.session
   if not s then return end
+  if s.role == "guest" then
+    if (s.phase ~= "playing" and s.phase ~= "reveal") or roundIdx <= s.roundIdx then return end
+    if s.joinDeadline then
+      if not s.pendingRound or roundIdx > s.pendingRound[1] then
+        s.pendingRound = { roundIdx, targetIdx, choiceIndices, timerSec, facingInt }
+      end
+      return
+    end
+  end
 
   local raw = WTRB.Data.Rosters[s.variant] or {}
   local target = raw[targetIdx]
@@ -1029,7 +1074,9 @@ function Party:SubmitLocalAnswer(choiceIndex)
   local s = self.session
   if not s or s.phase ~= "playing" or not s.currentRound then return end
   local cur = s.currentRound
-  if cur.lockedIn or cur.revealed then return end
+  if cur.lockedIn or cur.revealed or s.pausedForEncounter or self:IsCommsRestricted() then return end
+  cur.timeLeft = self:GetRoundTimeLeft()
+  if cur.timeLeft <= 0 then choiceIndex = nil end
 
   cur.lockedIn = true
   cur.selectedIndex = choiceIndex -- 1..4 or nil/0 for timeout
@@ -1045,7 +1092,9 @@ function Party:SubmitLocalAnswer(choiceIndex)
     local ch = s.channel
     local payload = string.format("P|ANS|%s|%d|%d|%d", s.gameId, cur.roundIdx, wireChoice, elapsedMs)
     DelayCall(jitter, function()
-      SendAddonRaw(ch, payload)
+      if self.session == s and s.currentRound == cur and s.phase == "playing" and not cur.revealed then
+        SendAddonRaw(ch, payload)
+      end
     end)
   end
 
@@ -1057,7 +1106,8 @@ end
 function Party:HostProcessAnswer(senderName, roundIdx, choiceIdx, elapsedMs)
   local s = self.session
   if not s or s.role ~= "host" or s.phase ~= "playing" or not s.currentRound then return end
-  if roundIdx ~= s.roundIdx then return end
+  if roundIdx ~= s.roundIdx or s.pendingReveal or s.pausedForEncounter or self:IsCommsRestricted() then return end
+  if s.revealAt and GetTime() >= s.revealAt then return end
 
   local short = ShortName(senderName)
   if s.kicked[short] then return end
@@ -1177,8 +1227,9 @@ function Party:HostRevealRound()
     leaderScore,
     leadChanged and 1 or 0
   )
-  local budget = MAX_PAYLOAD - #header
+  local budget = MAX_PAYLOAD - #header - 2 -- Leave room for the optional |A acknowledgement flag.
   local topParts = {}
+  local included = {}
   local topLen = 0
   local limit = math.min(5, #sorted)
   for i = 1, limit do
@@ -1192,23 +1243,54 @@ function Party:HostRevealRound()
     local addLen = (#topParts > 0 and 1 or 0) + #token
     if (topLen + addLen) <= budget then
       table.insert(topParts, token)
+      included[r.name] = true
       topLen = topLen + addLen
     end
   end
 
   local topCsv = table.concat(topParts, ",")
-  SendAddonRaw(s.channel, header .. topCsv)
+  SendAddonRaw(s.channel, header .. topCsv .. "|A")
+
+  -- The public Top 5 can omit a guest's outcome, so send those guests their
+  -- actual result in bounded batches. Older clients ignore ACK and the |A flag.
+  local ackHeader = string.format("P|ACK|%s|%d|", s.gameId, s.roundIdx)
+  local batches, parts, bytes = {}, {}, 0
+  for _, rec in ipairs(sorted) do
+    if not included[rec.name] and rec.name ~= s.host then
+      local token = string.format("%s:%d:%d:%d:%d", SanitizeToken(rec.name), rec.score,
+        rec.lastDelta, rec.lastCorrect and 1 or 0, rec.streak)
+      if bytes + #token + 1 > MAX_PAYLOAD - #ackHeader then
+        batches[#batches + 1] = table.concat(parts, ",")
+        parts, bytes = {}, 0
+      end
+      parts[#parts + 1] = token
+      bytes = bytes + #token + 1
+    end
+  end
+  if #parts > 0 then batches[#batches + 1] = table.concat(parts, ",") end
+  local cur = s.currentRound
+  for i, batch in ipairs(batches) do
+    local payload = ackHeader .. batch
+    DelayCall(0.12 * i, function()
+      if self.session == s and s.currentRound == cur and s.phase == "reveal" then
+        SendAddonRaw(s.channel, payload)
+      end
+    end)
+  end
 
   s.nextRoundAt = (GetTime and GetTime() or 0) + REVEAL_HOLD_SEC
   self:ApplyIncomingReveal(s.roundIdx, leaderName, leaderScore, leadChanged, topCsv)
 end
 
-function Party:ApplyIncomingReveal(roundIdx, leaderName, leaderScore, leadChanged, topCsv)
+function Party:ApplyIncomingReveal(roundIdx, leaderName, leaderScore, leadChanged, topCsv, expectsAck)
   local s = self.session
-  if not s or not s.currentRound then return end
-  if roundIdx ~= s.roundIdx then return end
+  if not s or (s.phase ~= "playing" and s.phase ~= "reveal") or roundIdx < s.roundIdx then return end
+  local cur = roundIdx == s.roundIdx and s.currentRound or nil
+  if cur and cur.revealed then return end
 
   s.phase = "reveal"
+  s.roundIdx = roundIdx
+  s.currentRound = cur
   s.leaderName = leaderName
   s.leaderScore = tonumber(leaderScore) or 0
   s.leadChanged = leadChanged and true or false
@@ -1239,7 +1321,10 @@ function Party:ApplyIncomingReveal(roundIdx, leaderName, leaderScore, leadChange
   end
   s.standings = standings
 
-  local cur = s.currentRound
+  if not cur then
+    WTRB:Fire("PARTY_UPDATED")
+    return
+  end
   cur.revealed = true
   cur.lockedIn = true
   if s.role == "host" and s.players[me] then
@@ -1259,7 +1344,16 @@ function Party:ApplyIncomingReveal(roundIdx, leaderName, leaderScore, leadChange
         s.myStreak = 0
         cur.pointsEarned = 0
       end
+    elseif expectsAck then
+      cur.awaitingResult = true
+      if cur.hostResult then
+        self:ApplyPersonalResult(cur.hostResult)
+      else
+        WTRB:Fire("PARTY_UPDATED")
+      end
+      return
     else
+      -- Old hosts send only their Top 5. Preserve their existing play behavior.
       cur.wasCorrect = (cur.selectedIndex ~= nil and cur.selectedIndex == cur.correctSlot)
       if cur.wasCorrect then
         s.myStreak = (s.myStreak or 0) + 1
@@ -1273,7 +1367,47 @@ function Party:ApplyIncomingReveal(roundIdx, leaderName, leaderScore, leadChange
     end
   end
 
-  -- Persist host/guest personal lifetime stats gently
+  self:PublishPersonalReveal()
+end
+
+function Party:ApplyPersonalResult(result)
+  local s = self.session
+  local cur = s and s.currentRound
+  if not cur or not cur.awaitingResult then return end
+  cur.awaitingResult = false
+  cur.wasCorrect = result.correct
+  cur.pointsEarned = result.delta
+  s.myScore = result.score
+  s.myStreak = result.streak
+  s.myLastDelta = result.delta
+  s.myLastCorrect = result.correct
+  self:PublishPersonalReveal()
+end
+
+function Party:ApplyIncomingAck(roundIdx, resultCsv)
+  local s = self.session
+  local cur = s and s.currentRound
+  if not cur or cur.roundIdx ~= roundIdx or cur.hostResult or cur.resultSaved then return end
+  local me = MyName()
+  for _, entry in ipairs(SplitList(",", resultCsv)) do
+    local name, score, delta, correct, streak = SplitStr(":", entry)
+    if name == me then
+      cur.hostResult = {
+        score = tonumber(score) or 0, delta = tonumber(delta) or 0,
+        correct = tonumber(correct) == 1, streak = tonumber(streak) or 0,
+      }
+      if cur.awaitingResult then self:ApplyPersonalResult(cur.hostResult) end
+      return
+    end
+  end
+end
+
+function Party:PublishPersonalReveal()
+  local s = self.session
+  local cur = s and s.currentRound
+  if not cur or cur.resultSaved then return end
+  cur.resultSaved = true
+
   if WTRB.db and cur.target then
     WTRB.db.totalAnswered = (WTRB.db.totalAnswered or 0) + 1
     if cur.wasCorrect then
@@ -1288,13 +1422,13 @@ function Party:ApplyIncomingReveal(roundIdx, leaderName, leaderScore, leadChange
   end
 
   WTRB:Fire("PARTY_REVEAL", {
-    roundIdx = roundIdx,
+    roundIdx = cur.roundIdx,
     totalRounds = s.totalRounds or s.rounds or 5,
     currentRound = cur,
     leaderName = s.leaderName,
     leaderScore = s.leaderScore,
     leadChanged = s.leadChanged,
-    standings = standings,
+    standings = s.standings,
   })
   WTRB:Fire("PARTY_UPDATED")
 end
@@ -1671,6 +1805,13 @@ local function HandlePacket(message, dist, sender)
 
   local gameId = p3
   if not gameId or gameId == "" then return end
+  local active = Party.session
+  if active and active.gameId == gameId then
+    if active.channel ~= dist then return end
+    if active.role == "guest" and active.host == shortSender then
+      active.lastHostPacketAt = GetTime and GetTime() or 0
+    end
+  end
 
   if op == "OPEN" then
     if shortSender == me then return end
@@ -1741,10 +1882,10 @@ local function HandlePacket(message, dist, sender)
       s.playerCount = #s.playerOrder
       Party:RecomputeMaxExpRank()
       Party:BroadcastOpen()
-      Party:BroadcastRoster()
       WTRB:PlaySFX("click")
       WTRB:Fire("PARTY_UPDATED")
     end
+    Party:BroadcastRoster()
     return
   end
 
@@ -1816,6 +1957,18 @@ local function HandlePacket(message, dist, sender)
       else
         s.playerOrder = names
       end
+      if s.joinDeadline then
+        for i = 1, #s.playerOrder do
+          if s.playerOrder[i] == me then
+            s.joinDeadline = nil
+            WTRB:Print("Joined " .. tostring(s.host) .. "'s Live Party!")
+            local pending = s.pendingRound
+            s.pendingRound = nil
+            if pending then Party:ApplyIncomingRound(unpack(pending)) end
+            break
+          end
+        end
+      end
     end
     WTRB:Fire("PARTY_UPDATED")
     return
@@ -1844,9 +1997,13 @@ local function HandlePacket(message, dist, sender)
       WTRB:HidePartyToast()
     end
     local s = Party.session
-    if s and s.gameId == gameId and s.role == "guest" and s.host == shortSender then
+    if s and s.gameId == gameId and s.role == "guest" and s.host == shortSender
+      and (s.phase == "lobby" or s.phase == "podium") then
       s.locked = true
       s.phase = "playing"
+      s.currentRound = nil
+      s.leaderName = nil
+      s.leaderScore = 0
       s.totalRounds = rounds
       s.roundIdx = 0
       s.myScore = 0
@@ -1901,7 +2058,14 @@ local function HandlePacket(message, dist, sender)
     local leaderScore = tonumber(p6) or 0
     local leadChanged = (tonumber(p7) == 1)
     local topCsv = p8 or ""
-    Party:ApplyIncomingReveal(roundIdx, leaderName, leaderScore, leadChanged, topCsv)
+    Party:ApplyIncomingReveal(roundIdx, leaderName, leaderScore, leadChanged, topCsv, p9 == "A")
+    return
+  end
+
+  if op == "ACK" then
+    local s = Party.session
+    if not s or s.gameId ~= gameId or s.role ~= "guest" or s.host ~= shortSender then return end
+    Party:ApplyIncomingAck(tonumber(p4), p5 or "")
     return
   end
 
@@ -2003,6 +2167,12 @@ driver:SetScript("OnUpdate", function(_, elapsed)
   local s = Party.session
   if not s then return end
 
+  if not Party:IsChannelAvailable(s.channel) then
+    Party:LeaveOrClose(true)
+    WTRB:Print("Live Party ended because you left its chat channel.")
+    return
+  end
+
   -- Pause/resume gracefully across Midnight 12.0 encounter/M+ lockdowns & combat
   local restricted = Party:IsCommsRestricted() or (Party:IsInCombat() and WTRB.db and WTRB.db.pauseInCombat)
   if restricted then
@@ -2015,6 +2185,9 @@ driver:SetScript("OnUpdate", function(_, elapsed)
     local pausedDur = math.max(0, now - (s.pauseStartedAt or now))
     s.pausedForEncounter = false
     s.pauseStartedAt = 0
+    s.roundStartTime = s.roundStartTime + pausedDur
+    if s.joinDeadline then s.joinDeadline = s.joinDeadline + pausedDur end
+    if s.lastHostPacketAt then s.lastHostPacketAt = math.min(now, s.lastHostPacketAt + pausedDur) end
     if s.revealAt and s.revealAt > 0 then s.revealAt = s.revealAt + pausedDur end
     if s.nextRoundAt and s.nextRoundAt > 0 then s.nextRoundAt = s.nextRoundAt + pausedDur end
     if s.role == "host" then
@@ -2032,15 +2205,22 @@ driver:SetScript("OnUpdate", function(_, elapsed)
     end
   end
 
-  if s.role ~= "host" then return end
-
-  -- Lobby heartbeat so newly opened addons see open lobbies
-  if s.phase == "lobby" and not s.locked then
-    if (now - (s.lastHeartbeatAt or 0)) >= HEARTBEAT_INTERVAL_SEC then
-      Party:BroadcastOpen()
-      Party:BroadcastRoster()
+  if s.role ~= "host" then
+    if s.joinDeadline and now >= s.joinDeadline then
+      Party:LeaveOrClose(true)
+      WTRB:Print("The host did not confirm your join. Refresh the lobby list and try again.")
+    elseif s.lastHostPacketAt and now - s.lastHostPacketAt > LOBBY_TTL_SEC then
+      Party:LeaveOrClose(true)
+      WTRB:Print("Lost contact with the Live Party host.")
     end
-  elseif s.phase == "playing" and s.revealAt > 0 and now >= s.revealAt then
+    return
+  end
+
+  if now - (s.lastHeartbeatAt or 0) >= HEARTBEAT_INTERVAL_SEC then
+    Party:BroadcastOpen()
+    if s.phase == "lobby" then Party:BroadcastRoster() end
+  end
+  if s.phase == "playing" and s.revealAt > 0 and now >= s.revealAt then
     Party:HostRevealRound()
   elseif s.phase == "reveal" and s.nextRoundAt > 0 and now >= s.nextRoundAt then
     Party:HostNextStep()
