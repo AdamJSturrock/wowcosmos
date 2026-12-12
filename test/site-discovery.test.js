@@ -33,8 +33,7 @@ test('the sitemap index references every per-language sitemap with all canonical
       `${productionOrigin}/sitemap-videos.xml`,
     ],
   );
-  const indexLastmods = [...index.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
-  assert.equal(indexLastmods.length, LOCALES.length * 2 + 1);
+  assert.doesNotMatch(index, /<lastmod\b/);
 
   const basePaths = [
     '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, spacePath, addonPath,
@@ -50,8 +49,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.every(url => !new URL(url).hash));
-    const lastmods = [...sitemap.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(([, date]) => date);
-    assert.equal(lastmods.length, urls.length);
+    assert.doesNotMatch(sitemap, /<lastmod\b/);
     assert.ok(sitemap.includes('hreflang="x-default"'));
     for (const alt of LOCALES) {
       assert.ok(sitemap.includes(`hreflang="${alt}"`));
@@ -62,6 +60,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     assert.equal(modelUrls.length, modelDetailPaths.length);
     assert.ok(modelUrls.length > 1200, 'model sitemap contains 1,200+ canonical model pages');
     assert.equal(new Set(modelUrls).size, modelUrls.length, 'model sitemap URLs are unique');
+    assert.doesNotMatch(modelsSitemap, /<lastmod\b/);
     assert.ok(modelsSitemap.includes(`<loc>${new URL(localizePath('/models/frostmourne/', locale), productionOrigin).href}</loc>`));
     assert.ok(modelsSitemap.includes(`<loc>${new URL(localizePath('/models/the-lich-king/', locale), productionOrigin).href}</loc>`));
     assert.ok(modelsSitemap.includes('hreflang="x-default"'));

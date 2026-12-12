@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { atlasRoute, atlasUrl, tourSearch } from '../src/atlas-url.js';
+import { atlasTravelAnswers } from '../src/atlas-travel-answers.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { locationLore } from '../src/location-lore.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialImagePath, socialPageForPath } from '../scripts/social-pages.js';
@@ -35,7 +36,7 @@ test('the atlas root page includes a crawlable card, canonical URL, keywords, st
   const webPage = ld['@graph'].find(node => node['@type'] === 'WebPage');
   assert.equal(webPage.author.name, 'Adam Sturrock');
   assert.equal(webPage.publisher.name, 'WoWCosmos');
-  assert.ok(webPage.dateModified);
+  assert.equal(webPage.dateModified, undefined);
 });
 
 test('a classic region opens the correct map and serves an absolute social image without <base>', () => {
@@ -62,7 +63,7 @@ test('a classic region opens the correct map and serves an absolute social image
   assert.ok(article);
   assert.equal(article.author.name, 'Adam Sturrock');
   assert.equal(article.publisher.name, 'WoWCosmos');
-  assert.ok(article.dateModified);
+  assert.equal(article.dateModified, undefined);
   const crumbs = ld['@graph'].find(node => node['@type'] === 'BreadcrumbList');
   assert.ok(crumbs.itemListElement.length >= 3);
   assert.equal(crumbs.itemListElement.at(-1).name, 'Kalimdor');
@@ -70,6 +71,26 @@ test('a classic region opens the correct map and serves an absolute social image
   const frPage = renderSocialPage(template, entry, 'https://preview.example', 'fr');
   assert.match(frPage, /href="\/fr\/tours\/"/);
   assert.match(frPage, /href="\/fr\/store\/"/);
+});
+
+test('authored travel answers use existing English map URLs and survive client navigation', () => {
+  assert.equal(atlasTravelAnswers.size, 3);
+  for (const [path, travelAnswer] of atlasTravelAnswers) {
+    const entry = socialPageForPath(path);
+    assert.ok(entry, path);
+    const page = renderSocialPage(template, entry);
+    assert.ok(page.includes(`<p id="map-description">${travelAnswer.description}</p>`), path);
+    assert.match(page, /data-open-location-lore[^>]*>Travel &amp; lore<\/button>/);
+    for (const { question, waypoint } of travelAnswer.answers) {
+      assert.ok(page.includes(`<h4>${question}</h4>`), question);
+      if (waypoint) assert.ok(page.includes(`<code>${waypoint}</code>`), waypoint);
+    }
+    for (const { href } of travelAnswer.links) assert.ok(page.includes(`href="${href}"`), href);
+    assert.equal(locationLore(entry, 'en').travelAnswer, travelAnswer);
+    assert.equal(locationLore(entry, 'fr').travelAnswer, undefined);
+    assert.doesNotMatch(renderSocialPage(template, entry, 'https://wowcosmos.com', 'fr'), /data-atlas-travel/);
+  }
+  assert.doesNotMatch(renderSocialPage(template, socialPageForPath('/classic/kalimdor/')), /data-atlas-travel/);
 });
 
 test('clean paths resolve direct entries while history retains the browsing era', () => {

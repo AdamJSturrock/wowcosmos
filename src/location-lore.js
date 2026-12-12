@@ -1,4 +1,5 @@
 import { mountAzerothSky } from './azeroth-sky-events.js';
+import { atlasTravelAnswers } from './atlas-travel-answers.js';
 import { bossModelsFor, wowheadBossUrl } from './boss-renders.js';
 import { brandIcon } from './brand-icons.js';
 import { escape } from './cartography.js';
@@ -319,6 +320,10 @@ function fallbackBossSummary(boss, instance, dossier, floorName, locale = 'en') 
   return `${boss.name} confronts challengers within ${where}.`;
 }
 
+export function atlasTravelAnswer(entry, locale = getLocale()) {
+  return entry && locale === 'en' ? atlasTravelAnswers.get(socialPath(entry)) : undefined;
+}
+
 export function locationLore(entry, locale = getLocale()) {
   const T = value => (value ? tr(value, locale) : value);
   const L = (value, alt) => labelFor(value, locale, alt);
@@ -561,6 +566,7 @@ export function locationLore(entry, locale = getLocale()) {
     id,
     title: T(entry.title),
     lead: T(lead),
+    travelAnswer: atlasTravelAnswer(entry, locale),
     sections,
     note: T(variant?.note || inspector?.note || story.note),
     historyTitle: T(historyTitle),
@@ -633,6 +639,8 @@ function firstLocalizedSentence(text) {
 
 export function locationMetaDescription(entry, locale = getLocale()) {
   if (!entry) return '';
+  const travelAnswer = atlasTravelAnswer(entry, locale);
+  if (travelAnswer) return travelAnswer.description;
   if (entry.launchEventId) {
     const ev = anyLaunchEventById(entry.launchEventId);
     if (!locale || locale === 'en') {
@@ -918,9 +926,16 @@ export function renderTitanModelShowcase(titanModel, locale = getLocale()) {
 }
 
 export function renderLocationLore(lore, locale = getLocale()) {
-  const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references, instanceMeta, bosses = [], titanModel } = lore;
+  const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references, instanceMeta, bosses = [], titanModel, travelAnswer } = lore;
   const L = (text, alt) => labelFor(text, locale, alt);
   return `
+    ${travelAnswer ? `<section class="lore-dossier-section" data-atlas-travel>
+      <h3>Travel</h3>
+      ${travelAnswer.answers.map(({ question, answer, waypoint }) =>
+        `<h4>${escape(question)}</h4><p>${escape(answer)}</p>${waypoint ? `<p><code>${escape(waypoint)}</code></p>` : ''}`).join('')}
+      <ul>${travelAnswer.links.map(({ label, href }) =>
+        `<li><a href="${escape(href)}">${escape(label)}</a></li>`).join('')}</ul>
+    </section>` : ''}
     ${lead ? `<p class="location-lore-lead">${escape(lead)}</p>` : ''}
     ${renderTitanModelShowcase(titanModel, locale)}
     ${renderInstanceMetaStrip(instanceMeta, locale)}

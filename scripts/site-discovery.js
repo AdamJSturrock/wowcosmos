@@ -36,12 +36,6 @@ const totalUnique3DModels = new Set([
 
 export const modelDetailPaths = canonicalModelEntries.map(entry => `${modelsPath}${entry.slug}/`);
 
-function buildDate() {
-  const value = process.env.BUILD_DATE;
-  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  return new Date().toISOString().slice(0, 10);
-}
-
 function canonicalPaths() {
   return [
     '/',
@@ -66,7 +60,7 @@ function canonicalPaths() {
 }
 
 function renderUrlset(origin, locale, paths) {
-  const lastmod = buildDate();
+  // A new build does not establish when each page's content last changed.
   const urls = paths.map(path => {
     const loc = escapeXml(new URL(localizePath(path, locale), origin).href);
     const alternates = [
@@ -76,7 +70,7 @@ function renderUrlset(origin, locale, paths) {
       }),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(new URL(localizePath(path, DEFAULT_LOCALE), origin).href)}"/>`,
     ];
-    return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alternates.join('\n')}\n  </url>`;
+    return `  <url>\n    <loc>${loc}</loc>\n${alternates.join('\n')}\n  </url>`;
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -88,7 +82,6 @@ function renderUrlset(origin, locale, paths) {
 }
 
 function renderSitemapIndex(origin) {
-  const lastmod = buildDate();
   const paths = [
     ...LOCALES.map(locale => `/sitemap-${locale}.xml`),
     ...LOCALES.map(locale => `/sitemap-models-${locale}.xml`),
@@ -96,7 +89,7 @@ function renderSitemapIndex(origin) {
   ];
   const sitemaps = paths.map(path => {
     const loc = escapeXml(new URL(path, origin).href);
-    return `  <sitemap><loc>${loc}</loc><lastmod>${lastmod}</lastmod></sitemap>`;
+    return `  <sitemap><loc>${loc}</loc></sitemap>`;
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',

@@ -15,7 +15,6 @@ const { locationLore, locationPageTitle, renderLocationLore } = locationLoreApi;
 export const productionOrigin = 'https://wowcosmos.com';
 export const socialCardWidth = 1200;
 export const socialCardHeight = 630;
-const siteDateModified = '2026-12-01';
 
 const cards = new Map();
 const canonicalByPath = new Map();
@@ -269,7 +268,6 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
         url: canonical,
         image,
         inLanguage: locale,
-        dateModified: siteDateModified,
         author: {
           '@type': 'Person',
           name: 'Adam Sturrock',
@@ -376,6 +374,9 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     html = html.replace('<!--LANGUAGE_SWITCHER_MOBILE-->', () => mobileSwitcher);
   } else if (!html.includes('lang-switcher-inline')) {
     html = html.replace(/(<div id="atlas-overflow"[^>]*>[\s\S]*?)(<\/div>)/, (_, inner, close) => `${inner}  ${mobileSwitcher}\n        ${close}`);
+  }
+  if (lore.travelAnswer) {
+    html = html.replaceAll('>Read more lore</button>', '>Travel &amp; lore</button>');
   }
   return html
     .replace('<!--ATLAS_SEO_CONTENT-->', () => atlasSeoContent)

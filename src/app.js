@@ -33,7 +33,7 @@ import { renderPlaceBookLinks } from './library-links.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
 import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
-import { createLocationLoreDialog, locationMetaDescription, locationPageTitle } from './location-lore.js';
+import { atlasTravelAnswer, createLocationLoreDialog, locationMetaDescription, locationPageTitle } from './location-lore.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
 import { createWorldsScene } from './worlds-scene.js';
@@ -1273,6 +1273,12 @@ const locationLoreDialog = createLocationLoreDialog(locationLoreElement, {
 });
 const [mapLoreButton, drawerLoreButton] = document.querySelectorAll('[data-open-location-lore]');
 const inspectorLoreButton = mapLoreButton.cloneNode(true);
+function updateTravelLoreLabel(entry) {
+  if (activeLocale !== 'en') return;
+  const label = atlasTravelAnswer(entry, activeLocale) ? 'Travel & lore' : 'Read more lore';
+  mapLoreButton.textContent = label;
+  drawerLoreButton.textContent = label;
+}
 function cosmicDestinationsForState() {
   const availableWorlds = worldsForExpansion(state.catalog, state.expansion);
   const loreDestinations = cosmicMapIds.filter(id => {
@@ -1827,6 +1833,7 @@ function shareHash() {
 function syncLaunchEventPageMeta() {
   const activeHash = shareHash();
   const entry = socialDestination(activeHash);
+  updateTravelLoreLabel(entry);
   const localizedDesc = entry.loreSummary ? locationMetaDescription(entry, getLocale()) : '';
   if (localizedDesc) {
     const descEl = document.querySelector('#map-description');
@@ -2269,6 +2276,7 @@ function renderContext() {
     ? textLabel('Drag to orbit · Pinch to zoom')
     : textLabel('Drag to orbit · Shift-drag to pan · Scroll to zoom');
   const entry = socialDestination(shareHash());
+  updateTravelLoreLabel(entry);
   const localizedDesc = entry.loreSummary ? locationMetaDescription(entry, activeLocale) : '';
   document.querySelector('#map-description').textContent = localizedDesc
     ? (isMurlocMode() ? murlocize(localizedDesc) : localizedDesc)
