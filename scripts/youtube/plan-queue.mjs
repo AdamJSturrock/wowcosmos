@@ -3,7 +3,6 @@
 // while preserving any existing rendered/uploaded statuses.
 
 import { generateVideoQueue } from './lib/catalog.mjs';
-import { withRoundChapters } from './lib/chapters.mjs';
 import { QUEUE_PATH, loadQueue, saveQueue } from './lib/paths.mjs';
 
 const args = process.argv.slice(2);
@@ -34,27 +33,29 @@ const fresh = generateVideoQueue({
 
 const existing = reset ? null : loadQueue();
 if (existing && Array.isArray(existing.items)) {
-  const byId = new Map(existing.items.map((item) => [item.id, item]));
-  let preserved = 0;
+  const completed = existing.items.filter((item) => item.status === 'rendered' || item.status === 'uploaded');
+  const byId = new Map(completed.map((item) => [item.id, item]));
+  const plannedIds = new Set(fresh.items.map((item) => item.id));
+  const completedOutsidePlan = completed.filter((item) => !plannedIds.has(item.id));
+  fresh.createdAt = existing.createdAt ?? fresh.createdAt;
+  fresh.items = [
+    ...completedOutsidePlan,
+    ...fresh.items.map((item) => byId.get(item.id) ?? item),
+  ];
+  const summaryKeyByFormat = {
+    trailer: 'trailer',
+    'short-single': 'shortSingle',
+    'short-gauntlet': 'shortGauntlet',
+    'video-daily': 'videoDaily',
+    'video-ranked': 'videoRanked',
+  };
+  fresh.summary.total = fresh.items.length;
+  for (const key of Object.values(summaryKeyByFormat)) fresh.summary[key] = 0;
   for (const item of fresh.items) {
-    const prev = byId.get(item.id);
-    if (!prev) continue;
-    if (prev.status === 'rendered' || prev.status === 'uploaded') {
-      item.status = prev.status;
-      item.renderedAt = prev.renderedAt || item.renderedAt;
-      item.uploadedAt = prev.uploadedAt || item.uploadedAt;
-      item.youtubeVideoId = prev.youtubeVideoId || item.youtubeVideoId;
-      item.youtubeUrl = prev.youtubeUrl || item.youtubeUrl;
-      item.scheduledPublishAt = prev.scheduledPublishAt || item.scheduledPublishAt;
-      if (prev.replacedUploads?.length) item.replacedUploads = prev.replacedUploads;
-      if (prev.chapters?.length) {
-        item.chapters = prev.chapters;
-        item.meta.description = withRoundChapters(item.meta.description, item.chapters);
-      }
-      preserved++;
-    }
+    const key = summaryKeyByFormat[item.format];
+    if (key) fresh.summary[key]++;
   }
-  console.log(`Preserved rendered/uploaded state for ${preserved} existing queue entries.`);
+  console.log(`Preserved ${completed.length} existing rendered/uploaded entries.`);
 }
 
 saveQueue(fresh);
