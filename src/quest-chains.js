@@ -4,6 +4,13 @@ if (chain) {
   const checks = [...chain.querySelectorAll('[data-chain-check]')];
   const progress = chain.querySelector('[data-chain-progress]');
   const pins = [...chain.querySelectorAll('[data-pin-steps]')];
+  const title = chain.querySelector('[data-chain-next-title]');
+  const resume = chain.querySelector('[data-chain-resume]');
+  const resumeMap = chain.querySelector('[data-chain-resume-map]');
+  const copyStep = chain.querySelector('[data-copy-step-waypoints]');
+  const stepText = chain.querySelector('[data-step-waypoint-copy]');
+  const stepStatus = chain.querySelector('[data-copy-step-status]');
+  let stepToCopy;
   const storageKey = `wowcosmos-defias-${chain.dataset.questChain}-v1`;
   let saved = [];
   try {
@@ -24,6 +31,29 @@ if (chain) {
   function updateProgress(save = false) {
     const completed = checks.filter(check => check.checked).map(check => check.dataset.chainCheck);
     progress.textContent = `${completed.length} of ${checks.length} complete`;
+    const nextCheck = checks.find(check => !check.checked);
+    const next = nextCheck?.closest('[data-chain-step]');
+    if (stepToCopy !== next) {
+      stepToCopy = next;
+      stepText.hidden = true;
+      stepStatus.textContent = '';
+    }
+    if (next) {
+      const number = next.dataset.chainStep;
+      title.textContent = `Step ${number} · ${next.querySelector('h3').textContent}`;
+      resume.textContent = completed.length ? `Continue step ${number}` : 'Start step 1';
+      resume.href = `#step-${number}`;
+      const map = next.querySelector('[data-chain-stop]');
+      resumeMap.href = map?.href || '';
+      resumeMap.hidden = !map;
+      copyStep.hidden = !next.dataset.stepWaypoints;
+    } else {
+      title.textContent = 'Quest chain complete';
+      resume.textContent = 'Review all steps';
+      resume.href = '#qc-steps-title';
+      resumeMap.hidden = true;
+      copyStep.hidden = true;
+    }
     if (save) {
       try {
         localStorage.setItem(storageKey, JSON.stringify(completed));
@@ -38,6 +68,22 @@ if (chain) {
     check.closest('label').hidden = false;
     check.addEventListener('change', () => updateProgress(true));
   }
+  copyStep.addEventListener('click', async () => {
+    const step = stepToCopy;
+    const waypoints = step?.dataset.stepWaypoints;
+    if (!waypoints) return;
+    try {
+      await navigator.clipboard.writeText(waypoints);
+      if (stepToCopy === step) stepStatus.textContent = 'Step waypoints copied.';
+    } catch {
+      if (stepToCopy !== step) return;
+      stepText.value = waypoints;
+      stepText.hidden = false;
+      stepText.focus();
+      stepText.select();
+      stepStatus.textContent = 'Step waypoints selected. Use your device’s Copy command.';
+    }
+  });
   progress.hidden = false;
   updateProgress();
   showActiveStep();

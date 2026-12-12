@@ -7,6 +7,7 @@ import { guideLegacyAnchors } from '../scripts/guide-legacy-anchors.js';
 import { questChainPaths } from '../scripts/quest-chains.js';
 import { guideEditions, guideRoutes } from '../scripts/guide-catalogue.js';
 import { renderGuidesPage } from '../scripts/guides-page.js';
+import { instanceDirectoryPath } from '../scripts/instance-directory-page.js';
 import { renderSocialPage, productionOrigin } from '../scripts/social-pages.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { guideLinkForAtlas } from '../src/guide-links.js';
@@ -26,7 +27,7 @@ const knownPaths = new Set([
   ...audioTours.map(tour => `/tours/${tour.id}/`),
   ...loreVideos.map(video => `/videos/${video.id}/`),
   ...canonicalModelEntries.map(model => `/models/${model.slug}/`),
-  ...guideRoutes.keys(), ...classPaths,
+  ...guideRoutes.keys(), ...classPaths, instanceDirectoryPath,
 ]);
 
 test('every guide is reachable from a static index and renders its canonical page', () => {

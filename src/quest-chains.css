@@ -107,3 +107,31 @@
 @media (max-width: 730px) {
   .qc-hero--defias { background-position: 61% 50%; }
 }
+
+.qc-resume {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border: 1px solid var(--qc-edge);
+  border-radius: 9px;
+  background: var(--qc-panel);
+  padding: .8rem 1rem;
+  margin-block-end: .8rem;
+  gap: .6rem 1rem;
+}
+
+.qc-resume p { margin: 0; font-weight: 750; }
+.qc-resume-actions { display: flex; flex-wrap: wrap; gap: .45rem .8rem; align-items: center; }
+.qc-resume [data-chain-resume] { color: #201b15; }
+.qc-resume-actions [data-chain-resume-map] { padding-block: .55rem; }
+.qc-resume-actions [data-copy-step-waypoints] { background: transparent; color: var(--qc-link); }
+.qc-resume [hidden] { display: none; }
+.qc-resume textarea {
+  width: 100%;
+  padding: .55rem;
+  border: 1px solid var(--qc-edge);
+  border-radius: 6px;
+  background: var(--quest-ground, #10101a);
+  color: inherit;
+}

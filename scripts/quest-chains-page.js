@@ -1,4 +1,5 @@
 import { escape } from '../src/cartography.js';
+import { formatSingleWaypoint } from '../src/gathering.js';
 import { questHelpPath } from '../src/library-paths.js';
 import { defiasFinalDrop, defiasFinalDropMap, questGuidePathFor } from '../src/quest-help-links.js';
 import { questRecordPath } from '../src/quest-record-links.js';
@@ -48,14 +49,20 @@ function renderStep(step, zones, edition, count) {
     const target = point.item ? `${point.item} from ${point.name}` : point.name;
     const coordinates = `${formatCoord(point.x)}, ${formatCoord(point.y)}`;
     return `<li><span>${escape(point.role)}</span> <strong>${escape(target)}</strong>
-      <a href="${escape(zone.path)}?quest=${step.id}" aria-label="Show ${escape(target)} on the map in ${escape(zone.title)} at ${coordinates}">${escape(zone.title)} · ${coordinates} · Map <span aria-hidden="true">↗</span></a></li>`;
+      <a data-chain-stop href="${escape(zone.path)}?quest=${step.id}" aria-label="Show ${escape(target)} on the map in ${escape(zone.title)} at ${coordinates}">${escape(zone.title)} · ${coordinates} · Map <span aria-hidden="true">↗</span></a></li>`;
   });
   if (step.id === defiasFinalDrop.questId) {
     const { item, source, location } = defiasFinalDrop;
     stops.splice(1, 0, `<li><span>Item drop</span> <strong>${escape(item)} from ${escape(source)}</strong>
       <a href="${escape(defiasFinalDropMap(edition.id, 'en'))}" aria-label="Show ${escape(source)} on the map in Ironclad Cove">${escape(location)} · Map <span aria-hidden="true">↗</span></a></li>`);
   }
-  return `<li class="qc-step" id="step-${step.number}" data-chain-step="${step.number}">
+  const stepWaypoints = step.points.filter((point, index, points) => {
+    const previous = points[index - 1];
+    return !previous || point.mapId !== previous.mapId || point.x !== previous.x || point.y !== previous.y;
+  }).map(point => formatSingleWaypoint({
+    mapId: point.mapId, x: point.x / 1000, y: point.y / 1000, meta: { name: `${point.role} · ${point.name}` },
+  })).join('\n');
+  return `<li class="qc-step" id="step-${step.number}" data-chain-step="${step.number}" data-step-waypoints="${escape(stepWaypoints)}">
     <header><h3>${escape(step.title)}</h3><label data-chain-control hidden><input type="checkbox" data-chain-check="${step.number}"> Done<span class="qc-sr"> with step ${step.number}</span></label></header>
     <p>${escape(step.text)}</p>
     <ul class="qc-stops">${stops.join('')}</ul>
@@ -95,7 +102,8 @@ export function renderQuestChainsPage(origin, edition) {
   const canonical = new URL(path, origin).href;
   const pageTitle = `${title} Quest Chain in ${edition.title}`;
   const chain = defiasChain(edition);
-  const first = chain.route[0].points[0];
+  const firstStep = chain.route[0];
+  const first = firstStep.points[0];
   const summary = `All seven Alliance quests in the Defias Brotherhood chain for ${edition.title}, with starting points, patrol coordinates, and TomTom waypoints.`;
   return renderCataloguePage({
     page: 'Quests',
@@ -114,6 +122,17 @@ export function renderQuestChainsPage(origin, edition) {
         ${editionLinks(edition)}
       </div></header>
       <div class="qc-width qc-route" data-quest-chain="${edition.id}">
+        <section class="qc-resume" aria-label="Next quest">
+          <p data-chain-next-title aria-live="polite">Step 1 · ${escape(firstStep.title)}</p>
+          <div class="qc-resume-actions">
+            <a class="qc-action" data-chain-resume href="#step-1">Start step 1</a>
+            <a class="qc-link" data-chain-resume-map href="${escape(chain.zones[first.zone].path)}?quest=${firstStep.id}">Open step map</a>
+            <button class="qc-action qc-copy-step" type="button" data-copy-step-waypoints hidden>Copy step waypoints</button>
+          </div>
+          <label class="qc-sr" for="step-waypoints">Current step waypoint commands</label>
+          <textarea id="step-waypoints" data-step-waypoint-copy readonly rows="3" spellcheck="false" hidden></textarea>
+          <p class="qc-sr" data-copy-step-status role="status"></p>
+        </section>
         <nav class="quest-detail-links" aria-label="On this page"><a href="#qc-steps-title">Quest order</a><a href="#qc-maps-title">Route stops</a><a href="#qc-waypoint-title">TomTom waypoints</a></nav>
         <div class="qc-layout">
           <section class="qc-steps" aria-labelledby="qc-steps-title"><header><h2 id="qc-steps-title">Quest order</h2><span data-chain-progress role="status" hidden></span></header>

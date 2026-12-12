@@ -5,7 +5,8 @@
 import { escape } from './cartography.js';
 import { atlasNavigationUrl } from './atlas-url.js';
 import { itemPageForId } from './items-data.js';
-import { tr } from './i18n.js';
+import { localizePath, localeFromPath, tr } from './i18n.js';
+import { questAvailabilityCopy, questAvailabilityFor, questAvailabilityNote } from './quest-availability.js';
 import { defiasFinalDrop, defiasFinalDropMap, questGuidePathFor } from './quest-help-links.js';
 import { atlasPath, socialDestination } from './social-catalog.js';
 import {
@@ -457,6 +458,7 @@ export function searchWorldDiscovery(state, rawQuery, limit = 30) {
   const mapCatalog = state.catalog;
   const results = [];
   const seenQuestIds = new Set();
+  const questCopy = questAvailabilityCopy(localeFromPath());
 
   // 1. Gathering resources (Herbs, Mining, Fishing, Treasures, Gas)
   if (catalog?.nodes && shard?.zones) {
@@ -530,10 +532,12 @@ export function searchWorldDiscovery(state, rawQuery, limit = 30) {
       const zoneName = (zid && (mapCatalog.zoneById.get(zid)?.name || mapCatalog.regionById.get(zid)?.name)) || zid || info.label;
       const objCount = Array.isArray(quest.o) ? quest.o.length : 0;
       const facTag = quest.f === 'A' ? 'Alliance' : quest.f === 'H' ? 'Horde' : '';
+      const historic = questAvailabilityFor(info.id, qid).status === 'historic';
       results.push({
         id: `discover-quest-id:${qid}`,
         name: quest.n,
-        subtitle: `Quest${quest.l ? ` (Lvl ${quest.l})` : ''}${facTag ? ` · ${facTag}` : ''}${objCount ? ` · ${objCount} obj` : ''} · ${zoneName}`,
+        subtitle: historic ? `${questCopy.historic} · ${info.label}`
+          : `Quest${quest.l ? ` (Lvl ${quest.l})` : ''}${facTag ? ` · ${facTag}` : ''}${objCount ? ` · ${objCount} obj` : ''} · ${zoneName}`,
         category: 'discover',
         discovery: { kind: 'quest', questId: Number(qid) || qid, zoneId: zid, quest },
         score: quest.n.toLowerCase().startsWith(q) ? 96 : titleHit ? 78 : 66,
@@ -569,7 +573,8 @@ export function searchWorldDiscovery(state, rawQuery, limit = 30) {
           results.push({
             id: `discover-quest:${questId ?? `${zid}:${poi.n}:${poi.x}:${poi.y}:${questName}`}`,
             name: questName,
-            subtitle: `Quest (Lvl ${questLevel || '?'}) · ${poi.n} · ${zoneName}`,
+            subtitle: questAvailabilityFor(info.id, questId).status === 'historic' ? `${questCopy.historic} · ${info.label}`
+              : `Quest (Lvl ${questLevel || '?'}) · ${poi.n} · ${zoneName}`,
             category: 'discover',
             discovery: getQuestById(questShard, questId)
               ? { kind: 'quest', questId, zoneId: zid }
@@ -1106,13 +1111,17 @@ export function createGatheringController({
     const quest = getQuestById(questShard, questId);
     if (!quest) return;
 
-    state.gathering.activeQuestId = Number(questId) || questId;
+    const availability = questAvailabilityFor(info.id, questId);
+    const historic = availability.status === 'historic';
+    const questCopy = questAvailabilityCopy(localeFromPath());
+    const availabilityNote = questAvailabilityNote(availability, questCopy);
+    state.gathering.activeQuestId = historic ? null : Number(questId) || questId;
     const atlas = getCachedIconAtlas();
     const mapCatalog = state.catalog;
     const qZoneId = quest.z || quest.s?.[1] || '';
     const zoneName = mapCatalog.zoneById.get(qZoneId)?.name || mapCatalog.regionById.get(qZoneId)?.name || qZoneId;
-    const wayScript = formatQuestWaypoints(quest, null, zoneId => gatheringMapId(info.id, zoneId));
-    const questWhUrl = wowheadUrl('quest', questId, state.edition, state.expansion);
+    const wayScript = historic ? '' : formatQuestWaypoints(quest, null, zoneId => gatheringMapId(info.id, zoneId));
+    const questWhUrl = historic ? '' : wowheadUrl('quest', questId, state.edition, state.expansion);
 
     const currentPlace = state.city || state.zone || state.region;
     const locationLink = (zoneId, text) => {
@@ -1233,11 +1242,14 @@ export function createGatheringController({
     ` : '';
 
     const guidePath = questGuidePathFor(questId, info.id);
+    const playablePath = historic && localizePath(`/quests/?q=${encodeURIComponent(questId)}&availability=playable`);
     const qdActions = [
+      playablePath ? `<a class="gath-card-btn is-primary" href="${escape(playablePath)}">${escape(questCopy.findPlayable)}</a>` : '',
       guidePath ? `<a class="gath-card-btn is-primary" href="${escape(guidePath)}">${escape(tr('Quest Help'))}</a>` : '',
       wayScript ? `<button type="button" class="gath-card-btn is-primary" data-gath-copy-quest-ways>Copy Quest /way</button>` : '',
       questWhUrl ? `<a class="gath-card-btn is-wh" href="${escape(questWhUrl)}" target="_blank" rel="noopener noreferrer">Wowhead ↗</a>` : '',
-      `<button type="button" class="gath-card-btn" data-gath-clear-quest>Clear Quest</button>`,
+      historic ? '' : `<button type="button" class="gath-card-btn" data-gath-clear-quest>Clear Quest</button>`,
+      `<button type="button" class="gath-card-btn" data-open-report-issue data-correction-entity="quest-${escape(String(questId))}" data-correction-edition="${info.id}">${escape(tr('Report a correction'))}</button>`,
     ].filter(Boolean);
 
     activeHit = { kind: 'quest-dossier', key: `quest:${questId}`, questId, zoneId: qZoneId };
@@ -1250,20 +1262,19 @@ export function createGatheringController({
         <div class="gath-card-titles">
           <div class="gath-card-title-row">
             <h4>${escape(quest.n)}</h4>
-            ${factionPillHtml(quest.f, 'Both Factions')}
+            ${historic ? '' : factionPillHtml(quest.f, 'Both Factions')}
           </div>
-          <p>${escape(zoneName)}${quest.l ? ` · Level ${quest.l}` : ''}${quest.r ? ` (Req ${quest.r})` : ''}</p>
+          <p>${historic ? `${escape(questCopy.historic)} · ${escape(info.label)}`
+            : `${escape(zoneName)}${quest.l ? ` · Level ${quest.l}` : ''}${quest.r ? ` (Req ${quest.r})` : ''}`}</p>
         </div>
         <button type="button" class="gath-card-close" data-gath-card-close aria-label="Close">×</button>
       </div>
       <div class="gath-card-body">
-        ${metaStripHtml}
-        ${flowHtml}
-        ${objectivesHtml}
-        ${showDescSummary ? `<div class="gath-qd-desc"><span class="gath-qd-desc-label">Objective</span>${escape(quest.d)}</div>` : ''}
+        ${availabilityNote ? `<p class="gath-qd-note">${escape(availabilityNote)}</p>` : ''}
+        ${historic ? '' : metaStripHtml + flowHtml + objectivesHtml}
+        ${!historic && showDescSummary ? `<div class="gath-qd-desc"><span class="gath-qd-desc-label">Objective</span>${escape(quest.d)}</div>` : ''}
         ${storyHtml ? `<div class="gath-qd-story">${storyHtml}</div>` : ''}
-        ${deliveryNote}
-        ${chainHtml}
+        ${historic ? '' : deliveryNote + chainHtml}
       </div>
       <div class="${actionGridClass(qdActions.length)}">
         ${qdActions.join('')}
@@ -1275,7 +1286,7 @@ export function createGatheringController({
     nodeCardEl.dataset.zoneName = zoneName;
     positionCard(clientX, clientY);
     commit({ keepNodeCard: true });
-    if (navigate && qZoneId && (state.city || state.zone) !== qZoneId) {
+    if (!historic && navigate && qZoneId && (state.city || state.zone) !== qZoneId) {
       onNavigateZone?.(qZoneId);
     }
   }
@@ -1401,13 +1412,15 @@ export function createGatheringController({
 
       const questsHtml = pQuests?.length ? `
         <div class="gath-card-quests">
-          <div class="gath-card-quests-head">Quests started (${pQuests.length}) · Click to track</div>
+          <div class="gath-card-quests-head">Quests (${pQuests.length})</div>
           <ul>${pQuests.map(([qn, ql, qid, qf]) => {
             const qRec = qid != null && questShard ? getQuestById(questShard, qid) : null;
+            const historic = questAvailabilityFor(info.id, qid).status === 'historic';
+            const detail = historic ? questAvailabilityCopy(localeFromPath()).historic : ql ? `L${ql}` : '';
             const qFac = factionMeta(qf || qRec?.f || pFac, 'Both Factions');
             const facDot = `<span class="gath-fac-dot ${qFac.cls}" title="${qFac.label}">${qFac.code}</span>`;
             return qid != null
-              ? `<li><button type="button" class="gath-quest-link" data-gath-open-quest="${escape(String(qid))}"><span class="gath-quest-link-main">${facDot}<span>${escape(qn)}</span></span><small>${ql ? `L${ql} ` : ''}▸</small></button></li>`
+              ? `<li><button type="button" class="gath-quest-link" data-gath-open-quest="${escape(String(qid))}"><span class="gath-quest-link-main">${facDot}<span>${escape(qn)}</span></span><small>${escape(detail)} ▸</small></button></li>`
               : `<li><span class="gath-quest-link-main">${facDot}<span>${escape(qn)}</span></span>${ql ? `<small>Lvl ${ql}</small>` : ''}</li>`;
           }).join('')}</ul>
         </div>
@@ -1865,6 +1878,7 @@ export function createGatheringController({
     const copyQuestBtn = event.target.closest('[data-gath-copy-quest-ways]');
     if (copyQuestBtn) {
       const info = shardForState(state.edition, state.expansion);
+      if (questAvailabilityFor(info.id, activeHit?.questId).status === 'historic') return;
       const quest = getQuestById(getCachedQuestShard(info.id), activeHit?.questId);
       const wayScript = formatQuestWaypoints(quest, null, zoneId => gatheringMapId(info.id, zoneId));
       await copyWaypoints(copyQuestBtn, wayScript, '✓ Copied Quest /way!');
@@ -1945,11 +1959,13 @@ export function createGatheringController({
     closeNodeCard();
     ensureLoaded(false);
     if (discovery.kind === 'quest') {
-      state.gathering.activeQuestId = discovery.questId;
+      const { id } = shardForState(state.edition, state.expansion);
+      const historic = questAvailabilityFor(id, discovery.questId).status === 'historic';
+      state.gathering.activeQuestId = historic ? null : discovery.questId;
       state.gathering.pinnedSearch = null;
       openSections.add('quests');
       commit({ keepNodeCard: true });
-      if (discovery.zoneId) onNavigateZone?.(discovery.zoneId);
+      if (!historic && discovery.zoneId) onNavigateZone?.(discovery.zoneId);
       showQuestDossier(discovery.questId);
       return;
     }
@@ -1984,12 +2000,12 @@ export function createGatheringController({
 
   async function restoreLinkedQuest(questId, isCurrent) {
     if (linkedQuestId != null && linkedQuestId !== questId) {
-      if (state.gathering.activeQuestId === linkedQuestId) {
-        state.gathering.activeQuestId = null;
-        if (activeHit?.kind === 'quest-dossier') closeNodeCard();
-        commit();
-      }
+      const previousId = linkedQuestId;
       linkedQuestId = null;
+      const hasOverlay = state.gathering.activeQuestId === previousId;
+      if (hasOverlay) state.gathering.activeQuestId = null;
+      if (activeHit?.key === `quest:${previousId}`) closeNodeCard();
+      if (hasOverlay) commit();
     }
     if (questId == null) return;
 

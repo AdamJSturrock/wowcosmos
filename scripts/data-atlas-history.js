@@ -8,6 +8,7 @@ import { atlasRootPath } from '../src/library-paths.js';
 import { questAvailabilityFor } from '../src/quest-availability.js';
 import { atlasPath, canonicalSocialEntries, eventAtlasPath } from '../src/social-catalog.js';
 import { retailTransitRoutes, routes, stops } from '../src/travel.js';
+import { shortestTransitPath, transitArcsForFaction, transitModeLabels } from '../src/data-atlas-transit.js';
 import { zoneLevelRange } from '../src/zone-levels.js';
 
 const retailNow = expansions.at(-1);
@@ -394,8 +395,6 @@ function buildReturningBossReport() {
   };
 }
 
-const modeLabels = { boat: 'Ship', zeppelin: 'Zeppelin', tram: 'Tram', airship: 'Airship', portal: 'Portal' };
-
 function travelEntries() {
   return [
     ...routes.map(route => ({
@@ -425,25 +424,22 @@ function travelArcs(entries) {
   ));
 }
 
-function shortestTransitPath(arcs, from, to) {
-  const byOrigin = new Map();
-  for (const arc of arcs) {
-    const departures = byOrigin.get(arc.from.name) ?? [];
-    departures.push(arc);
-    byOrigin.set(arc.from.name, departures);
+function transitNetworks(arcs) {
+  const networks = new Map();
+  for (const { edition, mode, name, faction, from, to } of arcs) {
+    if (!networks.has(edition.edition)) networks.set(edition.edition, { stops: new Map(), arcs: [] });
+    const graph = networks.get(edition.edition);
+    const stopId = stop => {
+      const id = `${stop.zone}/${stop.name}`;
+      if (!graph.stops.has(id)) graph.stops.set(id, { id, name: stop.name, href: placeHref(stop.zone, edition.id) });
+      return id;
+    };
+    graph.arcs.push({ from: stopId(from), to: stopId(to), mode, name, faction });
   }
-
-  const queue = [{ stop: from, path: [] }];
-  const visited = new Set([from]);
-  for (const { stop, path } of queue) {
-    if (stop === to) return path;
-    for (const arc of byOrigin.get(stop) ?? []) {
-      if (visited.has(arc.to.name)) continue;
-      visited.add(arc.to.name);
-      queue.push({ stop: arc.to.name, path: [...path, arc] });
-    }
-  }
-  return [];
+  return Object.fromEntries([...networks].map(([edition, graph]) => [edition, {
+    stops: [...graph.stops.values()].sort((a, b) => a.name.localeCompare(b.name, 'en')),
+    arcs: graph.arcs,
+  }]));
 }
 
 const journeyExamples = [
@@ -458,13 +454,15 @@ const journeyExamples = [
 ];
 
 function buildTransitJourneys(arcs) {
+  const network = transitNetworks(arcs);
   return {
     id: 'transit-journeys',
-    title: 'Example journeys',
+    title: 'WoW travel planner',
     group: 'geography',
-    description: 'Compare boarding counts for journeys within the atlas transport network, including trips that cross the Great Sea.',
-    coverage: 'Each leg is one boarding on a listed transport service. Travel time and walks between stops are outside this route model.',
-    method: 'Routes minimize the number of services boarded. Each transfer uses a shared stop name. Only faction-accessible routes listed below are used. The examples exclude walking transfers, flight paths and waits.',
+    description: 'Find a route by ship, zeppelin, airship, tram or portal in Retail and WoW: Forever.',
+    coverage: 'Each leg is one boarding on a transport service recorded in the atlas.',
+    method: 'Routes minimize boardings and use faction-eligible services. Transfers use the same named stop in the same zone. The network covers selected services. Flight paths, walking transfers, travel times, fares and in-game unlocks are outside its coverage.',
+    network,
     columns: [
       { key: 'journey', label: 'Journey' },
       { key: 'edition', label: 'Edition' },
@@ -473,17 +471,19 @@ function buildTransitJourneys(arcs) {
     ],
     filter: { key: 'edition', label: 'Edition', defaultValue: 'Retail' },
     rows: journeyExamples.flatMap(([edition, faction, from, to]) => {
-      const eligible = arcs.filter(arc => (
-        arc.edition.edition === edition && (arc.faction === faction || arc.faction === 'neutral')
-      ));
-      const path = shortestTransitPath(eligible, from, to);
-      if (path.length === 0) return [];
+      const graph = network[edition];
+      const start = graph.stops.find(stop => stop.name === from);
+      const end = graph.stops.find(stop => stop.name === to);
+      if (!start || !end) return [];
+      const path = shortestTransitPath(transitArcsForFaction(graph.arcs, faction), start.id, end.id);
+      if (!path?.length) return [];
+      const labels = new Map(graph.stops.map(stop => [stop.id, stop.name]));
       return [{
         journey: from + ' to ' + to,
         edition: edition === 'retail' ? 'Retail' : 'Forever',
         legs: path.length,
-        via: path.slice(0, -1).map(arc => arc.to.name).join(', ') || 'Direct',
-        href: placeHref(path[0].from.zone, path[0].edition.id),
+        via: path.slice(0, -1).map(arc => labels.get(arc.to)).join(', ') || 'Direct',
+        href: start.href,
       }];
     }),
   };
@@ -498,7 +498,7 @@ function buildTravelReports() {
     if (!hubs.has(key)) hubs.set(key, { place: from, edition, destinations: new Set(), modes: new Set() });
     const hub = hubs.get(key);
     hub.destinations.add(to.name);
-    hub.modes.add(modeLabels[mode]);
+    hub.modes.add(transitModeLabels[mode]);
   }
   return [
     {
@@ -542,7 +542,7 @@ function buildTravelReports() {
       rows: entries.map(({ name, edition, mode, directed, from, to }) => ({
         route: name,
         edition: edition === retailNow ? 'Retail' : edition.name,
-        mode: modeLabels[mode],
+        mode: transitModeLabels[mode],
         direction: directed ? 'One way' : 'Both ways',
         destination: to.name,
         href: placeHref(from.zone, edition.id),

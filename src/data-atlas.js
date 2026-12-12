@@ -1,4 +1,5 @@
 import { downloadCsv, enhanceSignals } from './data-atlas-signals.js';
+import { enhanceTransitPlanner, transitQueryKeys } from './data-atlas-transit.js';
 
 const byText = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const chartNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
@@ -241,6 +242,10 @@ function enhanceReport(report, sharedState) {
     share.hidden = false;
     share.addEventListener('click', async () => {
       const url = new URL(window.location.pathname, window.location.origin);
+      if (report.id === 'transit-journeys') {
+        const params = new URLSearchParams(window.location.search);
+        for (const key of transitQueryKeys) if (params.has(key)) url.searchParams.set(key, params.get(key));
+      }
       url.hash = report.id;
       if (search?.value.trim()) url.searchParams.set('q', search.value.trim().slice(0, 120));
       if (filter && (filter.value || defaultFilterValue)) url.searchParams.set('category', filter.value);
@@ -304,6 +309,8 @@ if (typeof document !== 'undefined') {
     controls.hidden = false;
     update();
   });
+  const planner = document.querySelector('[data-transit-planner]');
+  if (planner) enhanceTransitPlanner(planner);
   const signals = document.querySelector('[data-atlas-signals]');
   if (signals) enhanceSignals(signals);
 }

@@ -168,20 +168,38 @@ test('standalone preview only seeks when a dragged slider is released', async t 
 test('gallery reset removes stale deep link filters and leaves unrelated URL parameters intact', async t => {
   const search = element();
   const reset = element();
-  const official = element({ gallerySource: 'official' });
-  const scenes = element({ galleryCategory: 'scenes' });
-  const card = element({ source: 'official', category: 'scenes', search: 'eversong' });
-  catalogue(t, '/gallery/?ref=atlas&source=official&type=scenes&q=zzz', {
-    '[data-gallery-search]': search, '[data-gallery-reset]': reset,
-    '[data-gallery-source]': [official], '[data-gallery-category]': [scenes],
-    '[data-gallery-card]': [card],
+  const official = Object.assign(element({ gallerySource: 'official' }), { querySelector: () => element({}, 'Official') });
+  const scenes = Object.assign(element({ galleryCategory: 'scenes' }), { querySelector: () => element({}, 'Scenes') });
+  const card = Object.assign(element({ source: 'official', category: 'scenes', search: 'eversong' }), { id: 'artwork-eversong' });
+  const grid = Object.assign(element(), {
+    children: [card],
+    querySelectorAll: () => [card],
+    replaceChildren(...cards) { this.children = cards; },
+    removeAttribute(key) { delete this[key]; },
   });
+  const localControls = {
+    '[data-gallery-search]': search, '[data-gallery-grid]': grid, '[data-gallery-more]': element(),
+    '[data-gallery-clear]': element(), '[data-gallery-retry]': element(),
+    '[data-gallery-load-status]': element({ loading: 'Loading', error: 'Retry' }),
+  };
+  const root = Object.assign(element({ galleryPageSize: '48', galleryCatalogue: '/gallery/catalogue.json' }), {
+    querySelector: selector => localControls[selector] || null,
+  });
+  catalogue(t, '/gallery/?ref=atlas&source=official&type=scenes&q=zzz', {
+    '[data-gallery-root]': root, '[data-gallery-reset]': reset,
+    '[data-gallery-source]': [official], '[data-gallery-category]': [scenes],
+    '[data-gallery-filter-summary]': element(), '[data-gallery-empty]': element(),
+    '[data-gallery-empty-copy]': element(), '[data-gallery-count]': element({ countFormat: '{shown} of {total}' }, '1'),
+  });
+  document.createElement = () => ({ content: { querySelectorAll: () => [card] } });
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ({ cardsHtml: '', tours: [] }) }));
   await import('../src/gallery-page.js');
-  assert.equal(card.hidden, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(grid.children, []);
   reset.dispatchEvent(new Event('click'));
   assert.equal(location.search, '?ref=atlas');
   assert.equal(search.focused, true);
-  assert.equal(card.hidden, false);
+  assert.deepEqual(grid.children, [card]);
   official.dispatchEvent(new Event('click'));
   scenes.dispatchEvent(new Event('click'));
   search.value = 'Eversong';

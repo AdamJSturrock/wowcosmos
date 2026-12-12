@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { shardForState } from '../src/gathering.js';
+import { compareQuestAvailability, questAvailabilityFor } from '../src/quest-availability.js';
 import { localizePath } from '../src/i18n.js';
 import { socialEntries, socialDestinationForPath, socialPath } from '../src/social-catalog.js';
 
@@ -104,8 +105,7 @@ function buildCatalogs() {
       return [
         Number(questId), quest.n, primaryZone,
         npcIndex(quest.s?.[0]), npcIndex(quest.e?.[0]), quest.r || 0,
-        ...(objectives.size || giverZone !== undefined ? [[...objectives].map(npcIndex)] : []),
-        ...(giverZone !== undefined ? [giverZone] : []),
+        [...objectives].map(npcIndex), giverZone ?? primaryZone, quest.f === 'A' || quest.f === 'H' ? quest.f : '',
       ];
     });
     catalogs.set(id, { zones, names, rows });
@@ -123,11 +123,12 @@ export function questCatalogEntry(edition, questId, locale = 'en') {
   const catalog = catalogs.get(edition);
   const row = catalog?.rows.find(([id]) => id === Number(questId));
   if (!row) return null;
-  const [id, name, zoneIndex, start, , level, , giverZone = zoneIndex] = row;
+  const [id, name, zoneIndex, start, end, level, , giverZone = zoneIndex, faction] = row;
   const [zoneId, zone] = catalog.zones[zoneIndex];
   const [, giverLocation, path, hash] = catalog.zones[giverZone];
   return {
-    id, name, edition, zone, zoneId, giverLocation, npc: catalog.names[start], level,
+    id, name, edition, zone, zoneId, giverLocation, npc: catalog.names[start], turnIn: catalog.names[end], level, faction,
+    availability: questAvailabilityFor(edition, id),
     href: `${localizePath(path, locale)}?quest=${id}${hash}`,
   };
 }
@@ -144,12 +145,14 @@ export function questFirstPage(locale) {
   buildCatalogs();
   const { compare } = new Intl.Collator(locale, { sensitivity: 'base' });
   const entries = [...catalogs].flatMap(([edition, { rows, zones, names }]) =>
-    rows.map(([id, name, zone, start, , , , giverZone = zone]) => {
+    rows.map(([id, name, zone, start, end, level, , giverZone = zone, faction]) => {
       const [, location, path, hash] = zones[giverZone];
-      return { edition, quest: { id, name, zone: location, npc: names[start],
+      return { edition, quest: { id, name, zone: location, npc: names[start], turnIn: names[end], level, faction,
+        availability: questAvailabilityFor(edition, id),
         atlas: `${localizePath(path, locale)}?quest=${id}${hash}` } };
     }));
-  entries.sort((a, b) => compareQuestNames(a.quest, b.quest, compare));
+  entries.sort((a, b) => compareQuestNames(a.quest, b.quest, compare)
+    || compareQuestAvailability(a.quest.availability, b.quest.availability));
   return mergeQuestEditions(entries).slice(0, questPageSize);
 }
 

@@ -1,6 +1,8 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { localizePath } from '../src/i18n.js';
+import { questAvailabilityCopy, questAvailabilityFilters } from '../src/quest-availability.js';
+import { questResultDetails } from '../src/quest-catalog.js';
 import { questPageSize, questRecordPath } from '../src/quest-record-links.js';
 import { questHelpPath, questGuides } from './quest-help-content.js';
 import { chainPath, defiasChain, editions } from './quest-chains.js';
@@ -216,13 +218,19 @@ export function questHubLinks(locale) {
 
 function renderFirstPage(locale, editionList, { mapLabel, editionCount }) {
   const number = new Intl.NumberFormat(locale);
-  return questFirstPage(locale).map(({ quest: { id, name, zone, npc, atlas }, edition, editionCount: count }) => `
+  const copy = questAvailabilityCopy(locale);
+  return questFirstPage(locale).map(({ quest, edition, editionCount: count }) => {
+    const { id, name, zone, atlas, availability } = quest;
+    const editionTitle = editionList.find(item => item.id === edition).title;
+    const details = questResultDetails(quest, copy);
+    return `
     <li class="quest-result"><a class="quest-result__link" href="${questRecordPath(id, edition)}" hreflang="en">
       <span class="quest-result__icon" aria-hidden="true">!</span>
-      <span class="quest-result__body"><span class="quest-result__name" lang="en">${escape(name)}</span><span class="quest-result__context">${escape([zone, npc, `#${id}`].filter(Boolean).join(' · '))}</span></span>
-      <span class="quest-result__edition">${escape(count > 1 ? editionCount.replace('{count}', number.format(count)) : editionList.find(item => item.id === edition).title)}</span>
+      <span class="quest-result__body"><span class="quest-result__name" lang="en">${escape(name)}</span><span class="quest-result__context">${escape([zone, `#${id}`].filter(Boolean).join(' · '))}</span>${details ? `<span class="quest-result__context">${escape(details)}</span>` : ''}</span>
+      <span class="quest-result__edition">${escape(count > 1 ? editionCount.replace('{count}', number.format(count)) : editionTitle)}<span class="quest-result__availability is-${availability.status}">${escape(`${count > 1 ? editionTitle + ' · ' : ''}${copy[availability.status]}`)}</span></span>
       <span class="quest-result__arrow" aria-hidden="true">›</span>
-    </a><a class="quest-result__map" href="${escape(atlas)}" aria-label="${escape(mapLabel + ' · ' + name)}">${escape(mapLabel)}</a></li>`).join('');
+    </a>${availability.status === 'historic' ? '' : `<a class="quest-result__map" href="${escape(atlas)}" aria-label="${escape(mapLabel + ' · ' + name)}">${escape(mapLabel)}</a>`}</li>`;
+  }).join('');
 }
 
 function pagination({ pageNav, previous, next, pageStatus }, locale, pages) {
@@ -241,6 +249,7 @@ export function renderQuestHub(copy, locale, breadcrumbs) {
     pageStatus, editorialCount, partial, howToBrowse, clearFilters, mapLabel, editionCount,
   } = labels[locale];
   const editionList = questCatalogConfig();
+  const availability = questAvailabilityCopy(locale);
   const total = questRecordIds().length;
   const number = new Intl.NumberFormat(locale);
   const firstPageStatus = resultRange.replace('{first}', number.format(1))
@@ -288,6 +297,11 @@ export function renderQuestHub(copy, locale, breadcrumbs) {
               <select name="type" form="quest-search-form" aria-controls="quest-catalog-results">
                 <option value="all">${escape(everything)}</option><option value="quests">${escape(quests)}</option>
                 <option value="chains">${escape(chains)}</option><option value="guides">${escape(guides)}</option>
+              </select>
+            </label>
+            <label>${escape(availability.availability)}
+              <select name="availability" form="quest-search-form" aria-controls="quest-catalog-results">
+                ${questAvailabilityFilters.map(status => `<option value="${status}">${escape(availability[status])}</option>`).join('')}
               </select>
             </label>
           </div>

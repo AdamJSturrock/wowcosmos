@@ -40,6 +40,13 @@ const featuredArt = {
   predacea: 'src/predacea-preview.webp',
   'zephras-isle': 'src/zephras-preview.webp',
 };
+const originalDungeonShareArt = {
+  deadmines: 'src/instances/deadmines-guide-art.webp',
+  'shadowfang-keep': 'src/adventure-eastern-kingdoms.webp',
+  'scarlet-halls': 'src/tirisfal-blighted.webp',
+  'scarlet-monastery': 'src/tirisfal-blighted.webp',
+  scholomance: 'src/lore-eastern-plaguelands.webp',
+};
 
 export function eventAtlasPath(event) {
   if (!event?.patch || !event?.expansionId) return '';
@@ -193,7 +200,7 @@ function placeEntry(catalog, expansion, kind, place) {
   const mapExpansion = (region.id === 'eastern-kingdoms' && tbcQuelThalasIds.has(mapSubject) ? 'burning-crusade' : undefined) ||
     chartExpansions[mapSubject] ||
     regionReleaseExpansion(place.id)?.id || regionReleaseExpansion(region.id)?.id;
-  const featured = featuredArt[mapSubject];
+  const featured = featuredArt[mapSubject] || originalDungeonShareArt[mapSubject];
   const viewArt = kind === 'region' && place.id === 'shadowlands' ? 'src/social-shadowlands-view.webp'
     : kind === 'region' && place.id === 'firelands' ? 'src/firelands-realms.webp'
     : undefined;

@@ -1124,3 +1124,24 @@ a.quest-guide-link:hover strong {
 .quest-record-panel :is(dt, small) { color: var(--quest-muted); }
 .quest-record-panel dd { margin-inline-start: 0; }
 .quest-record-panel dd small { display: block; }
+
+.quest-result__availability {
+  display: block;
+  margin-top: .26rem;
+  color: var(--quest-muted);
+  font-size: .72rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.quest-result__availability.is-historic { color: var(--quest-gold); }
+.quest-result__context { overflow-wrap: anywhere; }
+.quest-record-availability { color: var(--quest-muted); }
+.quest-record-actions button {
+  border: 0;
+  color: var(--quest-ice);
+  background: transparent;
+  padding: .5rem .3rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}

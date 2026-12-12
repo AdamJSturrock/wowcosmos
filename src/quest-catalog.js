@@ -1,9 +1,12 @@
 import { localizePath } from './i18n.js';
+import {
+  compareQuestAvailability, questAvailabilityCopy, questAvailabilityFilters, questAvailabilityFor, questAvailabilityNote,
+} from './quest-availability.js';
 import { compareQuestNames, mergeQuestEditions, questEditionLabels, questPageSize, questRecordPath } from './quest-record-links.js';
 
 const editions = [...questEditionLabels.keys()];
 const types = ['all', 'quests', 'chains', 'guides'];
-const queryKeys = ['q', 'edition', 'type', 'zone'];
+const queryKeys = ['q', 'edition', 'type', 'zone', 'availability'];
 const pendingCatalogs = new Map();
 
 function normalize(text = '') {
@@ -15,30 +18,33 @@ function containsTerms(text, terms) {
   return terms.every(term => text.includes(term));
 }
 
-function parseSelection(read) {
+export function parseSelection(read) {
   const edition = read('edition');
   const type = read('type');
   const zone = read('zone') || '';
+  const availability = read('availability');
   const page = read('page') || '';
   return {
     page: /^[1-9][0-9]{0,5}$/.test(page) ? Number(page) : 1,
     q: (read('q') || '').trim().slice(0, 120),
     edition: editions.includes(edition) ? edition : 'all',
+    availability: questAvailabilityFilters.includes(availability) ? availability : 'all',
     type: types.includes(type) ? type : 'all',
     zone: /^[a-z0-9-]{1,90}$/.test(zone) ? zone : '',
   };
 }
 
-function prepareCatalog({ zones, names, rows }) {
+export function prepareCatalog({ zones, names, rows }, edition) {
   const places = zones.map(([id, title, path, hash]) => ({
     id, title, path, hash, search: normalize(`${title} ${id}`),
   }));
   const searchNames = names.map(normalize);
   return {
     zones: places,
-    quests: rows.map(([id, name, zone, start, end, , objectives = [], giverZone = zone]) => ({
+    quests: rows.map(([id, name, zone, start, end, level, objectives = [], giverZone = zone, faction = '']) => ({
       id, name, nameSearch: normalize(name), zone: places[zone], giverZone: places[giverZone],
-      npc: names[start], npcSearch: [start, end, ...objectives].map(index => searchNames[index]).join(' '),
+      npc: names[start], turnIn: names[end], level, faction, availability: questAvailabilityFor(edition, id),
+      npcSearch: [start, end, ...objectives].map(index => searchNames[index]).join(' '),
     })),
   };
 }
@@ -50,7 +56,7 @@ function loadCatalog(edition) {
         if (!response.ok) throw new Error(`Quest search: HTTP ${response.status}`);
         return response.json();
       })
-      .then(prepareCatalog)
+      .then(data => prepareCatalog(data, edition))
       .catch(error => {
         pendingCatalogs.delete(edition);
         throw error;
@@ -70,7 +76,7 @@ function scoreQuest(quest, search, terms, numericId) {
   return containsTerms(`${quest.nameSearch} ${quest.zone.search} ${quest.giverZone.search} ${quest.npcSearch}`, terms) ? 1 : -1;
 }
 
-function findQuests(catalogs, selection, compare) {
+export function findQuests(catalogs, selection, compare) {
   const search = normalize(selection.q);
   const terms = search ? search.split(' ') : [];
   const numericId = /^\d+$/.test(search) ? Number(search) : null;
@@ -79,11 +85,13 @@ function findQuests(catalogs, selection, compare) {
   for (const [edition, { quests }] of catalogs) {
     for (const quest of quests) {
       if (selection.zone && selection.zone !== quest.zone.id) continue;
+      if (selection.availability !== 'all' && selection.availability !== quest.availability.status) continue;
       const score = search ? scoreQuest(quest, search, terms, numericId) : 0;
       if (score >= 0) results.push({ quest, edition, score });
     }
   }
-  results.sort((a, b) => b.score - a.score || compareQuestNames(a.quest, b.quest, compare));
+  results.sort((a, b) => b.score - a.score || compareQuestNames(a.quest, b.quest, compare)
+    || compareQuestAvailability(a.quest.availability, b.quest.availability));
   return mergeQuestEditions(results);
 }
 
@@ -94,27 +102,45 @@ function createElement(tag, className, text) {
   return element;
 }
 
+export function questResultDetails(quest, copy) {
+  if (quest.availability.status === 'historic') return questAvailabilityNote(quest.availability, copy);
+  return [
+    quest.faction === 'A' ? copy.alliance : quest.faction === 'H' ? copy.horde : '',
+    quest.level > 0 ? copy.level.replace('{level}', quest.level) : '',
+    quest.npc ? `${copy.start} ${quest.npc}` : '',
+    quest.turnIn && quest.turnIn !== quest.npc ? `${copy.turnIn} ${quest.turnIn}` : '',
+  ].filter(Boolean).join(' · ');
+}
+
 function renderQuest({ quest, edition, editionCount }, editionLabels, locale, number, texts) {
   const result = createElement('li', 'quest-result');
   const link = createElement('a', 'quest-result__link');
   const icon = createElement('span', 'quest-result__icon', '!');
   const arrow = createElement('span', 'quest-result__arrow', '›');
   const body = createElement('span', 'quest-result__body');
-  const context = [quest.giverZone.title, quest.npc, `#${quest.id}`].filter(Boolean).join(' · ');
+  const copy = questAvailabilityCopy(locale);
+  const context = [quest.giverZone.title, `#${quest.id}`].filter(Boolean).join(' · ');
+  const details = questResultDetails(quest, copy);
   const label = createElement('span', 'quest-result__edition', editionCount > 1
     ? texts.editions.replace('{count}', number.format(editionCount)) : editionLabels.get(edition));
-  const map = createElement('a', 'quest-result__map', texts.map);
-  map.href = `${localizePath(quest.giverZone.path, locale)}?quest=${quest.id}${quest.giverZone.hash}`;
-  map.setAttribute('aria-label', `${texts.map} · ${quest.name}`);
+  label.append(createElement('span', `quest-result__availability is-${quest.availability.status}`,
+    `${editionCount > 1 ? editionLabels.get(edition) + ' · ' : ''}${copy[quest.availability.status]}`));
   link.href = questRecordPath(quest.id, edition);
   link.hreflang = 'en';
   const name = createElement('span', 'quest-result__name', quest.name);
   name.lang = 'en';
   body.append(name, createElement('span', 'quest-result__context', context));
+  if (details) body.append(createElement('span', 'quest-result__context', details));
   icon.setAttribute('aria-hidden', 'true');
   arrow.setAttribute('aria-hidden', 'true');
   link.append(icon, body, label, arrow);
-  result.append(link, map);
+  result.append(link);
+  if (quest.availability.status !== 'historic') {
+    const map = createElement('a', 'quest-result__map', texts.map);
+    map.href = `${localizePath(quest.giverZone.path, locale)}?quest=${quest.id}${quest.giverZone.hash}`;
+    map.setAttribute('aria-label', `${texts.map} · ${quest.name}`);
+    result.append(map);
+  }
   return result;
 }
 
@@ -123,7 +149,7 @@ function updateEditorial(sections, selection, active) {
   const terms = normalize(selection.q).split(' ').filter(Boolean);
   for (const section of sections) {
     const type = section.dataset.questEditorial;
-    const areaAllowed = !active || selection.type === 'all' || selection.type === type;
+    const areaAllowed = !active || selection.availability === 'all' && (selection.type === 'all' || selection.type === type);
     let visible = 0;
     for (const card of section.querySelectorAll('[data-quest-editorial-card]')) {
       const editions = card.dataset.questEditions?.split(/\s+/) || [];
@@ -222,7 +248,7 @@ function initialize(root) {
 
   async function update() {
     const id = ++updateId;
-    const filtered = Boolean(selection.q || selection.zone || selection.type !== 'all' || selection.edition !== 'all');
+    const filtered = Boolean(selection.q || selection.zone || selection.type !== 'all' || selection.edition !== 'all' || selection.availability !== 'all');
     const firstPage = !filtered && selection.page === 1;
     root.dataset.questView = selection.type;
     for (const element of defaults) element.hidden = !firstPage;
@@ -299,7 +325,7 @@ function initialize(root) {
     const url = new URL(location.href);
     url.searchParams.delete('page');
     for (const key of queryKeys) {
-      const defaultListOption = (key === 'type' || key === 'edition') && selection[key] === 'all';
+      const defaultListOption = (key === 'type' || key === 'edition' || key === 'availability') && selection[key] === 'all';
       if (selection[key] && !defaultListOption) url.searchParams.set(key, selection[key]);
       else url.searchParams.delete(key);
     }
@@ -336,6 +362,7 @@ function initialize(root) {
     setFormValue('q', '');
     setFormValue('edition', 'all');
     setFormValue('type', 'all');
+    setFormValue('availability', 'all');
     setFormValue('zone', '');
     submitSelection();
     queryField?.focus();

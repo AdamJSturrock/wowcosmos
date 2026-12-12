@@ -190,17 +190,17 @@ async function updateGallery({ sync = true, followHash = false } = {}) {
 
   if (!followHash) return;
   if (!artworkId) {
-    if (dialog.open) dialog.close();
+    if (dialog?.open) dialog.close();
     return;
   }
   const card = records.find(item => item.id === artworkId);
   if (!card) {
-    if (dialog.open) dialog.close();
+    if (dialog?.open) dialog.close();
     setLoadState(loadStatus.dataset.missing);
     return;
   }
   const deck = matches.includes(card) ? matches : records;
-  if (!dialog.open || activeCard !== card) openLightboxForCard(card, card.querySelector('[data-gallery-open]'), deck);
+  if (dialog && (!dialog.open || activeCard !== card)) openLightboxForCard(card, card.querySelector('[data-gallery-open]'), deck);
 }
 
 for (const button of sourceButtons) {

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { questCatalogConfig, questCatalogEntry, questCatalogPaths, questCatalogShards, questFirstPage, questRecordFiles, questRecordIds } from '../scripts/quest-catalog.js';
+import { questAvailabilityCopy, questAvailabilityFor } from '../src/quest-availability.js';
+import { findQuests, parseSelection, prepareCatalog, questResultDetails } from '../src/quest-catalog.js';
 import { shardForState } from '../src/gathering.js';
 import { questPageSize, questRecordDataPath, questRecordPath } from '../src/quest-record-links.js';
 import { renderQuestHelpPage } from '../scripts/quest-help-page.js';
@@ -21,7 +23,7 @@ test('quest catalog retains the quest names and mapped destinations for each Atl
       assert.equal(zones[zoneIndex][0], source.quests[quest].z);
       assert.equal(names[start], source.quests[quest].s?.[0] || '');
       assert.equal(names[end], source.quests[quest].e?.[0] || '');
-      if (giverZone !== undefined) assert.equal(zones[giverZone][0], source.quests[quest].s[1]);
+      if (giverZone !== undefined && giverZone !== zoneIndex) assert.equal(zones[giverZone][0], source.quests[quest].s[1]);
     }
     for (const [placeId, title, path, hash] of zones) {
       const canonical = socialDestinationForPath(path);
@@ -107,4 +109,43 @@ test('the production Worker serves canonical quest pages and edition-specific At
   assert.equal((await call('/quests/155/', { method: 'POST' })).status, 405);
   assert.equal(await (await call('/quests/155/', { method: 'HEAD' })).text(), '');
   assert.equal((await call('/quests/155/', undefined, { fetch: async () => new Response(null, { status: 404 }) })).status, 503);
+});
+
+test('quest search prefers playable variants and separates removed from unverified records', () => {
+  const catalogs = questCatalogConfig().map(({ id }) => {
+    const data = JSON.parse(questCatalogShards().get(`/quest-catalog/${id}.json`));
+    return [id, prepareCatalog({ ...data, rows: data.rows.filter(([id]) => id === 4921) }, id)];
+  });
+  const { compare } = new Intl.Collator('en');
+  function search(availability) {
+    const fields = { q: '4921', availability };
+    return findQuests(catalogs, parseSelection(key => fields[key]), compare)[0];
+  }
+  assert.equal(search('all').edition, 'classic');
+  assert.equal(search('playable').editionCount, 2);
+  assert.equal(search('historic').edition, 'retail');
+  assert.equal(search('unknown').edition, 'tbc-wrath');
+  const copy = questAvailabilityCopy('en');
+  assert.match(questResultDetails(search('playable').quest, copy), /Horde.*Requires level 14.*Start Mankrik/);
+  assert.equal(questResultDetails(search('historic').quest, copy), 'Removed in patch 4.0.3a.');
+  assert.equal(questCatalogEntry('retail', 4921).availability.status, 'historic');
+  assert.equal(questAvailabilityFor('retail', 12806).status, 'unknown');
+  assert.match(renderQuestHelpPage('/quests/', 'https://wowcosmos.com', 'fr'), /Disponibilité\s*<select name="availability"/);
+});
+
+test('the public Lost in Battle record defaults to a playable edition and treats Retail as history', async () => {
+  const path = questRecordDataPath(4921);
+  const assets = { fetch: async request => {
+    assert.equal(new URL(request.url).pathname, path);
+    return new Response(questRecordFiles().get(path));
+  } };
+  const fetchRecord = query => worker.fetch(new Request(`https://wowcosmos.com/quests/4921/${query}`), { ASSETS: assets });
+  const defaultRecord = await (await fetchRecord('')).text();
+  assert.match(defaultRecord, /Quest #4921 · Classic Era/);
+  assert.match(defaultRecord, /Open quest in the Atlas/);
+  const historic = await (await fetchRecord('?edition=retail')).text();
+  assert.match(historic, /Removed in patch 4\.0\.3a/);
+  assert.match(historic, /href="\/quests\/4921\/\?edition=forever"/);
+  assert.doesNotMatch(historic, /Open quest in the Atlas|id="quest-stops-title"/);
+  assert.match(historic, /data-correction-entity="quest-4921" data-correction-edition="retail"/);
 });

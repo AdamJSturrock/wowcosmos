@@ -148,7 +148,7 @@ test('failed assets expose a retry for their own edition and preserve partial da
   assert.doesNotMatch(panel.innerHTML, /data-gath-retry/);
 });
 
-test('a closed quest card cannot reopen when its data finishes loading', async t => {
+test('delayed quests stay dismissed and historic quest links open without tracking', async t => {
   const nodeCard = new Panel();
   nodeCard.hidden = true;
   nodeCard.classList = { remove() {} };
@@ -158,10 +158,33 @@ test('a closed quest card cannot reopen when its data finishes loading', async t
 
   const request = ui.showQuestDossier(25);
   ui.closeNodeCard();
-  resolveQuests(await response({ quests: { 25: { n: 'A delayed quest' } } }));
+  resolveQuests(await response({ quests: {
+    25: { n: 'A delayed quest' },
+    4921: { n: 'Lost in Battle', z: 'northern-barrens', l: 70, s: ['Mankrik', 'northern-barrens', 520, 316] },
+  } }));
   await request;
   assert.equal(state.gathering.activeQuestId, null);
   assert.equal(ui.getSelectedNodeKey(), null);
+  assert.equal(nodeCard.hidden, true);
+
+  useFetch(() => response(empty));
+  const previousWindow = globalThis.window;
+  globalThis.window = { innerWidth: 600 };
+  t.after(() => {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  });
+  nodeCard.classList.add = () => {};
+  nodeCard.style = { setProperty() {} };
+  nodeCard.dataset = {};
+  await ui.ensureLoaded();
+  await ui.restoreLinkedQuest(4921, () => true);
+  assert.equal(state.gathering.activeQuestId, null);
+  assert.equal(nodeCard.hidden, false);
+  assert.match(nodeCard.innerHTML, /Removed in patch 4\.0\.3a/);
+  assert.match(nodeCard.innerHTML, /availability=playable/);
+  assert.doesNotMatch(nodeCard.innerHTML, /Level 70|Copy Quest \/way|Quest Giver/);
+  await ui.restoreLinkedQuest(null, () => true);
   assert.equal(nodeCard.hidden, true);
 });
 

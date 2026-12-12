@@ -40,6 +40,10 @@ test('each edition is crawlable and every map pin points to a step on the page',
       assert.ok(html.includes(`id="step-${step}"`));
     }
     assert.match(html, /<textarea[^>]*data-waypoints readonly/);
+    assert.match(html, /data-chain-resume href="#step-1">Start step 1/);
+    assert.match(html, /data-chain-resume-map href="[^"]+\?quest=65"/);
+    assert.equal([...html.matchAll(/data-step-waypoints="\/way #[0-9]+ /g)].length, 7);
+    assert.match(html, /data-copy-step-waypoints hidden>Copy step waypoints/);
     const deadminesHash = edition.id === 'classic' ? '#classic/deadmines' : '#deadmines';
     assert.ok(html.includes(`href="/atlas/retail/deadmines/?floor=2${deadminesHash}"`), edition.id);
   }

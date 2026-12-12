@@ -87,7 +87,7 @@ export function localizePath(path = '/', locale = activeLocale) {
 // Public state that each page knows how to restore after a language change.
 // Do not forward unrelated parameters, session credentials, or tracking data.
 const languagePageParams = {
-  '/quests/': ['q', 'edition', 'type', 'zone', 'page'],
+  '/quests/': ['q', 'edition', 'type', 'zone', 'availability', 'page'],
   '/search/': ['q', 'type', 'edition', 'sort'],
   '/library/': ['q', 'category', 'group', 'sort', 'shelf'],
   '/videos/': ['q', 'creator', 'topic', 'group'],
@@ -112,7 +112,10 @@ export function languagePagePath(basePath, locale, current) {
   const source = new URLSearchParams(current.search);
   const videoWatch = /^\/videos\/[A-Za-z0-9_-]{11}\/$/.test(base);
   const archiveBrowse = /^\/archives\/(?:collections\/[a-z0-9-]+\/)?$/.test(base);
-  const supportedParams = videoWatch ? ['t'] : archiveBrowse ? ['q', 'kind', 'origin', 'creator', 'sort', 'page'] : languagePageParams[base] || [];
+  const galleryBrowse = /^\/gallery\/page\/\d+\/$/.test(base);
+  const supportedParams = videoWatch ? ['t']
+    : archiveBrowse ? ['q', 'kind', 'origin', 'creator', 'sort', 'page']
+      : languagePageParams[galleryBrowse ? '/gallery/' : base] || [];
   for (const key of supportedParams) {
     const value = source.get(key);
     if (!value) continue;

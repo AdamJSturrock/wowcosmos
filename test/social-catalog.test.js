@@ -99,7 +99,7 @@ test('the share catalog only exposes known atlas headings and safe local assets'
     if (expansionLogo) assets.add(expansionLogo);
     if (backdrop) assets.add(backdrop);
     if (entry.art) {
-      assert.match(entry.art, /^src\/[a-z-]+\.webp$/);
+      assert.match(entry.art, /^src\/(?:instances\/)?[a-z-]+\.webp$/);
       assets.add(entry.art);
     } else if (entry.surface) {
       assets.add(`brand/social/card-art/world-${entry.surface}.webp`);

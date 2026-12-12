@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
+import { dataAtlasReportPaths } from '../scripts/data-atlas-page.js';
+import { galleryPagePaths, galleryPageSize } from '../scripts/gallery-page.js';
+import { instanceDirectoryPath } from '../scripts/instance-directory-page.js';
+import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { libraryPaths } from '../scripts/library-catalog.js';
 import { expansionReleasePaths } from '../scripts/expansion-pages.js';
 import { guideRoutes } from '../scripts/guide-catalogue.js';
@@ -52,7 +56,7 @@ test('the sitemap index references every per-language sitemap with all canonical
 
   const basePaths = [
     '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, bossQuizPartyPath, spacePath, addonPath,
-    ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath,
+    ...tourPaths, ...galleryPagePaths(), modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath,
     ...loreVideos.map(video => videoWatchPath(video.id)), merchandisePath, storePath, storeDigitalPath,
     communityPath, ...archivePaths, ...questHelpPaths, '/terms/', '/privacy/',
   ];
@@ -62,7 +66,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
     if (locale === 'en') {
-      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...classPaths].map(path => new URL(path, productionOrigin).href));
+      expected.push(...[dataAtlasPath, ...dataAtlasReportPaths, faqPath, triviaPath, instanceDirectoryPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...classPaths].map(path => new URL(path, productionOrigin).href));
     }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);
@@ -90,6 +94,20 @@ test('the sitemap index references every per-language sitemap with all canonical
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/models/embed-docs/</loc>'));
   assert.match(enSitemap, /<url><loc>https:\/\/wowcosmos\.com\/faq\/<\/loc><\/url>/);
   assert.match(enSitemap, /<url><loc>https:\/\/wowcosmos\.com\/trivia\/<\/loc><\/url>/);
+});
+
+test('artwork sitemaps locate each work on the canonical page that renders it', () => {
+  const xml = siteDiscovery.get('/sitemap-gallery.xml').render(productionOrigin);
+  const pages = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, markup]) => markup);
+  const paths = galleryPagePaths();
+  const artwork = getArtworkGalleryCatalog();
+  assert.equal(pages.length, paths.length);
+  for (const [index, markup] of pages.entries()) {
+    assert.ok(markup.includes(`<loc>${productionOrigin}${paths[index]}</loc>`));
+    const images = [...markup.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(([, url]) => url);
+    const visible = artwork.slice(index * galleryPageSize, (index + 1) * galleryPageSize);
+    assert.deepEqual(images, visible.map(({ src }) => new URL(src, productionOrigin).href));
+  }
 });
 
 test('quest sitemap publishes unique canonical quest IDs without edition queries', () => {

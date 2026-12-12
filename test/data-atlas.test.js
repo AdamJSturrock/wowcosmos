@@ -7,6 +7,7 @@ import { renderSiteHeader } from '../scripts/site-nav.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { expansions } from '../src/expansion-timeline.js';
 import { dataAtlasPath } from '../src/library-paths.js';
+import { shortestTransitPath, transitArcsForFaction } from '../src/data-atlas-transit.js';
 
 const origin = 'https://example.com';
 const reports = await buildDataAtlasReports();
@@ -153,4 +154,41 @@ test('Barrens comparison shares one set of preview controls', () => {
   for (const control of ['zoom', 'x', 'y']) {
     assert.equal([...html.matchAll(new RegExp(`data-atlas-compare-${control}[ >]`, 'g'))].length, 1);
   }
+});
+
+
+test('travel planner uses faction-eligible transport and respects one-way portals', () => {
+  const journeys = reports.find(report => report.id === 'transit-journeys');
+  const forever = journeys.network.forever;
+  const retail = journeys.network.retail;
+  const stopId = (graph, name) => graph.stops.find(stop => stop.name === name).id;
+  const theramore = stopId(forever, 'Theramore Isle');
+  const rutheran = stopId(forever, 'Rut’theran Village');
+  const allianceRoute = shortestTransitPath(transitArcsForFaction(forever.arcs, 'alliance'), theramore, rutheran);
+  assert.equal(allianceRoute.length, 4);
+  assert.equal(allianceRoute[0].from, theramore);
+  assert.equal(allianceRoute.at(-1).to, rutheran);
+  assert.equal(shortestTransitPath(transitArcsForFaction(forever.arcs, 'horde'), theramore, rutheran), null);
+
+  const den = stopId(retail, 'Orgrimmar Pathfinder’s Den');
+  const dornogal = stopId(retail, 'Dornogal');
+  const hordeArcs = transitArcsForFaction(retail.arcs, 'horde');
+  assert.deepEqual(shortestTransitPath(hordeArcs, den, dornogal).map(arc => arc.mode), ['portal']);
+  assert.equal(shortestTransitPath(hordeArcs, dornogal, den), null);
+  assert.deepEqual(shortestTransitPath(hordeArcs, den, den), []);
+
+  const html = renderDataAtlasPage(origin, reports, '/data/reports/transit-journeys/');
+  const data = html.match(/<script type="application\/json" data-transit-network>([^<]+)<\/script>/)?.[1];
+  assert.deepEqual(JSON.parse(data), journeys.network);
+  assert.match(html, /<select name="edition">/);
+  assert.match(html, /<select name="faction">/);
+  assert.match(html, /<select name="from">/);
+  assert.match(html, /<select name="to">/);
+  for (const graph of Object.values(journeys.network)) {
+    const ids = new Set(graph.stops.map(stop => stop.id));
+    assert.equal(ids.size, graph.stops.length);
+    for (const arc of graph.arcs) assert.ok(ids.has(arc.from) && ids.has(arc.to));
+    for (const stop of graph.stops) assert.match(stop.href, /^\/atlas\//);
+  }
+  assert.doesNotMatch(data, /https?:|source|provenance/i);
 });

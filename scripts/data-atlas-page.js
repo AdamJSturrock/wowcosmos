@@ -270,6 +270,23 @@ function renderGroup(group, reports) {
   </section>`;
 }
 
+function renderTransitPlanner(network) {
+  return `<section class="data-atlas-transit data-atlas-report" aria-labelledby="transit-planner-title" data-transit-planner>
+    <h2 id="transit-planner-title">Plan your route</h2>
+    <p>Find the fewest boardings in the atlas network. Check in-game access, fares, and schedules before you set out.</p>
+    <form hidden>
+      <label>Edition <select name="edition"><option value="retail">Retail</option><option value="forever">WoW: Forever</option></select></label>
+      <label>Faction <select name="faction"><option value="alliance">Alliance</option><option value="horde">Horde</option><option value="neutral">Neutral services</option></select></label>
+      <label>From <select name="from"></select></label>
+      <label>To <select name="to"></select></label>
+    </form>
+    <p data-transit-status role="status" hidden></p>
+    <ol class="data-atlas-transit-legs" data-transit-legs hidden></ol>
+    <noscript><p>Turn on JavaScript to plan a route, or see the example journeys below.</p></noscript>
+    <script type="application/json" data-transit-network>${JSON.stringify(network).replaceAll('<', '\\u003c')}</script>
+  </section>`;
+}
+
 function renderDataAtlasReportPage(origin, report, path) {
   const canonical = new URL(path, origin).href;
   return renderCataloguePage({
@@ -293,6 +310,7 @@ function renderDataAtlasReportPage(origin, report, path) {
           <h1 id="${escape(report.id)}-title">${escape(report.title)}</h1>
           <p>${escape(report.description)}</p>
         </header>
+        ${report.network ? renderTransitPlanner(report.network) : ''}
         ${renderReport(report, true)}
       </div>
     </article>`,

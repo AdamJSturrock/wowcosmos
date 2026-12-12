@@ -5,14 +5,14 @@ import { BOSS_3D_BASE_URL, BOSS_3D_MANIFEST_URL, boss3DManifest, getBoss3DEntry,
 import { SHOWCASE_3D_BASE_URL, showcase3DManifest, getShowcase3DEntry } from '../src/showcase-3d-manifest.js';
 import { defaultLightingForExpansion, LIGHTING_PRESETS, resolveBoss3DModel, resolveShowcase3DModel } from '../src/boss-viewer-3d.js';
 import { getEmissiveTextureInfo, getMaskTextureInfo, parsePhys } from '../scripts/wow-m2-to-glb.mjs';
-import { instanceCatalog } from '../src/instances-data.js';
+import { instanceModelCatalog } from '../src/instances-data.js';
 
 test('3D boss manifest covers all 1,095 encounters + council sub-models on live R2 with valid metadata', async () => {
   assert.equal(BOSS_3D_BASE_URL, 'https://models.wowcosmos.com');
   assert.equal(BOSS_3D_MANIFEST_URL, 'https://models.wowcosmos.com/manifest.json');
 
   const allBossIds = new Set();
-  for (const inst of instanceCatalog) {
+  for (const inst of instanceModelCatalog) {
     for (const boss of inst.bosses || []) allBossIds.add(String(boss.id));
   }
 

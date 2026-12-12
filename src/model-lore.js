@@ -1,4 +1,4 @@
-import { instanceById, instanceCatalog } from './instances-data.js';
+import { instanceById, instanceModelCatalog } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
 import { boss3DManifest } from './boss-3d-manifest.js';
 import { showcase3DManifest } from './showcase-3d-manifest.js';
@@ -6,7 +6,7 @@ import { SHOWCASE_MODEL_LORE } from './model-lore-showcase.js';
 import { BOSS_EXTRA_LORE } from './model-lore-bosses.js';
 
 const instanceBossMap = new Map();
-for (const inst of instanceCatalog) {
+for (const inst of instanceModelCatalog) {
   for (const boss of inst.bosses || []) {
     instanceBossMap.set(String(boss.id), {
       boss,
