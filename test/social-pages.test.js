@@ -112,6 +112,20 @@ test('canonical instance pages describe their map, image, and one geographic bre
   }
 });
 
+test('instance guides collapse identical mapped encounters and preserve different locations under the same name', () => {
+  const partByPath = path => {
+    const html = renderSocialPage(template, socialPageForPath(path));
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    return data['@graph'].find(node => node['@type'] === 'WebPage').hasPart
+      .find(part => part['@id'].endsWith('#instance-encounters')).mainEntity;
+  };
+  const deadmines = partByPath('/atlas/retail/deadmines-dungeon/');
+  assert.equal(deadmines.itemListElement.filter(item => item.name === 'Glubtok').length, 1);
+  assert.equal(deadmines.numberOfItems, 13);
+  const icecrown = partByPath('/atlas/retail/icecrown-citadel/');
+  assert.equal(icecrown.itemListElement.filter(item => item.name === 'Icecrown Gunship Battle').length, 2);
+});
+
 test('authored travel answers use canonical map URLs and survive client navigation', () => {
   assert.equal(atlasTravelAnswers.size, 8);
   for (const [path, travelAnswer] of atlasTravelAnswers) {

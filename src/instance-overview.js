@@ -2,7 +2,7 @@ import { raidAudioTours } from './audio-tours-raid-data.js';
 import { tourPath } from './library-paths.js';
 import { atlasNavigationUrl, instanceFloorSearch } from './atlas-url.js';
 import { localizePath, tr } from './i18n.js';
-import { instanceById } from './instances-data.js';
+import { distinctMappedBosses, instanceById } from './instances.js';
 import { socialDestinationForPath, socialPath } from './social-catalog.js';
 
 const artwork = new Map([
@@ -35,7 +35,8 @@ export function instanceOverview(entry, lore, locale, mappedFloors = null) {
     href: floorHref(floor),
   }));
   const namesByFloor = new Map(floors.map(floor => [floor.floor, floor.name]));
-  const encounters = lore.bosses.map(boss => ({
+  const encounterIds = new Set(distinctMappedBosses(instance.bosses).map(boss => boss.id));
+  const encounters = lore.bosses.filter(boss => encounterIds.has(boss.id)).map(boss => ({
     id: boss.id,
     name: boss.name,
     floor: boss.floor,

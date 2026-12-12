@@ -264,6 +264,18 @@ export function instanceFloorFor(chart, floorNumber) {
   return floors.find(floor => floor.floor === target) || floors[0];
 }
 
+export function distinctMappedBosses(bosses = []) {
+  const locations = new Set();
+  return bosses.filter(boss => {
+    const [x, y] = boss.pos ?? [];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
+    const key = JSON.stringify([boss.floor ?? 1, boss.name, x, y]);
+    if (locations.has(key)) return false;
+    locations.add(key);
+    return true;
+  });
+}
+
 export function bossesForFloor(chart, floorNumber) {
   const bosses = chart?.instanceBosses;
   if (!bosses?.length) return [];

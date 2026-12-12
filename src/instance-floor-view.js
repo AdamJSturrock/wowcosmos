@@ -2,6 +2,7 @@ import { createInstanceCutawayScene, cutawayBounds, positionOnCutaway } from './
 import { getInstanceFloorMask, isNativeInstanceFloorMask } from './instance-floor-mask.js';
 import { instanceFloorLinks } from './instance-floor-links.js';
 import { floorStackLayout } from './instance-floor-layout.js';
+import { distinctMappedBosses } from './instances.js';
 import { createFloorAtlasSettings } from './instance-floor-settings.js';
 import { instanceFloorEntrances } from './instance-floor-entrances.js';
 import { renderInstanceFloorGuide } from './instance-floor-guide.js';
@@ -53,6 +54,7 @@ export function openInstanceFloorView(dialog, {
 }) {
   if (!dialog || !floors?.length || dialog.open) return;
   activeViews.get(dialog)?.();
+  floors = floors.map(floor => ({ ...floor, bosses: distinctMappedBosses(floor.bosses) }));
 
   const events = new AbortController();
   const listen = (node, type, handler, options) => node.addEventListener(type, handler, { ...options, signal: events.signal });

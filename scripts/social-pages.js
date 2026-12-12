@@ -316,7 +316,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
               { '@type': 'PropertyValue', name: 'Type', value: lore.instanceMeta.kindLabel },
               { '@type': 'PropertyValue', name: 'Expansion', value: lore.instanceMeta.expansionName },
               { '@type': 'PropertyValue', name: 'Floors', value: lore.instanceMeta.floorCount },
-              { '@type': 'PropertyValue', name: 'Bosses', value: lore.instanceMeta.bossCount },
+              { '@type': 'PropertyValue', name: 'Bosses', value: overview?.encounters.length ?? lore.instanceMeta.bossCount },
               ...(lore.instanceMeta.entrance?.name ? [{ '@type': 'PropertyValue', name: 'Entrance', value: lore.instanceMeta.entrance.name }] : []),
             ],
           } : {}),
