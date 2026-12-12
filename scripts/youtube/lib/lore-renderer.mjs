@@ -115,36 +115,50 @@ async function renderEvent(browser, job, work, output, thumbnail, origin, record
     await replay.waitFor({ timeout: 40000 });
     const play = replay.locator('.le-play-btn');
     if ((await play.getAttribute('aria-label')) === 'Pause') await play.evaluate(el => el.click());
-    await replay.evaluate(el => document.body.append(el));
     await page.addStyleTag({ content: `
       html,body,.workspace,.map-panel,.map-shell{width:100vw!important;height:100vh!important;
         margin:0!important;min-height:0!important;overflow:hidden!important}
       .workspace,.map-panel{display:block!important}
-      .launch-event-bar .le-head-controls,.le-transport,.le-phases,.le-quick-actions,
-      .map-navigation,.map-title,.map-tools,.map-actions,.map-controls,.atlas-header-button,
+      .launch-event-bar,.map-navigation,.map-title,.map-tools,.map-actions,.map-controls,.atlas-header-button,
       .era-timeline,.place-lore-dock,#index{display:none!important}
-      body>.launch-event-bar{position:fixed!important;inset:auto auto 32px 50%!important;z-index:100!important;
-        transform:translateX(-50%)!important;width:min(960px,86vw)!important}
-      .launch-event-bar .le-caption{font-size:17px!important}
+      #video-event-caption{position:fixed!important;top:77vh!important;left:13vw!important;width:74vw!important;
+        box-sizing:border-box;margin:0!important;z-index:99999!important;padding:16px 23px;border-radius:10px;
+        border:1px solid #ac8a57;background:#0c111bf2;color:#fff6e5;font:18px/1.4 Arial,sans-serif}
+      #video-event-caption strong{display:block;color:#f6d8a0;font:bold 24px/1.1 Georgia,serif}
+      #video-event-caption span{display:block;color:#dbc7a6;font:bold 16px/1.4 Arial,sans-serif;margin:6px 0}
+      #video-event-caption p{margin:5px 0 0!important}
       *{cursor:none!important}
     ` });
-    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
-    const visible = await replay.evaluate(el => {
-      const box = el.getBoundingClientRect();
-      return box.top >= 0 && box.bottom <= window.innerHeight;
-    });
-    if (!visible) throw new Error('The Atlas event caption panel does not fit inside the capture viewport.');
+    await page.evaluate(title => {
+      const panel = document.createElement('section');
+      panel.id = 'video-event-caption';
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      panel.append(heading, document.createElement('span'), document.createElement('p'));
+      document.body.append(panel);
+      window.dispatchEvent(new Event('resize'));
+    }, `${event.title} · Patch ${event.patch}`);
     const seek = (progress) => page.locator('.le-scrubber').evaluate((el, position) => {
       el.value = String(Math.round(position * 1000));
       el.dispatchEvent(new Event('input', { bubbles: true }));
     }, progress);
     const cdp = await context.newCDPSession(page);
     await seek(0);
+    let currentPhase;
     await recordFrames(page, cdp, clip, job.width, job.height, durationSec * FPS, async frame => {
       const time = frame / FPS;
       const phase = phases.find(entry => time < entry.start + entry.duration);
       const position = (time - phase.start) / phase.duration;
       await seek(phase.tStart + (phase.tEnd - phase.tStart) * position);
+      if (phase !== currentPhase) {
+        currentPhase = phase;
+        await page.locator('#video-event-caption').evaluate((panel, { title, caption }) => {
+          panel.querySelector('span').textContent = title;
+          panel.querySelector('p').textContent = caption;
+          const box = panel.getBoundingClientRect();
+          if (box.top < 0 || box.bottom > window.innerHeight) throw new Error('Atlas captions exceed the capture viewport.');
+        }, phase);
+      }
     });
   } finally {
     await context.close();
