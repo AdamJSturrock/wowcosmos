@@ -155,7 +155,7 @@ Use the timeline to switch between Classic, Retail expansion eras, and World of 
 
 Retail offers cartographic and lore layouts for Azeroth. Supported eras have travel overlays, and Cinematic mode tours selected locations. Where available, Published map opens the source chart. In Lore & places, use Share to copy a link that preserves the destination and its edition or era.
 
-The atlas combines Blizzard's in-game cartography with destinations documented in Warcraft lore. Some worlds and landmarks are illustrated from descriptions. Positions, scale, distances and connections can be approximate. Check a destination's published chart or the map research for source details. WoWCosmos is a fan project. World of Warcraft, its expansion logos and Blizzard game artwork belong to Blizzard Entertainment.
+The atlas combines Blizzard's in-game cartography with destinations documented in Warcraft lore. Some worlds and landmarks are illustrated from descriptions. Positions, scale, distances and connections can be approximate. WoWCosmos is a fan project. World of Warcraft, its expansion logos and Blizzard game artwork belong to Blizzard Entertainment.
 
 ## Language editions
 

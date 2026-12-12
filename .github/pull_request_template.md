@@ -1,6 +1,6 @@
 ## What changed
 
-<!-- Summarize the fix and name the affected place and era. Link relevant sources. -->
+<!-- Summarize the fix and name the affected place and era. Include any required credits or licence notices. -->
 
 ## Verification
 

@@ -2,7 +2,7 @@
 
 ## Map alignment
 
-Submit map alignment corrections as pull requests with the fix. Include before-and-after screenshots of the same view at the same era, location, projection, and zoom. Identify the landmarks that moved and link to the chart or source you used when available.
+Submit map alignment corrections as pull requests with the fix. Include before-and-after screenshots of the same view at the same era, location, projection, and zoom. Identify the landmarks that moved. Include the affected edition and, for in-game checks, the client build.
 
 ## Other reports
 
@@ -29,9 +29,9 @@ WoW does not need to be installed on your machine: the extraction scripts can re
 
 1. Fork the repo, clone your fork, and use Node.js 20.9 or newer.
 2. Run `npm ci` and `npm start`, then open [localhost:4173](http://127.0.0.1:4173).
-3. Update the relevant catalog or chart under `src/`. Record source links in the relevant data or [research notes](RESEARCH.md). Distinguish statements from the source from illustrative placements or artwork.
+3. Update the relevant catalog or chart under `src/`. Label illustrative placements and artwork. Include any required credits and licence notices for material you contribute.
 4. Run `npm test` and `npm run build`. For map or UI changes, check the affected view in your browser.
-5. Open a pull request with the change, its sources, and screenshots for visual changes.
+5. Open a pull request with the change, the affected destinations, and screenshots for visual changes.
 
 ### Interactive browser checks
 
