@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
 import { EXPORT_ROOT, loadQueue, saveQueue } from './paths.mjs';
 
 export function importSeasonRenders({ staging, snapshot, plan }) {
@@ -13,11 +14,11 @@ export function importSeasonRenders({ staging, snapshot, plan }) {
   const jobs = [];
   for (const old of original.items) {
     const job = workerById.get(old.id);
-    if (!planned.has(old.id) || old.status !== 'pending') {
+    if (!planned.has(old.id) || !['pending', 'rendered'].includes(old.status)) {
       assert.deepEqual(job, old, `Unexpected worker edit to ${old.id}`);
       continue;
     }
-    if (job.status !== 'rendered') continue;
+    if (job.status !== 'rendered' || isDeepStrictEqual(job, old)) continue;
     assert.equal(job.outputPath, old.outputPath);
     assert.equal(job.thumbnailPath, old.thumbnailPath);
     assert.equal(job.meta.title, old.meta.title);

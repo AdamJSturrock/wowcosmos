@@ -116,11 +116,18 @@ async function renderEvent(browser, job, work, output, thumbnail, origin, record
     const play = replay.locator('.le-play-btn');
     if ((await play.getAttribute('aria-label')) === 'Pause') await play.evaluate(el => el.click());
     await page.addStyleTag({ content: `
+      html,body,.workspace,.map-panel,.map-shell{width:100vw!important;height:100vh!important;
+        margin:0!important;min-height:0!important;overflow:hidden!important}
+      .workspace,.map-panel{display:block!important}
       .launch-event-bar .le-head-controls,.le-transport,.le-phases,.le-quick-actions,
-      .map-navigation,.map-title,.map-tools,.map-actions,#index{display:none!important}
-      .launch-event-bar{max-width:960px!important}
+      .map-navigation,.map-title,.map-tools,.map-actions,.map-controls,.atlas-header-button,
+      .era-timeline,.place-lore-dock,#index{display:none!important}
+      .launch-event-bar{position:absolute!important;left:50%!important;right:auto!important;
+        bottom:30px!important;transform:translateX(-50%)!important;width:min(960px,86vw)!important}
+      .launch-event-bar .le-caption{font-size:17px!important}
       *{cursor:none!important}
     ` });
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
     const seek = (progress) => page.locator('.le-scrubber').evaluate((el, position) => {
       el.value = String(Math.round(position * 1000));
       el.dispatchEvent(new Event('input', { bubbles: true }));
