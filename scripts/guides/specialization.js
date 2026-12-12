@@ -50,6 +50,22 @@ export const specializationGuide = {
       ],
     },
     {
+      heading: 'Set up for your next encounter',
+      table: {
+        caption: 'Beast Mastery loadouts and first decisions',
+        columns: ['Encounter', 'Before the pull', 'When the fight changes'],
+        rows: [
+          ['Training dummy or single boss', 'Use your single-target loadout and send the pet onto an attackable enemy.', 'Hold Bestial Wrath briefly if a required add spawns soon.'],
+          ['Spread adds', 'Identify which add must die first and check whether the pet can reach it.', 'Move the pet to the priority target. Let passive cleave handle nearby low-priority adds.'],
+          ['Mythic+ trash pack', 'Load Wild Thrash and Beast Cleave. Confirm your assigned interrupt.', 'Move the pet toward the centre and save your interrupt for its assigned cast.'],
+        ],
+      },
+      links: [
+        ['Midnight Mythic+ dungeon entrances and casts', '/guides/retail/mythic-plus/'],
+        ['Midnight raid entrances and assignments', '/guides/retail/raids/'],
+      ],
+    },
+    {
       heading: 'Bring the right pet and utility',
       bullets: [
         'Use Counter Shot on the cast assigned to you. Save it through low-impact filler casts if a dangerous spell is about to start.',
@@ -68,6 +84,7 @@ export const specializationGuide = {
     },
     {
       heading: 'Review one pull at a time',
+      links: [['Compare Midnight gearing tracks and upgrade costs', '/guides/retail/gearing/']],
       steps: [
         'Spend two minutes on a single dummy. Watch for Barbed Shot or Kill Command charges sitting full, and check that you can land a shot between Kill Commands.',
         'Repeat on a cluster of dummies. Send your pet toward the middle of the group, refresh Beast Cleave, and practice the first Wild Thrash inside Bestial Wrath.',
@@ -75,5 +92,5 @@ export const specializationGuide = {
       ],
     },
   ],
-  related: ['classes', 'mythic-plus', 'raids', 'delves'],
+  related: ['classes', 'mythic-plus', 'raids', 'gearing'],
 };

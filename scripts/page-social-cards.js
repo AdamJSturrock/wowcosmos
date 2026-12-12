@@ -137,7 +137,8 @@ for (const [route, { edition, guide, fieldGuide, entry }] of guideRoutes) {
       theme: 'gilded',
     });
   } else if (edition) {
-    const backdrop = guideTopicArt[`${edition.id}/${guide?.slug}`] ?? edition.art.slice(1);
+    const articleArt = guide?.art?.caption && guide.art.src.startsWith('/src/') ? guide.art.src.slice(1) : null;
+    const backdrop = articleArt ?? guideTopicArt[`${edition.id}/${guide?.slug}`] ?? edition.art.slice(1);
     addCard(route, guide?.topic ?? `${edition.title} Guides`, 'World of Warcraft guides', backdrop, {
       subtitle: guide ? edition.title : '',
       theme: editionThemes[edition.id],

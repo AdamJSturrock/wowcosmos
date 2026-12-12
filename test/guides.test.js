@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { libraryPaths } from '../scripts/library-catalog.js';
+import { guideLegacyAnchors } from '../scripts/guide-legacy-anchors.js';
+import { questChainPaths } from '../scripts/quest-chains.js';
 import { guideEditions, guideRoutes } from '../scripts/guide-catalogue.js';
 import { renderGuidesPage } from '../scripts/guides-page.js';
 import { renderSocialPage, productionOrigin } from '../scripts/social-pages.js';
@@ -16,8 +18,8 @@ import { canonicalSocialEntries, socialDestinationForPath, socialPath } from '..
 const root = new URL('../', import.meta.url);
 const atlasPaths = canonicalSocialEntries().map(socialPath);
 const knownPaths = new Set([
-  '/', '/atlas/', '/faq/', questHelpPath, '/items/', itemComparePath, wowAchievementsPath, ...libraryPaths, '/models/', '/news/', '/tours/',
-  ...atlasPaths,
+  '/', '/atlas/', '/faq/', questHelpPath, wowAchievementsPath, itemComparePath, '/items/', ...libraryPaths, '/models/', '/news/', '/tours/',
+  ...atlasPaths, ...questChainPaths,
   ...audioTours.map(tour => `/tours/${tour.id}/`),
   ...loreVideos.map(video => `/videos/${video.id}/`),
   ...canonicalModelEntries.map(model => `/models/${model.slug}/`),
@@ -35,6 +37,9 @@ test('every guide is reachable from a static index and renders its canonical pag
       assert.ok(index.includes(`href="${guide.path}"`));
       if (guide.type === 'talent-directory') continue;
       assert.ok(guide.sections.length >= 3);
+      assert.ok(guide.art?.src, `${guide.path} needs representative art`);
+      assert.ok(guide.updated, `${guide.path} needs a content date`);
+      assert.ok(guide.talentPlanner || guide.tool || guide.checklist?.length || guide.sections.some(section => section.table || section.steps), `${guide.path} needs playable instructions`);
       assert.ok(guide.related.length > 0);
       assert.ok(guide.related.every(slug => slug !== guide.slug && edition.guides.some(item => item.slug === slug)));
     }
@@ -49,18 +54,48 @@ test('every guide is reachable from a static index and renders its canonical pag
     assert.ok(html.includes(`<link rel="canonical" href="${productionOrigin}${path}">`));
     assert.doesNotMatch(html, /href="\/(fr|es|de|it)\/guides\//);
     const structured = JSON.parse(/<script type="application\/ld\+json">([^<]*)<\/script>/.exec(html)[1]);
-    if ((guide && guide.type !== 'talent-directory') || entry) assert.match(structured['@graph'][0].dateModified, /^\d{4}-\d{2}-\d{2}$/);
+    const articlePage = (guide && guide.type !== 'talent-directory') || entry;
+    if (articlePage) {
+      const article = structured['@graph'][0];
+      assert.match(article.dateModified, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(html.includes(`datetime="${article.dateModified}"`));
+      assert.equal(article.image.url, new URL((guide ?? entry).art.src, productionOrigin).href);
+      assert.equal(structured['@graph'][2].mainEntity['@id'], article['@id']);
+      assert.equal(article.mainEntityOfPage['@id'], structured['@graph'][2]['@id']);
+    } else {
+      const list = structured['@graph'][2];
+      assert.equal(list['@type'], 'ItemList');
+      assert.equal(structured['@graph'][0].mainEntity['@id'], list['@id']);
+      const links = list.itemListElement.map(item => new URL(item.url).pathname);
+      assert.ok(links.length > 0 && links.every(path => guideRoutes.has(path) && html.includes(`href="${path}"`)));
+    }
     if (guide?.checklist) {
       assert.match(html, /data-guide-checklist/);
       assert.equal([...html.matchAll(/data-guide-step/g)].length, guide.checklist.length);
     }
-    assert.equal(structured['@graph'][0]['@type'], (guide && guide.type !== 'talent-directory') || entry ? 'Article' : 'CollectionPage');
+    assert.equal(structured['@graph'][0]['@type'], articlePage ? 'Article' : 'CollectionPage');
     assert.equal(structured['@graph'][1].itemListElement.at(-1).item, productionOrigin + path);
     const body = /<main>([\s\S]*?)<\/main>/.exec(html)[1];
     for (const [, href] of body.matchAll(/href="(\/[^"]+)"/g)) {
       assert.ok(knownPaths.has(new URL(href, productionOrigin).pathname), `${path} links to unknown ${href}`);
     }
 
+    const ids = [...body.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+    assert.equal(new Set(ids).size, ids.length, `${path} has duplicate IDs`);
+    for (const alias of Object.values(guideLegacyAnchors[path] ?? {}).flat()) {
+      assert.ok(ids.includes(alias), `${path} lost its published fragment #${alias}`);
+    }
+    for (const [, id] of body.matchAll(/href="#([^"]+)"/g)) {
+      assert.ok(ids.includes(id), `${path} has a missing fragment #${id}`);
+    }
+    for (const [, src] of body.matchAll(/<img[^>]* src="(\/src\/[^"]+)"/g)) {
+      assert.ok(existsSync(new URL(src.slice(1), root)), `${path} has missing artwork ${src}`);
+    }
+    for (const section of (guide ?? entry)?.sections ?? []) {
+      if (!section.table) continue;
+      assert.ok(section.table.caption && section.table.columns.length >= 2);
+      assert.ok(section.table.rows.every(row => row.length === section.table.columns.length), `${path} has a malformed table`);
+    }
     if (entry) {
       assert.ok(fieldGuide.collections.flatMap(collection => collection.entries).includes(entry));
       assert.ok(renderGuidesPage(fieldGuide.path, productionOrigin).includes(`href="${entry.path}"`));

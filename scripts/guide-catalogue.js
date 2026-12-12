@@ -26,6 +26,15 @@ const topics = {
   'talent-planners': ['Talent Planners', 'talent calculator share build character classes mists pandaria'],
   delves: ['Delves', 'solo bountiful keys vault'],
   dungeons: ['Dungeons', 'instances party heroic normal'],
+  flying: ['Flying & mounts', 'mount training riding flying outland travel swift flight form'],
+  housing: ['Player housing', 'decor neighborhood endeavors house plot home'],
+  karazhan: ['Karazhan', 'kara raid attumen moroes nightbane chess prince'],
+  'legendary-cloak': ['Legendary cloak', 'wrathion legendary chain timeless essences sigils'],
+  'onyxia-attunement': ['Onyxia attunement', 'drakefire amulet onyxias lair alliance horde unlock'],
+  prey: ['Prey', 'astalor murder row nightmare hunting gore torments'],
+  'proving-grounds': ['Proving Grounds', 'bronze silver gold endless training trial'],
+  'timeless-isle': ['Timeless Isle', 'emperor shaohao coins burden of eternity rares celestial'],
+  zulaman: ['Zul’Aman', 'za forest trolls timed war bear nalorakk akilzon janalai halazzi'],
   gearing: ['Gearing', 'best in slot bis armor weapons pre raid loot upgrades'],
   leveling: ['Leveling', 'levelling experience xp questing campaign'],
   midnight: ['Midnight overview', 'retail expansion silvermoon campaign'],
@@ -54,11 +63,12 @@ function tour(label, slug) {
 const editions = [
   {
     id: 'retail', title: 'Retail · Midnight', short: 'Retail', art: '/src/home-card-midnight.webp',
+    cardDetail: 'Season 2 · Patch 12.1.7',
     scope: 'Midnight Season 2 · Patch 12.1.7',
     description: 'Follow the Midnight campaign, prepare your character, and step into Delves, Mythic+ and raids.',
     atlas: ['Quel’Thalas map', '/midnight/quelthalas/'],
     cinematic: ['Midnight cinematic', videoWatchPath('SiIjThwKLaE')],
-    featured: ['midnight', 'delves', 'mythic-plus'],
+    featured: ['midnight', 'gearing', 'mythic-plus'],
     links: {
       midnight: [
         ['Silvermoon City map', '/midnight/quelthalas/eversong-woods/silvermoon-city/'],
@@ -68,27 +78,24 @@ const editions = [
       'mythic-plus': [['Analyze your Mythic+ runs', guidePath('retail', 'mythic-plus-spec-usage')]],
       leveling: [['Eversong Woods map', '/midnight/quelthalas/eversong-woods/'], ['Harandar map', '/midnight/quelthalas/harandar/']],
       raids: [
+        ['The Venomous Abyss instance map', '/atlas/retail/the-venomous-abyss/'],
+        ['The Unbinding of Kith’ix instance map', '/atlas/retail/the-unbinding-of-kithix/'],
         ['The Voidspire instance map', '/atlas/retail/the-voidspire/'],
         ['The Dreamrift instance map', '/atlas/retail/the-dreamrift/'],
         ['March on Quel’Danas instance map', '/atlas/retail/march-on-queldanas/'],
         model('Inspect Belo’ren in 3D', 'beloren-child-of-alar'),
       ],
     },
-    guides: [
-      ...retailGuides,
-      { ...specializationGuide, className: 'Hunter' },
-      arcaneMageGuide,
-      guardianDruidGuide,
-      specUsageGuide,
-    ],
+    guides: [...retailGuides, { ...specializationGuide, className: 'Hunter' }, arcaneMageGuide, guardianDruidGuide, specUsageGuide],
   },
   {
     id: 'forever', title: 'WoW Forever', short: 'Forever', art: '/src/home-card-forever.webp',
+    cardDetail: 'Reimagined Azeroth · Phase 1',
     scope: 'Forever · Phase 1',
     description: 'Find your footing in the reimagined Azeroth, from Zephras Isle and the Skyborne to Legacy progression and classic raids.',
     atlas: ['Forever world map', '/forever/'],
     cinematic: ['WoW Forever cinematic', videoWatchPath('xXaXYxcbA6A')],
-    featured: ['overview', 'skyborne', 'leveling'],
+    featured: ['overview', 'skyborne', 'raids'],
     links: {
       overview: [['Zephras Isle map', '/forever/zephras-isle/']],
       leveling: [['Eastern Kingdoms map', '/forever/eastern-kingdoms/'], ['Kalimdor map', '/forever/kalimdor/']],
@@ -104,12 +111,19 @@ const editions = [
     guides: foreverGuides,
   },
   {
-    id: 'tbc-classic', title: 'Burning Crusade Classic', short: 'Burning Crusade', art: '/src/adventure-outland.webp',
+    id: 'tbc-classic', title: 'Burning Crusade Classic', short: 'Burning Crusade', art: '/src/audio-tours/art/dark-portal.webp',
+    artCredit: 'Blizzard Entertainment',
+    cardDetail: 'Anniversary · Zul’Aman phase',
     scope: 'Anniversary realms · Zul’Aman phase',
     description: 'Cross the Dark Portal and plan your Outland quests, dungeon runs, reputation and raid preparation.',
     atlas: ['Outland map', '/burning-crusade/outland/'],
     cinematic: ['The Burning Crusade cinematic', videoWatchPath('IBHL_-biMrQ')],
-    featured: ['attunements', 'gearing', 'dungeons'],
+    featured: ['attunements', 'gearing', 'zulaman'],
+    quickLinks: {
+      attunements: ['Karazhan entrance map', '/atlas/retail/karazhan/'],
+      karazhan: ['Karazhan instance map', '/atlas/retail/karazhan/'],
+      zulaman: ['Zul’Aman instance map', '/atlas/retail/zulaman-tbc/'],
+    },
     links: {
       attunements: [
         ['Hellfire Peninsula map', '/burning-crusade/outland/hellfire-peninsula/'],
@@ -137,12 +151,14 @@ const editions = [
     guides: [...tbcGuides, { ...tbcHunterGearGuide, className: 'Hunter' }],
   },
   {
-    id: 'mop-classic', title: 'Mists of Pandaria Classic', short: 'Mists of Pandaria', art: '/src/adventure-pandaria.webp',
+    id: 'mop-classic', title: 'Mists of Pandaria Classic', short: 'Pandaria Classic', art: '/src/audio-tours/art/jade-forest.webp',
+    artCredit: 'WoWCosmos Concept Art',
+    cardDetail: 'Siege of Orgrimmar · Phase 5',
     scope: 'Mists of Pandaria Classic · Siege of Orgrimmar',
     description: 'Explore Pandaria through story quests, Scenarios, Pet Battles, raids and timed Challenge Modes.',
     atlas: ['Pandaria map', '/mists-of-pandaria/pandaria/'],
     cinematic: ['Mists of Pandaria cinematic', videoWatchPath('wvYXoyxLv64')],
-    featured: ['talent-planners', 'quests', 'challenge-modes'],
+    featured: ['talent-planners', 'raids', 'timeless-isle'],
     links: {
       'challenge-modes': [
         ['Temple of the Jade Serpent instance map', atlasNavigationUrl('#retail/era/mists/temple-of-the-jade-serpent', '', 'en')],
@@ -162,6 +178,15 @@ const editions = [
   },
 ];
 
+const toolArt = {
+  'beast-mastery-hunter': { src: '/src/lore-eversong.webp', caption: 'Eversong Woods, a place to practice out of a group', credit: 'Blizzard Entertainment' },
+  'rogue-talents': { src: '/src/audio-tours/art/taran-zhu.webp', caption: 'Taran Zhu of the Shado-Pan', credit: 'Blizzard Entertainment' },
+};
+
+function articleMetadata(article) {
+  return { updated: article.updated ?? article.reviewed, checklist: article.quickStart ?? article.checklist };
+}
+
 export const guideEditions = editions.map(({ guides, ...edition }) => ({
   ...edition,
   path: guidePath(edition.id),
@@ -169,7 +194,11 @@ export const guideEditions = editions.map(({ guides, ...edition }) => ({
     const [topic, keywords] = guide.talentPlanner
       ? [`${guide.className} Talent Planner`, `talent calculator ${guide.className} build mists level 90`]
       : topics[guide.slug];
-    return { ...guide, topic, keywords, path: guidePath(edition.id, guide.slug) };
+    return {
+      ...guide, ...articleMetadata(guide), topic, keywords,
+      art: guide.art ?? toolArt[guide.slug] ?? { src: edition.art, credit: edition.artCredit },
+      path: guidePath(edition.id, guide.slug),
+    };
   }),
 }));
 
@@ -197,6 +226,10 @@ const guideConnections = {
   khadgar: ['tbc-classic', 'quests', 'Outland questing guide'],
   'chen-stormstout': ['mop-classic', 'quests', 'Pandaria questing guide'],
   onyxia: ['forever', 'raids', 'Forever raid guide'],
+  'lady-liadrin': ['retail', 'midnight', 'Midnight campaign guide'],
+  'taran-zhu': ['mop-classic', 'dungeons', 'Pandaria dungeon guide'],
+  voljin: ['forever', 'world-map', 'Forever world map guide'],
+  scryers: ['tbc-classic', 'reputation', 'Burning Crusade Classic reputation guide'],
 };
 const connectionsBetweenEntries = {
   'silvermoon-blood-elves': ['characters', 'lorthemar-theron', 'Lor’themar Theron field entry'],
@@ -211,10 +244,10 @@ function fieldEntries(entries, collection) {
     const entryConnection = connectionsBetweenEntries[entry.slug];
     const [file, caption] = atlasArt[entry.slug] ?? [];
     return {
-      ...entry,
-      art: file
+      ...entry, ...articleMetadata(entry),
+      art: entry.art ?? (file
         ? { src: `/src/audio-tours/art/${file}.webp`, caption, credit: 'Blizzard Entertainment' }
-        : { src: '/og/model/chen-stormstout.jpg', caption: 'Chen Stormstout in the WoWCosmos model viewer', credit: 'Game model by Blizzard Entertainment' },
+        : { src: '/og/model/chen-stormstout.jpg', caption: 'Chen Stormstout in the WoWCosmos model viewer', credit: 'Game model by Blizzard Entertainment' }),
       links: [
         ...(entryConnection ? [[entryConnection[2], `${fieldGuidePath}${entryConnection[0]}/${entryConnection[1]}/`]] : []),
         ...entry.links,
@@ -236,6 +269,6 @@ const fieldGuide = {
 };
 
 guideRoutes.set(fieldGuide.path, { fieldGuide });
-for (const { entries } of fieldGuide.collections) {
-  for (const entry of entries) guideRoutes.set(entry.path, { fieldGuide, entry });
+for (const collection of fieldGuide.collections) {
+  for (const entry of collection.entries) guideRoutes.set(entry.path, { fieldGuide, entry, collection });
 }
