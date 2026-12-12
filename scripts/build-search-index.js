@@ -8,6 +8,7 @@ import { showcase3DAliases } from '../src/showcase-3d-manifest.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { resolveModelOgMeta } from '../server/model-og.js';
 import { questChainPages } from './quest-chains.js';
+import { guideSearchChapters } from './guides-page.js';
 
 const sectionTypes = new Map([
   ['atlas', 'atlas'], ['faq', 'guide'], ['guides', 'guide'], ['classes', 'guide'], ['expansions', 'guide'],
@@ -125,9 +126,10 @@ function innerResults(page, html, origin) {
       const answer = textFrom(body, /<p\b[^>]*\bdata-faq-text\b[^>]*>([\s\S]*?)<\/p>/i);
       records.push(fragmentRecord(page, id, summary, answer, terms));
     }
-  } else if (path.startsWith('/guides/') && html.includes('class="guide-toc"')) {
-    for (const [, id, title, body] of html.matchAll(/<section id="([a-z0-9-]+)">\s*<h2>([\s\S]*?)<\/h2>([\s\S]*?)<\/section>/gi)) {
-      records.push(fragmentRecord(page, id, title, textFrom(body, /<p\b[^>]*>([\s\S]*?)<\/p>/i)));
+  } else if (path.startsWith('/guides/')) {
+    for (const { id, heading, paragraphs, table } of guideSearchChapters(path)) {
+      records.push(fragmentRecord(page, id, heading, paragraphs?.[0] ?? table?.caption,
+        table?.rows.map(([label]) => label).join(', ')));
     }
   }
   if (questChainPages.has(path)) {

@@ -100,22 +100,19 @@ function installQuickSearch(dialog) {
   const locale = dialog.dataset.searchLocale;
   const copy = searchCopy(locale);
   let returnFocus;
-  let indexPromise;
+  let searchModule;
   let options = [];
   let active = -1;
   let version = 0;
   let queryTimer;
   let loadingTimer;
 
-  function getIndex() {
-    indexPromise ??= import('./site-search.js').then(async (module) => ({
-      search: module.searchIndex,
-      index: await module.loadSearchIndex(locale),
-    })).catch((error) => {
-      indexPromise = undefined;
+  function loadSearch() {
+    searchModule ??= import('./site-search.js').catch((error) => {
+      searchModule = undefined;
       throw error;
     });
-    return indexPromise;
+    return searchModule;
   }
 
   function syncViewport() {
@@ -168,7 +165,7 @@ function installQuickSearch(dialog) {
 
     const current = version;
     const canPaint = () => dialog.open && current === version && query === input.value.trim();
-    const pending = getIndex();
+    const pending = loadSearch();
     // Keep very fast queries quiet and show feedback only when the index takes time to load.
     loadingTimer = setTimeout(() => {
       if (canPaint()) setStatus(dialog.dataset.searchLoading);
@@ -176,9 +173,9 @@ function installQuickSearch(dialog) {
     void pending.catch(() => {});
     queryTimer = setTimeout(async () => {
       try {
-        const { search, index } = await pending;
+        const { searchSite } = await pending;
         if (!canPaint()) return;
-        const { results, correction } = await search(index, query);
+        const { results, correction } = await searchSite(query, locale);
         if (!canPaint()) return;
         clearTimeout(loadingTimer);
         options = results.filter(({ url }) => internalPath(url)).slice(0, MAX_SUGGESTIONS)

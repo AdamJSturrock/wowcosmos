@@ -176,6 +176,12 @@ function outlineFor(sections, legacyAnchors) {
   });
 }
 
+export function guideSearchChapters(path) {
+  const route = guideRoutes.get(path);
+  const article = route?.guide ?? route?.entry;
+  return outlineFor(article?.sections ?? [], guideLegacyAnchors[path]);
+}
+
 function renderList(items, tag) {
   return items?.length ? `<${tag}>${items.map(item => `<li>${escape(item)}</li>`).join('')}</${tag}>` : '';
 }

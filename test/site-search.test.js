@@ -3,7 +3,7 @@ import test from 'node:test';
 import { renderSearchPage } from '../scripts/search-page.js';
 import { renderSiteHeader } from '../scripts/site-nav.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
-import { orderResults, prepareSearchIndex, readSearchState, searchHref, searchIndex } from '../src/site-search.js';
+import { itemSearchNamePaths, orderResults, prepareSearchIndex, readSearchState, searchHref, searchIndex, searchSite } from '../src/site-search.js';
 
 const entries = [
   { url: '/tours/silvermoon/', type: 'tour', title: 'The City of Silvermoon', description: 'Explore Silvermoon City.', date: '2025-09-27' },
@@ -54,4 +54,31 @@ test('all pages link to localized search and internal search stays outside the s
   assert.match(html, /rel="canonical" href="https:\/\/wowcosmos\.com\/fr\/search\/"/);
   assert.match(html, /<form class="search-form"[^>]+action="\/fr\/search\/"/);
   assert.doesNotMatch(siteDiscovery.get('/sitemap-fr.xml').render('https://wowcosmos.com'), /\/fr\/search\//);
+});
+
+test('global search prioritizes valid item IDs and names using only the required item shards', async t => {
+  const calls = [];
+  const hits = new Map([
+    ['/search-index/de.json', [{ url: '/faq/#item', type: 'guide', title: 'Thunderfury', keywords: '19019' }]],
+    ['/src/item-loot/11.json', { items: { 19019: ['Thunderfury, Blessed Blade of the Windseeker'] } }],
+    ['/src/item-loot/search-names-th.json', [[19019, 'Thunderfury, Blessed Blade of the Windseeker']]],
+  ]);
+  t.mock.method(globalThis, 'fetch', async path => {
+    calls.push(path);
+    const body = hits.get(path);
+    return body ? Response.json(body) : new Response(null, { status: 404 });
+  });
+
+  assert.deepEqual(itemSearchNamePaths('Thunderfury, Swift Blade'), [
+    '/src/item-loot/search-names-th.json', '/src/item-loot/search-names-sw.json', '/src/item-loot/search-names-bl.json',
+  ]);
+  const exact = await searchSite('19019', 'de');
+  assert.equal(exact.results[0].url, '/items/id/19019/');
+  assert.equal(exact.results[0].lang, 'en');
+  assert.deepEqual(calls, ['/search-index/de.json', '/src/item-loot/11.json']);
+  const name = await searchSite('Thunderfury', 'de');
+  assert.ok(name.results.some(result => result.url === '/items/id/19019/'));
+  assert.equal(calls.at(-1), '/src/item-loot/search-names-th.json');
+  const missing = await searchSite('19921', 'de');
+  assert.deepEqual(missing.results, []);
 });

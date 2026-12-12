@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { LOCALES, localizePath } from '../src/i18n.js';
 import { buildSearchIndexes, indexSearchPage } from '../scripts/build-search-index.js';
 import { chainPath, editions } from '../scripts/quest-chains.js';
+import { renderGuidesPage } from '../scripts/guides-page.js';
 import { renderQuestChainsPage } from '../scripts/quest-chains-page.js';
 import { renderWowAchievementsPage } from '../scripts/wow-achievements-page.js';
 
@@ -93,4 +94,15 @@ test('finds WoW achievement guides by reward or game ID in site search', () => {
   assert.equal(record.type, 'guide');
   assert.equal(record.title, 'Glory of the Venomous Raider');
   assert.match(record.keywords, /^\d+, Crimson Venomfang$/);
+});
+
+test('indexes real guide chapters with the same anchors as the rendered outline', () => {
+  const url = '/guides/retail/mythic-plus/';
+  const html = renderGuidesPage(url, origin);
+  const [page, ...chapters] = indexSearchPage(url, html, origin);
+  assert.equal(page.type, 'guide');
+  const entrances = chapters.find(({ url }) => url.endsWith('#all-eight-season-2-dungeon-entrances'));
+  assert.equal(entrances.title, 'All eight Season 2 dungeon entrances');
+  assert.match(entrances.keywords, /Altar of Fangs/);
+  assert.ok(chapters.every(({ url }) => html.includes(`id="${url.split('#')[1]}"`)));
 });

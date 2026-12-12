@@ -255,7 +255,7 @@ async function handleRequest(request, response) {
     response.writeHead(200, { 'Content-Type': contentTypes.js, 'Cache-Control': 'no-cache' }).end(renderLibraryIndex());
     return;
   }
-  if (/^\/src\/item-loot\/(?:\d+|names)\.json$/.test(path)) {
+  if (/^\/src\/item-loot\/(?:\d+|names|search-names-[a-z0-9]{2})\.json$/.test(path)) {
     lootShards ??= itemLootShards();
     const shard = lootShards.get(path);
     if (shard) response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(shard);

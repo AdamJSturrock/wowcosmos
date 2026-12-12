@@ -1,3 +1,6 @@
+import { itemLootDataPath, parseLootItemId } from './item-loot.js';
+import { itemRecordPath, itemRecordRoot } from './library-paths.js';
+
 const locales = new Set(['en', 'de', 'es', 'fr', 'it']);
 export const searchTypes = ['atlas', 'guide', 'model', 'video', 'tour', 'gallery', 'library', 'archive', 'item', 'news', 'site'];
 export const pageSize = 12;
@@ -5,6 +8,9 @@ export const queryLimit = 96;
 
 const aliases = new Map([
   ['aq', ['ahn qiraj']],
+  ['aq40', ['temple of ahn qiraj']],
+  ['aotc', ['ahead of the curve']],
+  ['3 sisters', ['three sisters']],
   ['bfa', ['battle for azeroth']],
   ['bt', ['black temple']],
   ['icc', ['icecrown citadel']],
@@ -17,6 +23,7 @@ const aliases = new Map([
   ['sw', ['stormwind']],
 ]);
 const indexes = new Map();
+const itemShards = new Map();
 
 export function cleanQuery(value) {
   return String(value ?? '').trim().replace(/\s+/gu, ' ').slice(0, queryLimit);
@@ -24,6 +31,7 @@ export function cleanQuery(value) {
 
 export function foldSearchText(value) {
   return String(value ?? '').toLowerCase().normalize('NFKD')
+    .replace(/\b(?:mythic|m)\s*\+/gu, 'mythic plus')
     .replace(/\p{M}/gu, '')
     .replace(/['’‘]/gu, '')
     .replace(/æ/gu, 'ae').replace(/œ/gu, 'oe').replace(/ß/gu, 'ss')
@@ -49,12 +57,14 @@ export function prepareSearchIndex(records) {
       const folded = foldSearchText(word);
       if (folded.length >= 5 && !wordsByTitle.has(folded)) wordsByTitle.set(folded, word);
     }
-    const hasEntityPath = entry.type === 'atlas' || entry.type === 'guide';
+    const hasItemId = entry.type === 'item' && entry.url.startsWith(itemRecordRoot);
+    const hasEntityPath = hasItemId || entry.type === 'atlas' || entry.type === 'guide';
     const segment = entry.url.split(/[?#]/u)[0].split('/').filter(Boolean).at(-1);
     entries.push({
       entry,
       title,
       routeName: hasEntityPath ? foldSearchText(segment) : '',
+      hasItemId,
       titleWords: new Set(title.split(' ')),
       context: foldSearchText(entry.context),
       keywords: foldSearchText(Array.isArray(entry.keywords) ? entry.keywords.join(' ') : entry.keywords),
@@ -83,6 +93,65 @@ export function loadSearchIndex(locale) {
     indexes.set(language, pending);
   }
   return indexes.get(language);
+}
+
+export function itemSearchNamePaths(value) {
+  const words = foldSearchText(value).match(/\b[a-z0-9]{2}[a-z0-9]*/g) ?? [];
+  return [...new Set(words.map(word => `/src/item-loot/search-names-${word.slice(0, 2)}.json`))];
+}
+
+function readItemShard(path) {
+  if (!itemShards.has(path)) {
+    itemShards.set(path, fetch(path).then(response => {
+      if (!response.ok) throw new Error('Item search data unavailable');
+      return response.json();
+    }).catch(() => {
+      itemShards.delete(path);
+      return null;
+    }));
+  }
+  return itemShards.get(path);
+}
+
+async function searchItemCandidates(query, locale) {
+  const normalized = foldSearchText(query);
+  const id = parseLootItemId(query);
+  let rows;
+  if (id) {
+    const shard = await readItemShard(itemLootDataPath(id));
+    const name = shard?.items?.[id]?.[0];
+    rows = name ? [[id, name]] : [];
+  } else {
+    const [path] = itemSearchNamePaths(normalized);
+    const shard = path ? await readItemShard(path) : null;
+    const words = normalized.split(' ');
+    rows = (Array.isArray(shard) ? shard : []).filter(([, name]) => {
+      const title = foldSearchText(name);
+      return words.every(word => matchesPrefix(title, word));
+    });
+  }
+  return rows.map(([itemId, title]) => ({
+    title,
+    url: itemRecordPath(itemId),
+    type: 'item',
+    context: `Retail · #${itemId}`,
+    ...(locale !== 'en' && { lang: 'en' }),
+  }));
+}
+
+export async function searchSite(query, locale = 'en') {
+  const [catalogue, items] = await Promise.allSettled([loadSearchIndex(locale), searchItemCandidates(query, locale)]);
+  const primary = catalogue.status === 'fulfilled' ? catalogue.value : null;
+  const itemIndex = prepareSearchIndex(items.status === 'fulfilled' ? items.value : []);
+  if (!primary && !itemIndex.entries.length) throw catalogue.reason;
+
+  const itemURLs = new Set(itemIndex.entries.map(({ entry }) => entry.url));
+  const entries = primary?.entries.filter(({ entry }) => !itemURLs.has(entry.url)) ?? [];
+  return searchIndex({
+    entries: [...entries, ...itemIndex.entries],
+    titles: primary?.titles ?? itemIndex.titles,
+    words: primary?.words ?? itemIndex.words,
+  }, query);
 }
 
 function matchesPrefix(field, word) {
@@ -152,8 +221,10 @@ function rankedResults(entries, phrases) {
     let score = 0;
     for (const [phrase, words] of queries) {
       const titleScore = matchScore(record, phrase, words);
-      const routeScore = record.routeName === phrase ? 410 : record.routeName.startsWith(`${phrase} `) ? 120 : 0;
-      score = Math.max(score, titleScore, routeScore);
+      const routeScore = record.routeName === phrase ? (record.hasItemId ? 650 : 410)
+        : record.routeName.startsWith(`${phrase} `) ? 120 : 0;
+      const exactItem = record.hasItemId && record.title === phrase ? 42 : 0;
+      score = Math.max(score, titleScore + exactItem, routeScore);
     }
     const { entry } = record;
     if (!score) return [];

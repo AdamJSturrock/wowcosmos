@@ -1,6 +1,6 @@
 import { searchCopy, searchFormat, searchTypeLabel } from './search-copy.js';
 import {
-  cleanQuery, foldSearchText, loadSearchIndex, orderResults, pageSize, readSearchState, searchHref, searchIndex, searchTypes,
+  cleanQuery, foldSearchText, orderResults, pageSize, readSearchState, searchHref, searchSite, searchTypes,
 } from './site-search.js';
 
 const locale = document.documentElement.lang;
@@ -229,9 +229,9 @@ async function render(focusResults = false) {
     facets.hidden = true;
     heading.textContent = copy.searching;
     try {
-      const index = await loadSearchIndex(locale);
+      const matches = await searchSite(query, locale);
       if (request !== sequence) return;
-      lastSearch = { query, ...searchIndex(index, query) };
+      lastSearch = { query, ...matches };
     } catch {
       if (request !== sequence) return;
       heading.textContent = copy.unavailable;

@@ -8,6 +8,7 @@ import itemGear from './item-gear-data.js';
 import { itemLootDataPath, itemLootNamesPath, normalizeLootName } from '../src/item-loot.js';
 import { items as itemGuides } from '../src/items-data.js';
 import { itemBrowsePath, itemComparePath, itemLootPath, itemsPath } from '../src/library-paths.js';
+import { itemSearchNamePaths } from '../src/site-search.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderItemSearchForm } from './item-search-form.js';
@@ -108,6 +109,15 @@ export function itemLootShards() {
     return gear ? [id, name, gearType(gear), gear[0], gear[5]] : [id, name];
   });
   cachedShards.set(itemLootNamesPath, JSON.stringify(cachedNames));
+
+  const searchNames = new Map();
+  for (const row of directory) {
+    for (const path of itemSearchNamePaths(row[1])) {
+      if (!searchNames.has(path)) searchNames.set(path, []);
+      searchNames.get(path).push(row);
+    }
+  }
+  for (const [path, rows] of searchNames) cachedShards.set(path, JSON.stringify(rows));
   return cachedShards;
 }
 
