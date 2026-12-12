@@ -403,7 +403,7 @@ export function renderArchiveExhibitPage(exhibit, origin, locale = DEFAULT_LOCAL
             <p class="archive-record-summary">${escape(summary)}</p>
             ${first ? `<div class="archive-actions">${action(first.href, archiveText('Start the exhibit', locale), { icon: 'compass-needle', primary: true })}</div>` : ''}
           </div>
-          ${detailImage(exhibit.image, { eager: true })}
+          ${detailImage(exhibit.image, { position: exhibit.id === 'windrunner-sisters' ? 'center 14%' : '', eager: true })}
         </div>
       </div>
     </header>

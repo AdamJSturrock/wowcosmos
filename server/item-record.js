@@ -4,6 +4,8 @@ import { compareGearPath, renderGearTooltip } from '../src/item-gear.js';
 import { itemPageForId } from '../src/items-data.js';
 import { itemBrowsePath, itemRecordPath, itemRecordRoot, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from '../scripts/catalogue-page.js';
+import { renderEditorialHead } from '../scripts/editorial-seo.js';
+import { itemBrowsePreview } from '../scripts/item-browse-preview.js';
 import { renderItemSearchForm } from '../scripts/item-search-form.js';
 
 const contentType = 'text/html; charset=utf-8';
@@ -35,7 +37,6 @@ function renderBreadcrumbs(name) {
 
 function renderRecord(id, name, sources, gear, origin) {
   const path = itemRecordPath(id);
-  const canonical = new URL(path, origin).href;
   const guide = itemPageForId(id, 'retail');
   const stats = renderGearTooltip(name, gear, { showName: false });
   const actions = [
@@ -46,29 +47,23 @@ function renderRecord(id, name, sources, gear, origin) {
   if (sources.length === 1) description = `${name} drops from ${sources[0][1]} in ${sources[0][0]} in Retail World of Warcraft.`;
   if (sources.length > 1) description = `Find encounter drops and maps for ${name} in Retail World of Warcraft.`;
   const title = `${name} · Retail item ${id} · WoWCosmos`;
-  const schema = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'ItemPage',
-    url: canonical,
-    name,
-    description,
-    inLanguage: 'en',
-    mainEntity: { '@type': 'Thing', name, identifier: String(id) },
-  }).replaceAll('<', '\\u003c');
 
   return renderCataloguePage({
     page: 'Items',
     basePath: path,
     localized: false,
-    head: `<title>${escape(title)}</title>
-    <meta name="description" content="${escape(description)}">
-    <link rel="canonical" href="${escape(canonical)}">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="WoWCosmos">
-    <meta property="og:title" content="${escape(title)}">
-    <meta property="og:description" content="${escape(description)}">
-    <meta property="og:url" content="${escape(canonical)}">
-    <script type="application/ld+json">${schema}</script>`,
+    head: renderEditorialHead({
+      origin, path, title, description, schemaName: name, pageType: 'ItemPage',
+      image: itemBrowsePreview,
+      keywords: [name, String(id), 'World of Warcraft Retail loot'],
+      breadcrumbs: [
+        { name: 'WoWCosmos', path: '/' },
+        { name: 'Items & mounts', path: itemsPath },
+        { name: 'Catalogue', path: itemBrowsePath },
+        { name, path },
+      ],
+      mainEntity: { '@type': 'Thing', name, identifier: String(id) },
+    }),
     assets: '<link rel="stylesheet" href="/src/items.css"><link rel="stylesheet" href="/src/item-loot.css">' +
       (stats ? '<link rel="stylesheet" href="/src/item-gear.css">' : ''),
     body: `<article class="item-loot items-explorer library-content" aria-labelledby="item-record-title">

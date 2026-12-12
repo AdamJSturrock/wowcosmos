@@ -3,13 +3,14 @@ import {
   archivesPath, archiveSubmitPath, archiveWorkPath, archiveWorks,
 } from '../src/archives-catalog.js';
 import {
-  dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, itemComparePath, itemLootPath, itemsPath,
+  dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, itemBrowsePath, itemComparePath, itemLootPath, itemsPath,
   newsPath, questChainsPath, questHelpPath, searchPath, triviaPath, wowAchievementsPath,
 } from '../src/library-paths.js';
 import { questGuides } from '../src/quest-help-links.js';
 import { expansionReleases } from './expansion-release-data.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { chainPath, editions } from './quest-chains.js';
+import { itemBrowsePreview } from './item-browse-preview.js';
 import { achievementCategories, achievementRecords } from './wow-achievements-data.js';
 
 const artwork = id => `src/audio-tours/art/${id}.webp`;
@@ -191,6 +192,10 @@ addCard(newsPath, 'World of Warcraft News', 'Raid updates & hotfixes', 'src/news
 });
 addCard(itemsPath, 'WoW Items & Mounts', 'World of Warcraft acquisition guides', 'src/item-art-ashes-of-alar.webp', {
   theme: 'ember',
+});
+addCard(itemBrowsePath, 'Retail Item Catalogue', 'World of Warcraft item drops', artwork('blackrock-mountain'), {
+  ...itemBrowsePreview,
+  theme: 'gilded',
 });
 addCard(itemComparePath, 'Compare WoW gear', 'Items & Mounts', 'src/item-art-arachnofrost-vest.webp', {
   subtitle: 'Armor, item levels and stat changes',

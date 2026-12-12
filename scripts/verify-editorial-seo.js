@@ -3,8 +3,9 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { archivePaths } from '../src/archives-catalog.js';
 import { DEFAULT_LOCALE, LOCALES, localizePath } from '../src/i18n.js';
-import { dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, searchPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
+import { dataAtlasPath, faqPath, galleryPath, itemBrowsePath, itemComparePath, itemLootPath, searchPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
+import { itemBrowsePaths } from './item-browse-page.js';
 import { newsPaths } from './atlas-news-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
@@ -133,6 +134,7 @@ export async function verifyEditorialDist(dist, origin) {
   }
   const pages = [
     ...editorialPaths.map(basePath => ({ basePath, locale: DEFAULT_LOCALE })),
+    ...itemBrowsePaths().map(basePath => ({ basePath, locale: DEFAULT_LOCALE, sitemap: basePath === itemBrowsePath })),
     ...[itemLootPath, itemComparePath].map(basePath => ({ basePath, locale: DEFAULT_LOCALE, noindex: true })),
     ...LOCALES.flatMap(locale => [
       ...localizedPaths.map(basePath => ({ basePath, locale, localized: true })),
@@ -160,8 +162,9 @@ export async function verifyEditorialDist(dist, origin) {
       }
       const { problems, image, width, height, type } = inspectEditorialPage(html, { ...page, origin });
       const listed = sitemapByLocale.get(locale).has(new URL(path, origin).href);
-      if (listed === Boolean(noindex)) {
-        problems.push(noindex ? 'noindex route is in sitemap' : 'canonical route is missing from sitemap');
+      const expectedInSitemap = page.sitemap ?? !noindex;
+      if (listed !== expectedInSitemap) {
+        problems.push(expectedInSitemap ? 'canonical route is missing from sitemap' : 'unexpected route in sitemap');
       }
       if (image?.origin === origin) {
         const pathname = image.pathname;
