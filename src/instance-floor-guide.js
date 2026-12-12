@@ -179,16 +179,18 @@ function guideList(container, entries, label) {
 
 export function renderInstanceFloorGuide(container, options = {}) {
   if (!container) return false;
-  const { boss, label = text => text } = options;
+  const { boss, disclosure = true, label = text => text } = options;
   const guide = getInstanceFloorGuide(options);
   container.replaceChildren();
   container.hidden = !guide;
   if (!guide) return false;
 
-  const panel = node(container, 'details');
+  const panel = node(container, disclosure ? 'details' : 'div');
   panel.className = 'floor-atlas-guide-panel';
-  panel.open = Boolean(boss) && guide.steps.length > 0;
-  panel.append(node(container, 'summary', label(guide.title)));
+  if (disclosure) {
+    panel.open = Boolean(boss);
+    panel.append(node(container, 'summary', label(guide.title)));
+  }
   if (guide.edition) {
     const version = node(container, 'p', label(guide.edition));
     version.className = 'floor-atlas-guide-version';

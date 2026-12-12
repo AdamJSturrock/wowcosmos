@@ -189,7 +189,7 @@ export function openInstanceFloorView(dialog, {
   const guideSection = element('details', 'floor-atlas-guide');
   const guideContent = element('div', 'floor-atlas-guide-body');
   guideSection.append(element('summary', '', label('Dungeon guide')), guideContent);
-  guideSection.hidden = !renderInstanceFloorGuide(guideContent, { instanceId, edition, expansionId, label });
+  guideSection.hidden = !renderInstanceFloorGuide(guideContent, { instanceId, edition, expansionId, disclosure: false, label });
   const entrancesSection = element('div', 'floor-atlas-entrances');
   const routeSection = element('details', 'floor-atlas-route');
   const routeForm = element('form', 'floor-atlas-route-form');
@@ -747,10 +747,19 @@ export function openInstanceFloorView(dialog, {
       width, height, spacing: Number(spread.value), pitch,
       walls: walls && useCutaway,
     };
-    const layout = floorStackLayout({ ...layoutOptions, exploded: separation === 1 && !isolated });
-    if (separation > 0 && separation < 1 && !isolated) {
-      const separated = floorStackLayout({ ...layoutOptions, exploded: true });
-      for (const property of ['scale', 'xStep', 'yStep']) layout[property] += (separated[property] - layout[property]) * separation;
+    const layout = floorStackLayout(layoutOptions);
+    const separationAmount = isolated ? 0 : separation;
+    if (separationAmount > 0) {
+      const largestWidth = useCutaway ? Math.max(...eligible.map(view => {
+        const { minX, maxX } = boundsFor(view);
+        return imageWidth * (maxX - minX);
+      })) : frameWidth;
+      const largestHeight = useCutaway ? Math.max(...eligible.map(view => {
+        const { minY, maxY } = boundsFor(view);
+        return heightFor(view) * (maxY - minY);
+      })) : frameHeight;
+      const separated = floorStackLayout({ ...layoutOptions, planeWidth: largestWidth, planeHeight: largestHeight, exploded: true });
+      for (const property of ['scale', 'xStep', 'yStep']) layout[property] += (separated[property] - layout[property]) * separationAmount;
     }
     const scale = layout.scale * camera.zoom;
     // Project map pixels through a yaw rotation and an orthographic tilt. The same
@@ -781,8 +790,11 @@ export function openInstanceFloorView(dialog, {
       const offset = (slot - middleIndex) * camera.zoom;
       const x = centerX + offset * layout.xStep;
       const y = centerY - offset * layout.yStep;
-      const x0 = x - a * imageWidth * frameX - c * viewHeight * frameY;
-      const y0 = y - b * imageWidth * frameX - d * viewHeight * frameY;
+      const bounds = useCutaway ? boundsFor(view) : frame;
+      const floorX = frameX + ((bounds.maxX + bounds.minX) / 2 - frameX) * separationAmount;
+      const floorY = frameY + ((bounds.maxY + bounds.minY) / 2 - frameY) * separationAmount;
+      const x0 = x - a * imageWidth * floorX - c * viewHeight * floorY;
+      const y0 = y - b * imageWidth * floorX - d * viewHeight * floorY;
       const project = ([u, v]) => [
         x0 + a * u * imageWidth + c * v * viewHeight,
         y0 + b * u * imageWidth + d * v * viewHeight,
