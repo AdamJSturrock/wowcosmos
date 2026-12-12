@@ -4,6 +4,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import { homeSocialImagePath, renderHomePage } from '../scripts/home-page.js';
 import { renderFaqPage } from '../scripts/faq-page.js';
+import { renderGuidesPage } from '../scripts/guides-page.js';
 import { renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { renderPlayPage } from '../scripts/play-page.js';
 import { renderToursPage } from '../scripts/tours-page.js';
@@ -127,6 +128,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     ['home', renderHomePage(productionOrigin, 'en'), null],
     ['play', renderPlayPage(productionOrigin, 'en'), '/wowguesser/'],
     ['faq', renderFaqPage(productionOrigin), '/faq/'],
+    ['guides', renderGuidesPage('/guides/', productionOrigin), '/guides/'],
     ['boss quiz', renderBossQuizPage(productionOrigin, 'en'), '/boss-quiz/'],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
@@ -163,7 +165,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/news/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/items/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
+      ['/atlas/', '/guides/', '/news/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/items/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {
