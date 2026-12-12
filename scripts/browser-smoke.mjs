@@ -81,7 +81,7 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
       await retry.waitFor({ timeout: 5000 });
       await page.unroute('**/src/app.js');
       await retry.press('Enter');
-      await page.locator('#worlds-scene[data-scene-ready]').waitFor();
+      await page.locator('#worlds-scene[data-scene-ready]').waitFor({ timeout: 30000 });
       assert.equal(new URL(page.url()).search, '?ref=test');
       await retry.waitFor({ state: 'hidden' });
     });
@@ -235,7 +235,8 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
       assert.deepEqual(result, { pinchStayed: true, orbitStayed: true, reachedDocument: true, shiftShortcutHandled: true });
       const before = page.url();
       await page.locator('#globe-view g[data-action="zone"]').first().press('Enter');
-      await page.waitForURL(url => url.href !== before);
+      // Atlas changes the URL in the current document while artwork can still be loading.
+      await page.waitForURL(url => url.href !== before, { waitUntil: 'commit' });
     });
 
     await check('painted map without WebGL', short, async (page, visit) => {

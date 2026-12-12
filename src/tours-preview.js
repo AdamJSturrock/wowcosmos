@@ -51,34 +51,33 @@ if (tourCards.length) {
     readFilters();
   }
 
-  // Hydrate heard-chapter progress badges from localStorage
-  try {
-    const raw = localStorage.getItem('wowcosmos-achievements-v1');
-    const saved = raw ? JSON.parse(raw) : null;
-    const stops = Array.isArray(saved?.audioTourStops) ? saved.audioTourStops : [];
-    if (stops.length) {
-      const counts = new Map();
-      for (const entry of stops) {
-        if (typeof entry !== 'string') continue;
-        const slash = entry.indexOf('/');
-        if (slash <= 0) continue;
-        const tourId = entry.slice(0, slash);
-        counts.set(tourId, (counts.get(tourId) || 0) + 1);
-      }
-      for (const card of tourCards) {
-        const tourId = card.dataset.tourId;
-        const total = Number(card.dataset.tourStops || 0);
-        const heard = counts.get(tourId) || 0;
-        const badge = card.querySelector('[data-tour-progress]');
-        if (badge && heard > 0 && total > 0) {
-          const clamped = Math.min(heard, total);
-          badge.textContent = `${clamped}/${total} heard`;
-          badge.classList.toggle('is-complete', clamped >= total);
-          badge.hidden = false;
-        }
-      }
+  const achievementsKey = 'wowcosmos-achievements-v1';
+  function refreshTourProgress() {
+    let stops = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(achievementsKey));
+      if (Array.isArray(saved?.audioTourStops)) stops = saved.audioTourStops;
+    } catch { /* A missing or unavailable save is an empty catalogue. */ }
+    const completed = new Set(stops);
+    for (const card of tourCards) {
+      const badge = card.querySelector('[data-tour-progress]');
+      if (!badge) continue;
+      const ids = (card.dataset.tourStopIds || '').split(' ').filter(Boolean);
+      const heard = ids.filter(id => completed.has(`${card.dataset.tourId}/${id}`)).length;
+      badge.hidden = heard === 0;
+      badge.classList.toggle('is-complete', heard > 0 && heard === ids.length);
+      badge.textContent = heard === 0 ? '' : badge.dataset.label
+        .replace('{heard}', String(heard))
+        .replace('{total}', String(ids.length));
     }
-  } catch { /* ignore storage errors */ }
+  }
+  refreshTourProgress();
+  window.addEventListener('storage', event => {
+    if (!event.key || event.key === achievementsKey) refreshTourProgress();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refreshTourProgress();
+  });
 }
 
 const previewRoot = document.querySelector('[data-tour-preview]');
@@ -94,6 +93,8 @@ if (previewRoot) {
   audio.preload = 'metadata';
   let attempt = 0;
   let loadFailed = false;
+  let stallTimer = 0;
+  let scrubPointer = null;
 
   const fmt = seconds => {
     if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
@@ -113,12 +114,17 @@ if (previewRoot) {
   const syncTime = () => {
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
     range.disabled = loadFailed || duration <= 0;
-    timeEl.textContent = `${fmt(audio.currentTime)} / ${fmt(duration)}`;
-    if (duration > 0) range.value = String(Math.round((audio.currentTime / duration) * 1000));
+    const position = scrubPointer === null ? audio.currentTime : (Number(range.value) / 1000) * duration;
+    timeEl.textContent = `${fmt(position)} / ${fmt(duration)}`;
+    if (duration > 0 && scrubPointer === null) range.value = String(Math.round((audio.currentTime / duration) * 1000));
   };
 
   function showPreviewError() {
+    clearTimeout(stallTimer);
+    stallTimer = 0;
     loadFailed = true;
+    scrubPointer = null;
+    audio.pause();
     statusEl.textContent = statusEl.dataset.errorLabel;
     syncButton();
     syncTime();
@@ -127,7 +133,11 @@ if (previewRoot) {
   playBtn.addEventListener('click', () => {
     const currentAttempt = ++attempt;
     if (audio.paused || audio.ended || loadFailed) {
-      if (loadFailed) audio.load();
+      if (loadFailed) {
+        const position = audio.currentTime;
+        audio.load();
+        if (position > 0) audio.currentTime = position;
+      }
       loadFailed = false;
       statusEl.textContent = '';
       audio.play().catch(error => {
@@ -138,22 +148,56 @@ if (previewRoot) {
     }
   });
 
-  range?.addEventListener('input', () => {
+  function seekPreview() {
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       audio.currentTime = (Number(range.value) / 1000) * audio.duration;
-      syncTime();
     }
+    syncTime();
+  }
+
+  range.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.button === 0 && !range.disabled) scrubPointer = event.pointerId;
   });
+  range.addEventListener('input', () => {
+    if (scrubPointer === null) seekPreview();
+    else syncTime();
+  });
+  window.addEventListener('pointerup', event => {
+    if (scrubPointer === null || event.pointerId !== scrubPointer) return;
+    scrubPointer = null;
+    seekPreview();
+  });
+  const cancelScrub = event => {
+    if (scrubPointer === null || (event.type === 'pointercancel' && event.pointerId !== scrubPointer)) return;
+    scrubPointer = null;
+    syncTime();
+  };
+  window.addEventListener('pointercancel', cancelScrub);
+  window.addEventListener('blur', cancelScrub);
 
   audio.addEventListener('play', () => {
     syncButton();
     window.wowcosmosTrack?.('audio_preview_play', { tour_id: tourId });
   });
-  audio.addEventListener('pause', syncButton);
+  audio.addEventListener('waiting', () => {
+    if (audio.paused || loadFailed || stallTimer) return;
+    statusEl.textContent = statusEl.dataset.loadingLabel;
+    stallTimer = setTimeout(showPreviewError, 12_000);
+  });
+  const clearPreviewWait = () => {
+    clearTimeout(stallTimer);
+    stallTimer = 0;
+    if (!loadFailed) statusEl.textContent = '';
+    syncButton();
+  };
+  audio.addEventListener('playing', clearPreviewWait);
+  audio.addEventListener('pause', clearPreviewWait);
   audio.addEventListener('ended', syncButton);
   audio.addEventListener('error', showPreviewError);
   audio.addEventListener('loadedmetadata', syncTime);
+  audio.addEventListener('durationchange', syncTime);
   audio.addEventListener('timeupdate', syncTime);
+  syncTime();
 }
 
 const PENDING_TOUR_KEY = 'wowcosmos-pending-tour';

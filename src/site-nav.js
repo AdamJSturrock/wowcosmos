@@ -42,11 +42,31 @@ function positionSubmenu(trigger, submenu) {
   const left = Math.max(12, Math.min(preferredLeft, maxLeft));
   submenu.style.top = `${Math.round(top)}px`;
   submenu.style.left = `${Math.round(left)}px`;
+  submenu.setAttribute('data-nav-positioned', '');
 }
 
 function clearSubmenuPosition(submenu) {
   submenu.style.top = '';
   submenu.style.left = '';
+  submenu.removeAttribute('data-nav-positioned');
+}
+
+function openSubmenu(entry) {
+  const { trigger, submenu } = entry;
+  if (langSwitcher?.open) langSwitcher.open = false;
+  for (const other of dropdownItems) {
+    if (other !== entry && isPopoverOpen(other.submenu)) other.submenu.hidePopover();
+  }
+  submenu.removeAttribute('data-nav-positioned');
+  try {
+    submenu.showPopover({ source: trigger });
+  } catch {
+    try { submenu.showPopover(); } catch { return false; }
+  }
+  if (!isPopoverOpen(submenu)) return false;
+  // The open menu participates in layout while hidden. Reveal it at its final coordinates.
+  if (!submenu.hasAttribute('data-nav-positioned')) positionSubmenu(trigger, submenu);
+  return true;
 }
 
 if (masthead && inner && navMenu && navToggle) {
@@ -158,10 +178,14 @@ if (masthead && inner && navMenu && navToggle) {
         trigger.setAttribute('aria-expanded', String(nextOpen));
         return;
       }
-      if (entry.hoverPreview && isPopoverOpen(submenu)) {
+      event.preventDefault();
+      clearTimeout(closeTimer);
+      if (isPopoverOpen(submenu)) {
         // Clicking while hover-previewing pins the dropdown open instead of closing it.
-        entry.hoverPreview = false;
-        event.preventDefault();
+        if (entry.hoverPreview) entry.hoverPreview = false;
+        else submenu.hidePopover();
+      } else {
+        openSubmenu(entry);
       }
     });
 
@@ -175,15 +199,17 @@ if (masthead && inner && navMenu && navToggle) {
       submenu.hidePopover();
       trigger.focus({ preventScroll: true });
     });
-    submenu.addEventListener('toggle', (event) => {
-      const open = event.newState === 'open';
+    submenu.addEventListener('beforetoggle', (event) => {
+      if (event.newState === 'open') submenu.removeAttribute('data-nav-positioned');
+    });
+    submenu.addEventListener('toggle', () => {
+      const open = isPopoverOpen(submenu);
       trigger.setAttribute('aria-expanded', String(open));
       if (open && masthead.classList.contains('is-wide')) {
-        if (langSwitcher?.open) langSwitcher.open = false;
-        positionSubmenu(trigger, submenu);
+        if (!submenu.hasAttribute('data-nav-positioned')) positionSubmenu(trigger, submenu);
       } else {
+        // Keep placement while the closing popover is still in the top layer.
         entry.hoverPreview = false;
-        clearSubmenuPosition(submenu);
       }
     });
 
@@ -191,19 +217,7 @@ if (masthead && inner && navMenu && navToggle) {
       clearTimeout(closeTimer);
       if (!masthead.classList.contains('is-wide')) return;
       if (!canHover?.matches || event.pointerType === 'touch') return;
-      if (!isPopoverOpen(submenu)) {
-        if (langSwitcher?.open) langSwitcher.open = false;
-        for (const other of dropdownItems) {
-          if (other !== entry && isPopoverOpen(other.submenu)) other.submenu.hidePopover();
-        }
-        entry.hoverPreview = true;
-        try {
-          submenu.showPopover();
-        } catch {
-          try { submenu.showPopover(); } catch {}
-        }
-        if (isPopoverOpen(submenu)) positionSubmenu(trigger, submenu);
-      }
+      if (!isPopoverOpen(submenu)) entry.hoverPreview = openSubmenu(entry);
     });
 
     item.addEventListener('pointerleave', (event) => {

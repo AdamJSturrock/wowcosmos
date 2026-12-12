@@ -19,6 +19,7 @@ export function expectedDistPaths() {
     '/index.html',
     '/404.html',
     '/_headers',
+    '/_redirects',
     '/favicon.ico',
     '/models-dossier.json',
     '/src/atlas-bundle.css',

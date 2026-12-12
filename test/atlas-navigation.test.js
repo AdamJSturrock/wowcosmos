@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { waitForAtlasArtwork } from '../src/atlas-loading.js';
-import { atlasNavigationUrl, atlasRoute, atlasUrl, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from '../src/atlas-url.js';
+import { atlasNavigationUrl, atlasRoute, atlasUrl, instanceFloorFromSearch, instanceFloorSearch, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from '../src/atlas-url.js';
 
 test('back from an audio tour leaves the browser destination intact', () => {
   assert.equal(tourExitUrl('#classic/kalimdor', '?ref=home'), null);
@@ -24,6 +24,16 @@ test('starting another stop preserves autoplay=0 across reloads and exiting remo
   assert.equal(new URLSearchParams(next).get('autoplay'), '0');
   assert.equal(new URLSearchParams(next).get('stop'), 'stratholme');
   assert.equal(tourSearch(next), '?ref=share');
+});
+
+test('instance floor query accepts only positive integers and leaves the first floor clean', () => {
+  assert.equal(instanceFloorFromSearch('?floor=4'), 4);
+  for (const invalid of ['','0', '-1', '2.5', '2e1', '%20', '9007199254740992']) {
+    assert.equal(instanceFloorFromSearch('?floor=' + invalid), null);
+  }
+  assert.equal(instanceFloorSearch('?ref=abc&sv=node', 4), '?ref=abc&sv=node&floor=4');
+  assert.equal(instanceFloorSearch('?floor=4&ref=abc', 1), '?ref=abc');
+  assert.equal(instanceFloorSearch('?floor=4&floor=9&ref=abc', 4), '?floor=4&ref=abc');
 });
 
 test('blank panorama camera parameters keep the location defaults', () => {

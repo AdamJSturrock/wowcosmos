@@ -1925,6 +1925,17 @@ export function mergeCatalogWithManifest(baseNodes, manifest, cdnBase = STREETVI
 
 let cachedCatalogPromise = null;
 
+async function fetchCatalogJson(url) {
+  const request = new AbortController();
+  const timer = setTimeout(() => request.abort(), 12000);
+  try {
+    const response = await fetch(url, { signal: request.signal, cache: 'default' });
+    return response.ok ? await response.json() : null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Fetches `${STREETVIEW_CDN_BASE}/manifest.json` and merges live R2 region shards
  * with FALLBACK_STREETVIEW_CATALOG, STREETVIEW_INSTANCES, and RAVENS_VIEW_PRESETS
@@ -1942,14 +1953,15 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
     let mergedMap = mergeCatalogWithManifest(FALLBACK_STREETVIEW_CATALOG, null, cleanBase);
     let source = 'fallback';
     let manifest = null;
+    let incomplete = true;
 
     if (typeof fetch === 'function') {
       try {
-        const res = await fetch(`${cleanBase}/manifest.json`, { cache: 'default' });
-        if (res && res.ok) {
-          manifest = await res.json();
+        manifest = await fetchCatalogJson(`${cleanBase}/manifest.json`);
+        if (manifest && typeof manifest === 'object') {
           source = 'merged';
           mergedMap = mergeCatalogWithManifest(FALLBACK_STREETVIEW_CATALOG, manifest, cleanBase);
+          incomplete = false;
 
           // Load any R2 region shards referenced by manifest.regions / manifest.shards
           const shardUrls = [];
@@ -1971,12 +1983,14 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
           }
 
           if (shardUrls.length) {
-            const shardResults = await Promise.allSettled(
-              shardUrls.map(url => fetch(url).then(r => (r.ok ? r.json() : null)))
-            );
+            const shardResults = await Promise.allSettled(shardUrls.map(fetchCatalogJson));
             for (const result of shardResults) {
-              if (result.status !== 'fulfilled' || !result.value) continue;
-              const shardNodes = Array.isArray(result.value) ? result.value : (result.value.nodes || []);
+              const data = result.status === 'fulfilled' ? result.value : null;
+              const shardNodes = Array.isArray(data) ? data : data?.nodes;
+              if (!Array.isArray(shardNodes)) {
+                incomplete = true;
+                continue;
+              }
               for (const raw of shardNodes) {
                 if (!raw || !raw.id) continue;
                 const canonicalId = CASC_PANO_ALIASES[String(raw.id)] || String(raw.id);
@@ -1995,6 +2009,7 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
         }
       } catch {
         // Offline or manifest not uploaded yet — seamlessly serve curated baseline.
+        incomplete = true;
       }
     }
 
@@ -2034,11 +2049,16 @@ export async function loadStreetViewCatalog({ forceRefresh = false, cdnBase = ST
       regions: STREETVIEW_REGIONS,
       source,
       manifest,
+      incomplete,
     };
   })();
 
   if (cdnBase === STREETVIEW_CDN_BASE) {
     cachedCatalogPromise = loader;
+    const reset = () => {
+      if (cachedCatalogPromise === loader) cachedCatalogPromise = null;
+    };
+    loader.then(catalog => { if (catalog.incomplete) reset(); }, reset);
   }
   return loader;
 }

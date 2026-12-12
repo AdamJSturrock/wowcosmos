@@ -122,6 +122,21 @@ export function generatePartyCode() {
   return code;
 }
 
+function validRequestId(value) {
+  return typeof value === 'string'
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+    ? value.toLowerCase()
+    : null;
+}
+
+async function roomCodeForRequest(requestId) {
+  // Every retry targets the same room object, while the full ID remains
+  // private to the creating browser and is required to recover host access.
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(requestId));
+  return Array.from(new Uint8Array(digest, 0, PARTY_CODE_LENGTH),
+    (byte) => PARTY_CODE_ALPHABET[byte % PARTY_CODE_ALPHABET.length]).join('');
+}
+
 function generateSecretToken(prefix = 't') {
   const bytes = new Uint8Array(12);
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
@@ -417,6 +432,7 @@ export class PartyRoomEngine {
     this.shardLoader = shardLoader || null;
 
     this.createdAt = 0;
+    this.createRequestId = null;
     this.lastActivityAt = 0;
     this.status = 'empty'; // 'empty' | 'lobby' | 'question' | 'reveal' | 'podium' | 'closed'
     this.locked = false;
@@ -455,6 +471,7 @@ export class PartyRoomEngine {
     return {
       code: this.code,
       createdAt: this.createdAt,
+      createRequestId: this.createRequestId,
       lastActivityAt: this.lastActivityAt,
       directoryVersion: this.directoryVersion,
       status: this.status,
@@ -493,6 +510,7 @@ export class PartyRoomEngine {
     if (!data || typeof data !== 'object') return false;
     this.code = data.code || this.code;
     this.createdAt = Number(data.createdAt) || 0;
+    this.createRequestId = validRequestId(data.createRequestId);
     this.lastActivityAt = Number(data.lastActivityAt) || 0;
     this.directoryVersion = Number(data.directoryVersion) || 0;
     this.status = data.status || 'empty';
@@ -553,11 +571,22 @@ export class PartyRoomEngine {
   }
 
   createRoom(body = {}, now = Date.now()) {
-    if (this.isActive()) return { ok: false, status: 409, error: 'Room code collision; please retry.' };
+    const createRequestId = validRequestId(body.createRequestId);
+    if (this.isActive()) {
+      if (createRequestId && this.createRequestId === createRequestId) {
+        const host = this.players.get(this.hostPlayerId);
+        if (host) {
+          this.touch(now);
+          return this.sessionResult(host, now);
+        }
+      }
+      return { ok: false, status: 409, error: 'Room code collision; please retry.' };
+    }
     const rawHostName = sanitizePlayerName(body.hostName) || 'Raid Host';
     const settings = normalizeSettings(body, rawHostName);
 
     this.createdAt = now;
+    this.createRequestId = createRequestId;
     this.lastActivityAt = now;
     this.status = 'lobby';
     this.locked = false;
@@ -610,15 +639,19 @@ export class PartyRoomEngine {
     this.scheduleNextAlarm(now);
     this.syncDirectory(now, { force: true });
 
+    return this.sessionResult(this.players.get(this.hostPlayerId), now);
+  }
+
+  sessionResult(player, now) {
     return {
       ok: true,
       code: this.code,
-      playerId: this.hostPlayerId,
-      token: this.hostToken,
-      hostToken: this.hostToken,
-      role: hostRole,
-      assignedName: rawHostName,
-      room: this.buildSnapshotFor(this.hostPlayerId, now),
+      playerId: player.id,
+      token: player.token,
+      hostToken: player.isHost ? this.hostToken : undefined,
+      role: player.role,
+      assignedName: player.name,
+      room: this.buildSnapshotFor(player.id, now),
     };
   }
 
@@ -698,23 +731,16 @@ export class PartyRoomEngine {
       return { ok: false, status: 403, error: 'You were removed from this party by the host.' };
     }
 
-    // Reconnect existing player if valid playerId + token supplied
-    if (body.playerId && body.token) {
-      const existing = this.players.get(String(body.playerId));
-      if (existing && existing.token === String(body.token)) {
-        existing.connected = true;
-        this.touch(now);
-        return {
-          ok: true,
-          code: this.code,
-          playerId: existing.id,
-          token: existing.token,
-          hostToken: existing.isHost ? this.hostToken : undefined,
-          role: existing.role,
-          assignedName: existing.name,
-          room: this.buildSnapshotFor(existing.id, now),
-        };
-      }
+    // A retry after the connection dropped must return the original seat.
+    const joinRequestId = validRequestId(body.joinRequestId);
+    const reconnecting = this.verifyPlayer(body.playerId, body.token);
+    const existing = reconnecting || (joinRequestId
+      ? [...this.players.values()].find(player => player.joinRequestId === joinRequestId)
+      : null);
+    if (existing) {
+      existing.connected = true;
+      this.touch(now);
+      return this.sessionResult(existing, now);
     }
 
     if (this.players.size >= PARTY_MAX_TOTAL_CONNECTIONS) {
@@ -767,6 +793,7 @@ export class PartyRoomEngine {
     this.players.set(playerId, {
       id: playerId,
       token,
+      joinRequestId,
       name: assignedName,
       isHost: false,
       role,
@@ -815,7 +842,7 @@ export class PartyRoomEngine {
     return p;
   }
 
-  async handleAction(body = {}, now = Date.now(), { includeSnapshot = true } = {}) {
+  handleAction(body = {}, now = Date.now(), { includeSnapshot = true, onMatchStarted } = {}) {
     const timerChanged = this.checkTimers(now);
     if (!this.isActive() || !this.settings) {
       return { ok: false, status: 404, error: 'Party room is no longer active.' };
@@ -835,7 +862,7 @@ export class PartyRoomEngine {
       if (activePlayers.length < 1) {
         return { ok: false, status: 400, error: 'At least 1 active player must be in the lobby to start.' };
       }
-      return this.startMatch(now, { includeSnapshot });
+      return this.startMatch(now, { includeSnapshot, onMatchStarted });
     }
 
     if (action === 'next') {
@@ -1089,7 +1116,7 @@ export class PartyRoomEngine {
     }
   }
 
-  async startMatch(now = Date.now(), { includeSnapshot = true } = {}) {
+  async startMatch(now = Date.now(), { includeSnapshot = true, onMatchStarted } = {}) {
     if (this.pendingStart) {
       return { ok: false, status: 409, error: 'This match is already loading.' };
     }
@@ -1170,7 +1197,9 @@ export class PartyRoomEngine {
     this.touch(Math.max(roundStartedAt, this.lastActivityAt));
     this.startRound(0, roundStartedAt);
     this.syncDirectory(roundStartedAt, { force: true });
-    return { ok: true, room: includeSnapshot ? this.buildSnapshotFor(this.hostPlayerId, roundStartedAt) : undefined };
+    const result = { ok: true, room: includeSnapshot ? this.buildSnapshotFor(this.hostPlayerId, roundStartedAt) : undefined };
+    await onMatchStarted?.();
+    return result;
   }
 
   startRound(index, now = Date.now()) {
@@ -1713,27 +1742,18 @@ export class BossQuizPartyRoom {
     this.env = env;
     this.engine = null;
     this.hydrated = false;
-    this.pendingAlarms = [];
+    this.savedSnapshot = null;
+    this.pendingAlarm = 0;
+    this.pendingDirectorySync = null;
+    this.pendingBroadcasts = [];
   }
 
   createEngineInstance(code = '') {
     return new PartyRoomEngine(code, {
-      onBroadcast: (msg) => this.dispatchBroadcast(msg),
-      onScheduleAlarm: (atMs) => {
-        if (this.state?.storage?.setAlarm) {
-          this.pendingAlarms.push(this.state.storage.setAlarm(atMs).catch(() => {}));
-        }
-      },
+      onBroadcast: (msg) => this.pendingBroadcasts.push(msg),
+      onScheduleAlarm: (atMs) => { this.pendingAlarm = atMs; },
       onDirectorySync: (roomCode, summary, updatedAt) => {
-        if (this.env?.PARTY_DIRECTORY) {
-          const stub = this.env.PARTY_DIRECTORY.get(this.env.PARTY_DIRECTORY.idFromName('global'));
-          const p = stub.fetch('https://party-directory/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: roomCode, summary, updatedAt }),
-          }).catch(() => {});
-          if (this.state?.waitUntil) this.state.waitUntil(p);
-        }
+        this.pendingDirectorySync = { code: roomCode, summary, updatedAt };
       },
     });
   }
@@ -1743,52 +1763,94 @@ export class BossQuizPartyRoom {
       if (fallbackCode && !this.engine.code) this.engine.code = fallbackCode;
       return this.engine;
     }
-    this.hydrated = true;
+
     const engine = this.createEngineInstance(fallbackCode);
     const sql = this.state?.storage?.sql;
     if (sql) {
-      try {
-        sql.exec('CREATE TABLE IF NOT EXISTS room_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
-        const rows = sql.exec('SELECT v FROM room_kv WHERE k = ?', 'snapshot').toArray();
-        if (rows.length && rows[0]?.v) {
-          const parsed = JSON.parse(rows[0].v);
-          engine.hydrate(parsed);
-        }
-      } catch { /* start fresh if no persisted row */ }
+      sql.exec('CREATE TABLE IF NOT EXISTS room_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+      const row = sql.exec('SELECT v FROM room_kv WHERE k = ?', 'snapshot').toArray()[0];
+      if (row) {
+        if (!engine.hydrate(JSON.parse(row.v))) throw new Error('Invalid party room snapshot');
+        this.savedSnapshot = row.v;
+      }
     }
-    if (fallbackCode && !engine.code) engine.code = fallbackCode;
     this.engine = engine;
+    this.hydrated = true;
     return engine;
   }
 
-  async flushPersistence() {
-    if (this.pendingAlarms.length) {
-      const alarms = this.pendingAlarms.splice(0);
-      await Promise.all(alarms);
-    }
-    if (!this.engine) return;
+  async flushPersistence({ retryOnAlarmError = false } = {}) {
+    const engine = this.engine;
+    if (!engine) return;
+    const active = engine.isActive();
     const sql = this.state?.storage?.sql;
-    if (!this.engine.isActive()) {
-      // Clean up sockets, alarm, and SQLite storage when room closes or expires
-      if (this.state?.getWebSockets) {
-        for (const ws of this.state.getWebSockets()) {
-          try { ws.close(1000, 'Room closed'); } catch { /* ignore */ }
-        }
-      }
-      if (this.state?.storage?.deleteAlarm) {
-        await this.state.storage.deleteAlarm().catch(() => {});
-      }
-      if (sql) {
-        try { sql.exec('DELETE FROM room_kv'); } catch { /* ignore */ }
-      }
-      return;
-    }
     if (sql) {
       try {
-        sql.exec('CREATE TABLE IF NOT EXISTS room_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
-        sql.exec('INSERT OR REPLACE INTO room_kv (k, v) VALUES (?, ?)', 'snapshot', JSON.stringify(this.engine.serialize()));
-      } catch { /* non-fatal */ }
+        // Commit the state before telling any clients or the public directory about it.
+        if (active) {
+          const snapshot = JSON.stringify(engine.serialize());
+          sql.exec('INSERT OR REPLACE INTO room_kv (k, v) VALUES (?, ?)', 'snapshot', snapshot);
+          this.savedSnapshot = snapshot;
+        } else {
+          sql.exec('DELETE FROM room_kv');
+          this.savedSnapshot = null;
+        }
+      } catch (error) {
+        if (this.savedSnapshot) {
+          engine.hydrate(JSON.parse(this.savedSnapshot));
+          engine.lastDirectorySyncAt = 0;
+          engine.lastProgressBroadcastAt = 0;
+          engine.lastLobbyBroadcastAt = 0;
+        } else {
+          engine.pendingStart = null;
+          this.engine = null;
+          this.hydrated = false;
+        }
+        this.pendingBroadcasts.length = 0;
+        this.pendingDirectorySync = null;
+        this.pendingAlarm = 0;
+        throw error;
+      }
     }
+
+    const broadcast = this.pendingBroadcasts.splice(0);
+    const directoryUpdate = this.pendingDirectorySync;
+    const alarm = this.pendingAlarm;
+    this.pendingDirectorySync = null;
+    this.pendingAlarm = 0;
+    if (directoryUpdate) this.sendDirectoryUpdate(directoryUpdate);
+    for (const msg of broadcast) this.dispatchBroadcast(msg);
+
+    if (!active) {
+      for (const ws of this.state?.getWebSockets?.() || []) {
+        try { ws.close(1000, 'Room closed'); } catch { /* closed already */ }
+      }
+      await this.state?.storage?.deleteAlarm?.().catch(() => {});
+    } else if (alarm) {
+      try {
+        await this.state?.storage?.setAlarm?.(alarm);
+      } catch (error) {
+        // Reattempt on the next room event unless a newer deadline took precedence.
+        if (this.engine === engine && engine.pendingAlarmAt === alarm && !this.pendingAlarm) {
+          this.pendingAlarm = alarm;
+        }
+        if (retryOnAlarmError) throw error;
+      }
+    }
+  }
+
+  sendDirectoryUpdate(update) {
+    const directory = this.env?.PARTY_DIRECTORY;
+    if (!directory) return;
+    try {
+      const stub = directory.get(directory.idFromName('global'));
+      const pending = stub.fetch('https://party-directory/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(update),
+      }).catch(() => {});
+      this.state?.waitUntil?.(pending);
+    } catch { /* The room remains playable if the directory is unavailable. */ }
   }
 
   dispatchBroadcast(msg) {
@@ -1831,7 +1893,19 @@ export class BossQuizPartyRoom {
     if (engine.isActive()) {
       engine.scheduleNextAlarm(now);
     }
+    await this.flushPersistence({ retryOnAlarmError: true });
+  }
+
+  async applyAction(engine, body, { includeSnapshot = true } = {}) {
+    const result = engine.handleAction(body, Date.now(), {
+      includeSnapshot,
+      onMatchStarted: () => this.flushPersistence(),
+    });
+    // Starting may await a catalog fetch. Its commit starts synchronously when
+    // the match is ready. Other actions commit before yielding to another event.
+    if (result instanceof Promise) return result;
     await this.flushPersistence();
+    return result;
   }
 
   async webSocketMessage(ws, message) {
@@ -1843,12 +1917,6 @@ export class BossQuizPartyRoom {
 
     const meta = typeof ws.deserializeAttachment === 'function' ? ws.deserializeAttachment() : null;
     if (!meta?.playerId || !meta?.token) return;
-
-    const engine = this.ensureHydrated(meta.code || '');
-    if (!engine.isActive()) {
-      try { ws.send(JSON.stringify({ type: 'state', event: 'room-closed', room: { code: engine.code, status: 'closed' } })); } catch { /* ignore */ }
-      return;
-    }
 
     let data;
     try {
@@ -1863,30 +1931,40 @@ export class BossQuizPartyRoom {
       return;
     }
 
-    const res = await engine.handleAction({
-      ...data,
-      playerId: meta.playerId,
-      token: meta.token,
-      hostToken: data.hostToken || (meta.isHost ? meta.token : undefined),
-    }, Date.now(), { includeSnapshot: false });
+    try {
+      const engine = this.ensureHydrated(meta.code || '');
+      if (!engine.isActive()) {
+        try { ws.send(JSON.stringify({ type: 'state', event: 'room-closed', room: { code: engine.code, status: 'closed' } })); } catch { /* ignore */ }
+        return;
+      }
 
-    await this.flushPersistence();
+      const res = await this.applyAction(engine, {
+        ...data,
+        playerId: meta.playerId,
+        token: meta.token,
+        hostToken: data.hostToken || (meta.isHost ? meta.token : undefined),
+      }, { includeSnapshot: false });
 
-    if (!res.ok) {
+      if (!res.ok) {
+        try {
+          ws.send(JSON.stringify({ type: 'error', action: data.action, error: res.error, matchNumber: data.matchNumber, roundIndex: data.roundIndex }));
+        } catch { /* ignore */ }
+      } else if (data.action === 'answer' && engine.status === 'question') {
+        try {
+          ws.send(JSON.stringify({
+            type: 'answer-ack',
+            matchNumber: data.matchNumber ?? engine.matchNumber,
+            roundIndex: res.roundIndex,
+            choiceId: res.choiceId,
+            answeredCount: res.answeredCount,
+            activePlayerCount: res.activePlayerCount,
+          }));
+        } catch { /* ignore */ }
+      }
+    } catch {
       try {
-        ws.send(JSON.stringify({ type: 'error', action: data.action, error: res.error, matchNumber: data.matchNumber, roundIndex: data.roundIndex }));
-      } catch { /* ignore */ }
-    } else if (data.action === 'answer' && engine.status === 'question') {
-      try {
-        ws.send(JSON.stringify({
-          type: 'answer-ack',
-          matchNumber: engine.matchNumber,
-          roundIndex: res.roundIndex,
-          choiceId: res.choiceId,
-          answeredCount: res.answeredCount,
-          activePlayerCount: res.activePlayerCount,
-        }));
-      } catch { /* ignore */ }
+        ws.send(JSON.stringify({ type: 'error', action: data.action, error: 'Party storage is temporarily unavailable. Please try again.', matchNumber: data.matchNumber, roundIndex: data.roundIndex }));
+      } catch { /* socket closed while recovering */ }
     }
   }
 
@@ -1910,13 +1988,21 @@ export class BossQuizPartyRoom {
   }
 
   async fetch(request) {
+    try {
+      return await this.handleRequest(request);
+    } catch {
+      return jsonResponse({ ok: false, error: 'Party storage is temporarily unavailable. Please try again.' }, 503);
+    }
+  }
+
+  async handleRequest(request) {
     const url = new URL(request.url);
     const code = normalizePartyCode(url.searchParams.get('code') || url.pathname.split('/').filter(Boolean)[0]);
     if (!code) return jsonResponse({ ok: false, error: 'Invalid room code.' }, 400);
 
     const engine = this.ensureHydrated(code);
     const now = Date.now();
-    const timerChanged = engine.checkTimers(now);
+    if (engine.checkTimers(now)) await this.flushPersistence();
 
     if (url.pathname.endsWith('/ws')) {
       const upgrade = request.headers.get('Upgrade') || '';
@@ -1926,7 +2012,14 @@ export class BossQuizPartyRoom {
       const playerId = String(url.searchParams.get('playerId') || '');
       const token = String(url.searchParams.get('token') || '');
       const player = engine.verifyPlayer(playerId, token);
+      if (!engine.isActive()) return jsonResponse({ ok: false, error: 'Party room has closed.' }, 404);
       if (!player) return jsonResponse({ ok: false, error: 'Unauthorized WebSocket session.' }, 403);
+
+      player.connected = true;
+      await this.flushPersistence();
+      if (!engine.isActive() || !engine.verifyPlayer(playerId, token)) {
+        return jsonResponse({ ok: false, error: 'Party session is no longer available.' }, 404);
+      }
 
       // Close stale duplicate sockets for this player so reconnecting never leaks sockets
       if (this.state?.getWebSockets) {
@@ -1935,33 +2028,28 @@ export class BossQuizPartyRoom {
         }
       }
 
-      player.connected = true;
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       this.state.acceptWebSocket(server, [player.id]);
       if (typeof server.serializeAttachment === 'function') {
         server.serializeAttachment({ code, playerId: player.id, token: player.token, isHost: player.isHost });
       }
-      await this.flushPersistence();
       try {
-        server.send(JSON.stringify({ type: 'state', event: 'connected', room: engine.buildSnapshotFor(player.id, now) }));
+        server.send(JSON.stringify({ type: 'state', event: 'connected', room: engine.buildSnapshotFor(player.id, Date.now()) }));
       } catch { /* ignore */ }
       return new Response(null, { status: 101, webSocket: client });
     }
 
     if (request.method === 'POST' && url.pathname.endsWith('/create')) {
-      if (engine.isActive()) {
-        return jsonResponse({ ok: false, error: 'Room code collision; please retry.' }, 409);
-      }
       const parsed = await readJsonBody(request);
       if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+      const resumed = engine.isActive();
       const result = engine.createRoom(parsed.data, Date.now());
       if (result.ok) await this.flushPersistence();
-      return jsonResponse(result, result.ok ? 201 : result.status);
+      return jsonResponse(result, result.ok ? (resumed ? 200 : 201) : result.status);
     }
 
     if (request.method === 'GET' && url.pathname.endsWith('/preview')) {
-      if (timerChanged) await this.flushPersistence();
       const preview = engine.getPublicPreview(now);
       if (!preview) return jsonResponse({ ok: false, error: 'Party room not found.' }, 404);
       return jsonResponse(preview, 200);
@@ -1970,25 +2058,24 @@ export class BossQuizPartyRoom {
     if (request.method === 'POST' && url.pathname.endsWith('/join')) {
       const parsed = await readJsonBody(request);
       if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
-      const result = engine.joinRoom(parsed.data, now);
-      if (result.ok || timerChanged) await this.flushPersistence();
+      const result = engine.joinRoom(parsed.data, Date.now());
+      await this.flushPersistence();
       return jsonResponse(result, result.ok ? 200 : (result.status || 400));
     }
 
     if (request.method === 'GET' && url.pathname.endsWith('/state')) {
-      if (timerChanged) await this.flushPersistence();
+      if (!engine.isActive()) return jsonResponse({ ok: false, error: 'Party room has closed.' }, 404);
       const playerId = String(url.searchParams.get('playerId') || '');
       const token = String(url.searchParams.get('token') || '');
       const player = engine.verifyPlayer(playerId, token);
       if (!player) return jsonResponse({ ok: false, error: 'Unauthorized session.' }, 403);
-      return jsonResponse({ ok: true, room: engine.buildSnapshotFor(player.id, now) }, 200);
+      return jsonResponse({ ok: true, room: engine.buildSnapshotFor(player.id, Date.now()) }, 200);
     }
 
     if (request.method === 'POST' && url.pathname.endsWith('/action')) {
       const parsed = await readJsonBody(request);
       if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
-      const result = await engine.handleAction(parsed.data, Date.now());
-      await this.flushPersistence();
+      const result = await this.applyAction(engine, parsed.data);
       return jsonResponse(result, result.ok ? 200 : (result.status || 400));
     }
 
@@ -2121,26 +2208,30 @@ export async function handleBossQuizPartyRequest(request, env = {}, options = {}
     const parsed = await readJsonBody(request);
     if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
 
+    const createRequestId = validRequestId(parsed.data.createRequestId);
+    const fixedCode = createRequestId ? await roomCodeForRequest(createRequestId) : null;
     if (useDo) {
       for (let attempt = 0; attempt < 5; attempt += 1) {
-        const code = generatePartyCode();
+        const code = fixedCode ?? generatePartyCode();
         const stub = env.PARTY_ROOMS.get(env.PARTY_ROOMS.idFromName(code));
         const res = await stub.fetch(new Request(`https://party-room/${code}/create?code=${code}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(parsed.data),
         }));
-        if (res.status !== 409) return res;
+        if (fixedCode || res.status !== 409) return res;
       }
       return jsonResponse({ ok: false, error: 'Could not allocate room code. Please try again.' }, 503);
     }
 
     pruneLocalRooms(now);
-    let code = generatePartyCode();
-    let tries = 0;
-    while (localRooms.has(code) && tries < 10) {
+    let code = fixedCode ?? generatePartyCode();
+    if (fixedCode && localRooms.has(code)) {
+      const result = localRooms.get(code).createRoom(parsed.data, now);
+      return jsonResponse(result, result.ok ? 200 : result.status);
+    }
+    for (let attempt = 0; attempt < 10 && localRooms.has(code); attempt += 1) {
       code = generatePartyCode();
-      tries += 1;
     }
     if (localRooms.has(code)) {
       return jsonResponse({ ok: false, error: 'Could not allocate room code. Please try again.' }, 503);

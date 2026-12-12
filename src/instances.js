@@ -6,6 +6,8 @@ import {
   raidInstances,
 } from './instances-data.js';
 
+import { availableAtExpansion } from './expansion-timeline.js';
+
 export { dungeonInstances, instanceById, instanceCatalog, raidInstances };
 
 const direMaulMembers = [
@@ -284,17 +286,19 @@ export function resolveInstanceFloorStack(state) {
   const activeFloor = chart.instanceFixedFloor ?? instanceFloorFor(chart, state.instanceFloor).floor;
   const floors = source.instanceFloors.map(floor => {
     const number = source.instanceFixedFloor ?? floor.floor;
-    // The Firelands region is the outdoor overview. Its playable raid floors are separate charts.
-    const splitId = source.id === 'firelands' || chart.instanceParentId
-      ? splitChartForInstanceFloor(instance?.id, number)
-      : null;
-    const target = (splitId && chartById(splitId)) || source;
+    const splitId = splitChartForInstanceFloor(instance?.id, number);
+    const split = splitId && chartById(splitId);
+    const target = split && (!state.expansion || availableAtExpansion(state.expansion, split.region || split.id))
+      ? split
+      : source;
+    const mapFloor = target.instanceFixedFloor ? 1 : floor.floor;
     return {
       ...floor,
+      image: instanceFloorFor(target, mapFloor)?.image || floor.image,
       floor: number,
       bosses: bossesForFloor(source, floor.floor),
       mapId: target.id,
-      mapFloor: target.instanceFixedFloor ? 1 : floor.floor,
+      mapFloor,
     };
   });
   return { chart, instance, activeFloor, floors };

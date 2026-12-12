@@ -224,6 +224,7 @@ test('loadStreetViewCatalog merges live R2 manifest shards over fallback catalog
   try {
     const catalog = await loadStreetViewCatalog({ forceRefresh: true, cdnBase: 'https://test-r2.example/streetview' });
     assert.equal(catalog.source, 'merged');
+    assert.equal(catalog.incomplete, false);
     assert.equal(catalog.nodes.length, FALLBACK_STREETVIEW_CATALOG.length + 1);
     const sw = catalog.nodeById.get('ek-stormwind-gates');
     assert.equal(sw.provider, 'wowcosmos-casc');
@@ -234,6 +235,34 @@ test('loadStreetViewCatalog merges live R2 manifest shards over fallback catalog
   } finally {
     globalThis.fetch = prevFetch;
   }
+});
+
+test('Street View retries the CDN after a failed manifest or a missing regional shard', async t => {
+  let online = false;
+  let shardReady = false;
+  let manifestRequests = 0;
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (!online) throw new TypeError('offline');
+    if (url.endsWith('/manifest.json')) {
+      ++manifestRequests;
+      return { ok: true, json: async () => ({ nodes: [], shards: ['shards/ek.json'] }) };
+    }
+    if (!shardReady) return { ok: false, status: 503 };
+    return { ok: true, json: async () => [{ id: 'ek-recovered', name: 'Recovered vista', worldUv: [0.4, 0.3] }] };
+  });
+  const fallback = await loadStreetViewCatalog({ forceRefresh: true });
+  assert.equal(fallback.source, 'fallback');
+  assert.equal(fallback.incomplete, true);
+  online = true;
+  const partial = await loadStreetViewCatalog();
+  assert.equal(partial.source, 'merged');
+  assert.equal(partial.incomplete, true);
+  shardReady = true;
+  const restored = await loadStreetViewCatalog();
+  assert.equal(restored.incomplete, false);
+  assert.ok(restored.nodeById.has('ek-recovered'));
+  assert.equal(await loadStreetViewCatalog(), restored);
+  assert.equal(manifestRequests, 2);
 });
 
 test('createStreetViewCoverageLayer creates canvas, renders roads/nodes, and disposes cleanly', () => {

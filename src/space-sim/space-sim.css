@@ -3738,9 +3738,17 @@ body.space-body {
 
 .space-lb-head {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 0.5rem;
+}
+
+.space-lb-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .space-lb-head h3 {

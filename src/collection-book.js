@@ -1,4 +1,5 @@
 import { getLocale, tr } from './i18n.js';
+import { achLabel, resetSaveFailureNotice, unsavedProgressNotice } from './achievements-i18n.js';
 import { fallenVessels, sightingDifficulties } from './celestial-sightings-data.js';
 
 const shipHuntLogoUrl = new URL('./ship-hunt-logo.webp', import.meta.url).href;
@@ -383,6 +384,7 @@ async function resolveStarship3DEntry(id) {
 
 export function createCollectionBook({
   entries, getProgress, playSound, getClue, nextSighting, openHunt, openAchievements, navigateRoute, onInspect3D, restart, undoRestart, canUndoRestart,
+  refreshProgress, hasUnsavedProgress = () => false, resetSaveFailed = () => false,
   getSoundEnabled = () => true, setSoundEnabled = () => {},
 }) {
   const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -470,6 +472,7 @@ export function createCollectionBook({
       <div class="collection-fallen-grid" hidden></div>
     </section>
     <footer class="collection-footer">
+      <p class="collection-save-notice" hidden></p>
       <button class="collection-button collection-next-clue" type="button">${label('Show next clue')}</button>
       <button class="collection-button collection-achievements" type="button" ${openAchievements ? '' : 'hidden'}>${label('Achievements')}</button>
       <a class="collection-source" href="https://hearthstone.wiki.gg/wiki/Starship#Starships" target="_blank" rel="noopener noreferrer" hidden>${label('Read about Hearthstone’s starships')} ↗</a>
@@ -508,6 +511,7 @@ export function createCollectionBook({
   const rulesToggle = dialog.querySelector('.collection-rules-toggle');
   const restartButton = dialog.querySelector('.collection-restart');
   const undoButton = dialog.querySelector('.collection-undo');
+  const saveNotice = dialog.querySelector('.collection-save-notice');
   const restartConfirm = dialog.querySelector('.collection-restart-confirm');
   const cancelRestart = dialog.querySelector('.collection-cancel-restart');
   const soundButton = dialog.querySelector('.collection-sound');
@@ -808,6 +812,8 @@ export function createCollectionBook({
     nextClue.hidden = complete;
     restartButton.hidden = !collected.size;
     undoButton.hidden = !canUndoRestart();
+    saveNotice.hidden = !hasUnsavedProgress() && !resetSaveFailed();
+    saveNotice.textContent = achLabel(resetSaveFailed() ? resetSaveFailureNotice : unsavedProgressNotice);
     if (!collected.size) showRestartConfirmation(false);
     const launcherAria = ui?.countLabel ? ui.countLabel(collected.size, entries.length) : `Collections, ${collected.size} of ${entries.length} recorded`;
     for (const launcher of launchers) {
@@ -833,7 +839,9 @@ export function createCollectionBook({
         : (ui?.clueFor ? ui.clueFor(index + 1, tierText) : (tierText ? `Show clue for sighting ${index + 1} (${tierText})` : `Show clue for sighting ${index + 1}`)));
     }
     const shown = selected ?? [...collected].at(-1);
-    if (shown !== selected || !detailArt.hasChildNodes() || detail.hasAttribute('data-known') !== collected.has(shown)) {
+    const shownIsKnown = collected.has(shown);
+    const clueChanged = !shownIsKnown && byId.has(shown) && description.textContent !== label(getClue(shown), locale);
+    if (shown !== selected || !detailArt.hasChildNodes() || detail.hasAttribute('data-known') !== shownIsKnown || clueChanged) {
       select(shown, collected);
     }
     const soundEnabled = getSoundEnabled();
@@ -853,6 +861,7 @@ export function createCollectionBook({
   }
 
   function open(trigger, id) {
+    refreshProgress?.();
     refresh();
     if (id && getProgress().includes(id)) select(id);
     hideToast();
@@ -1002,15 +1011,21 @@ export function createCollectionBook({
   });
   dialog.querySelector('.collection-confirm-restart').addEventListener('click', () => {
     showRestartConfirmation(false);
-    select(undefined, new Set());
-    restart();
-    modalLive.textContent = label('Hunt restarted. No sightings recorded.');
+    if (restart()) {
+      select(undefined, new Set());
+      modalLive.textContent = hasUnsavedProgress()
+        ? achLabel(unsavedProgressNotice)
+        : label('Hunt restarted. No sightings recorded.');
+    } else if (resetSaveFailed()) modalLive.textContent = achLabel(resetSaveFailureNotice);
     continueHunt.focus();
   });
   undoButton.addEventListener('click', () => {
-    undoRestart();
-    modalLive.textContent = label('Previous sightings restored.');
-    restartButton.focus();
+    if (undoRestart()) {
+      modalLive.textContent = hasUnsavedProgress()
+        ? achLabel(unsavedProgressNotice)
+        : label('Previous sightings restored.');
+    } else if (resetSaveFailed()) modalLive.textContent = achLabel(resetSaveFailureNotice);
+    (restartButton.hidden ? continueHunt : restartButton).focus();
   });
 
   function dismiss() {

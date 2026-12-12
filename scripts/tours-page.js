@@ -233,7 +233,8 @@ function tourCardTile(tour, locale = DEFAULT_LOCALE) {
   const href = tourPath(tour.id, locale);
   const launchHref = tourAtlasLaunchHref(tour, null, locale);
   const thumb = tourSocialImagePath(tour);
-  return `<li class="tour-card" data-tour-category="${escape(tour.category)}" data-tour-id="${escape(tour.id)}" data-tour-stops="${tour.stops.length}">
+  return `<li class="tour-card" data-tour-category="${escape(tour.category)}" data-tour-id="${escape(tour.id)}"
+    data-tour-stops="${tour.stops.length}" data-tour-stop-ids="${escape(tour.stops.map(stop => stop.id).join(' '))}">
     <a class="tour-card-thumb" href="${escape(href)}" aria-label="${escape(tr(tour.title, locale))}">
       <img src="${escape(thumb)}" width="1200" height="630" alt="${escape(tr(tour.title, locale))}" loading="lazy" decoding="async">
     </a>
@@ -241,7 +242,7 @@ function tourCardTile(tour, locale = DEFAULT_LOCALE) {
       <div class="tour-card-top">
         <div class="tour-card-kicker">${escape(categoryLabel(tour.category, locale))}</div>
         <div class="tour-card-badges">
-          <span class="tour-progress-badge" data-tour-progress hidden></span>
+          <span class="tour-progress-badge" data-tour-progress data-label="${escape(formatTemplate('audio.heardProgress', '{heard} / {total} heard', { heard: '{heard}', total: '{total}' }, locale))}" hidden></span>
           <span class="tour-lang-badge" title="${escape(tr('English audio', locale))}">${localeFlagSvg('en')}<span>${escape(tr('English audio', locale))}</span></span>
         </div>
       </div>
@@ -404,7 +405,7 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
                 <span class="tours-preview-time" data-preview-time>0:00 / 0:00</span>
               </div>
               <input class="tours-preview-range" data-preview-range type="range" min="0" max="1000" value="0" aria-label="${escape(tr('Seek chapter preview', locale))}" disabled>
-              <p class="tours-preview-status" data-preview-status role="status" data-error-label="${escape(tr('Preview unavailable. Try again.', locale))}"></p>
+              <p class="tours-preview-status" data-preview-status role="status" data-loading-label="${escape(tr('Loading audio…', locale))}" data-error-label="${escape(tr('Preview unavailable. Try again.', locale))}"></p>
             </div>
           </div>
           ${tour.category === 'expansion-story' ? `

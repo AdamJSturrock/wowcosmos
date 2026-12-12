@@ -7,6 +7,7 @@ import { createHoloStarMap } from './starmap.js';
 import { TALENT_TREES, SHIP_UPGRADES } from './progression.js';
 import {
   getDailySortie,
+  getUtcDateKey,
   getOrbitalDescentRoute,
   getPlayerCallsign,
   setPlayerCallsign,
@@ -14,6 +15,7 @@ import {
   submitSpaceScore,
   formatSortieShareText,
 } from './sortie.js';
+import { readCompletedSortie, saveCompletedSortie } from './session-state.js';
 import { MP_ARENAS, MP_QUICK_COMMS } from './multiplayer.js';
 import { unlockGameAchievement } from '../achievement-toast.js';
 
@@ -337,6 +339,9 @@ function initSpaceSim() {
   const sortieTitleEl = root.querySelector('[data-sortie-title]');
   const sortieSubEl = root.querySelector('[data-sortie-sub]');
   const sortieMetaEl = root.querySelector('[data-sortie-meta]');
+  const sortieLaunchBtn = root.querySelector('[data-launch-sortie]');
+  const sortieFreshBtn = root.querySelector('[data-launch-fresh-sortie]');
+  const resultBoardBtn = root.querySelector('[data-lb-scope="result"]');
   const sortieResultEl = root.querySelector('[data-sortie-result]');
   const sortieResultTitleEl = root.querySelector('[data-sortie-result-title]');
   const sortieCallsignInput = root.querySelector('[data-sortie-callsign]');
@@ -344,7 +349,7 @@ function initSpaceSim() {
   const dossierDescentBtn = root.querySelector('[data-dossier-descent-btn]');
 
   let activeDossierBody = null;
-  let lastSortieOutcome = null;
+  let lastSortieOutcome = readCompletedSortie();
   const sortieSubmitStatus = root.querySelector('[data-sortie-submit-status]');
   let activeLbScope = 'daily';
   let leaderboardRequest = 0;
@@ -723,6 +728,12 @@ function initSpaceSim() {
   function syncPhaseUi(phase) {
     if (root.dataset.phase === 'error') return;
     releaseControls();
+    if (phase === 'menu' && orbitalTransitionEl) {
+      clearTimeout(orbitalTransTimer);
+      clearTimeout(orbitalTransFadeTimer);
+      orbitalTransitionEl.hidden = true;
+      orbitalTransitionEl.classList.remove('is-active', 'is-fading');
+    }
     root.dataset.phase = phase;
     loaderEl.hidden = phase !== 'loading';
     menuEl.hidden = phase !== 'menu';
@@ -843,6 +854,7 @@ function initSpaceSim() {
       },
       onSortieComplete(outcome) {
         lastSortieOutcome = outcome;
+        saveCompletedSortie(outcome);
         if (sortieSubmitStatus) sortieSubmitStatus.textContent = '';
         openArenaDialog('sortie');
       },
@@ -1899,6 +1911,14 @@ function initSpaceSim() {
   }
 
   async function renderLeaderboardList(scope = activeLbScope) {
+    const today = getUtcDateKey();
+    const outcomeDate = lastSortieOutcome?.sortie.dateKey;
+    const earlierResult = outcomeDate && outcomeDate !== today;
+    if (resultBoardBtn) {
+      resultBoardBtn.hidden = !earlierResult;
+      if (earlierResult) resultBoardBtn.textContent = outcomeDate;
+    }
+    if (scope === 'result' && !earlierResult) scope = 'daily';
     const request = ++leaderboardRequest;
     activeLbScope = scope;
     for (const b of root.querySelectorAll('[data-lb-scope]')) {
@@ -1906,7 +1926,11 @@ function initSpaceSim() {
     }
     if (!lbListEl) return;
     lbListEl.innerHTML = '<li class="space-lb-empty">Loading leaderboard…</li>';
-    const data = await fetchSpaceLeaderboard({ mode: scope === 'daily' ? 'daily' : 'all', limit: 12 });
+    const data = await fetchSpaceLeaderboard({
+      mode: scope === 'alltime' ? 'all' : 'daily',
+      dateKey: scope === 'result' ? outcomeDate : undefined,
+      limit: 12,
+    });
     if (request !== leaderboardRequest) return;
     if (!data.entries || data.entries.length === 0) {
       lbListEl.innerHTML = data.offline
@@ -1930,32 +1954,22 @@ function initSpaceSim() {
     if (mpCallsignInput && !mpCallsignInput.value) mpCallsignInput.value = savedCallsign;
     if (sortieCallsignInput && !sortieCallsignInput.value) sortieCallsignInput.value = savedCallsign;
 
-    // Fetch live room pilot counts
-    const roomCounts = new Map();
-    try {
-      const roomsData = await engine.multiplayer.fetchRooms();
-      for (const r of roomsData) {
-        roomCounts.set(r.roomId, r.pilotCount || 0);
-      }
-    } catch {
-      // Offline graceful fallback
-    }
-
     if (mpArenaListEl) {
       mpArenaListEl.innerHTML = '';
+      const countLabels = new Map();
       for (const arena of MP_ARENAS) {
-        const pilots = roomCounts.get(arena.roomId) || 0;
         const card = document.createElement('div');
         card.className = 'space-arena-card';
         card.style.setProperty('--arena-accent', arena.accent);
         card.innerHTML = `
           <div class="space-arena-card-head">
             <strong>${arena.name}</strong>
-            <span class="space-arena-pilots">${pilots > 0 ? `${pilots} Online` : 'Open Arena'}</span>
+            <span class="space-arena-pilots">Open Arena</span>
           </div>
           <small>${arena.subtitle}</small>
           <button type="button" class="space-btn space-btn--cyan space-btn--sm">Deploy to Arena →</button>
         `;
+        countLabels.set(arena.roomId, card.querySelector('.space-arena-pilots'));
         card.querySelector('button')?.addEventListener('click', () => {
           const callsign = setPlayerCallsign(mpCallsignInput?.value || savedCallsign);
           const customCode = (mpRoomCodeInput?.value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
@@ -1970,10 +1984,22 @@ function initSpaceSim() {
         });
         mpArenaListEl.appendChild(card);
       }
+      void engine.multiplayer.fetchRooms().then(rooms => {
+        for (const room of rooms) {
+          const label = countLabels.get(room.roomId);
+          if (label?.isConnected && room.pilotCount > 0) label.textContent = `${room.pilotCount} Online`;
+        }
+      });
     }
 
-    // Render Daily Cosmic Sortie card
-    const daily = getDailySortie();
+    const savedSortie = engine.savedSortie();
+    const today = getDailySortie();
+    const daily = savedSortie || today;
+    if (sortieFreshBtn) {
+      sortieFreshBtn.hidden = !savedSortie;
+      sortieFreshBtn.textContent = daily.dateKey === today.dateKey ? 'Restart Daily Sortie' : 'Start Today’s Sortie Instead';
+    }
+    if (sortieLaunchBtn) sortieLaunchBtn.textContent = savedSortie ? 'Resume Daily Sortie' : 'Launch Daily Sortie →';
     if (sortieDateEl) sortieDateEl.textContent = `DAILY COSMIC SORTIE #${daily.sortieNumber} · ${daily.dateKey}`;
     if (sortieTitleEl) sortieTitleEl.textContent = daily.title;
     if (sortieSubEl) sortieSubEl.textContent = daily.subtitle;
@@ -1989,7 +2015,7 @@ function initSpaceSim() {
       if (lastSortieOutcome) {
         sortieResultEl.hidden = false;
         if (sortieResultTitleEl) {
-          sortieResultTitleEl.textContent = `Sortie Complete! ${lastSortieOutcome.result.total.toLocaleString()} PTS · ${lastSortieOutcome.result.rankTitle} (${Math.round(lastSortieOutcome.elapsedSec)}s)`;
+          sortieResultTitleEl.textContent = `Sortie #${lastSortieOutcome.sortie.sortieNumber} · ${lastSortieOutcome.result.total.toLocaleString()} PTS · ${lastSortieOutcome.result.rankTitle} (${Math.round(lastSortieOutcome.elapsedSec)}s)`;
         }
       } else {
         sortieResultEl.hidden = true;
@@ -2026,12 +2052,14 @@ function initSpaceSim() {
   for (const btn of root.querySelectorAll('[data-lb-scope]')) {
     btn.addEventListener('click', () => renderLeaderboardList(btn.dataset.lbScope));
   }
-  root.querySelector('[data-launch-sortie]')?.addEventListener('click', () => {
+  function launchDailySortie(date) {
     arenaDialog?.close();
     if (hangarCockpitPreview) setHangarCockpitPreviewState(false);
-    engine.startDailySortie();
+    engine.startDailySortie(date);
     unlockSpaceAchievement('space-arena-pilot');
-  });
+  }
+  sortieLaunchBtn?.addEventListener('click', () => launchDailySortie());
+  sortieFreshBtn?.addEventListener('click', () => launchDailySortie(new Date()));
   root.querySelector('[data-spawn-boss-now]')?.addEventListener('click', () => {
     arenaDialog?.close();
     if (engine.phase !== 'playing') engine.startImmediate();
@@ -2058,7 +2086,9 @@ function initSpaceSim() {
       if (outcome !== lastSortieOutcome || !sortieSubmitStatus) return;
       if (res.ok && !res.offline) {
         sortieSubmitStatus.textContent = res.rank ? `Daily rank #${res.rank}` : 'Score submitted.';
-        if (activeLbScope === 'daily') void renderLeaderboardList('daily');
+        if (activeLbScope !== 'alltime') {
+          void renderLeaderboardList(outcome.sortie.dateKey === getUtcDateKey() ? 'daily' : 'result');
+        }
       } else if (res.offline) {
         sortieSubmitStatus.textContent = 'Global leaderboard unavailable. Try again later.';
       } else {

@@ -13,7 +13,6 @@ import {
   UnrealBloomPass,
 } from '../vendor/space-3d-engine.min.js';
 import {
-  MISSIONS,
   PLAYABLE_SHIPS,
   SIGHTINGS_STORAGE_KEY,
   STAR_SYSTEMS,
@@ -47,6 +46,7 @@ import { createCombatSystem, createModelAnimController } from './combat.js';
 import { createProgressionManager } from './progression.js';
 import { createMultiplayerManager } from './multiplayer.js';
 import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute } from './sortie.js';
+import { createCampaignProgress, readActiveSortie, saveActiveSortie } from './session-state.js';
 import { loadMoonSurface } from '../moon-surface.js';
 import { loadOrbTexture } from '../orb-textures.js';
 import { maskRegion } from '../region-mask.js';
@@ -714,6 +714,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
   // Daily Cosmic Sortie State
   let sortieSession = null;
+  const sortieInProgress = () => Boolean(sortieSession && !sortieSession.completed);
+  const inSortieSector = (systemId = currentSystem.id) => sortieInProgress() && sortieSession.spec.systemId === systemId;
+  function saveSortieCheckpoint() {
+    if (sortieInProgress()) saveActiveSortie(sortieSession);
+  }
+  window.addEventListener('pagehide', saveSortieCheckpoint);
 
   const flight = createFlightController(THREE, selectedShip);
 
@@ -948,9 +954,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   let activeAnomalies = [];
   let activeLeyGates = [];
   let activeComets = [];
-  const chartedSystems = new Set(STAR_SYSTEMS.filter(s => s.chartedByDefault).map(s => s.id));
-  const scannedBodies = new Set();
-  const collectedAnomalies = new Set();
+  const campaign = createCampaignProgress();
+  const { chartedSystems, scannedBodies, collectedRelics: collectedAnomalies } = campaign;
 
   // Zero-allocation scratch vectors & quaternions for hot-loop math
   const _threatLocalDir = new THREE.Vector3();
@@ -963,10 +968,6 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   const _hangarLookTarget = new THREE.Vector3();
   const _diveQuat = new THREE.Quaternion();
   const _diveMat = new THREE.Matrix4();
-
-  // Campaign Mission State
-  let missionIndex = 0;
-  let missionProgress = 0;
 
   // Combat System
   const combat = createCombatSystem({
@@ -1001,7 +1002,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     onEnemyDestroyed(enemy) {
       kills += 1;
       score += enemy.score || 150;
-      if (sortieSession && !sortieSession.completed) {
+      if (inSortieSector()) {
         sortieSession.kills += 1;
         if (enemy.isBoss) sortieSession.bossDefeated = true;
         checkSortieCompletion();
@@ -1009,11 +1010,11 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       if (!enemy.isBoss) {
         grantPilotReward({ xp: 90, shards: 45, reason: `Destroyed ${enemy.name || 'Hostile'}`, stat: 'kill' });
       }
-      const m = MISSIONS[missionIndex];
-      if (m) {
+      const m = getCurrentMission();
+      if (m && (!m.systemId || m.systemId === currentSystem.id)) {
         if (m.objectiveType === 'destroy-enemies') {
           advanceMission(1);
-        } else if (m.objectiveType === 'destroy-flagship' && (enemy.type === 'battleship' || enemy.isBoss)) {
+        } else if (m.objectiveType === 'destroy-flagship' && enemy.isBoss) {
           advanceMission(1);
         }
       }
@@ -1041,10 +1042,6 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
           systemId: currentSystem.id,
           bossName: boss?.bossName || 'Capital Dreadnought',
         });
-        if (sortieSession && !sortieSession.completed) {
-          sortieSession.bossDefeated = true;
-          checkSortieCompletion();
-        }
       }
     },
     onPlayerDamaged(amount) {
@@ -1084,18 +1081,18 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     if (!sortieSession || sortieSession.completed) return;
     const s = sortieSession.spec;
     const scanOk = sortieSession.scannedTarget;
-    const relicsOk = sortieSession.relics >= (s.relicTarget || 2);
+    const relicsOk = sortieSession.relicIds.size >= (s.relicTarget || 2);
     const combatOk = sortieSession.bossDefeated || sortieSession.kills >= (s.killTarget || 6);
     if (scanOk && relicsOk && combatOk) {
       sortieSession.completed = true;
-      const elapsedSec = Math.max(1, (performance.now() - sortieSession.startedAt) / 1000);
+      const elapsedSec = Math.max(1, (Date.now() - sortieSession.startedAt) / 1000);
       const result = calculateSortieScore({
         elapsedSec,
         parTimeSec: s.parTimeSec,
         kills: sortieSession.kills,
         bossDefeated: sortieSession.bossDefeated,
         scanned: sortieSession.scannedTarget ? 1 : 0,
-        relics: sortieSession.relics,
+        relics: sortieSession.relicIds.size,
         hullPct: effectiveMaxHull > 0 ? playerHull / effectiveMaxHull : 1,
       });
       sortieSession.elapsedSec = elapsedSec;
@@ -1109,11 +1106,12 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         elapsedSec,
         kills: sortieSession.kills,
         bossDefeated: sortieSession.bossDefeated,
-        relics: sortieSession.relics,
+        relics: sortieSession.relicIds.size,
         result,
         shipId: selectedShip.id,
       });
     }
+    saveActiveSortie(sortieSession);
   }
 
   function spawnAlliedWingmen() {
@@ -1162,26 +1160,44 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     return hangarCockpitPreview;
   }
 
-  function startDailySortie(customDate = new Date()) {
+  function resetPlayerForLaunch() {
+    playerHull = effectiveMaxHull;
+    playerShield = effectiveMaxShield;
+    shieldRegenDelay = bastionCooldown = blinkEvasionTimer = 0;
+    weaponHeat = primaryCooldown = missileCooldown = ultCooldown = 0;
+    missileLockProgress = 0;
+    missileLockTargetId = null;
+    playerAnimController?.playStand();
+  }
+
+  function startDailySortie(customDate) {
+    const saved = customDate ? null : getResumableSortie();
+    if (saved && saved === sortieSession && currentSystem.id === saved.spec.systemId && phase === 'playing') {
+      return saved.spec;
+    }
     externalLaunchRequested = true;
     exitHangarPreviewIfNeeded();
-    const spec = getDailySortie(customDate);
+    const spec = saved?.spec || getDailySortie(customDate);
     multiplayer.leaveRoom();
     audio.unlock();
-    sortieSession = {
+    sortieSession = saved || {
       spec,
-      startedAt: performance.now(),
+      startedAt: Date.now(),
+      shipId: selectedShip.id,
       kills: 0,
-      relics: 0,
+      relicIds: new Set(),
       scannedTarget: false,
       bossDefeated: false,
       completed: false,
       elapsedSec: 0,
       result: null,
     };
+    if (saved?.shipId && saved.shipId !== selectedShip.id) {
+      selectShip(saved.shipId).catch(callbacks.onLaunchFailure);
+    }
+    saveActiveSortie(sortieSession);
     loadSystem(spec.systemId, { spawnEnemies: true, focusBodyId: spec.targetBodyId, spawnBoss: true, spawnWingmen: true });
-    playerHull = effectiveMaxHull;
-    playerShield = effectiveMaxShield;
+    resetPlayerForLaunch();
     cockpit.snapToShip(flight.state.position, flight.state.quaternion);
     shipFlightVFX.reset();
     setPhase('playing');
@@ -1189,21 +1205,29 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     return spec;
   }
 
+  function getResumableSortie() {
+    return sortieInProgress() ? sortieSession : readActiveSortie();
+  }
+
   // ── MISSION ENGINE ────────────────────────────────────────────────────
   function getCurrentMission() {
-    return MISSIONS[missionIndex] || null;
+    return campaign.mission;
   }
 
   function advanceMission(delta = 1) {
-    const m = getCurrentMission();
-    if (!m) return;
-    missionProgress = Math.min(m.targetCount, missionProgress + delta);
-    if (missionProgress >= m.targetCount) {
+    if (multiplayer.getState().active) return;
+    let completed = campaign.advance(delta);
+    if (completed) {
       audio.playDiscoveryChime();
-      callbacks.onBanner?.('DIRECTIVE COMPLETE', m.title);
       score += 500;
-      missionIndex += 1;
-      missionProgress = 0;
+      if (getCurrentMission()?.objectiveType === 'collect-anomalies' && collectedAnomalies.size) {
+        const relicMission = campaign.advance(collectedAnomalies.size);
+        if (relicMission) {
+          completed = relicMission;
+          score += 500;
+        }
+      }
+      callbacks.onBanner?.('DIRECTIVE COMPLETE', completed.title);
       const next = getCurrentMission();
       if (next) {
         setTimeout(() => {
@@ -1445,7 +1469,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     disposeSystem();
     const sys = getSystemById(systemId);
     currentSystem = sys;
-    chartedSystems.add(sys.id);
+    campaign.visitSystem(sys.id);
 
     skybox.setTheme(sys.skyboxTheme || 'azeroth', true);
     audio.setSystemMusic(sys.id, sys.musicTrack);
@@ -1637,7 +1661,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         name: tpl.name,
         color: tpl.color,
       });
-      if (collectedAnomalies.has(relicId)) {
+      const alreadyCollected = inSortieSector(sys.id) ? sortieSession.relicIds.has(relicId) : collectedAnomalies.has(relicId);
+      if (alreadyCollected) {
         anomaly.setCollected(true);
       }
       systemGroup.add(anomaly.group);
@@ -1711,7 +1736,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       }
       // Auto-spawn iconic Capital Ship Bosses in major warfront sectors (including Tempest Keep in Outland!)
       const isBossSector = ['argus-system', 'void-reach', 'mardum-front', 'outland-nether'].includes(sys.id);
-      if (spawnBoss === true || (spawnBoss !== false && isBossSector)) {
+      if (spawnBoss === true || (spawnBoss !== false && (isBossSector || inSortieSector(sys.id)))) {
         let bossAnchor;
         let forcedBossType = null;
         if (sys.id === 'outland-nether') {
@@ -1750,9 +1775,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   let warpState = null;
 
   function triggerWarp(targetSystemId, focusBodyId = null) {
-    if (warpState) return;
+    if (warpState || orbitalDescentState) return;
     const dest = getSystemById(targetSystemId);
     if (!dest) return;
+    if (dest.id !== currentSystem.id) multiplayer.leaveRoom();
     exitHangarPreviewIfNeeded();
     // Immediately close Star Map / overlays & clear lingering combat debris so Warp Rings play unobstructed!
     callbacks.onBeforeWarp?.();
@@ -1810,6 +1836,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     externalLaunchRequested = true;
     exitHangarPreviewIfNeeded();
     audio.unlock();
+    resetPlayerForLaunch();
     loadSystem('azeroth-system', { spawnEnemies: false });
     cinematicTimer = 0;
     cinematicWaveSpawned = false;
@@ -1844,6 +1871,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     exitHangarPreviewIfNeeded();
     audio.unlock();
     if (phase === 'loading' || phase === 'menu') {
+      resetPlayerForLaunch();
       loadSystem('azeroth-system', { spawnEnemies: true, spawnWingmen: true });
     } else if (!multiplayer.getState().active && (combat.getWingmen?.() || []).length === 0) {
       spawnAlliedWingmen();
@@ -1862,10 +1890,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   }
 
   function respawnPlayer() {
-    playerHull = effectiveMaxHull;
-    playerShield = effectiveMaxShield;
-    weaponHeat = 0;
-    bastionCooldown = 0;
+    resetPlayerForLaunch();
     loadSystem(currentSystem.id, {
       spawnEnemies: !multiplayer.getState().active,
       spawnWingmen: !multiplayer.getState().active,
@@ -1876,6 +1901,16 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
   function setPhase(next) {
     phase = next;
+    if (next === 'menu') {
+      multiplayer.leaveRoom();
+      saveSortieCheckpoint();
+      sortieSession = null;
+      paused = false;
+      warpState = null;
+      orbitalDescentState = null;
+      warpTunnel.setIntensity(0);
+      warpRings.setVisible(false);
+    }
     if (next !== 'menu' && next !== 'loading') {
       hangarPlinthGroup.visible = false;
     }
@@ -1885,7 +1920,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
   // ── SEAMLESS BIDIRECTIONAL ATMOSPHERIC RE-ENTRY <-> ORBITAL ASCENT ────
   function triggerOrbitalDescent(targetBody = null, { useFlightSim = true } = {}) {
     const body = targetBody || lowOrbitState.body || findNearestScannableBody().body;
-    if (!body || orbitalDescentState) return null;
+    if (!body || orbitalDescentState || phase !== 'playing') return null;
     const locale = typeof document !== 'undefined'
       ? (document.querySelector('[data-space-root]')?.dataset?.locale || 'en')
       : 'en';
@@ -1895,6 +1930,9 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       systemId: currentSystem.id,
       cameraMode: camMode,
     });
+    if (!route.canDescend) return null;
+    saveSortieCheckpoint();
+    multiplayer.leaveRoom();
     const destUrl = route.supportsAtmosphericFlight && useFlightSim && route.flightUrl
       ? route.flightUrl
       : route.atlasUrl;
@@ -1940,11 +1978,14 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
     const bodyInfo = bodyId ? getBodyById(bodyId) : null;
     const resolvedSystemId = systemId || bodyInfo?.systemId || 'azeroth-system';
+    const savedSortie = readActiveSortie();
+    if (savedSortie?.spec.systemId === resolvedSystemId) sortieSession = savedSortie;
 
     // Selection installs a flyable fallback synchronously. A slow model CDN
     // must not keep the orbital handoff screen covering the game.
-    if (shipId && getShipById(shipId).id !== selectedShip.id) {
-      selectShip(shipId).catch(callbacks.onLaunchFailure);
+    const resumeShipId = sortieInProgress() ? sortieSession.shipId || shipId : shipId;
+    if (resumeShipId && getShipById(resumeShipId).id !== selectedShip.id) {
+      selectShip(resumeShipId).catch(callbacks.onLaunchFailure);
     }
 
     if (cameraMode === 'first' || cameraMode === 'third') {
@@ -1983,8 +2024,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       shipFlightVFX.reset();
     }
 
-    playerHull = effectiveMaxHull;
-    playerShield = effectiveMaxShield;
+    resetPlayerForLaunch();
     orbitalAscentGrace = 3.6;
     setPhase('playing');
     if ((combat.getWingmen?.() || []).length === 0) {
@@ -2076,22 +2116,21 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       audio.playVoiceover?.(target.id);
     }
 
-    const isNew = !scannedBodies.has(target.id);
+    const isNew = campaign.scanBody(target.id);
     if (isNew) {
-      scannedBodies.add(target.id);
       score += 250;
       grantPilotReward({ xp: 140, shards: 120, reason: `Scanned ${target.name}`, stat: 'scan' });
       audio.playDiscoveryChime();
-      const m = getCurrentMission();
-      if (m) {
-        if (m.objectiveType === 'scan-body' && m.targetBodyId === target.id) {
-          advanceMission(1);
-        } else if (m.objectiveType === 'chart-worlds') {
-          advanceMission(1);
-        }
+    }
+    const m = getCurrentMission();
+    if (m && !multiplayer.getState().active) {
+      if (m.objectiveType === 'scan-body' && m.targetBodyId === target.id) {
+        advanceMission(1);
+      } else if (m.objectiveType === 'chart-worlds' && campaign.creditDirectiveScan(target.id)) {
+        advanceMission(1);
       }
     }
-    if (sortieSession && !sortieSession.completed && target.id === sortieSession.spec.targetBodyId) {
+    if (inSortieSector() && target.id === sortieSession.spec.targetBodyId) {
       sortieSession.scannedTarget = true;
       checkSortieCompletion();
     }
@@ -2394,19 +2433,21 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       if (phase === 'playing' && !paused && !photoMode.active && !an.isCollected()) {
         if (flight.state.position.distanceTo(an.position) < 115) {
           an.setCollected(true);
-          collectedAnomalies.add(an.id);
-          score += 300;
-          grantPilotReward({ xp: 180, shards: 180, reason: `Recovered ${an.name}` });
+          const firstRecovery = campaign.collectRelic(an.id);
+          if (firstRecovery) {
+            score += 300;
+            grantPilotReward({ xp: 180, shards: 180, reason: `Recovered ${an.name}` });
+          }
           playerShield = Math.min(effectiveMaxShield, playerShield + effectiveMaxShield * 0.25);
           flight.state.boostEnergy = Math.min(100, flight.state.boostEnergy + 35);
           audio.playAnomalyCollect?.();
-          callbacks.onBanner?.('COSMIC RELIC RECOVERED', `${an.name} (+300 PTS · +180 SHARDS)`);
-          if (sortieSession && !sortieSession.completed) {
-            sortieSession.relics += 1;
+          callbacks.onBanner?.('COSMIC RELIC RECOVERED', firstRecovery ? `${an.name} (+300 PTS · +180 SHARDS)` : an.name);
+          if (inSortieSector()) {
+            sortieSession.relicIds.add(an.id);
             checkSortieCompletion();
           }
           const m = getCurrentMission();
-          if (m && m.objectiveType === 'collect-anomalies') {
+          if (firstRecovery && m && m.objectiveType === 'collect-anomalies') {
             advanceMission(1);
           }
         }
@@ -2814,7 +2855,8 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
 
         // Seamless No Man's Sky-style auto-entry: diving nose-first into ANY planet/moon/world
         // smoothly breaches the atmosphere straight into live planetary flight (zero bounce, zero damage!).
-        if (!col.isSun && wb && descentRoute?.supportsAtmosphericFlight && orbitalAscentGrace <= 0 && !multiplayer.getState().active) {
+        if (!col.isSun && wb && descentRoute?.supportsAtmosphericFlight && orbitalAscentGrace <= 0
+          && !sortieInProgress() && !multiplayer.getState().active) {
           const toBodyDir = wb.position.clone().sub(flight.state.position).normalize();
           const fwdDir = flight.getForward();
           const diveDot = fwdDir.dot(toBodyDir);
@@ -2823,8 +2865,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
           const breachingAtmo = (col.collided && diveDot > 0.22)
             || ((col.minClearance || 999) <= entryInterfaceDist && diveDot > 0.46 && inwardSpeed > 40);
           if (breachingAtmo) {
-            autoDescentTriggered = true;
-            triggerOrbitalDescent(wb, { useFlightSim: true });
+            autoDescentTriggered = Boolean(triggerOrbitalDescent(wb, { useFlightSim: true }));
           }
         }
       } else {
@@ -3146,9 +3187,10 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         sortie: sortieSession
           ? {
               spec: sortieSession.spec,
-              elapsedSec: Math.round((performance.now() - sortieSession.startedAt) / 1000),
+              elapsedSec: sortieSession.completed ? Math.round(sortieSession.elapsedSec)
+                : Math.round((Date.now() - sortieSession.startedAt) / 1000),
               kills: sortieSession.kills,
-              relics: sortieSession.relics,
+              relics: sortieSession.relicIds.size,
               scannedTarget: sortieSession.scannedTarget,
               bossDefeated: sortieSession.bossDefeated,
               completed: sortieSession.completed,
@@ -3162,7 +3204,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         scannedCount: scannedBodies.size,
         relicCount: collectedAnomalies.size,
         mission: getCurrentMission(),
-        missionProgress,
+        missionProgress: campaign.progress,
         combatHud,
         projectedBodies,
         projectedAnomalies,
@@ -3267,15 +3309,16 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       });
     },
     startDailySortie,
+    savedSortie: () => getResumableSortie()?.spec || null,
     joinMultiplayer({ roomId, systemId, callsign, fillBots = true } = {}) {
       externalLaunchRequested = true;
       exitHangarPreviewIfNeeded();
+      saveSortieCheckpoint();
       sortieSession = null;
       const targetSys = systemId || currentSystem.id;
       loadSystem(targetSys, { spawnEnemies: false, spawnBoss: false });
       combat.clearAll();
-      playerHull = effectiveMaxHull;
-      playerShield = effectiveMaxShield;
+      resetPlayerForLaunch();
       cockpit.snapToShip(flight.state.position, flight.state.quaternion);
       shipFlightVFX.reset();
       setPhase('playing');
@@ -3405,6 +3448,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
       disposed = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('pagehide', saveSortieCheckpoint);
       disposeSystem();
       warpTunnel.dispose?.();
       shipFlightVFX.dispose?.();

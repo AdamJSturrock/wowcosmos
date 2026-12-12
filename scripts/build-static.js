@@ -4,7 +4,7 @@ import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import { libraryBooks, libraryIndexPath, renderLibraryIndex } from './library-catalog.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { renderLibraryPage } from './library-pages.js';
-import { coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
+import { coverPath, coverWidths, downloadableCover, renderCoverFallbackRedirects } from './library-cover-sources.js';
 import { renderCoverVariants } from './library-cover-images.js';
 import { renderAddonPage } from './addon-page.js';
 import { renderCommunityPage } from './community-page.js';
@@ -291,6 +291,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     optimizedCovers.add(book.id);
   }
 }));
+await writeFile(new URL('_redirects', output), renderCoverFallbackRedirects(libraryBooks, optimizedCovers));
 for (const locale of LOCALES) {
   const homeDir = new URL(localizePath('/', locale).slice(1), output);
   if (locale !== 'en') await mkdir(homeDir, { recursive: true });

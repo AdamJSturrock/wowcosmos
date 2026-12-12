@@ -22,6 +22,26 @@ export function atlasRoute(path = location.pathname, hash = location.hash, saved
   return entry?.hash || '';
 }
 
+export function instanceFloorFromSearch(search) {
+  const value = new URLSearchParams(search).get('floor');
+  if (!/^[1-9]\d*$/.test(value ?? '')) return null;
+  const floor = Number(value);
+  return Number.isSafeInteger(floor) ? floor : null;
+}
+
+export function instanceFloorSearch(search, floor) {
+  const params = new URLSearchParams(search);
+  if (Number.isSafeInteger(floor) && floor > 1) {
+    if (params.get('floor') === String(floor) && params.getAll('floor').length === 1) return search;
+    params.set('floor', String(floor));
+  } else {
+    if (!params.has('floor')) return search;
+    params.delete('floor');
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 export function tourSearch(search = '', tourId = null, stopId = null) {
   const params = new URLSearchParams(search);
   if (tourId) {

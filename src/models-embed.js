@@ -8,6 +8,7 @@ import {
 } from './boss-viewer-3d.js';
 import { instanceById } from './instances-data.js';
 import { modelVariantFromSelection, resolveModelPathSlug } from './model-slugs.js';
+import { createModelGraphicsNotice } from './models-view-state.js';
 import { SIMPLE_FINISH_BY_ID, THEMED_PLINTH_BY_ID } from './plinths-manifest.js';
 
 const VALID_STYLES = new Set(['classic', 'comic', 'wireframe']);
@@ -563,11 +564,12 @@ async function initEmbedPlayer(root) {
     updateBrandBadge();
   }
 
-  function postCameraView(view) {
+  function postCameraView(view, requestId) {
     if (!view || typeof view !== 'object') return;
     try {
       window.parent?.postMessage({
         type: 'wowcosmos-3d:camera',
+        ...(requestId != null ? { requestId } : {}),
         yaw: view.yaw,
         pitch: view.pitch,
         zoom: view.zoom,
@@ -576,6 +578,21 @@ async function initEmbedPlayer(root) {
       }, '*');
     } catch {}
   }
+
+  function setGraphicsLost(lost) {
+    if (graphicsNotice) graphicsNotice.hidden = !lost;
+  }
+
+  function retryGraphics() {
+    const request = state.lastRequest;
+    state.stage?.dispose();
+    state.stage = null;
+    state.stagePromise = null;
+    setGraphicsLost(false);
+    if (request) loadEmbedModel(request.modelInput, request);
+  }
+
+  const graphicsNotice = createModelGraphicsNotice(errorEl, retryBtn, retryGraphics);
 
   async function ensureStage() {
     if (state.stage) return state.stage;
@@ -587,9 +604,11 @@ async function initEmbedPlayer(root) {
       pedestal: state.pedestal,
       particles: state.preferredParticles,
       onStateChange: syncUi,
+      onContextChange: setGraphicsLost,
       onCameraChange: postCameraView,
     }).then(stage => {
       state.stage = stage;
+      stage.setSuspended(document.hidden);
       return stage;
     }).catch(error => {
       state.stagePromise = null;
@@ -617,6 +636,7 @@ async function initEmbedPlayer(root) {
 
   async function loadEmbedModel(modelInput, opts = {}) {
     const seq = ++state.loadSeq;
+    state.loadingModel = true;
     const requestedVariant = modelVariantFromSelection(modelInput, opts.variant);
     const requestedTint = opts.tint ?? 0;
     const requestedWield = opts.wield ?? null;
@@ -737,6 +757,8 @@ async function initEmbedPlayer(root) {
       if (errorTextEl) errorTextEl.textContent = /WebGL unavailable/i.test(err?.message)
         ? d.labelWebglError || '3D viewing needs WebGL. Enable hardware acceleration or try another browser.'
         : d.labelError || 'Could not load this 3D model.';
+    } finally {
+      if (seq === state.loadSeq) state.loadingModel = false;
     }
   }
 
@@ -846,6 +868,12 @@ async function initEmbedPlayer(root) {
       setMobileControlsOpen(false);
     }
   });
+
+  document.addEventListener('visibilitychange', () => state.stage?.setSuspended(document.hidden));
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) state.stage?.dispose();
+  });
+  window.addEventListener('pageshow', () => state.stage?.setSuspended(document.hidden));
 
   retryBtn?.addEventListener('click', () => {
     const request = state.lastRequest;
@@ -989,8 +1017,9 @@ async function initEmbedPlayer(root) {
         break;
       }
       case 'getCamera': {
-        const view = state.stage?.getCameraView?.();
-        if (view) postCameraView(view);
+        if (!state.loadingModel && state.stage?.canCapture()) {
+          postCameraView(state.stage.getCameraView(), msg.requestId);
+        }
         break;
       }
       case 'setTurntable':

@@ -959,6 +959,13 @@
   background: rgba(11, 9, 17, 0.78);
 }
 
+.ach-save-notice {
+  flex-basis: 100%;
+  margin: 0;
+  color: #f0ca84;
+  font-size: 13px;
+}
+
 .ach-reset-confirm {
   display: flex;
   flex-wrap: wrap;

@@ -41,6 +41,8 @@ const BOSS_DIFFICULTIES = {
   insane: 'Insane',
 };
 
+const BOSS_MODE_LABELS = Object.freeze({ endless: 'Endless Survival', ranked: 'Ranked 10-Round' });
+
 const WG_DIFFICULTIES = {
   casual: 'Casual',
   normal: 'Normal',
@@ -134,7 +136,7 @@ export function resolveGameShareOgMeta(url, origin = CANONICAL_ORIGIN) {
       const diffLabel = BOSS_DIFFICULTIES[raw.d] || 'Medium';
       const modeLabel = raw.m === 'daily'
         ? (Number.isFinite(Number(raw.dn)) && Number(raw.dn) > 0 ? `Daily #${Math.round(Number(raw.dn))}` : 'Daily Challenge')
-        : 'Ranked 10-Round';
+        : (raw.m === 'endless' ? BOSS_MODE_LABELS.endless : BOSS_MODE_LABELS.ranked);
 
       const rivalName = typeof raw.rn === 'string' && raw.rn.trim()
         ? raw.rn.trim().slice(0, 28)
@@ -208,9 +210,10 @@ export function resolveGameShareOgMeta(url, origin = CANONICAL_ORIGIN) {
     ? `${rivalName || 'An Azeroth Explorer'} scored ${scoreText} in WoWGuesser (${diffLabel}) · WoWCosmos`
     : `${rivalName ? `${rivalName} challenged you to` : 'Challenge:'} WoWGuesser (${diffLabel} · ${poolLabel}) · WoWCosmos`;
 
+  const modeLabel = raw.m === 'streak' ? 'Streak Survival' : raw.m === 'daily' ? 'Daily Challenge' : 'Classic Expedition';
   const description = hasScore
-    ? `${diffLabel} · ${poolLabel} — Think you know Azeroth better? Play the exact same 360° expedition seed and beat ${rivalName ? `${rivalName}'s` : 'this'} score on WoWCosmos!`
-    : `${diffLabel} · ${poolLabel} — Play the exact same 5-round 360° Azeroth GeoGuessr seed on WoWCosmos!`;
+    ? `${modeLabel} · ${diffLabel} · ${poolLabel} — Play the same 360° expedition seed and beat ${rivalName ? `${rivalName}'s` : 'this'} score on WoWCosmos!`
+    : `${modeLabel} · ${diffLabel} · ${poolLabel} — Play this 360° Azeroth expedition on WoWCosmos!`;
 
   const shareUrl = `${origin}${localePrefix}/wowguesser/?challenge=${encodeURIComponent(token)}`;
   return { game: 'wowguesser', title, description, shareUrl };

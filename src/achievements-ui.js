@@ -1,5 +1,5 @@
 import { achievementById, achievementCategories } from './achievements-data.js';
-import { achFormat, achLabel } from './achievements-i18n.js';
+import { achFormat, achLabel, resetSaveFailureNotice, unsavedProgressNotice } from './achievements-i18n.js';
 import { presentAchievementToast, setGameAchievementProgress } from './achievement-toast.js';
 import { brandIcon } from './brand-icons.js';
 import { sightings } from './celestial-sightings-data.js';
@@ -145,6 +145,7 @@ export function createAchievementsUI({
       <div class="ach-panels"></div>
     </div>
     <footer class="ach-footer">
+      <p class="ach-save-notice" hidden></p>
       <button type="button" class="ach-button ach-reset" aria-controls="ach-reset-confirm" aria-expanded="false" hidden>${escape(L('Reset progress'))}</button>
       <button type="button" class="ach-button ach-undo" hidden>${escape(L('Undo reset'))}</button>
       <div id="ach-reset-confirm" class="ach-reset-confirm" role="group" aria-label="${escape(L('Confirm reset'))}" hidden>
@@ -222,6 +223,7 @@ export function createAchievementsUI({
   const closeBtn = dialog.querySelector('.ach-close');
   const resetBtn = dialog.querySelector('.ach-reset');
   const undoBtn = dialog.querySelector('.ach-undo');
+  const saveNotice = dialog.querySelector('.ach-save-notice');
   const resetConfirm = dialog.querySelector('#ach-reset-confirm');
   const cancelResetBtn = dialog.querySelector('.ach-cancel-reset');
   const confirmResetBtn = dialog.querySelector('.ach-confirm-reset');
@@ -508,6 +510,8 @@ export function createAchievementsUI({
 
     resetBtn.hidden = !progress.hasProgress;
     undoBtn.hidden = !progress.canUndoReset;
+    saveNotice.hidden = !progress.hasUnsavedProgress && !progress.resetSaveFailed;
+    saveNotice.textContent = L(progress.resetSaveFailed ? resetSaveFailureNotice : unsavedProgressNotice);
     if (!progress.hasProgress) showResetConfirm(false);
     if (keepFocus && focused && (!focused.isConnected || focused.closest('[hidden]'))) {
       const replacement = focusSelector && dialog.querySelector(focusSelector);
@@ -679,14 +683,16 @@ export function createAchievementsUI({
     refreshLaunchers();
     renderContent({ keepFocus: false });
     (undoBtn.hidden ? closeBtn : undoBtn).focus();
-    if (didReset) announce(L('Achievement progress cleared.'));
+    if (didReset) announce(L(progress.hasUnsavedProgress ? unsavedProgressNotice : 'Achievement progress cleared.'));
+    else if (progress.resetSaveFailed) announce(L(resetSaveFailureNotice));
   });
   undoBtn.addEventListener('click', () => {
     const didUndo = progress.undoReset();
     refreshLaunchers();
     renderContent({ keepFocus: false });
     (resetBtn.hidden ? closeBtn : resetBtn).focus();
-    if (didUndo) announce(L('Previous achievement progress restored.'));
+    if (didUndo) announce(L(progress.hasUnsavedProgress ? unsavedProgressNotice : 'Previous achievement progress restored.'));
+    else if (progress.resetSaveFailed) announce(L(resetSaveFailureNotice));
   });
 
   dialog.addEventListener('close', () => {
@@ -696,10 +702,14 @@ export function createAchievementsUI({
   });
 
   refreshLaunchers();
-  window.addEventListener('wowcosmos:achievement-unlocked', () => {
+  function refreshExternalProgress() {
     progress.refresh();
     refreshLaunchers();
     if (dialog.open) renderContent();
+  }
+  window.addEventListener('wowcosmos:achievement-unlocked', refreshExternalProgress);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refreshExternalProgress();
   });
   return {
     open,

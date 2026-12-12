@@ -29,6 +29,8 @@ import {
 
 const API_PREFIX = '/api/boss-quiz-party';
 const SESSION_KEY = 'wowcosmos-boss-quiz-party-session-v1';
+const JOIN_ATTEMPT_STORAGE_KEY = 'wowcosmos-boss-quiz-party-join-attempt-v1';
+const HOST_ATTEMPT_STORAGE_KEY = 'wowcosmos-boss-quiz-party-host-attempt-v1';
 const PARTY_SESSION_TTL_MS = 30 * 60 * 1000;
 const SESSION_REFRESH_MS = 60 * 1000;
 const HIDE_CODE_KEY = 'wowcosmos-boss-quiz-party-hide-code-v1';
@@ -306,6 +308,21 @@ export function loadPartySession(code = '', now = Date.now()) {
   return null;
 }
 
+function readRoomAttempt(key) {
+  try {
+    const attempt = JSON.parse(window.sessionStorage.getItem(key) || 'null');
+    if (attempt?.id && Date.now() - attempt.updatedAt <= PARTY_SESSION_TTL_MS) return attempt;
+  } catch { /* Use the in-memory attempt when storage is blocked. */ }
+  return null;
+}
+
+function storeRoomAttempt(key, attempt) {
+  try {
+    if (attempt) window.sessionStorage.setItem(key, JSON.stringify(attempt));
+    else window.sessionStorage.removeItem(key);
+  } catch { /* Same-tab retries still share the attempt ID in memory. */ }
+}
+
 function loadHideCodePref() {
   try {
     return window.sessionStorage.getItem(HIDE_CODE_KEY) === '1';
@@ -550,6 +567,8 @@ function initBossQuizParty() {
     wsEnabled: null, // null = unknown (try WS), true = WS preferred, false = HTTP polling
     hasEverOpenedWs: false,
     wsInitFailures: 0,
+    joinAttempt: readRoomAttempt(JOIN_ATTEMPT_STORAGE_KEY),
+    hostAttempt: readRoomAttempt(HOST_ATTEMPT_STORAGE_KEY),
     session: null, // { code, playerId, token, hostToken, role, assignedName }
     room: null,
     invitePreview: null,
@@ -1054,7 +1073,7 @@ function initBossQuizParty() {
         state.ws.send(JSON.stringify(body));
         await new Promise((resolve) => window.setTimeout(resolve, 1200));
         if (state.session !== session || state.room?.status !== 'question' || state.room.round?.hasAnswered
-            || state.optimisticRoundKey !== `${payload.matchNumber}:${payload.roundIndex}`) {
+            || state.optimisticRoundKey !== `${session.code}:${payload.matchNumber}:${payload.roundIndex}`) {
           return { ok: true };
         }
       } catch { /* fallback to HTTP */ }
@@ -1291,7 +1310,7 @@ function initBossQuizParty() {
   // ── Join & Host Actions ─────────────────────────────────────────────────
 
   async function submitJoinRoom(rawCode, rawName, triggerBtn = null) {
-    if (state.inFlight.join) return;
+    if (state.inFlight.join || state.inFlight.host) return;
     clearHubAlert();
     const code = normalizeCode(rawCode);
     const name = String(rawName ?? '').trim();
@@ -1319,11 +1338,19 @@ function initBossQuizParty() {
     showStatus(els.joinStatus, `Joining party ${code}...`, false);
 
     try {
-      const { ok, data, timing } = await fetchPartyResponse(`/rooms/${encodeURIComponent(code)}/join`, {
+      if (state.joinAttempt?.code !== code || Date.now() - state.joinAttempt.updatedAt > PARTY_SESSION_TTL_MS) {
+        state.joinAttempt = { code, id: globalThis.crypto?.randomUUID?.(), updatedAt: Date.now() };
+      }
+      storeRoomAttempt(JOIN_ATTEMPT_STORAGE_KEY, state.joinAttempt);
+      const { ok, status, data, timing } = await fetchPartyResponse(`/rooms/${encodeURIComponent(code)}/join`, {
         method: 'POST',
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, joinRequestId: state.joinAttempt.id }),
       });
 
+      if (ok || (status >= 400 && status < 500 && status !== 408 && status !== 429)) {
+        state.joinAttempt = null;
+        storeRoomAttempt(JOIN_ATTEMPT_STORAGE_KEY, null);
+      }
       if (!ok || !data?.room) {
         showStatus(els.joinStatus, data?.error || 'Could not join party room.', true);
         return;
@@ -1333,6 +1360,9 @@ function initBossQuizParty() {
         saveCallsign(name);
       }
 
+      state.room = null;
+      state.clock = createPartyClock();
+      state.lastSessionSaveAt = 0;
       state.session = {
         code: data.code,
         playerId: data.playerId,
@@ -1388,17 +1418,28 @@ function initBossQuizParty() {
     showStatus(els.hostStatus, 'Summoning your party lobby...', false);
 
     try {
-      const { ok, data, timing } = await fetchPartyResponse('/rooms', {
+      if (!state.hostAttempt || Date.now() - state.hostAttempt.updatedAt > PARTY_SESSION_TTL_MS) {
+        state.hostAttempt = { id: globalThis.crypto?.randomUUID?.(), updatedAt: Date.now() };
+      }
+      storeRoomAttempt(HOST_ATTEMPT_STORAGE_KEY, state.hostAttempt);
+      const { ok, status, data, timing } = await fetchPartyResponse('/rooms', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, createRequestId: state.hostAttempt.id }),
       });
 
+      if (ok || (status >= 400 && status < 500 && status !== 408 && status !== 429)) {
+        state.hostAttempt = null;
+        storeRoomAttempt(HOST_ATTEMPT_STORAGE_KEY, null);
+      }
       if (!ok || !data?.room) {
         showStatus(els.hostStatus, data?.error || 'Could not create party room.', true);
         return;
       }
 
       saveCallsign(hostName);
+      state.room = null;
+      state.clock = createPartyClock();
+      state.lastSessionSaveAt = 0;
       state.session = {
         code: data.code,
         playerId: data.playerId,
@@ -1429,7 +1470,7 @@ function initBossQuizParty() {
       return;
     }
     // A slow catalog lookup can timestamp a new match before the last lobby poll.
-    if (state.room && (room.matchNumber < state.room.matchNumber
+    if (state.room?.code === room.code && (room.matchNumber < state.room.matchNumber
         || (room.matchNumber === state.room.matchNumber && room.serverTime < state.room.serverTime))) return;
 
     state.clock.observe(room.serverTime, timing);
@@ -1860,7 +1901,7 @@ function initBossQuizParty() {
     const isHost = Boolean(you?.isHost);
     const isSpectator = you?.role !== 'player';
     const isReveal = room.status === 'reveal';
-    const roundKey = `${room.matchNumber}:${round.index}`;
+    const roundKey = `${room.code}:${room.matchNumber}:${round.index}`;
 
     // HUD
     if (els.arenaLeaveBtn) {
@@ -2234,7 +2275,7 @@ function initBossQuizParty() {
     if (els.stageLockin) els.stageLockin.hidden = true;
     if (els.lockedYou) els.lockedYou.hidden = true;
     if (room?.round && room.status === 'question') {
-      const roundKey = `${room.matchNumber}:${room.round.index}`;
+      const roundKey = `${room.code}:${room.matchNumber}:${room.round.index}`;
       renderPartyChoices(room.round, roundKey, {
         isReveal: false,
         isSpectator: room.you?.role !== 'player',
@@ -2250,7 +2291,7 @@ function initBossQuizParty() {
     const session = state.session;
     if (!room || room.status !== 'question' || !room.round) return;
     if (room.you?.role !== 'player') return;
-    const roundKey = `${room.matchNumber}:${room.round.index}`;
+    const roundKey = `${room.code}:${room.matchNumber}:${room.round.index}`;
     if (room.round.hasAnswered || state.optimisticRoundKey === roundKey) return;
 
     state.optimisticChoiceId = choiceId;
@@ -2309,7 +2350,7 @@ function initBossQuizParty() {
 
         const isUrgent = remSec <= 5 && remSec > 0;
         els.timerWrap?.classList.toggle('is-urgent', isUrgent);
-        if (isUrgent && !cur.round.hasAnswered && state.optimisticRoundKey !== `${cur.matchNumber}:${cur.round.index}` && cur.you?.role === 'player') {
+        if (isUrgent && !cur.round.hasAnswered && state.optimisticRoundKey !== `${cur.code}:${cur.matchNumber}:${cur.round.index}` && cur.you?.role === 'player') {
           const whole = Math.ceil(remSec);
           if (whole !== state.lastUrgentSec) {
             state.lastUrgentSec = whole;
@@ -2318,7 +2359,7 @@ function initBossQuizParty() {
         }
 
         if (remMs <= 0) {
-          const expKey = `q:${cur.matchNumber}:${cur.round.index}`;
+          const expKey = `q:${cur.code}:${cur.matchNumber}:${cur.round.index}`;
           if (state.expirySyncSentForKey !== expKey) {
             state.expirySyncSentForKey = expKey;
             window.setTimeout(() => {
@@ -2342,7 +2383,7 @@ function initBossQuizParty() {
               : 'Advancing to next round...';
           }
           if (revEndsAt - now <= 0) {
-            const expKey = `r:${cur.matchNumber}:${cur.round.index}`;
+            const expKey = `r:${cur.code}:${cur.matchNumber}:${cur.round.index}`;
             if (state.expirySyncSentForKey !== expKey) {
               state.expirySyncSentForKey = expKey;
               window.setTimeout(() => {
@@ -2491,9 +2532,11 @@ function initBossQuizParty() {
     const action = isHost ? 'close' : 'leave';
     const result = await sendPartyAction({ action }).catch(() => null);
     if (state.session !== session) return;
-    if (isHost && !result?.ok && result?.status !== 404 && result?.status !== 403) {
+    if (!result?.ok && result?.status !== 404 && result?.status !== 403) {
       const status = state.view === 'lobby' ? els.lobbyActionStatus : state.view === 'play' ? els.arenaStatus : els.podiumStatus;
-      showStatus(status, 'Could not confirm that the party ended. Check your connection and try again.', true);
+      showStatus(status, isHost
+        ? 'Could not confirm that the party ended. Check your connection and try again.'
+        : 'Could not confirm that you left the party. Check your connection and try again.', true);
       return;
     }
     handleRemovedFromRoom('');

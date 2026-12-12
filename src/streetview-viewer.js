@@ -513,6 +513,9 @@ export function createStandalonePanoStage(container, {
     if (event.type !== 'pointerup') velYaw = velPitch = 0;
     if (activePointers.size < 2) {
       lastPinchDist = 0;
+    } else if (activePointers.size === 2) {
+      const [first, second] = activePointers.values();
+      lastPinchDist = Math.hypot(first.x - second.x, first.y - second.y);
     }
     if (activePointers.size === 0) {
       isDragging = false;
@@ -522,6 +525,14 @@ export function createStandalonePanoStage(container, {
       lastPointer = { x: pt.x, y: pt.y };
       isDragging = true;
     }
+  }
+
+  function clearPointerInput() {
+    activePointers.clear();
+    isDragging = false;
+    lastPinchDist = 0;
+    velYaw = velPitch = 0;
+    container?.classList.remove('is-dragging');
   }
 
   function onWheel(event) {
@@ -604,6 +615,7 @@ export function createStandalonePanoStage(container, {
       }
 
       resize();
+      window.addEventListener('blur', clearPointerInput);
       initialized = true;
       startRenderLoop();
     })();
@@ -986,7 +998,8 @@ export function createStandalonePanoStage(container, {
     disposed = true;
     loadSeq++;
     interruptTransition();
-    activePointers.clear();
+    clearPointerInput();
+    globalThis.window?.removeEventListener('blur', clearPointerInput);
 
     if (rafId !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafId);
@@ -1012,7 +1025,6 @@ export function createStandalonePanoStage(container, {
       container.removeEventListener('wheel', onWheel);
       container.removeEventListener('gesturestart', onGesture);
       container.removeEventListener('gesturechange', onGesture);
-      container.classList.remove('is-dragging');
     }
 
     currentTexture?.dispose?.();
@@ -1110,6 +1122,8 @@ export function createStreetViewViewer({
   let preRavensGroundNode = null;
   let localConnectOpen = false;
   let localConnectBusy = false;
+  let localConnectTask = null;
+  let localProductTask = null;
   let localFlavorMenuOpen = false;
   let pendingLive3dRequest = null;
   let joyPointerId = null;
@@ -1117,6 +1131,7 @@ export function createStreetViewViewer({
   let joyFwd = 0;
   let joyRight = 0;
   let touchVertical = 0;
+  const verticalPointers = new Map();
   let gyroActive = false;
   let gyroPending = false;
   let domListeners = null;
@@ -1154,6 +1169,8 @@ export function createStreetViewViewer({
   let hudRestoreBtnEl = null;
   let gyroBtnEl = null;
   let fullscreenBtnEl = null;
+  let fullscreenViewportEl = null;
+  let fullscreenPending = false;
   let minimapCardEl = null;
   let minimapCanvasEl = null;
   let minimapCoordsEl = null;
@@ -1555,6 +1572,7 @@ export function createStreetViewViewer({
     hudRestoreBtnEl = dialogEl.querySelector('[data-sv-action="show-hud"]');
     gyroBtnEl = dialogEl.querySelector('[data-sv-action="gyro"]');
     fullscreenBtnEl = dialogEl.querySelector('[data-sv-action="fullscreen"]');
+    fullscreenViewportEl = dialogEl.querySelector('.sv-viewport');
     minimapCardEl = dialogEl.querySelector('.sv-minimap-card');
     minimapCanvasEl = dialogEl.querySelector('.sv-minimap-canvas');
     minimapCoordsEl = dialogEl.querySelector('[data-sv-minimap-coords]');
@@ -1720,19 +1738,26 @@ export function createStreetViewViewer({
       showToast(gyroActive ? 'Gyroscope enabled' : next ? 'Gyroscope unavailable' : 'Gyroscope off');
     });
     fullscreenBtnEl?.addEventListener('click', async () => {
-      if (typeof document === 'undefined') return;
-      if (!isFullscreenSupported(dialogEl)) {
+      if (fullscreenPending) return;
+      if (!isFullscreenSupported()) {
         showToast('Fullscreen unavailable');
         return;
       }
+      fullscreenPending = true;
+      const session = sessionId;
       try {
-        if (getFullscreenElement()) {
+        if (getFullscreenElement() === fullscreenViewportEl) {
           await exitDocumentFullscreen();
         } else {
-          await requestElementFullscreen(dialogEl);
+          await requestElementFullscreen(fullscreenViewportEl);
+          if (session !== sessionId || !dialogEl.open) {
+            await exitStreetViewFullscreen();
+          }
         }
       } catch {
-        showToast('Fullscreen unavailable');
+        if (session === sessionId) showToast('Fullscreen unavailable');
+      } finally {
+        fullscreenPending = false;
       }
     });
     minimapToggleBtnEl?.addEventListener('click', () => {
@@ -1819,6 +1844,7 @@ export function createStreetViewViewer({
       if (btn.dataset.svLocalProduct) {
         const productCode = btn.dataset.svLocalProduct;
         setLocalFlavorMenuOpen(false);
+        localStatusPillEl?.focus?.({ preventScroll: true });
         handleSwitchLocalProduct(productCode);
         return;
       }
@@ -1998,11 +2024,15 @@ export function createStreetViewViewer({
     joystickPadEl?.addEventListener('pointercancel', releaseJoystick);
     joystickPadEl?.addEventListener('lostpointercapture', releaseJoystick);
 
-    const releaseVertical = dir => () => {
-      if (touchVertical === dir) {
-        touchVertical = 0;
-        liveStage?.setVirtualMove?.(joyFwd, joyRight, 0);
-      }
+    const updateVertical = () => {
+      const directions = [...verticalPointers.values()];
+      touchVertical = Number(directions.includes(1)) - Number(directions.includes(-1));
+      liveStage?.setVirtualMove?.(joyFwd, joyRight, touchVertical);
+    };
+    const releaseVertical = dir => event => {
+      if (verticalPointers.get(event.pointerId) !== dir) return;
+      verticalPointers.delete(event.pointerId);
+      updateVertical();
     };
     touchUpBtnEl?.addEventListener('pointerdown', event => {
       if (viewMode !== 'live3d') return;
@@ -2010,8 +2040,8 @@ export function createStreetViewViewer({
       event.stopPropagation();
       if (liveNavMode === 'fly') {
         try { touchUpBtnEl.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
-        touchVertical = 1;
-        liveStage?.setVirtualMove?.(joyFwd, joyRight, 1);
+        verticalPointers.set(event.pointerId, 1);
+        updateVertical();
       } else {
         liveStage?.triggerJump?.();
       }
@@ -2025,8 +2055,8 @@ export function createStreetViewViewer({
       event.preventDefault();
       event.stopPropagation();
       try { touchDownBtnEl.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
-      touchVertical = -1;
-      liveStage?.setVirtualMove?.(joyFwd, joyRight, -1);
+      verticalPointers.set(event.pointerId, -1);
+      updateVertical();
     });
     touchDownBtnEl?.addEventListener('pointerup', releaseVertical(-1));
     touchDownBtnEl?.addEventListener('pointercancel', releaseVertical(-1));
@@ -2085,7 +2115,7 @@ export function createStreetViewViewer({
     return document.fullscreenElement || document.webkitFullscreenElement || null;
   }
 
-  function isFullscreenSupported(el = dialogEl) {
+  function isFullscreenSupported(el = fullscreenViewportEl) {
     if (typeof document === 'undefined' || !el) return false;
     const enabled = document.fullscreenEnabled ?? document.webkitFullscreenEnabled;
     if (enabled === false) return false;
@@ -2113,12 +2143,20 @@ export function createStreetViewViewer({
     }
   }
 
+  async function exitStreetViewFullscreen() {
+    if (fullscreenViewportEl && getFullscreenElement() === fullscreenViewportEl) {
+      await exitDocumentFullscreen();
+    }
+  }
+
   function syncFullscreenButton() {
     if (!fullscreenBtnEl || typeof document === 'undefined') return;
-    const supported = isFullscreenSupported(dialogEl);
+    const supported = isFullscreenSupported();
     fullscreenBtnEl.hidden = !supported;
     fullscreenBtnEl.disabled = !supported;
-    fullscreenBtnEl.setAttribute('aria-pressed', getFullscreenElement() ? 'true' : 'false');
+    const active = fullscreenViewportEl && getFullscreenElement() === fullscreenViewportEl;
+    fullscreenBtnEl.setAttribute('aria-pressed', String(Boolean(active)));
+    if (active && !dialogEl.open) exitStreetViewFullscreen().catch(() => {});
   }
 
   function syncMinimapState() {
@@ -2188,6 +2226,7 @@ export function createStreetViewViewer({
     joyFwd = 0;
     joyRight = 0;
     touchVertical = 0;
+    verticalPointers.clear();
     joystickPadEl?.classList.remove('is-active');
     if (joystickKnobEl) {
       joystickKnobEl.style.transform = 'translate3d(0px, 0px, 0)';
@@ -3098,6 +3137,9 @@ export function createStreetViewViewer({
 
   async function showLocalConnectOverlay(requestOpts = null) {
     if (!localConnectOverlayEl || !dialogEl?.open) return;
+    localConnectTask?.abort();
+    localConnectTask = null;
+    cancelLocalProductSwitch();
     const id = ++localConnectId;
     if (hudHidden) setHudHidden(false);
     setTeleportOpen(false);
@@ -3160,6 +3202,8 @@ export function createStreetViewViewer({
   function hideLocalConnectOverlay() {
     const wasOpen = localConnectOpen;
     ++localConnectId;
+    localConnectTask?.abort();
+    localConnectTask = null;
     pendingLive3dRequest = null;
     localConnectOpen = false;
     localConnectBusy = false;
@@ -3216,6 +3260,8 @@ export function createStreetViewViewer({
   async function runLocalCascConnect(kind = 'pick') {
     if (localConnectBusy || !localConnectOpen || !dialogEl?.open) return;
     const id = localConnectId;
+    const task = new AbortController();
+    localConnectTask = task;
     setLocalConnectBusy(true);
     setLocalConnectError('');
     setLocalConnectProgress({ pct: 6, message: kind === 'reconnect' ? 'Reconnecting saved WoW folder…' : 'Waiting for folder selection…' });
@@ -3226,22 +3272,23 @@ export function createStreetViewViewer({
     };
     try {
       const result = kind === 'reconnect'
-        ? await reconnectSavedLocalCasc({ onProgress })
-        : await pickAndConnectLocalCasc({ onProgress });
+        ? await reconnectSavedLocalCasc({ onProgress, signal: task.signal })
+        : await pickAndConnectLocalCasc({ onProgress, signal: task.signal });
 
       if (id !== localConnectId || disposed || !dialogEl.open) return;
+      if (result?.cancelled) {
+        setLocalConnectProgress({});
+        setLocalConnectBusy(false);
+        return;
+      }
       const status = getLocalCascStatus();
-      if (result?.ok === false || !status?.connected) {
-        if (result && result.cancelled) {
-          setLocalConnectProgress({});
-          setLocalConnectBusy(false);
-          return;
-        }
+      if (!result?.ok || !status?.connected) {
         throw new Error(result?.error || 'Could not find a valid World of Warcraft Data folder.');
       }
 
       const target = pendingLive3dRequest || { node: currentNode };
       pendingLive3dRequest = null;
+      localConnectTask = null;
       hideLocalConnectOverlay();
       syncLocalCascStatusPill();
       const activeLabel = status.productLabel || formatLocalProductLabel(status.product || status.activeProduct);
@@ -3268,13 +3315,15 @@ export function createStreetViewViewer({
       if (!isAbort) {
         setLocalConnectError(err?.message || 'Failed to read World of Warcraft CASC folder. Select your main "World of Warcraft" directory.');
       }
+    } finally {
+      if (localConnectTask === task) localConnectTask = null;
     }
   }
 
   async function handlePickLocalFolderFromToolbar() {
     if (!currentNode) return;
     const pos = liveStage?.getWorldPosition?.() || liveWorldPos;
-    const orient = liveStage?.getOrientation?.();
+    const orient = activeStage()?.getOrientation?.();
     const targetNode = pos && Number.isFinite(pos.worldX) && Number.isFinite(pos.worldY)
       ? { ...currentNode, worldX: pos.worldX, worldY: pos.worldY, worldPos: [pos.worldX, pos.worldY, pos.worldZ ?? 0] }
       : currentNode;
@@ -3285,23 +3334,34 @@ export function createStreetViewViewer({
       initialFov: orient?.fov,
       navMode: liveNavMode,
     });
-    await runLocalCascConnect('pick');
+    if (isLocalCascSupported()) await runLocalCascConnect('pick');
     await showing;
+  }
+
+  function cancelLocalProductSwitch() {
+    if (!localProductTask) return;
+    localProductTask.abort();
+    localProductTask = null;
+    updateLiveStatus();
   }
 
   async function handleSwitchLocalProduct(productCode) {
     if (!productCode || !currentNode) return;
     const currentStatus = getLocalCascStatus();
     const activeCode = getLocalProductCode(currentStatus?.product || currentStatus?.activeProduct);
+    cancelLocalProductSwitch();
     if (activeCode === productCode) return;
 
     const nextLabel = formatLocalProductLabel(productCode);
     const id = navigationId;
+    const task = new AbortController();
+    localProductTask = task;
     showToast(`Switching to Local · ${nextLabel}…`);
     updateLiveStatus({ text: `Indexing ${nextLabel} CASC…`, loading: true });
 
     try {
       const switchRes = await switchLocalCascProduct(productCode, {
+        signal: task.signal,
         onProgress: (info, fractionArg) => {
           if (!isCurrentNavigation(id)) return;
           const baseMsg = typeof info === 'string'
@@ -3311,7 +3371,7 @@ export function createStreetViewViewer({
           updateLiveStatus({ text: `${baseMsg}${pctSuffix}`, loading: true });
         },
       });
-      if (!isCurrentNavigation(id)) return;
+      if (task.signal.aborted || !isCurrentNavigation(id)) return;
       if (switchRes && switchRes.ok === false) {
         throw new Error(switchRes.error || `Unable to switch to ${nextLabel}`);
       }
@@ -3322,6 +3382,7 @@ export function createStreetViewViewer({
         ? { ...currentNode, worldX: pos.worldX, worldY: pos.worldY, worldPos: [pos.worldX, pos.worldY, pos.worldZ ?? 0] }
         : currentNode;
       disposeLiveStage();
+      localProductTask = null;
       const loaded = await mountModeStage('live3d', reloadNode, {
         initialYawDeg: orient?.yawDeg,
         initialPitchDeg: orient?.pitchDeg,
@@ -3330,14 +3391,24 @@ export function createStreetViewViewer({
       });
       if (loaded && viewMode === 'live3d') showToast(`Switched to Local · ${nextLabel}`);
     } catch (err) {
-      if (!isCurrentNavigation(id)) return;
+      if (task.signal.aborted || !isCurrentNavigation(id)) return;
+      updateLiveStatus();
       showToast(err?.message || `Unable to switch to ${nextLabel}`);
       syncLocalCascStatusPill();
+    } finally {
+      if (localProductTask === task) localProductTask = null;
     }
   }
 
   async function handleDisconnectLocalCasc() {
     const id = navigationId;
+    const orient = activeStage()?.getOrientation?.();
+    const pose = {
+      initialYawDeg: orient?.yawDeg,
+      initialPitchDeg: orient?.pitchDeg,
+      initialFov: orient?.fov,
+    };
+    cancelLocalProductSwitch();
     try {
       await disconnectLocalCasc();
     } catch {
@@ -3349,8 +3420,12 @@ export function createStreetViewViewer({
 
     if (!isLocalDevHost && !isBakeMode) {
       if (currentNode?.hasLivePano) {
-        showToast('Disconnected local WoW folder — switched to 360° Panorama');
-        await mountModeStage('pano', currentNode);
+        if (viewMode === 'pano' && stage) {
+          showToast('Disconnected local WoW folder');
+          return;
+        }
+        showToast('Disconnected local WoW folder. Showing the 360° panorama.');
+        await mountModeStage('pano', currentNode, pose);
       } else {
         showToast('Disconnected local WoW folder');
         await showLocalConnectOverlay({ node: currentNode });
@@ -3360,7 +3435,7 @@ export function createStreetViewViewer({
 
     showToast('Disconnected local folder — using local dev server');
     if (viewMode === 'live3d' && currentNode) {
-      await mountModeStage('live3d', currentNode);
+      await mountModeStage('live3d', currentNode, pose);
     }
   }
 
@@ -3457,6 +3532,7 @@ export function createStreetViewViewer({
   async function mountModeStage(targetMode, node, options = {}) {
     if (disposed || !dialogEl?.open || !node || !stageHostEl) return false;
     const id = ++navigationId;
+    cancelLocalProductSwitch();
     showStageError('');
     try {
       return await mountModeStageForNavigation(targetMode, node, options, id);
@@ -3543,6 +3619,7 @@ export function createStreetViewViewer({
             if (ownedStage !== liveStage || !dialogEl.open) return;
             const retryNode = currentNode;
             ++navigationId;
+            cancelLocalProductSwitch();
             disposeStages();
             if (retryNode?.hasLivePano) {
               mountModeStage('pano', retryNode).then(loaded => {
@@ -4307,9 +4384,8 @@ export function createStreetViewViewer({
     if (dialogEl?.open || !sessionActive) return;
     sessionActive = false;
     ++navigationId;
-    if (typeof document !== 'undefined' && getFullscreenElement() === dialogEl) {
-      Promise.resolve(exitDocumentFullscreen()).catch(() => {});
-    }
+    cancelLocalProductSwitch();
+    exitStreetViewFullscreen().catch(() => {});
     // Strictly release WebGL context + resources whenever dialog closes!
     resetTouchControls();
     pointerDownOnBackdrop = null;

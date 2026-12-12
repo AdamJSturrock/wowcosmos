@@ -4,7 +4,7 @@ import test from 'node:test';
 import { editions, focusFor, regionAnchor } from '../src/editions.js';
 import { azerothOrbitalCloudMix, orbitalCloudFadeRange, retailFogBand, retailFogVisible } from '../src/sphere-surface.js';
 import { chartPoint, localZoneChart, regionChart, worldChart, zoneAt } from '../src/map-projection.js';
-import { editableRetailPlaces, editableRetailRegions, placementFrame, retailCoordinateExport, retailPlacementDefaults, retailPlacementPlace, withRetailPlacement } from '../src/retail-layout-editor.js';
+import { editableRetailPlaces, editableRetailRegions, placementFrame, readRetailPlacement, retailCoordinateExport, retailPlacementDefaults, retailPlacementPlace, saveRetailPlacement, withRetailPlacement } from '../src/retail-layout-editor.js';
 import { nativeDetailReveal } from '../src/retail-native-detail.js';
 import { retailDetailReveal } from '../src/retail-overview.js';
 import { indexSeaLand, seaLabelFits } from '../src/sea-illustrations.js';
@@ -281,4 +281,56 @@ test('Azeroth orbital clouds fade cleanly on zoom and Veiled/Forbidding Sea fog 
 
   const worldsSource = readFileSync(new URL('../src/worlds-scene.js', import.meta.url), 'utf8');
   assert.match(worldsSource, /renderAzeroth\?\.\(globe,\s*edition,\s*yaw,\s*light,\s*time(?:,\s*pitch)?\)/);
+});
+
+test('layout edits from two tabs preserve changes to different regions', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const store = new Map();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  const kalimdor = { offset: [10, 20], scale: 1.1 };
+  const pandaria = { offset: [70, 80], scale: 1.2 };
+  const staleDraft = readRetailPlacement('lore');
+  saveRetailPlacement('lore', { kalimdor }, { merge: true });
+  saveRetailPlacement('lore', { ...staleDraft, pandaria }, { merge: true });
+  assert.deepEqual(readRetailPlacement('lore'), { kalimdor, pandaria });
+  assert.deepEqual(readRetailPlacement('cartographic'), {});
+  saveRetailPlacement('lore', {});
+  assert.deepEqual(readRetailPlacement('lore'), {});
+});
+
+test('pending placement edits survive denied writes and merge with later saved changes', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const store = new Map();
+  let writable = false;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: key => store.get(key),
+      setItem(key, value) {
+        if (!writable) throw new Error('Storage unavailable');
+        store.set(key, value);
+      },
+    },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  const kalimdor = { offset: [10, 20], scale: 1.1 };
+  const pandaria = { offset: [70, 80], scale: 1.2 };
+  const northrend = { offset: [40, 60], scale: 1 };
+  saveRetailPlacement('lore', { kalimdor }, { merge: true });
+  assert.deepEqual(readRetailPlacement('lore'), { kalimdor });
+  store.set('azeroth-atlas-retail-placement/lore', JSON.stringify({ pandaria }));
+  assert.deepEqual(readRetailPlacement('lore'), { kalimdor, pandaria });
+  writable = true;
+  saveRetailPlacement('lore', { northrend }, { merge: true });
+  assert.deepEqual(JSON.parse(store.get('azeroth-atlas-retail-placement/lore')), { kalimdor, pandaria, northrend });
 });

@@ -193,6 +193,67 @@ test('progress persists language-independently, handles storage failure, and sup
   const sessionOnly = createAchievementsProgress({ storage: brokenStorage });
   sessionOnly.recordVisit('durotar');
   assert.equal(sessionOnly.hasVisited('durotar'), true);
+  assert.equal(sessionOnly.hasUnsavedProgress, true);
+});
+
+test('achievement refresh repairs the stored union after two tabs write the same revision', () => {
+  const storage = memoryStorage();
+  const atlas = createAchievementsProgress({ storage });
+  const game = createAchievementsProgress({ storage, now: () => 5000 });
+  const read = storage.getItem;
+  let interleave = true;
+  storage.getItem = key => {
+    const snapshot = read(key);
+    if (interleave) {
+      interleave = false;
+      game.recordGameEvent('streetview-first-walk');
+    }
+    return snapshot;
+  };
+  atlas.recordVisit('elwynn-forest');
+  assert.equal(createAchievementsProgress({ storage }).hasGameEvent('streetview-first-walk'), false);
+  game.refresh();
+  const reopened = createAchievementsProgress({ storage });
+  assert.equal(reopened.hasVisited('elwynn-forest'), true);
+  assert.equal(reopened.evaluate('streetview-first-walk').earnedAt, 5000);
+});
+
+test('unsaved awards recover, while a failed reset preserves progress across tabs', () => {
+  const storage = memoryStorage();
+  const set = storage.setItem;
+  let writable = false;
+  storage.setItem = (...args) => {
+    if (!writable) throw new Error('temporarily blocked');
+    set(...args);
+  };
+  const progress = createAchievementsProgress({ storage });
+  progress.recordVisit('elwynn-forest');
+  assert.equal(progress.hasUnsavedProgress, true);
+  writable = true;
+  progress.refresh();
+  assert.equal(progress.hasUnsavedProgress, false);
+  assert.equal(createAchievementsProgress({ storage }).hasVisited('elwynn-forest'), true);
+
+  writable = false;
+  assert.equal(progress.reset(), false);
+  assert.equal(progress.resetSaveFailed, true);
+  assert.equal(progress.hasVisited('elwynn-forest'), true);
+  const otherTab = createAchievementsProgress({ storage: { ...storage, setItem: set } });
+  otherTab.recordVisit('durotar');
+  writable = true;
+  progress.refresh();
+  assert.equal(progress.hasVisited('durotar'), true);
+  assert.equal(progress.reset(), true);
+  const reopened = createAchievementsProgress({ storage });
+  assert.equal(reopened.hasVisited('elwynn-forest'), false);
+  assert.equal(reopened.canUndoReset, true);
+  writable = false;
+  assert.equal(reopened.undoReset(), false);
+  assert.equal(reopened.resetSaveFailed, true);
+  assert.equal(reopened.canUndoReset, true);
+  writable = true;
+  assert.equal(reopened.undoReset(), true);
+  assert.equal(reopened.hasVisited('durotar'), true);
 });
 
 test('starship achievements retain their dates and do not block undo after reset and reload', () => {

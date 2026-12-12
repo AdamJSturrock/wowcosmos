@@ -227,6 +227,54 @@ test('restarting keeps hiding places, clears other tabs and can be undone before
   assert.deepEqual(first.placements, places);
 });
 
+test('a failed Ship Hunt restart leaves both tabs’ progress in place', () => {
+  const storage = browserStorage();
+  const progress = createSightingsProgress({ storage });
+  progress.collect('uluu');
+  const set = storage.setItem;
+  let writable = false;
+  storage.setItem = (...args) => {
+    if (!writable) throw new Error('temporarily blocked');
+    set(...args);
+  };
+  progress.collect('vindicaar');
+  assert.equal(progress.hasUnsavedProgress, true);
+  assert.equal(progress.restart(), false);
+  assert.equal(progress.resetSaveFailed, true);
+  assert.deepEqual(progress.found, ['uluu', 'vindicaar']);
+  assert.equal(progress.hasUnsavedProgress, true);
+  assert.deepEqual(createSightingsProgress({ storage }).found, ['uluu']);
+
+  const otherTab = createSightingsProgress({ storage: { ...storage, setItem: set } });
+  otherTab.collect('exiles-hope');
+  writable = true;
+  progress.refresh();
+  assert.equal(progress.hasUnsavedProgress, false);
+  assert.deepEqual(new Set(progress.found), new Set(['uluu', 'vindicaar', 'exiles-hope']));
+  assert.equal(progress.restart(), true);
+  const reopened = createSightingsProgress({ storage });
+  assert.deepEqual(reopened.found, []);
+  assert.equal(reopened.canUndoRestart, true);
+  assert.equal(reopened.undoRestart(), true);
+  assert.deepEqual(new Set(reopened.found), new Set(['uluu', 'vindicaar', 'exiles-hope']));
+});
+
+test('an older Ship Hunt can restart and undo without losing sightings it does not recognize', () => {
+  const storage = browserStorage();
+  const progress = createSightingsProgress({ storage });
+  const saved = JSON.parse(storage.getItem(sightingsKey));
+  saved.found = ['future-ship'];
+  storage.setItem(sightingsKey, JSON.stringify(saved));
+  assert.equal(progress.restart(), false);
+  progress.collect('uluu');
+  assert.equal(progress.restart(), true);
+  assert.deepEqual(JSON.parse(storage.getItem(sightingsKey)).found, ['future-ship']);
+  assert.equal(progress.canUndoRestart, true);
+  assert.equal(progress.undoRestart(), true);
+  assert.deepEqual(progress.found, ['uluu']);
+  assert.deepEqual(JSON.parse(storage.getItem(sightingsKey)).found, ['future-ship', 'uluu']);
+});
+
 test('the hunt starts in The Burning Crusade and every hiding place has an indirect translated clue', () => {
   for (const era of expansionById.values()) {
     const edition = era.edition || 'retail';
@@ -527,7 +575,7 @@ test('restarting the Ship Hunt clears an already selected undiscovered clue', t 
   let found = [entries[0].id];
   const book = createCollectionBook({
     entries, getProgress: () => found, getClue: () => 'Old clue', canUndoRestart: () => false,
-    restart() { found = []; book.refresh(); },
+    restart() { found = []; book.refresh(); return true; },
   });
   const dialog = body.children[0];
   const tile = dialog.querySelector('.collection-slots').children[1].children[0];

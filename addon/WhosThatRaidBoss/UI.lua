@@ -277,6 +277,12 @@ function WTRB:ShowQueueToast(label)
   WTRB:PlaySFX("open")
 end
 
+function WTRB:UpdateQueueToast(label)
+  if UI.toast and UI.toast:IsShown() then
+    UI.toast.title:SetText("In " .. tostring(label) .. " Queue!")
+  end
+end
+
 function WTRB:HideQueueToast()
   if UI.toast then UI.toast:Hide() end
 end
@@ -1560,7 +1566,7 @@ function UI:CreateMainFrame()
       local ps = WTRB.Party and WTRB.Party.session
       local pcur = ps and ps.currentRound
       if not UI.paused and ps and not ps.pausedForEncounter and ps.phase == "playing" and pcur and not pcur.revealed then
-        pcur.timeLeft = math.max(0, pcur.timeLeft - elapsed)
+        pcur.timeLeft = WTRB.Party:GetRoundTimeLeft()
         local frac = math.max(0, math.min(1, pcur.timeLeft / math.max(1, pcur.timerSec)))
         UI:SetTimerFraction(frac)
         if pcur.lockedIn then
@@ -1918,6 +1924,7 @@ function UI:RefreshPartyPane()
     self.partyLockBtn:SetShown(isHost)
     self.partyLockBtn:SetText(s.locked and "Unlock" or "Lock")
     self.partyGuestWaitFs:SetShown(not isHost)
+    self.partyGuestWaitFs:SetText(s.joinDeadline and "Joining party..." or "Waiting for the host to start...")
     self.partyLeaveLobbyBtn:SetText(isHost and "Close Party" or "Leave Party")
   else
     self.partyIdleView:Hide()
@@ -2155,7 +2162,7 @@ end
 function UI:OnPickAnswer(choiceIndex)
   local match = self.match
   local cur = match and match.current
-  if not cur or cur.answered then return end
+  if not cur or cur.answered or self.paused then return end
 
   Engine.SubmitAnswer(match, choiceIndex)
   self.revealBackdrop:Show()
@@ -2241,8 +2248,6 @@ end
 
 function UI:StartNewMatch()
   self:CreateMainFrame()
-  self.paused = false
-  self.pauseReason = nil
   if self.partyPodium then self.partyPodium:Hide() end
   if self.partyLeadBanner then self.partyLeadBanner:Hide() end
   self.match = Engine.NewMatch(WTRB.db.variant, WTRB.db.mode, WTRB.db.difficulty)
@@ -2260,7 +2265,7 @@ function UI:PresentPartyRound(cur)
   local s = WTRB.Party and WTRB.Party.session
   if not s then return end
 
-  if not (WTRB.Party:IsInCombat() or WTRB.Party:IsCommsRestricted()) and not f:IsShown() then
+  if not self.paused and not (WTRB.Party:IsInCombat() or WTRB.Party:IsCommsRestricted()) and not f:IsShown() then
     f:Show()
   end
 
@@ -2337,7 +2342,9 @@ end
 function UI:OnPickPartyAnswer(choiceIndex)
   local s = WTRB.Party and WTRB.Party.session
   local cur = s and s.currentRound
-  if not cur or cur.lockedIn or cur.revealed then return end
+  if not cur or cur.lockedIn or cur.revealed or self.paused or s.pausedForEncounter
+    or WTRB.Party:IsCommsRestricted() then return end
+  if WTRB.Party:GetRoundTimeLeft() <= 0 then choiceIndex = nil end
 
   WTRB:PlaySFX("click")
   for i = 1, 4 do
@@ -2445,7 +2452,8 @@ end
 function UI:ShowPartyPodium(data)
   if not data then return end
   local f = self:CreateMainFrame()
-  if not (WTRB.Party and (WTRB.Party:IsInCombat() or WTRB.Party:IsCommsRestricted())) and not f:IsShown() then
+  if not self.paused and not (WTRB.Party and (WTRB.Party:IsInCombat() or WTRB.Party:IsCommsRestricted()))
+    and not f:IsShown() then
     f:Show()
   end
 
@@ -2535,8 +2543,6 @@ end
 
 function WTRB:OpenPartyTab()
   local f = UI:CreateMainFrame()
-  UI.paused = false
-  UI.pauseReason = nil
   UI.sidebarTab = "party"
   UI:SetPanelsOpen(true)
   f:Show()
@@ -2560,9 +2566,6 @@ end
 -- Public Addon Controls (ALWAYS call f:Show() before loading 3D PlayerModels so frame dimensions exist!)
 function WTRB:ShowMainFrame()
   local f = UI:CreateMainFrame()
-  UI.paused = false
-  UI.pauseReason = nil
-  if WTRB.QueueCompanion then WTRB.QueueCompanion.wasAutoHidden = false end
   f:Show()
   if UI.needsSoloRestore and not UI:IsPartyActive() then
     UI:RestoreSoloStage()

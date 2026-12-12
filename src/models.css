@@ -4461,3 +4461,22 @@ body.models-body {
     outline-offset: 1px;
   }
 }
+
+.models-media-status {
+  position: absolute;
+  z-index: 16;
+  inset-block-start: 5rem;
+  inset-inline-end: 1rem;
+  max-inline-size: min(28rem, calc(100% - 2rem));
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #efc98e65;
+  border-radius: 8px;
+  background: #161223;
+  color: #fff2d6;
+  pointer-events: none;
+}
+
+.models-media-status[hidden] {
+  display: none;
+}

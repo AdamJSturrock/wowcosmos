@@ -907,11 +907,13 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
     controller.selectStop(1);
     assert.equal(analyticsEvents.at(-1).eventName, 'audio_tour_stop');
     assert.equal(analyticsEvents.at(-1).params.stop_index, 2);
+    storage.set('wowcosmos-audio-resume-v1', JSON.stringify({ 'arthas-menethil': 1, 'sylvanas-windrunner': 3 }));
 
     const speedButton = selectors.get('[data-audio-tour="speed"]');
     speedButton.dataset.audioTour = 'speed';
     panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? speedButton : null) } });
     controller.selectStop(2);
+    assert.deepEqual(JSON.parse(storage.get('wowcosmos-audio-resume-v1')), { 'arthas-menethil': 2, 'sylvanas-windrunner': 3 });
     assert.equal(narrationAudio.defaultPlaybackRate, 1.25, 'changing media source must preserve the speed preference');
 
     narrationAudio.currentTime = 40;
@@ -935,6 +937,11 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
     panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? backAction : null) } });
     controller.startTour('arthas-menethil', null, { autoplay: false });
     assert.equal(narrationAudio.currentTime, 40, 'switching back to the loaded chapter should resume at its current position');
+    const replayAction = { dataset: { audioTour: 'replay' } };
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? replayAction : null) } });
+    assert.equal(controller.isPlaying, true, 'the intro is playing');
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? playButton : null) } });
+    assert.equal(controller.isPlaying, false, 'Pause during the intro does not start the chapter');
     controller.stop();
   } finally {
     globalThis.Audio = origAudio;
@@ -1284,6 +1291,18 @@ test('createAudioTours fires sentence-synced routeCues during timeupdate and rev
         '#retail/era/legion/argus',
       ],
     );
+
+    controller.close();
+    const position = narrationAudio.currentTime;
+    narrationAudio.currentTime = 0;
+    narrationAudio.dispatch('loadedmetadata');
+    assert.equal(navigated.length, 5, 'late metadata cannot move the atlas after closing the tour');
+    narrationAudio.currentTime = position;
+    controller.open();
+    assert.equal(navigated.at(-1).route, '#retail/era/legion/argus', 'reopening restores the current route cue');
+    assert.equal(navigated.length, 6);
+    assert.equal(narrationAudio.paused, true);
+    assert.equal(narrationAudio.currentTime, position);
 
     // 2. Scrubbing back to before the first cue reverts cleanly to Xoroth
     scrubber.value = '50';

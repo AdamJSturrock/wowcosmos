@@ -18,6 +18,7 @@ export const placementScaleLimit = [.45, 1.75];
 export const defaultRetailLayout = 'lore';
 const preference = 'azeroth-atlas-retail-placement';
 const orientationPreference = 'azeroth-atlas-retail-layout';
+const unsavedPlacements = new Map();
 const defaultSetting = { offset: [0, 0], scale: 1 };
 const cartographicPlacements = {
   kalimdor: [-166.68178, -84.43267, 1],
@@ -71,22 +72,35 @@ export function saveRetailLayout(layout) {
 }
 
 export function readRetailPlacement(layout) {
+  const unsaved = unsavedPlacements.get(layout);
+  if (unsaved?.reset) return { ...unsaved.changes };
+
+  let saved = {};
   try {
     const raw = localStorage.getItem(preference + '/' + layout) ||
       (layout === 'cartographic' ? localStorage.getItem(preference) : null);
     const stored = JSON.parse(raw || '{}');
-    return Object.fromEntries(editableRetailPlaces.flatMap(id => {
+    saved = Object.fromEntries(editableRetailPlaces.flatMap(id => {
       const value = setting(stored?.[id]);
       return stored?.[id] && Array.isArray(value.offset) && value.offset.length === 2 &&
         value.offset.every(Number.isFinite) && Number.isFinite(value.scale) && value.scale >= placementScaleLimit[0] &&
         value.scale <= placementScaleLimit[1] ? [[id, value]] : [];
     }));
-  } catch { return {}; }
+  } catch { /* Fall back to edits made in this tab. */ }
+  return { ...saved, ...unsaved?.changes };
 }
 
-export function saveRetailPlacement(layout, draft) {
-  try { localStorage.setItem(preference + '/' + layout, JSON.stringify(draft)); }
-  catch { /* Editing and copying still work without storage. */ }
+export function saveRetailPlacement(layout, changes, { merge = false } = {}) {
+  const draft = merge ? { ...readRetailPlacement(layout), ...changes } : changes;
+  try {
+    localStorage.setItem(preference + '/' + layout, JSON.stringify(draft));
+    unsavedPlacements.delete(layout);
+  } catch {
+    // Keep only this tab's pending changes so other tabs' edits still survive a retry.
+    const previous = merge ? unsavedPlacements.get(layout) : null;
+    unsavedPlacements.set(layout, { reset: !merge || Boolean(previous?.reset), changes: { ...previous?.changes, ...changes } });
+  }
+  return draft;
 }
 
 function placementParent(region) {

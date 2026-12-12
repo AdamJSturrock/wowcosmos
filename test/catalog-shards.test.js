@@ -116,3 +116,29 @@ test('a malformed catalog response is retried while valid rows in a partial shar
   assert.equal((await loadCatalogShard('pets')).entries, complete.entries);
   assert.equal(mock.mock.callCount(), 3);
 });
+
+test('a hung catalog response is released so a retry can fetch the recovered shard', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let started;
+  let firstSignal;
+  const bodyStarted = new Promise(resolve => { started = resolve; });
+  const valid = { 'rare-1': { name: 'Rare creature', category: 'rare' } };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({ entries: valid }));
+  fetchMock.mock.mockImplementationOnce(async (_url, opts) => {
+    firstSignal = opts.signal;
+    return {
+      ok: true,
+      json() {
+        started();
+        return new Promise(() => {});
+      },
+    };
+  });
+  const pending = loadCatalogShard('rares');
+  await bodyStarted;
+  t.mock.timers.tick(8000);
+  assert.deepEqual((await pending).entries, {});
+  assert.equal(firstSignal.aborted, true);
+  assert.deepEqual((await loadCatalogShard('rares')).entries, valid);
+  assert.equal(fetchMock.mock.callCount(), 2);
+});

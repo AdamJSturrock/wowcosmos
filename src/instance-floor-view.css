@@ -454,9 +454,11 @@
   color: #ffdda8;
 }
 
-.floor-atlas-icon-button:disabled {
+.floor-atlas-icon-button[aria-disabled='true'],
+.floor-atlas-action[aria-disabled='true'] {
   opacity: .42;
   cursor: default;
+  filter: none;
 }
 
 .floor-atlas-close {
@@ -702,6 +704,14 @@ button.floor-atlas-boss-choice:hover {
   margin: 0;
   color: var(--floor-muted);
   font-size: 12px;
+}
+
+.floor-atlas-art-status:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
 }
 
 @media (max-width: 980px) {

@@ -163,8 +163,8 @@ export function openInstanceFloorView(dialog, {
   const passagesSection = element('section', 'floor-atlas-passages');
   const passageList = element('ul', 'floor-atlas-passage-list');
   passagesSection.append(element('h3', 'floor-atlas-section-title', label('Passages')), passageList);
-  const artworkStatus = element('p', 'floor-atlas-art-status', label('Map artwork unavailable'));
-  artworkStatus.hidden = true;
+  const artworkStatus = element('p', 'floor-atlas-art-status');
+  artworkStatus.setAttribute('role', 'status');
   const openFloor = button('floor-atlas-action floor-atlas-action--primary', label('Open floor map'));
   openFloor.hidden = !onOpenFloor;
   const streetView = button('floor-atlas-action', label('Street View'), label('Open instance Street View'));
@@ -223,10 +223,7 @@ export function openInstanceFloorView(dialog, {
     listen(map, 'error', () => {
       view.unavailable = true;
       board.dataset.unavailable = 'true';
-      if (index === selectedIndex) {
-        artworkStatus.hidden = false;
-        actions.hidden = false;
-      }
+      if (index === selectedIndex) updateFloorActions(view);
       schedulePaint();
     });
     if (floor.image) map.src = floor.image;
@@ -475,7 +472,14 @@ export function openInstanceFloorView(dialog, {
     }
   }
 
+  function updateFloorActions(view) {
+    artworkStatus.textContent = view.unavailable ? label('Map artwork unavailable') : '';
+    openFloor.setAttribute('aria-disabled', String(view.unavailable));
+    actions.hidden = !onOpenFloor && !onStreetView && !view.unavailable;
+  }
+
   function selectFloor(index, notify = true, { keepArrival = false } = {}) {
+    if (notify && index === selectedIndex && !keepArrival) return;
     const previousIndex = selectedIndex;
     selectedIndex = index;
     const keepNative = previousIndex !== index && displayNative && Boolean(views[index].minimapSource);
@@ -495,8 +499,7 @@ export function openInstanceFloorView(dialog, {
     }
     floorName.textContent = selected.floor.name;
     floorName.hidden = floors.length === 1 && selected.floor.name === title;
-    artworkStatus.hidden = !selected.unavailable;
-    actions.hidden = !onOpenFloor && !onStreetView && !selected.unavailable;
+    updateFloorActions(selected);
 
     for (const view of views) {
       const current = view === selected;
@@ -523,7 +526,10 @@ export function openInstanceFloorView(dialog, {
     bossSection.hidden = !bossList.childElementCount;
     selectBoss(previousIndex === selectedIndex ? selectedBoss : null);
     renderPassages(selected);
-    selected.choice.scrollIntoView?.({ block: 'nearest' });
+    const listRect = floorList.getBoundingClientRect();
+    const choiceRect = selected.choice.getBoundingClientRect();
+    if (choiceRect.top < listRect.top) floorList.scrollTop += choiceRect.top - listRect.top;
+    else if (choiceRect.bottom > listRect.bottom) floorList.scrollTop += choiceRect.bottom - listRect.bottom;
     refreshMode();
     if (keepNative) showNativeMinimap();
     if (notify) onSelectFloor?.(selected.floor);
@@ -626,8 +632,8 @@ export function openInstanceFloorView(dialog, {
       if (!cutawayCanvas.hidden) cutaway.paint({ width, height, floors: layers, connections, wallHeightScale: Number(walls) });
     }
     compassRing.style.transform = `rotate(${camera.yaw}deg)`;
-    zoomOut.disabled = camera.zoom <= .68;
-    zoomIn.disabled = camera.zoom >= 2.5;
+    zoomOut.setAttribute('aria-disabled', String(camera.zoom <= .68));
+    zoomIn.setAttribute('aria-disabled', String(camera.zoom >= 2.5));
   }
 
   function combinedBounds(frames) {
@@ -699,6 +705,7 @@ export function openInstanceFloorView(dialog, {
     schedulePaint();
   });
   listen(stage, 'click', event => {
+    if (event.target.closest('.floor-atlas-controls, .floor-atlas-pin, .floor-atlas-link')) return;
     if (event.detail && performance.now() - lastOrbit < 210) {
       event.stopPropagation();
       return;
@@ -722,14 +729,17 @@ export function openInstanceFloorView(dialog, {
     Home: resetCamera,
   };
   listen(stage, 'keydown', event => {
-    if (!nativeMap.hidden || event.target !== stage || !Object.hasOwn(shortcuts, event.key)) return;
+    if (!nativeMap.hidden) return;
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target !== stage && !event.target.closest('.floor-atlas-board')) return;
+    if (!Object.hasOwn(shortcuts, event.key)) return;
     event.preventDefault();
     shortcuts[event.key]();
   });
   listen(rotateLeft, 'click', () => moveCamera(-15, 0));
   listen(rotateRight, 'click', () => moveCamera(15, 0));
-  listen(zoomOut, 'click', () => moveCamera(0, 0, -.18));
-  listen(zoomIn, 'click', () => moveCamera(0, 0, .18));
+  listen(zoomOut, 'click', () => { if (camera.zoom > .68) moveCamera(0, 0, -.18); });
+  listen(zoomIn, 'click', () => { if (camera.zoom < 2.5) moveCamera(0, 0, .18); });
   listen(reset, 'click', resetCamera);
   listen(cutawayMode, 'click', () => {
     ++nativeRequest;
@@ -767,8 +777,10 @@ export function openInstanceFloorView(dialog, {
     selectBoss(floor.bosses[Number(boss.dataset.bossIndex)]);
   });
   listen(openFloor, 'click', () => {
+    const selected = views[selectedIndex];
+    if (selected.unavailable || !onOpenFloor) return;
     dialog.close();
-    onOpenFloor?.(views[selectedIndex].floor);
+    onOpenFloor(selected.floor);
   });
   listen(streetView, 'click', () => {
     dialog.close();

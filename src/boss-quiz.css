@@ -1549,6 +1549,10 @@ html {
 
 /* PURE PITCH-BLACK POKÉMON SILHOUETTE + WHITE/CYAN HALO RENDERED IN WEBGL
    (cross-browser safe: avoids Safari/WebKit ignoring CSS filters on WebGL canvases) */
+.bq-model-host.is-unavailable {
+  visibility: hidden;
+}
+
 .bq-stage[data-phase="mystery"] .bq-model-host {
   pointer-events: none;
   animation: bq-silhouette-breathe 3.2s ease-in-out infinite;

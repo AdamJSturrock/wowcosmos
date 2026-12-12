@@ -68,6 +68,12 @@ test('companion charts retain their canonical floor and the rest of the instance
   assert.equal(antorus.activeFloor, 10);
   assert.equal(antorus.floors.length, 12);
   assert.equal(antorus.floors[3].mapId, 'elunaria');
+  assert.deepEqual(floorStack(state, 'antorus').floors, antorus.floors);
+  assert.equal(antorus.floors[9].image, antorus.chart.instanceFloors[0].image);
+
+  const throne = floorStack(state, 'throne-of-the-tides');
+  assert.equal(throne.floors[1].mapId, 'throne-of-neptulon');
+  assert.deepEqual(floorStack(state, throne.floors[1].mapId).floors, throne.floors);
 });
 
 test('Classic and Forever stacks use Classic art and its corresponding encounter coordinates', () => {

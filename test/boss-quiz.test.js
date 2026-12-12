@@ -23,6 +23,7 @@ import {
   formatBossSocialShare,
   getPoolForDifficulty,
   maxPossibleScore,
+  quizTimeRemaining,
   scoreBossAnswer,
   selectRoundBosses,
   silhouetteYawTwist,
@@ -58,6 +59,36 @@ import worker from '../server/worker.js';
 import { booksById } from '../scripts/library-catalog.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { loadCatalogShard } from '../src/boss-viewer-3d.js';
+
+import { isPracticeDailyChallenge, waitForQuizAsset } from '../src/boss-quiz.js';
+
+test('a stalled quiz asset reaches the fallback deadline', async () => {
+  const stalled = new Promise(() => {});
+  await assert.rejects(waitForQuizAsset(stalled, 20), { name: 'TimeoutError' });
+  assert.equal(await waitForQuizAsset(Promise.resolve('ready'), 20), 'ready');
+});
+
+test('quiz timing uses the input clock and expires before a delayed animation frame', () => {
+  const startedAt = 100;
+  assert.equal(quizTimeRemaining(12, startedAt, 1100), 11);
+  assert.equal(quizTimeRemaining(12, startedAt, 12100), 0);
+  assert.equal(quizTimeRemaining(12, startedAt, 12300), 0);
+});
+
+test('a shared daily seed from an older day is playable as practice', () => {
+  const today = new Date('2026-12-07T12:00:00Z');
+  const yesterday = new Date('2026-12-06T12:00:00Z');
+  const config = { mode: 'daily', difficulty: 'hard', variant: 'raid-boss' };
+  const daily = date => ({
+    ...config,
+    seed: dailySeedForDate(date, config.difficulty, config.variant),
+    dailyNum: dailyNumberForDate(date),
+  });
+  assert.equal(isPracticeDailyChallenge(daily(today), today), false);
+  assert.equal(isPracticeDailyChallenge(daily(yesterday), today), true);
+  assert.equal(isPracticeDailyChallenge({ ...daily(yesterday), dailyNum: dailyNumberForDate(today) }, today), true);
+  assert.equal(isPracticeDailyChallenge({ ...daily(yesterday), mode: 'endless' }, today), false);
+});
 
 test('quiz catalog requests share pending work, retry failures and retain successes', async (t) => {
   const entries = { 'pet-101': { name: 'Critter' } };

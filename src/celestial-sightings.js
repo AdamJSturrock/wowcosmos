@@ -40,7 +40,13 @@ function storedValue(storage, key) {
 }
 
 function saveValue(storage, key, value) {
-  try { storage?.setItem(key, value); } catch { /* Keep the current session playable. */ }
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function removeValue(storage, key) {
@@ -94,26 +100,51 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
   const existing = storedProgress(storage);
   const saved = existing || { found: [], revision: 0, previous: [] };
   let placements = saved.placements || { ...saved.unknownPlacements, ...shuffleAnchors(random) };
-  const found = new Set(saved.found);
+  let found = new Set(saved.found);
   let { revision, previous } = saved;
+  let hasUnsavedProgress = false;
+  let resetSaveFailed = false;
+  const hasKnownFinds = () => [...found].some(id => byId.has(id));
 
   function persist() {
-    saveValue(storage, sightingsKey, JSON.stringify({ placements, found: [...found], revision, previous }));
+    hasUnsavedProgress = !saveValue(storage, sightingsKey, JSON.stringify({ placements, found: [...found], revision, previous }));
   }
   if (!existing?.placements) persist();
 
   function refresh() {
     const current = storedProgress(storage);
-    if (!current || current.revision < revision) return;
+    if (!current || current.revision < revision) {
+      if (hasUnsavedProgress) persist();
+      return;
+    }
     placements = current.placements || { ...placements, ...current.unknownPlacements };
     if (current.revision > revision) {
       revision = current.revision;
+      hasUnsavedProgress = false;
+      resetSaveFailed = false;
       found.clear();
     }
-    previous = current.previous;
     const storedFound = new Set(current.found);
     for (const id of storedFound) found.add(id);
-    if (found.size > storedFound.size) persist();
+    previous = hasKnownFinds() ? [] : current.previous;
+    if (hasUnsavedProgress || found.size > storedFound.size) persist();
+  }
+
+  function restartWith(nextFound, undoSnapshot) {
+    const nextRevision = revision + 1;
+    resetSaveFailed = Boolean(storage) && !saveValue(storage, sightingsKey, JSON.stringify({
+      placements, found: [...nextFound], revision: nextRevision, previous: undoSnapshot,
+    }));
+    if (resetSaveFailed) return false;
+    found = nextFound;
+    previous = undoSnapshot;
+    revision = nextRevision;
+    hasUnsavedProgress = !storage;
+    return true;
+  }
+
+  function canUndoRestart() {
+    return !hasKnownFinds() && previous.some(id => byId.has(id));
   }
 
   function nextSighting(after) {
@@ -131,30 +162,29 @@ export function createSightingsProgress({ storage, random = Math.random } = {}) 
     },
     nextSighting,
     refresh,
-    get canUndoRestart() { return found.size === 0 && previous.length > 0; },
+    get canUndoRestart() { return canUndoRestart(); },
+    get hasUnsavedProgress() { return hasUnsavedProgress; },
+    get resetSaveFailed() { return resetSaveFailed; },
     restart() {
       refresh();
-      if (!found.size) return false;
-      previous = [...found];
-      found.clear();
-      revision++;
-      persist();
-      return true;
+      resetSaveFailed = false;
+      if (!hasKnownFinds()) return false;
+      return restartWith(
+        new Set([...found].filter(id => !byId.has(id))),
+        [...found].filter(id => byId.has(id)),
+      );
     },
     undoRestart() {
       refresh();
-      if (found.size || !previous.length) return false;
-      for (const id of previous) found.add(id);
-      previous = [];
-      revision++;
-      persist();
-      return true;
+      resetSaveFailed = false;
+      if (!canUndoRestart()) return false;
+      return restartWith(new Set([...found, ...previous]), []);
     },
     collect(id) {
       if (!byId.has(id)) return null;
       refresh();
       if (found.has(id)) return null;
-      const first = ![...found].some(existingId => byId.has(existingId));
+      const first = !hasKnownFinds();
       found.add(id);
       previous = [];
       persist();
@@ -208,13 +238,19 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements, na
     getClue: id => tr(clueForSighting(id, progress.placements)),
     nextSighting: progress.nextSighting,
     canUndoRestart: () => progress.canUndoRestart,
+    hasUnsavedProgress: () => progress.hasUnsavedProgress,
+    resetSaveFailed: () => progress.resetSaveFailed,
+    refreshProgress: refreshFromStorage,
     restart() {
-      if (progress.restart()) playing?.pause();
+      const restarted = progress.restart();
+      if (restarted) playing?.pause();
       notify();
+      return restarted;
     },
     undoRestart() {
-      progress.undoRestart();
+      const restored = progress.undoRestart();
       notify();
+      return restored;
     },
     playSound(cue) {
       if (!soundEnabled || !cuePaths[cue] || navigator.userActivation?.hasBeenActive === false) return;
@@ -261,15 +297,20 @@ export function createCelestialSightings({ fleet, openHunt, openAchievements, na
     for (const update of subscribers) update();
   }
 
+  function refreshFromStorage() {
+    progress.refresh();
+    notify();
+  }
   window.addEventListener('storage', event => {
-    if (event.key === sightingsKey) {
-      progress.refresh();
-      notify();
-    } else if (event.key === soundKey) {
+    if (event.key === sightingsKey) refreshFromStorage();
+    else if (event.key === soundKey) {
       soundEnabled = storedValue(storage, soundKey) !== 'off';
       if (!soundEnabled) playing?.pause();
       book.refresh();
     }
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refreshFromStorage();
   });
 
   function shipAt(region) {

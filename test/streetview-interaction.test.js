@@ -135,6 +135,7 @@ test('an interrupted panorama walk settles, and a newer jump invalidates the nex
   const host = element();
   const loaded = [];
   const requestedImages = [];
+  const zoom = [];
   class Renderer {
     domElement = element('canvas');
     setPixelRatio() {}
@@ -164,6 +165,7 @@ test('an interrupted panorama walk settles, and a newer jump invalidates the nex
   });
   const stage = createStandalonePanoStage(host, {
     loadEngine,
+    onFovChange: fov => zoom.push(fov),
     onLoadStateChange: ({ status, node }) => {
       if (status === 'mid' || status === 'full') loaded.push(node.id);
     },
@@ -185,6 +187,20 @@ test('an interrupted panorama walk settles, and a newer jump invalidates the nex
     assert.deepEqual(loaded, ['walk', 'jump']);
     assert.deepEqual(requestedImages, ['/walk.webp', '/missing.webp', '/jump-full.webp']);
     assert.equal(curtain.classList.has('is-active'), false);
+
+    const pointer = (type, pointerId, clientX) => emit(host, type, { pointerId, clientX, clientY: 40 });
+    pointer('pointerdown', 1, 100);
+    pointer('pointerdown', 2, 140);
+    pointer('pointermove', 2, 141);
+    pointer('pointerdown', 3, 240);
+    pointer('pointerup', 1, 100);
+    pointer('pointermove', 2, 142);
+    assert.equal(zoom.length, 2);
+    assert.ok(Math.abs(zoom[1] - zoom[0]) < 0.2, 'A changed pinch pair should not jump in zoom');
+    emit(window, 'blur');
+    assert.equal(host.classList.has('is-dragging'), false);
+    pointer('pointermove', 2, 172);
+    assert.equal(zoom.length, 2);
   } finally {
     stage.dispose();
   }
@@ -192,7 +208,7 @@ test('an interrupted panorama walk settles, and a newer jump invalidates the nex
 
 function fakeDialog(t, options) {
   const element = dom(t, options);
-  unlockGameAchievement(['streetview-first-walk', 'streetview-vista:old', 'streetview-vista:new', 'streetview-vista:pano'], { silent: true });
+  unlockGameAchievement(['streetview-first-walk', 'streetview-live-3d', 'streetview-vista:old', 'streetview-vista:new', 'streetview-vista:pano'], { silent: true });
   const dialog = element('dialog');
   const host = element();
   const error = element('section');
@@ -282,6 +298,97 @@ test('viewer falls back to 360° when Live 3D cannot load, and Vistas restores f
     assert.equal(emit(dialog, 'keydown', { key: 'Escape' }).defaultPrevented, true);
     assert.equal(document.activeElement, trigger);
     assert.equal(viewer.isOpen(), true);
+  } finally {
+    viewer.dispose();
+  }
+});
+
+test('Street View requests fullscreen on its viewport and exits if the viewer closes', async t => {
+  const { dialog } = fakeDialog(t);
+  const viewport = document.createElement('div');
+  const fullscreen = document.createElement('button');
+  dialog.selectors.set('.sv-viewport', viewport);
+  dialog.selectors.set('[data-sv-action="fullscreen"]', fullscreen);
+  document.fullscreenEnabled = true;
+  let requests = 0;
+  let exits = 0;
+  let finishRequest;
+  viewport.requestFullscreen = () => {
+    ++requests;
+    return new Promise(resolve => {
+      finishRequest = () => {
+        document.fullscreenElement = viewport;
+        document.dispatchEvent(new Event('fullscreenchange'));
+        resolve();
+      };
+    });
+  };
+  document.exitFullscreen = async () => {
+    ++exits;
+    document.fullscreenElement = null;
+    document.dispatchEvent(new Event('fullscreenchange'));
+  };
+  const viewer = createStreetViewViewer({ dialog, createPanoStage: () => makeStage(async () => {}) });
+  try {
+    await viewer.open(pano('pano'), { mode: 'pano' });
+    assert.equal(fullscreen.hidden, false);
+    fullscreen.click();
+    fullscreen.click();
+    assert.equal(requests, 1);
+    finishRequest();
+    await Promise.resolve();
+    assert.equal(fullscreen.attributes.get('aria-pressed'), 'true');
+    viewer.close();
+    assert.equal(exits, 1);
+    assert.equal(fullscreen.attributes.get('aria-pressed'), 'false');
+
+    await viewer.open(pano('pano'), { mode: 'pano' });
+    fullscreen.click();
+    assert.equal(requests, 2);
+    viewer.close();
+    finishRequest();
+    await Promise.resolve();
+    assert.equal(exits, 2);
+    assert.equal(document.fullscreenElement, null);
+  } finally {
+    viewer.dispose();
+  }
+});
+
+test('Street View flight buttons release only fingers that pressed them', async t => {
+  const { dialog } = fakeDialog(t, { width: 390, hostname: 'localhost' });
+  const { createStreetViewViewer: createLocalViewer } = await import('../src/streetview-viewer.js?test-local-viewer');
+  const up = document.createElement('button');
+  const down = document.createElement('button');
+  dialog.selectors.set('[data-sv-touch-up]', up);
+  dialog.selectors.set('[data-sv-touch-down]', down);
+  const movements = [];
+  const viewer = createLocalViewer({
+    dialog,
+    createPanoStage: () => makeStage(async () => {}),
+    loadLive3D: async () => ({
+      createLive3DWorldStage: () => ({
+        setNavMode() {},
+        loadLocation: async () => true,
+        dispose() {},
+        resize() {},
+        setVirtualMove(x, y, z) { movements.push(z); },
+      }),
+    }),
+  });
+  try {
+    await viewer.open(pano('pano'), { mode: 'live3d', navMode: 'fly' });
+    assert.equal(viewer.getViewMode(), 'live3d');
+    emit(up, 'pointerdown', { pointerId: 1 });
+    assert.equal(movements.at(-1), 1);
+    emit(up, 'pointercancel', { pointerId: 2 });
+    assert.equal(movements.at(-1), 1);
+    emit(down, 'pointerdown', { pointerId: 2 });
+    assert.equal(movements.at(-1), 0);
+    emit(down, 'lostpointercapture', { pointerId: 2 });
+    assert.equal(movements.at(-1), 1);
+    emit(up, 'pointerup', { pointerId: 1 });
+    assert.equal(movements.at(-1), 0);
   } finally {
     viewer.dispose();
   }

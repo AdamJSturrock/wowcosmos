@@ -33,3 +33,23 @@ export function writeComparison(params, state) {
     params.set('chsrc', state.compareHeightSource);
   }
 }
+
+export function createModelGraphicsNotice(errorOverlay, retryButton, onRetry) {
+  if (!errorOverlay?.parentElement) return null;
+  const notice = document.createElement('div');
+  notice.className = errorOverlay.className;
+  notice.dataset.modelGraphicsLost = '';
+  notice.hidden = true;
+  notice.style.zIndex = '13';
+  const message = document.createElement('p');
+  message.setAttribute('role', 'alert');
+  message.textContent = '3D graphics stopped responding.';
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = retryButton?.className || '';
+  retry.textContent = retryButton?.textContent || 'Retry';
+  retry.addEventListener('click', onRetry);
+  notice.append(message, retry);
+  errorOverlay.parentElement.append(notice);
+  return notice;
+}
