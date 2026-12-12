@@ -44,6 +44,8 @@ import { expansionReleasePaths, renderExpansionReleasePage } from './scripts/exp
 import { renderFaqPage } from './scripts/faq-page.js';
 import { renderDataAtlasPage } from './scripts/data-atlas-page.js';
 import { buildDataAtlasReports } from './scripts/data-atlas-reports.js';
+import { questHelpPaths } from './scripts/quest-help-content.js';
+import { renderQuestHelpPage } from './scripts/quest-help-page.js';
 import { questChainPages } from './scripts/quest-chains.js';
 import { renderQuestChainsPage } from './scripts/quest-chains-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
@@ -419,6 +421,12 @@ async function handleRequest(request, response) {
     } else if (path === dataAtlasPath) {
       const body = renderDataAtlasPage(origin, await buildDataAtlasReports());
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
+    } else if (questHelpPaths.includes(policyPath)) {
+      if (!basePath.endsWith('/')) {
+        response.writeHead(308, { Location: path + '/' + url.search }).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestHelpPage(policyPath, origin, locale));
     } else if (path === faqPath || path === faqPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
     } else if (path === basePath && itemPaths.includes(policyPath)) {

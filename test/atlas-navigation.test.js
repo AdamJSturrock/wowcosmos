@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { waitForAtlasArtwork } from '../src/atlas-loading.js';
-import { atlasNavigationUrl, atlasRoute, atlasUrl, instanceFloorFromSearch, instanceFloorSearch, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from '../src/atlas-url.js';
+import { atlasNavigationUrl, atlasRoute, atlasUrl, clearQuestSearch, instanceFloorFromSearch, instanceFloorSearch, questIdFromSearch, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from '../src/atlas-url.js';
 
 test('back from an audio tour leaves the browser destination intact', () => {
   assert.equal(tourExitUrl('#classic/kalimdor', '?ref=home'), null);
@@ -34,6 +34,16 @@ test('instance floor query accepts only positive integers and leaves the first f
   assert.equal(instanceFloorSearch('?ref=abc&sv=node', 4), '?ref=abc&sv=node&floor=4');
   assert.equal(instanceFloorSearch('?floor=4&ref=abc', 1), '?ref=abc');
   assert.equal(instanceFloorSearch('?floor=4&floor=9&ref=abc', 4), '?floor=4&ref=abc');
+});
+
+test('a shared quest link uses a single numeric ID and leaves other options intact', () => {
+  assert.equal(questIdFromSearch('?quest=4921&ref=guide'), 4921);
+  for (const invalid of ['', '0', '01', '-1', '1e2', '2.5', '1234567890', '4&quest=7']) {
+    assert.equal(questIdFromSearch('?quest=' + invalid), null);
+  }
+  assert.equal(questIdFromSearch('?ref=guide'), null);
+  assert.equal(clearQuestSearch('?quest=4921&ref=guide'), '?ref=guide');
+  assert.equal(clearQuestSearch('?quest=4921'), '');
 });
 
 test('blank panorama camera parameters keep the location defaults', () => {

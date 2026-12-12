@@ -84,6 +84,31 @@ test('discovery ranks prefix matches and respects the era and focused zone', asy
   assert.equal(state.gathering.poiCategories['prof-trainer'], false);
   assert.equal(state.gathering.pinnedSearch.label, 'Dark Portal Trainer');
 
+  await ui.restoreLinkedQuest(99999, () => true);
+  assert.equal(state.gathering.activeQuestId, null);
+  assert.equal(state.gathering.pinnedSearch.label, 'Dark Portal Trainer');
+
+  await ui.restoreLinkedQuest(101, () => false);
+  assert.equal(state.gathering.activeQuestId, null);
+
+  const previousWindow = globalThis.window;
+  globalThis.window = { innerWidth: 600 };
+  t.after(() => {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  });
+  nodeCard.classList.add = () => {};
+  nodeCard.style = { setProperty() {} };
+  nodeCard.dataset = {};
+  await ui.restoreLinkedQuest(101, () => true);
+  assert.equal(state.gathering.activeQuestId, 101);
+  assert.equal(state.gathering.pinnedSearch, null);
+  assert.equal(nodeCard.hidden, false);
+  assert.match(nodeCard.innerHTML, /Dark Portal Supply Run/);
+  await ui.restoreLinkedQuest(null, () => true);
+  assert.equal(state.gathering.activeQuestId, null);
+  assert.equal(nodeCard.hidden, true);
+
   state.region = 'outland';
   state.zone = 'zangarmarsh';
   ui.renderPanel();

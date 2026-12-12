@@ -108,6 +108,7 @@ export default {
     "videos.playAria": "{title} abspielen"
   },
   "strings": {
+    "Quest Help": "Quest-Hilfe",
     "Close video player": "Videoplayer schließen",
     "No community artworks yet.": "Noch keine Werke aus der Community.",
     "Artwork failed to load.": "Das Bild konnte nicht geladen werden.",

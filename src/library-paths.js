@@ -4,6 +4,7 @@ export const atlasRootPath = '/atlas/';
 export const expansionsPath = '/expansions/';
 export const faqPath = '/faq/';
 export const dataAtlasPath = '/data/';
+export const questHelpPath = '/quests/';
 export const questChainsPath = '/quest-chains/';
 export const guidesPath = '/guides/';
 export const fieldGuidePath = `${guidesPath}field-guide/`;

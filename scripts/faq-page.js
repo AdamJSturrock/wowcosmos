@@ -1,6 +1,6 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
-import { atlasRootPath, faqPath, itemLootPath, itemsPath } from '../src/library-paths.js';
+import { atlasRootPath, faqPath, itemLootPath, itemsPath, questHelpPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { faqAnswers, faqCategories } from './faq-data.js';
 import { homeSocialImagePath } from './home-page.js';
@@ -43,8 +43,24 @@ function renderAnswer({ id, question, answer, terms, explore, actions, details }
 export function renderFaqPage(origin) {
   const canonical = new URL(faqPath, origin).href;
   const image = new URL(homeSocialImagePath, origin).href;
+  const linkedData = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    name: 'World of Warcraft FAQ',
+    description,
+    url: canonical,
+    inLanguage: 'en',
+    mainEntity: faqAnswers.map(({ id, question, answer }) => ({
+      '@type': 'Question',
+      url: new URL('#' + id, canonical).href,
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  };
   return renderCataloguePage({
     page: 'WoW FAQ',
+    basePath: faqPath,
+    localized: false,
     head: `
       <title>${escape(title)}</title>
       <meta name="description" content="${escape(description)}">
@@ -54,7 +70,8 @@ export function renderFaqPage(origin) {
       <meta property="og:description" content="${escape(description)}">
       <meta property="og:url" content="${escape(canonical)}">
       <meta property="og:image" content="${escape(image)}">
-      <meta name="twitter:card" content="summary_large_image">`,
+      <meta name="twitter:card" content="summary_large_image">
+      <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>`,
     assets: `
       <link rel="stylesheet" href="/src/faq.css">
       <script type="module" src="/src/faq.js"></script>`,
@@ -75,6 +92,7 @@ export function renderFaqPage(origin) {
       </header>
       <div class="faq-content faq-width">
         <nav class="faq-categories faq-database-links" aria-label="Explore the Warcraft database">
+          <a href="${questHelpPath}">Quest help</a>
           <a href="${itemsPath}">Item and mount guides</a>
           <a href="${itemLootPath}">Retail loot lookup</a>
           <a href="${atlasRootPath}">Find a place in the Atlas</a>

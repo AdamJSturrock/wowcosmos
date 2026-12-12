@@ -15,6 +15,8 @@ import { expansionReleasePaths, renderExpansionReleasePage } from './expansion-p
 import { renderFaqPage } from './faq-page.js';
 import { renderDataAtlasPage } from './data-atlas-page.js';
 import { buildDataAtlasReports } from './data-atlas-reports.js';
+import { questHelpPaths } from './quest-help-content.js';
+import { renderQuestHelpPage } from './quest-help-page.js';
 import { questChainPages } from './quest-chains.js';
 import { renderQuestChainsPage } from './quest-chains-page.js';
 import { guideRoutes } from './guide-catalogue.js';
@@ -254,6 +256,11 @@ await Promise.all([
     const modelsEmbedDocsDir = new URL(localizePath(modelsEmbedDocsPath, locale).slice(1), output);
     await mkdir(modelsEmbedDocsDir, { recursive: true });
     await writeFile(new URL('index.html', modelsEmbedDocsDir), renderModelsEmbedDocsPage(origin, locale));
+    for (const path of questHelpPaths) {
+      const directory = new URL(localizePath(path, locale).slice(1), output);
+      await mkdir(directory, { recursive: true });
+      await writeFile(new URL('index.html', directory), renderQuestHelpPage(path, origin, locale));
+    }
     for (const archivePath of archivePaths) {
       const archiveDir = new URL(localizePath(archivePath, locale).slice(1), output);
       await mkdir(archiveDir, { recursive: true });

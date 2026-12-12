@@ -6,6 +6,7 @@ export default {
     "gallery.moreTours": "+{count} recorridos",
   },
   strings: {
+    "Find quest objectives and get past stuck steps": "Encuentra los objetivos y resuelve los pasos atascados",
     "World of Warcraft Art Gallery": "Galería de arte de World of Warcraft",
     "Explore World of Warcraft concept art, character portraits, raid bosses and scenes from Azeroth, with official Blizzard artwork and WoWCosmos fan art.": "Explora arte conceptual de World of Warcraft, retratos, jefes de banda y escenas de Azeroth, con ilustraciones oficiales de Blizzard y arte de WoWCosmos.",
     "Jaina Proudmoore raises an icy staff amid crashing waves.": "Jaina Valiente alza un bastón de hielo entre las olas.",

@@ -311,6 +311,7 @@ export function renderAtlasNewsPage(path, origin) {
 
   return renderCataloguePage({
     page: 'Warcraft News',
+    basePath: path,
     localized: false,
     head: `
       <title>${escape(title)}</title>

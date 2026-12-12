@@ -183,6 +183,19 @@ export function renderArchivesPage(origin, locale = DEFAULT_LOCALE) {
   const exhibits = archiveExhibits.filter(exhibit => exhibit.steps.length);
   return renderPage({
     origin, locale, path: archivesPath, title, summary,
+    linkedData: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: title,
+      description: summary,
+      url: new URL(localizePath(archivesPath, locale), origin).href,
+      inLanguage: locale,
+      hasPart: collections.map(collection => ({
+        '@type': 'CollectionPage',
+        name: archiveText(collection.title, locale),
+        url: new URL(archiveCollectionPath(collection.id, locale), origin).href,
+      })),
+    },
     body: `${hero({ title, summary, image: archiveArt, locale, actions: [
       exhibits.length ? action('#exhibits', archiveText('Explore exhibits', locale), { icon: 'compass-needle', primary: true }) : '',
       archiveWorks.length ? action('#browse', archiveText('Browse the Archives', locale), { icon: 'search', primary: !exhibits.length }) : '',

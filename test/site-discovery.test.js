@@ -18,6 +18,7 @@ import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
 import { archivePaths, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
+import { questHelpPaths } from '../src/quest-help-links.js';
 import {
   addonPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
   playPath, spacePath, storeDigitalPath, storePath, triviaPath, videosPath, videoWatchPath,
@@ -46,7 +47,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, spacePath, addonPath,
     ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath,
     ...loreVideos.map(video => videoWatchPath(video.id)), merchandisePath, storePath, storeDigitalPath,
-    communityPath, ...archivePaths, '/terms/', '/privacy/',
+    communityPath, ...archivePaths, ...questHelpPaths, '/terms/', '/privacy/',
   ];
   for (const locale of LOCALES) {
     const sitemap = siteDiscovery.get(`/sitemap-${locale}.xml`).render(productionOrigin);

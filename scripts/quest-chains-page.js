@@ -2,6 +2,7 @@ import { escape } from '../src/cartography.js';
 import { questChainsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { chainPath, defiasChain, editions } from './quest-chains.js';
+import { questGuidePathFor } from '../src/quest-help-links.js';
 
 const questTitle = 'The Defias Brotherhood';
 const title = 'Quest Chains';
@@ -31,11 +32,13 @@ function renderMap(zoneId, zone, pins) {
   </section>`;
 }
 
-function renderStep(step, zones) {
+function renderStep(step, zones, edition) {
+  const helpPath = questGuidePathFor(step.id, edition.id);
   return `<li class="qc-step" id="step-${step.number}" data-chain-step="${step.number}">
     <header><h3>${escape(step.title)}</h3><label data-chain-control hidden><input type="checkbox" data-chain-check="${step.number}"> Done<span class="qc-sr"> with step ${step.number}</span></label></header>
     <p>${escape(step.text)}</p>
     <ul class="qc-stops">${step.points.map(point => `<li><span>${point.role}</span> <strong>${escape(point.name)}</strong> <a href="${zones[point.zone].path}">${escape(zones[point.zone].title)}</a> <small>${formatCoord(point.x)}, ${formatCoord(point.y)}</small></li>`).join('')}</ul>
+    ${helpPath ? `<a class="qc-link" href="${escape(helpPath)}">Help finding the Defias Traitor</a>` : ''}
     ${step.indoor ? '<a class="qc-link" href="/atlas/retail/deadmines/">Open the Deadmines map</a>' : ''}
   </li>`;
 }
@@ -46,8 +49,18 @@ export function renderQuestChainsPage(origin, edition) {
   const pageTitle = edition ? `${questTitle} Quest Chain in ${edition.title}` : `World of Warcraft ${title}`;
   const chain = edition ? defiasChain(edition) : null;
   const summary = edition ? `Follow all seven Alliance quests from Sentinel Hill to the Deadmines in ${edition.title}. Includes map coordinates and copyable /way commands.` : description;
+  const linkedData = {
+    '@context': 'https://schema.org',
+    '@type': edition ? 'Article' : 'CollectionPage',
+    name: pageTitle,
+    description: summary,
+    url: canonical,
+    inLanguage: 'en',
+    ...(edition ? { headline: pageTitle, mainEntityOfPage: canonical } : {}),
+  };
   return renderCataloguePage({
     page: 'Quest Chains',
+    basePath: path,
     localized: false,
     head: `<title>${escape(pageTitle)} · WoWCosmos</title>
       <meta name="description" content="${escape(summary)}">
@@ -56,7 +69,8 @@ export function renderQuestChainsPage(origin, edition) {
       <meta property="og:title" content="${escape(pageTitle)}">
       <meta property="og:description" content="${escape(summary)}">
       <meta property="og:url" content="${escape(canonical)}">
-      <meta property="og:image" content="${escape(new URL('/social/home.png', origin).href)}">`,
+      <meta property="og:image" content="${escape(new URL('/social/home.png', origin).href)}">
+      <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>`,
     assets: `<link rel="stylesheet" href="/src/quest-chains.css">
       ${edition ? '<script type="module" src="/src/quest-chains.js"></script>' : ''}`,
     body: `<div class="qc">
@@ -75,7 +89,7 @@ export function renderQuestChainsPage(origin, edition) {
         </section>
         <div class="qc-layout">
           <section class="qc-steps" aria-labelledby="qc-steps-title"><header><h2 id="qc-steps-title">Quest order</h2><span data-chain-progress role="status" hidden></span></header>
-            <ol>${chain.route.map(step => renderStep(step, chain.zones)).join('')}</ol>
+            <ol>${chain.route.map(step => renderStep(step, chain.zones, edition)).join('')}</ol>
           </section>
           <section class="qc-maps" aria-labelledby="qc-maps-title"><h2 id="qc-maps-title">Coordinate maps</h2><p>Choose a numbered stop to jump to its quest. Each grid shows coordinates within one zone.</p>
             ${Object.entries(chain.zones).map(([id, zone]) => renderMap(id, zone, chain.pins)).join('')}

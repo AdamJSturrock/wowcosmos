@@ -6,6 +6,7 @@ export default {
     "gallery.moreTours": "+{count} Touren",
   },
   strings: {
+    "Find quest objectives and get past stuck steps": "Finde Questziele und löse Probleme bei einzelnen Schritten",
     "World of Warcraft Art Gallery": "Kunstgalerie zu World of Warcraft",
     "Explore World of Warcraft concept art, character portraits, raid bosses and scenes from Azeroth, with official Blizzard artwork and WoWCosmos fan art.": "Entdecke Konzeptkunst zu World of Warcraft, Charakterporträts, Schlachtzugsbosse und Szenen aus Azeroth. Mit offiziellen Blizzard-Illustrationen und Fan-Art von WoWCosmos.",
     "Jaina Proudmoore raises an icy staff amid crashing waves.": "Jaina Prachtmeer hebt inmitten der Brandung einen eisigen Stab.",

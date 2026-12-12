@@ -17,6 +17,7 @@ import {
   getZoneMatchingNodes,
   getZoneMatchingPois,
   isGatheringActive,
+  loadQuestShard,
   matchesNodeFilter,
   resolvePlaceRect,
   resolveRoutePlan,
@@ -263,6 +264,19 @@ test('all 4 quest dossier shards have valid coordinates, real objectives, 3D mod
   assert.ok(stealing?.qt && stealing.qt.length > 40, 'Stealing Their Thunder should include full quest story text');
   assert.ok(stealing?.o?.some(o => o.n === "Ingvar's Head"), 'Stealing Their Thunder should resolve real Blizzard item objective name');
   assert.equal(stealing?.s?.[5], 24111, 'Stealing Their Thunder should preserve Defender Mordun NPC ID for Wowhead link');
+});
+
+test('Lost in Battle uses an interaction objective with the original map pin', async t => {
+  t.mock.method(globalThis, 'fetch', async url => ({
+    ok: true,
+    json: async () => loadJson(url.split('/').at(-1)),
+  }));
+  for (const edition of ['classic', 'forever']) {
+    const quest = getQuestById(await loadQuestShard(edition), 4921);
+    const corpse = quest.o.find(objective => objective.n === 'Beaten Corpse');
+    assert.equal(corpse.k, 'obj');
+    assert.deepEqual(corpse.p, [493, 503]);
+  }
 });
 
 test('era-aware Ground vs Flying travel mode and CASC A* terrain router detour around cliffs and water', () => {
