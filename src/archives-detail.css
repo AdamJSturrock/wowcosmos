@@ -76,6 +76,14 @@
   object-position: 50% 40%;
 }
 
+.archive-detail-cover {
+  width: min(100%, 260px);
+  justify-self: center;
+}
+
+.archive-detail-cover > div { aspect-ratio: 2 / 3; }
+.archive-detail-cover img { object-fit: contain; }
+
 .archive-detail-figure figcaption {
   margin-top: 8px;
   color: var(--archive-muted);

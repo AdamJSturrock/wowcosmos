@@ -21,7 +21,21 @@ test('Archives offers search, real collection links and a watchable feature befo
   assert.match(lead, /href="\/archives\/collections\/comics\/"/);
   assert.match(lead, /href="\/archives\/black-temple-2020\/"/);
   assert.match(html, /name="description"/);
+  assert.match(html, /<nav class="archive-pagination" aria-label="Archive pages" data-archive-pagination/);
   assert.equal(graphFor(html)[0]['@type'], 'CollectionPage');
+});
+
+test('the archive catalogue reuses work covers and provides a format icon for every card', () => {
+  const html = renderArchiveRoute('/archives/', origin, 'en');
+  const cards = [...html.matchAll(/<li data-archive-item[\s\S]*?<\/li>/g)].map(([card]) => card);
+  const comic = cards.find(card => card.includes('/archives/guldan-and-the-stranger/'));
+  const game = cards.find(card => card.includes('/archives/warcraft-rumble/'));
+  assert.match(comic, /<svg[\s\S]*?src="\/src\/archive-cover-guldan-and-the-stranger\.webp"/);
+  assert.match(game, /data-archive-card-image>[\s\S]*?<svg/);
+  assert.doesNotMatch(game, /<img\b/);
+
+  const detail = renderArchiveRoute('/archives/guldan-and-the-stranger/', origin, 'en');
+  assert.match(detail, /class="archive-detail-figure archive-detail-cover">\s*<div><img src="\/src\/archive-cover-guldan-and-the-stranger\.webp"/);
 });
 
 test('the comics collection renders local covers and keeps every work searchable and linked', () => {
@@ -31,7 +45,7 @@ test('the comics collection renders local covers and keeps every work searchable
   const coverPaths = [...results.matchAll(/src="(\/src\/archive-cover-[^"]+)" alt="" loading="lazy"/g)].map(([, path]) => path);
 
   assert.match(html, /archive-catalogue-comics/);
-  assert.doesNotMatch(html, /data-archive-more/);
+  assert.doesNotMatch(html, /data-archive-pagination/);
   assert.equal((results.match(/data-archive-item/g) || []).length, works.length);
   assert.equal((results.match(/class="archive-comic-cover"/g) || []).length, works.length);
   assert.ok(coverPaths.includes('/src/archive-cover-three-sisters.webp'));
@@ -77,7 +91,7 @@ test('the film record keeps the original link and its player stays click-to-load
   assert.equal(graphFor(html).filter(node => node['@type'] === 'VideoObject').length, 1);
 });
 
-test('switching languages preserves the search and result batch', () => {
+test('switching languages preserves the search and result page', () => {
   const current = new URL('/archives/?q=black+temple&kind=machinima&page=2', origin);
   assert.equal(languagePagePath('/archives/', 'it', current), '/it/archives/?q=black+temple&kind=machinima&page=2');
 });

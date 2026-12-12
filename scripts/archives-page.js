@@ -149,14 +149,11 @@ function workCard(work, locale, { comics = false } = {}) {
   const detail = issue && series
     ? [`${tr(series, locale)} #${issue}`, year]
     : [credit || (series && tr(series, locale)), duration || year];
-  const image = artPath(comics ? work.cover : archiveWorkThumbnail(work));
-  const visual = comics
-    ? `<span class="archive-comic-cover" aria-hidden="true">
-        ${brandIcon(archiveKindIcon(kind), { size: 36 })}
-        ${art(image)}
-      </span>`
-    : image ? `<span class="archive-work-thumb">${art(image)}</span>`
-      : `<span class="archive-work-icon">${brandIcon(archiveKindIcon(kind), { size: 20 })}</span>`;
+  const image = artPath(work.cover) || (!comics && artPath(archiveWorkThumbnail(work)));
+  const visual = `<span class="${comics ? 'archive-comic-cover' : 'archive-work-icon archive-work-thumb'}" aria-hidden="true" data-archive-card-image>
+      ${brandIcon(archiveKindIcon(kind), { size: comics ? 36 : 26 })}
+      ${art(image)}
+    </span>`;
   const format = comics ? displayKind : [displayKind, displayOrigin].filter(Boolean).join(' · ');
   const index = [title, work.title, displayKind, displayOrigin, series, credit, year, summary, ...places.map(place => place.label || place.id.replaceAll('-', ' '))]
     .filter(Boolean).join(' ');
@@ -165,7 +162,7 @@ function workCard(work, locale, { comics = false } = {}) {
   const filters = Object.entries(attributes).filter(([, value]) => value != null)
     .map(([key, value]) => ` data-${key}="${escape(value)}"`).join('');
   return `<li data-archive-item${filters}>
-    <a class="archive-work-card${image && !comics ? ' archive-work-card-illustrated' : ''}" data-format="${escape(kind)}" href="${escape(archiveDestinationPath(work, locale))}">
+    <a class="archive-work-card" data-format="${escape(kind)}" href="${escape(archiveDestinationPath(work, locale))}">
       ${visual}
       <span class="archive-work-caption">
         <span class="archive-work-kind">${escape(format)}</span>
@@ -222,11 +219,12 @@ function catalogue(works, locale, { title = 'Browse the Archives', comics = fals
   return `<section class="archive-section archive-catalogue${comics ? ' archive-catalogue-comics' : ''}" id="browse" aria-labelledby="archive-browse-title" data-archive-catalogue>
     <div class="archive-section-header">
       <h2 id="archive-browse-title" tabindex="-1">${escape(archiveText(title, locale))}</h2>
-      <p class="archive-result-count" aria-live="polite" data-archive-status lang="${escape(locale)}" data-match-one="${escape(archiveText('{count} result', locale))}" data-match-many="${escape(archiveText('{count} results', locale))}" data-batch="${escape(archiveText('Showing {visible} of {count} results', locale))}" hidden></p>
+      <p class="archive-result-count" aria-live="polite" data-archive-status lang="${escape(locale)}" data-match-one="${escape(archiveText('{count} result', locale))}" data-match-many="${escape(archiveText('{count} results', locale))}" data-range="${escape(archiveText('Showing {first}–{last} of {count} results', locale))}" hidden></p>
     </div>
     <ul class="archive-work-grid" role="list" data-archive-results>${works.map(work => workCard(work, locale, { comics })).join('')}</ul>
     <p class="archive-empty" data-archive-empty hidden>${escape(archiveText('No works match these filters.', locale))}</p>
-    ${comics ? '' : `<button type="button" class="archive-button archive-show-more" data-archive-more hidden>${escape(archiveText('Show more', locale))} <span aria-hidden="true">↓</span></button>`}
+    ${comics ? '' : `<nav class="archive-pagination" aria-label="${escape(archiveText('Archive pages', locale))}" data-archive-pagination
+      data-page-label="${escape(archiveText('Page {page}', locale))}" data-previous="${escape(archiveText('Previous page', locale))}" data-next="${escape(archiveText('Next page', locale))}" hidden></nav>`}
   </section>`;
 }
 
@@ -346,11 +344,11 @@ function detailContents(links, locale, label = 'On this page') {
   </nav>`;
 }
 
-function detailImage(image, { alt = '', position = '', caption = '', eager = false } = {}) {
+function detailImage(image, { alt = '', position = '', caption = '', eager = false, cover = false } = {}) {
   const source = artPath(image);
   if (!source) return '';
   const validPosition = /^(?:(?:100|[1-9]?[0-9])%|center|left|right|top|bottom)(?: (?:(?:100|[1-9]?[0-9])%|center|left|right|top|bottom))?$/.test(position);
-  return `<figure class="archive-detail-figure">
+  return `<figure class="archive-detail-figure${cover ? ' archive-detail-cover' : ''}">
     <div><img src="${escape(source)}" alt="${escape(alt)}"${validPosition ? ` style="object-position: ${escape(position)}"` : ''} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></div>
     ${caption ? `<figcaption lang="en">${escape(caption)}</figcaption>` : ''}
   </figure>`;
@@ -696,9 +694,10 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
     return { ...note, title, text, language };
   });
   const editorial = notes.map(section => `<section id="${escape(section.id)}" lang="${escape(section.language)}"><h3>${escape(section.title)}</h3><p>${escape(section.text)}</p></section>`).join('');
-  const thumbnail = archiveWorkThumbnail(work);
+  const thumbnail = archiveWorkThumbnail(work) || artPath(work.cover);
   const illustrated = thumbnail && thumbnail === work.image;
   const image = detailImage(thumbnail, {
+    cover: Boolean(thumbnail && thumbnail === work.cover),
     alt: illustrated ? work.imageAlt : '', position: illustrated ? work.imagePosition : '',
     caption: illustrated && work.imageCaption ? archiveText(work.imageCaption, locale) : '', eager: true,
   });

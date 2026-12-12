@@ -1,9 +1,9 @@
 import { compareMachinima, machinimaSortLabels } from './archives-machinima-order.js';
 import { catalogueSearchText, syncCatalogueFilters } from './catalogue-filters.js';
 
-for (const cover of document.querySelectorAll('.archive-comic-cover img')) {
-  if (cover.complete && !cover.naturalWidth) cover.remove();
-  else cover.addEventListener('error', () => cover.remove(), { once: true });
+for (const image of document.querySelectorAll('[data-archive-card-image] img')) {
+  if (image.complete && !image.naturalWidth) image.remove();
+  else image.addEventListener('error', () => image.remove(), { once: true });
 }
 
 const catalogue = document.querySelector('[data-archive-catalogue]');
@@ -23,7 +23,7 @@ if (form && catalogue) {
   const options = form.querySelector('details');
   const status = catalogue.querySelector('[data-archive-status]');
   const empty = catalogue.querySelector('[data-archive-empty]');
-  const more = catalogue.querySelector('[data-archive-more]');
+  const pagination = catalogue.querySelector('[data-archive-pagination]');
   const heading = catalogue.querySelector('h2');
   const editorial = document.querySelector('[data-archive-editorial]');
   const number = new Intl.NumberFormat(status.lang);
@@ -37,7 +37,7 @@ if (form && catalogue) {
     title: element.dataset.title || element.querySelector('.archive-work-title')?.textContent || '',
     published: element.dataset.published,
     viewCount: element.dataset.views,
-    thumbnail: sort ? element.querySelector('img') : null,
+    thumbnail: element.querySelector('[data-archive-card-image] img'),
   }));
   let page = 1;
   let currentSort;
@@ -56,6 +56,36 @@ if (form && catalogue) {
     page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
   }
 
+  function renderPagination(pageCount) {
+    if (!pagination) return;
+    pagination.hidden = pageCount < 2;
+    if (pagination.hidden) return;
+
+    function pageLink(target, text, label) {
+      const link = document.createElement('a');
+      const url = new URL(location.href);
+      if (target > 1) url.searchParams.set('page', target);
+      else url.searchParams.delete('page');
+      url.hash = catalogue.id;
+      link.href = url.href;
+      link.dataset.archivePage = target;
+      link.textContent = text;
+      link.setAttribute('aria-label', label);
+      if (target === page) link.setAttribute('aria-current', 'page');
+      return link;
+    }
+
+    const links = [];
+    if (page > 1) links.push(pageLink(page - 1, '←', pagination.dataset.previous));
+    const first = Math.max(1, Math.min(page - 2, pageCount - 4));
+    for (let i = first; i <= Math.min(first + 4, pageCount); i += 1) {
+      const label = number.format(i);
+      links.push(pageLink(i, label, pagination.dataset.pageLabel.replace('{page}', label)));
+    }
+    if (page < pageCount) links.push(pageLink(page + 1, '→', pagination.dataset.next));
+    pagination.replaceChildren(...links);
+  }
+
   function filterCatalogue({ sync = true, hash } = {}) {
     const query = catalogueSearchText(search.value);
     const format = kind?.value || '';
@@ -71,30 +101,34 @@ if (form && catalogue) {
     const hasFilters = Boolean(query || format || type || author || order !== 'newest');
     const matches = items.filter(item => (!format || item.kind === format) && (!type || item.origin === type)
       && (!author || item.creator === author) && words.every(word => item.text.includes(word)));
-    page = Math.min(page, Math.max(1, Math.ceil(matches.length / pageSize)));
-    const visible = more ? matches.slice(0, page * pageSize) : matches;
+    const count = matches.length;
+    const pageCount = Math.max(1, Math.ceil(count / pageSize));
+    page = Math.min(page, pageCount);
+    const start = pagination ? (page - 1) * pageSize : 0;
+    const visible = pagination ? matches.slice(start, start + pageSize) : matches;
     const visibleItems = new Set(visible);
     for (const item of items) item.element.hidden = !visibleItems.has(item);
-    for (const item of visible.filter(item => item.thumbnail).slice(0, 3)) item.thumbnail.loading = 'eager';
+    if (page > 1 || sort) {
+      for (const item of visible.filter(item => item.thumbnail?.isConnected).slice(0, 3)) item.thumbnail.loading = 'eager';
+    }
 
-    const count = matches.length;
-    const statusTemplate = (visible.length < count && status.dataset.batch)
+    const statusTemplate = (pagination && pageCount > 1 && status.dataset.range)
       || (count === 1 ? status.dataset.matchOne : status.dataset.matchMany);
     const result = statusTemplate.replace('{count}', number.format(count))
-      .replace('{visible}', number.format(visible.length));
+      .replace('{first}', number.format(start + 1))
+      .replace('{last}', number.format(start + visible.length));
     if (status.textContent !== result) status.textContent = result;
     empty.hidden = count > 0;
-    if (more) more.hidden = visible.length >= count;
     clear.hidden = !hasFilters;
     form.toggleAttribute('data-archive-search-active', hasFilters);
     if (editorial) editorial.hidden = hasFilters;
     if (quickQuery) quickQuery.value = search.value;
     if (sync) syncCatalogueFilters({
-      q: search.value.trim(), kind: format, origin: type, page: more && page > 1 ? page : '',
+      q: search.value.trim(), kind: format, origin: type, page: pagination && page > 1 ? page : '',
       ...(creator && { creator: author }),
       ...(sort && { sort: order === 'newest' ? '' : order }),
     }, { hash });
-    return visible;
+    renderPagination(pageCount);
   }
 
   function focusResults() {
@@ -106,6 +140,11 @@ if (form && catalogue) {
   filterCatalogue({ sync: false });
   form.hidden = false;
   status.hidden = false;
+  if (pagination && new URLSearchParams(location.search).has('page')) {
+    syncCatalogueFilters({ page: page > 1 ? page : '' });
+    if (page > 1 && (!location.hash || location.hash === `#${catalogue.id}`)
+      && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') focusResults();
+  }
   if (quickQuery) {
     quickSearch.hidden = false;
     quickSearch.addEventListener('submit', event => {
@@ -134,11 +173,22 @@ if (form && catalogue) {
     filterCatalogue();
     search.focus();
   });
-  more?.addEventListener('click', () => {
-    const nextIndex = page * pageSize;
-    page += 1;
-    const visible = filterCatalogue();
-    visible[nextIndex]?.element.querySelector('a')?.focus();
+  pagination?.addEventListener('click', event => {
+    const link = event.target.closest('a[data-archive-page]');
+    if (!link || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = Number(link.dataset.archivePage);
+    if (target !== page) {
+      try {
+        history.pushState(null, '', link.href);
+      } catch (error) {
+        if (error.name !== 'SecurityError') throw error;
+        return;
+      }
+      page = target;
+      filterCatalogue({ sync: false });
+    }
+    event.preventDefault();
+    focusResults();
   });
   window.addEventListener('popstate', () => {
     restoreFilters();
