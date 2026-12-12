@@ -62,6 +62,7 @@ export function expectedDistPaths() {
     ...itemLootShards().keys(),
     '/src/items.css',
     '/src/atlas-news.css',
+    '/src/atlas-news.js',
     ...newsImagePaths,
     '/src/expansion-pages.css',
     `${triviaPath}index.html`,

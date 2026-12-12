@@ -11,8 +11,9 @@ const story = {
   title: 'WoW: Forever raid entrances',
   subtitle: '& December 10–11 hotfixes',
   shortTitle: 'Raid entrances and hotfixes',
-  description: 'Find Barrow Deeps, Hyjal Summit and Onyxia’s Lair. Check the latest encounter and consumable changes before your next run.',
+  description: 'Level 60 entrance routes for Barrow Deeps, Hyjal Summit and Onyxia’s Lair, with the December 10–11 boss and consumable changes.',
   published: '2026-12-12',
+  modified: '2026-12-12',
   byline: 'WoWCosmos',
   imageAlt: 'Fantasy illustration of an ancient tree above a lantern-lit mountain trail at dusk',
   images: [
@@ -22,16 +23,16 @@ const story = {
   ],
 };
 
-const mobileStoryImage = '/src/news-forever-raids-mobile.webp';
 const stories = [taleboundStory, story];
 const headlineFor = entry => `${entry.title} ${entry.subtitle}`;
+const mobileStoryImage = '/src/news-forever-raids-mobile.webp';
 
 export const newsPaths = [newsPath, ...stories.map(({ path }) => path)];
 export const newsImagePaths = [...stories.flatMap(entry => entry.images.map(({ path }) => path)), mobileStoryImage];
 
 const sections = [
-  ['raid-entrances', 'Raid entrances'],
-  ['encounter-changes', 'Encounter changes'],
+  ['raid-entrances', 'Entrances'],
+  ['encounter-changes', 'Hotfixes'],
   ['consumables', 'Consumables'],
 ];
 
@@ -42,201 +43,226 @@ const raids = [
   {
     id: 'barrow-deeps',
     name: 'Barrow Deeps',
-    group: '10 players · 8 bosses',
-    detail: 'Choose one entrance and share it with your group.',
+    players: 10,
+    bosses: 8,
     routes: [
-      ['Tainted Foothills', 'Mount Hyjal map · Take the northern ramp', mountHyjal],
-      ['Lake Kel’Theril', 'Winterspring map · Ruins west of Everlook', '/forever/kalimdor/winterspring/'],
-      ['Blackmaw Hold', 'Azshara map · Through the dungeon', '/forever/kalimdor/azshara/'],
+      ['Tainted Foothills', 'Mount Hyjal', 'Take the ramp in the northern foothills.', mountHyjal],
+      ['Lake Kel’Theril', 'Winterspring', 'Ride west from Everlook to the ruins by the lake.', '/forever/kalimdor/winterspring/'],
+      ['Blackmaw Hold', 'Azshara', 'Find the portal behind Varrox Bleakhoof inside the dungeon.', '/forever/kalimdor/azshara/'],
     ],
   },
   {
     id: 'hyjal-summit',
     name: 'Hyjal Summit',
-    group: '20 players · 13 bosses',
-    detail: 'Meet near Nordrassil at the summit of Mount Hyjal.',
+    players: 20,
+    bosses: 13,
     waypoint: '/way 89.0 32.0 Hyjal Summit',
-    routes: [['Nordrassil', 'Mount Hyjal map · 89.0, 32.0', mountHyjal]],
+    routes: [['Nordrassil · 89.0, 32.0', 'Mount Hyjal', 'Meet near the World Tree at the summit.', mountHyjal]],
   },
   {
     id: 'onyxias-lair',
     name: 'Onyxia’s Lair',
-    group: '40 players · 1 boss',
-    detail: 'Look for the dragon-mouth cave in southern Dustwallow Marsh.',
-    requirement: 'Bring the Drakefire Amulet in your bags.',
-    routes: [['Wyrmbog', 'Dustwallow Marsh map', '/forever/kalimdor/dustwallow-marsh/']],
-    more: ['Onyxia attunement steps', '/faq/#onyxia-attunement-forever'],
+    players: 40,
+    bosses: 1,
+    routes: [['Wyrmbog', 'Dustwallow Marsh', 'Look for the dragon-mouth cave in the south of the zone.', '/forever/kalimdor/dustwallow-marsh/']],
+    factions: [
+      ['Alliance', '#section-2-alliance-route-to-the-drakefire-amulet'],
+      ['Horde', '#section-3-horde-route-to-the-drakefire-amulet'],
+    ],
   },
 ];
 
 const encounterChanges = [
-  ['Barrow Deeps', [
-    ['Chillhowl', 'Health drops 20% and Blizzard deals 10% less damage. A single Stalagmite Upheaval can only hit each player once.'],
+  ['barrow-deeps', 'Barrow Deeps', [
+    ['Chillhowl', 'Health drops 20% and Blizzard deals 10% less damage. A single Stalagmite Upheaval can hit each player only once.'],
     ['Deepscar Brutes', 'Cleave hits up to 3 targets instead of 5 and deals 40% less damage. War Stomp and Execute both deal 30% less.'],
     ['Elder Tangleclaw', 'The boss, all four totems and Crushing Waters have 20% less health.'],
+    ['Winterspring entrance', 'Two enemies outside the portal were removed.', '2026-12-11'],
   ]],
-  ['Hyjal Summit', [
+  ['hyjal-summit', 'Hyjal Summit', [
     ['Bandalar', 'Bandalar and the treants have 20% less health. Thorns deals 15% less damage.'],
     ['Snow Giants', 'Frostbolt Volley comes less often and hits up to 10 targets, down from 15. Each hit deals 20% more damage. Frost Nova deals 50% less.'],
-    ['Anara Chillwind', 'Starfall marks its impact location at the end of the cast and lands half a second later than before. Anara has 20% less health.'],
+    ['Anara Chillwind', 'Starfall locks onto the target’s position when the cast ends. A marker shows the landing spot, and impact comes half a second later. Anara has 20% less health.', '2026-12-10'],
+    ['Anara Chillwind follow-up', 'Starfall and Singularity deal 35% less damage and can now be resisted. Starfall’s initial cooldown is 2 seconds longer.', '2026-12-11'],
+    ['The Wild King', 'Dreamfall deals 10% less damage. The boss can now cast Dreamfall and Convoke the Spirits in situations where they previously failed to fire.'],
   ]],
 ];
 
 const consumableChanges = [
-  ['Stat elixirs that lasted 30 min', '30 min', '60 min'],
-  ['Winterfall and Distilled Firewater', '20 min', '30 min'],
-  ['Flask of the Titans', '30 Gromsblood, 10 Stonescale Oil', '20 Gromsblood, 6 Stonescale Oil'],
-  ['Flask of Distilled Wisdom', '30 Dreamfoil, 10 Icecap', '20 Dreamfoil, 6 Icecap'],
-  ['Flask of Supreme Power', '30 Dreamfoil, 10 Mountain Silversage', '20 Dreamfoil, 6 Mountain Silversage'],
-  ['Flask of Chromatic Resistance', '30 Icecap, 10 Mountain Silversage', '20 Icecap, 6 Mountain Silversage'],
+  ['Affected stat elixirs', ['30 min'], ['60 min']],
+  ['Winterfall and Distilled Firewater', ['20 min'], ['30 min']],
+  ['Flask of the Titans', ['30 Gromsblood', '10 Stonescale Oil'], ['20 Gromsblood', '6 Stonescale Oil']],
+  ['Flask of Distilled Wisdom', ['30 Dreamfoil', '10 Icecap'], ['20 Dreamfoil', '6 Icecap']],
+  ['Flask of Supreme Power', ['30 Dreamfoil', '10 Mountain Silversage'], ['20 Dreamfoil', '6 Mountain Silversage']],
+  ['Flask of Chromatic Resistance', ['30 Icecap', '10 Mountain Silversage'], ['20 Icecap', '6 Mountain Silversage']],
+  ['Major Mana Potion', ['3 Dreamfoil', '2 Icecap'], ['2 Dreamfoil', '1 Icecap']],
+  ['Distilled Firewater recipe', ['2 Gromsblood'], ['1 Gromsblood']],
 ];
 
 const related = [
-  ['Forever Kalimdor atlas', 'Find your route between zones.', '/forever/kalimdor/'],
+  ['Forever world map guide', 'Find your route between zones.', '/guides/forever/world-map/'],
   ['Forever raid guide', 'Plan your run and get the Drakefire Amulet.', raidGuide],
-  ['Forever professions guide', 'Brush up on Alchemy and gathering.', professionsGuide],
+  ['Forever progression guide', 'Plan your post-60 upgrades.', '/guides/forever/systems/'],
 ];
 
-function publicationDate(entry) {
+function formatDate(value) {
   const date = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(new Date(entry.published));
-  return `<time datetime="${entry.published}">${date}</time>`;
+  }).format(new Date(value));
+  return `<time datetime="${value}">${date}</time>`;
 }
 
 function storyImage(image, attributes = '', alt = story.imageAlt) {
   return `<img src="${image.path}" width="${image.width}" height="${image.height}" alt="${escape(alt)}" ${attributes}>`;
 }
 
-function renderRaid({ id, name, group, detail, routes, waypoint, requirement, more }) {
-  return `<li class="atlas-news-raid" id="${id}">
-    <div class="atlas-news-raid-intro">
-      <p class="atlas-news-label">${escape(group)}</p>
-      <h3>${escape(name)}</h3>
-      <p>${escape(detail)}</p>
-    </div>
-    <ul class="atlas-news-routes" aria-label="${escape(name)} atlas maps">
-      ${routes.map(([label, landmark, href]) => `<li>
-        <a href="${escape(href)}">
-          <span><strong>${escape(label)}</strong><small>${escape(landmark)}</small></span>
-          <span aria-hidden="true">→</span>
-        </a>
-      </li>`).join('')}
+function sectionLinks(prefix = '') {
+  return sections.map(([id, label]) => `<li><a href="${prefix}#${id}">${label}</a></li>`).join('');
+}
+
+function raidLinks(prefix = '') {
+  return raids.map(({ id, name, players }) => `<li><a href="${prefix}#${id}">
+    <span><strong>${escape(name)}</strong><small>${players} players</small></span><span aria-hidden="true">↓</span>
+  </a></li>`).join('');
+}
+
+function renderRaid({ id, name, players, bosses, routes, waypoint, factions }) {
+  return `<article class="atlas-news-raid atlas-news-raid--${id}" id="${id}" tabindex="-1" aria-labelledby="${id}-title">
+    ${factions ? '<img class="atlas-news-raid-art" src="/src/audio-tours/titles/raid-onyxias-lair.webp" alt="" loading="lazy" decoding="async">' : ''}
+    <header class="atlas-news-raid-head">
+      <h3 id="${id}-title">${escape(name)}</h3>
+      <p class="atlas-news-label">${players} players <span aria-hidden="true">·</span> ${bosses} ${bosses === 1 ? 'boss' : 'bosses'}</p>
+    </header>
+    <ul class="atlas-news-routes" aria-label="${escape(name)} entrances">
+      ${routes.map(([landmark, zone, directions, href]) => `<li><a href="${escape(href)}">
+        <span><small>${escape(zone)}</small><strong>${escape(landmark)}</strong><span>${escape(directions)}</span></span>
+        <span class="atlas-news-map-action">Open map <span aria-hidden="true">→</span></span>
+      </a></li>`).join('')}
     </ul>
-    ${waypoint ? `<p class="atlas-news-waypoint"><code>${escape(waypoint)}</code></p>` : ''}
-    ${requirement ? `<p class="atlas-news-requirement">${escape(requirement)}</p>` : ''}
-    ${more ? `<a class="atlas-news-text-link" href="${escape(more[1])}">${escape(more[0])} <span aria-hidden="true">→</span></a>` : ''}
-  </li>`;
+    ${id === 'barrow-deeps' ? `<div class="atlas-news-raid-note">
+      <p><strong>Opening the last three bosses.</strong> The first five drop fragments for the Brooch of the Wardens. The brooch and Watchers reputation unlock the final encounters.</p>
+      <a href="#barrow-deeps-changes">Barrow Deeps hotfixes <span aria-hidden="true">→</span></a>
+    </div>` : ''}
+    ${waypoint ? `<div class="atlas-news-waypoint">
+      <code id="hyjal-waypoint">${escape(waypoint)}</code>
+      <button type="button" data-news-copy aria-label="Copy Hyjal Summit waypoint" hidden>Copy</button>
+      <span id="hyjal-copy-status" role="status"></span>
+    </div>` : ''}
+    ${factions ? `<div class="atlas-news-attunement">
+      <p><strong>Drakefire Amulet required.</strong> Keep it in your bags.</p>
+      <ul aria-label="Onyxia attunement walkthroughs">${factions.map(([label, fragment]) => `<li><a href="${raidGuide}${fragment}">${label} attunement <span aria-hidden="true">→</span></a></li>`).join('')}</ul>
+    </div>` : ''}
+  </article>`;
 }
 
 function articleBody() {
   return `
-    <article class="atlas-news">
+    <article class="atlas-news atlas-news-article">
       <header class="atlas-news-hero">
-        <div class="atlas-news-width atlas-news-masthead">
-          <div class="atlas-news-intro">
-            <nav class="atlas-news-breadcrumb" aria-label="Breadcrumb">
-              <ol>
-                <li><a href="${newsPath}">${newsTitle}</a></li>
-                <li aria-current="page">${escape(story.shortTitle)}</li>
-              </ol>
-            </nav>
-            <h1>${escape(story.title)} <span>${escape(story.subtitle)}</span></h1>
-            <p class="atlas-news-lead">${escape(story.description)}</p>
-            <p class="atlas-news-meta">${publicationDate(story)} <span aria-hidden="true">·</span> By ${escape(story.byline)}</p>
-          </div>
-          <figure class="atlas-news-art">
-            <picture>
-              <source media="(max-width: 44rem)" srcset="${mobileStoryImage}">
-              ${storyImage(story.images[0], 'fetchpriority="high"')}
-            </picture>
-            <figcaption>Mount Hyjal · Illustration</figcaption>
-          </figure>
+        <figure class="atlas-news-art">
+          <picture>
+            <source media="(max-width: 48rem)" srcset="${mobileStoryImage}">
+            ${storyImage(story.images[0], 'fetchpriority="high"')}
+          </picture>
+          <figcaption>Mount Hyjal illustration</figcaption>
+        </figure>
+        <div class="atlas-news-width atlas-news-intro">
+          <nav class="atlas-news-breadcrumb" aria-label="Breadcrumb"><ol>
+            <li><a href="${newsPath}">${newsTitle}</a></li>
+            <li aria-current="page">${escape(story.shortTitle)}</li>
+          </ol></nav>
+          <h1>${escape(story.title)} <span>${escape(story.subtitle)}</span></h1>
+          <p class="atlas-news-lead">Find five approaches to three level 60 raids.</p>
+          <p class="atlas-news-meta">Updated ${formatDate(story.modified)} <span aria-hidden="true">·</span> By ${escape(story.byline)}</p>
+          <nav class="atlas-news-raid-index" aria-label="Jump to a raid"><ul>${raidLinks()}</ul></nav>
         </div>
       </header>
-      <div class="atlas-news-width atlas-news-layout">
-        <nav class="atlas-news-jumps" aria-label="On this page">
-          <p>On this page</p>
-          <ul>
-            ${sections.map(([id, label]) => `<li><a href="#${id}">${label}<span aria-hidden="true">↓</span></a></li>`).join('')}
-          </ul>
-        </nav>
-        <div class="atlas-news-content">
-          <section id="raid-entrances" aria-labelledby="raid-entrances-title" tabindex="-1">
-            <h2 id="raid-entrances-title">Find your raid entrance</h2>
-            <p class="atlas-news-section-lead">All three raids require level 60.</p>
-            <ul class="atlas-news-raids">${raids.map(renderRaid).join('')}</ul>
-          </section>
-          <section id="encounter-changes" aria-labelledby="encounter-changes-title" tabindex="-1">
-            <p class="atlas-news-label">December 10–11</p>
-            <h2 id="encounter-changes-title">Encounter changes</h2>
-            <div class="atlas-news-callout">
-              <strong>−25%</strong>
-              <p><b>Enemy melee damage</b><br>Applies to all enemies in Barrow Deeps and Hyjal Summit.</p>
-            </div>
-            <div class="atlas-news-encounters">
-              ${encounterChanges.map(([raid, changes]) => `<div class="atlas-news-encounter">
-                <h3>${escape(raid)}</h3>
-                <dl>${changes.map(([label, detail]) => `<div><dt>${escape(label)}</dt><dd>${escape(detail)}</dd></div>`).join('')}</dl>
-              </div>`).join('')}
-            </div>
-            <div class="atlas-news-followup">
-              <h3>December 11 follow-up</h3>
-              <ul>
-                <li><strong>Hyjal Summit</strong> Anara’s Starfall and Singularity deal 35% less damage and can now be resisted. Her first Starfall comes 2 seconds later.</li>
-                <li><strong>Barrow Deeps</strong> Two enemies were removed from directly outside the Winterspring portal.</li>
-              </ul>
-            </div>
-          </section>
-          <section id="consumables" aria-labelledby="consumables-title" tabindex="-1">
-            <p class="atlas-news-label"><time datetime="2026-12-11">December 11</time></p>
-            <h2 id="consumables-title">Consumables and raid prep</h2>
-            <p class="atlas-news-section-lead">Plan your buff refreshes and check the new ingredient counts before crafting.</p>
-            <table class="atlas-news-table" aria-label="Selected consumable changes">
-              <thead><tr><th scope="col">Consumable</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
-              <tbody>${consumableChanges.map(([label, before, after]) => `<tr>
-                <th scope="row">${escape(label)}</th><td>${escape(before)}</td><td>${escape(after)}</td>
-              </tr>`).join('')}</tbody>
-            </table>
-            <p class="atlas-news-crate"><strong>Damaged Undermine Supply Crate</strong> now yields more materials, including Dark Rune and Death Lotus.</p>
-          </section>
-          <section class="atlas-news-related" aria-labelledby="atlas-news-related-title">
-            <h2 id="atlas-news-related-title">More for your run</h2>
-            <ul>${related.map(([label, detail, href]) => `<li><a href="${escape(href)}">
-              <span><strong>${escape(label)}</strong><small>${escape(detail)}</small></span><span aria-hidden="true">→</span>
-            </a></li>`).join('')}</ul>
-          </section>
-        </div>
+      <nav class="atlas-news-jumps" aria-label="On this page">
+        <ul class="atlas-news-width">${sectionLinks()}</ul>
+      </nav>
+      <div class="atlas-news-width atlas-news-content">
+        <section id="raid-entrances" aria-labelledby="raid-entrances-title" tabindex="-1">
+          <div class="atlas-news-section-head">
+            <h2 id="raid-entrances-title">Raid entrances</h2>
+            <a href="/forever/kalimdor/">Kalimdor atlas <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="atlas-news-raids">${raids.map(renderRaid).join('')}</div>
+        </section>
+        <section id="encounter-changes" aria-labelledby="encounter-changes-title" tabindex="-1">
+          <p class="atlas-news-label">December 10–11</p>
+          <h2 id="encounter-changes-title">Selected raid hotfixes</h2>
+          <div class="atlas-news-callout">
+            <strong>−25%</strong>
+            <p><b>Enemy melee damage</b><br>Applies to all enemies in Barrow Deeps and Hyjal Summit.</p>
+          </div>
+          <div class="atlas-news-encounters">
+            ${encounterChanges.map(([id, raid, changes]) => `<section class="atlas-news-encounter" id="${id}-changes" tabindex="-1" aria-labelledby="${id}-changes-title">
+              <header class="atlas-news-section-head"><h3 id="${id}-changes-title">${escape(raid)}</h3><a href="#${id}">Entrances <span aria-hidden="true">↑</span></a></header>
+              <dl>${changes.map(([label, detail, date]) => `<div><dt>${escape(label)}${date ? ` <time datetime="${date}">Dec ${date.slice(-2)}</time>` : ''}</dt><dd>${escape(detail)}</dd></div>`).join('')}</dl>
+            </section>`).join('')}
+          </div>
+        </section>
+        <section id="consumables" aria-labelledby="consumables-title" tabindex="-1">
+          <p class="atlas-news-label"><time datetime="2026-12-11">December 11</time></p>
+          <h2 id="consumables-title">Consumables and raid prep</h2>
+          <p class="atlas-news-section-lead">Stat elixirs that lasted 30 minutes now last an hour. Four raid flasks use fewer ingredients.</p>
+          <table class="atlas-news-table" aria-label="Selected consumable changes">
+            <thead><tr><th scope="col">Consumable</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+            <tbody>${consumableChanges.map(([label, before, after]) => `<tr><th scope="row">${escape(label)}</th>
+              <td>${before.map(part => `<span>${escape(part)}</span>`).join(' ')}</td>
+              <td>${after.map(part => `<span>${escape(part)}</span>`).join(' ')}</td></tr>`).join('')}</tbody>
+          </table>
+          <p class="atlas-news-crate"><strong>Damaged Undermine Supply Crate</strong> now yields more materials, including Dark Rune and Death Lotus.</p>
+          <a class="atlas-news-inline-link" href="${professionsGuide}">Forever Alchemy and gathering guide <span aria-hidden="true">→</span></a>
+        </section>
+        <section class="atlas-news-related" aria-labelledby="atlas-news-related-title">
+          <h2 id="atlas-news-related-title">Plan your next run</h2>
+          <ul>${related.map(([label, detail, href]) => `<li><a href="${escape(href)}">
+            <span><strong>${escape(label)}</strong><small>${escape(detail)}</small></span><span aria-hidden="true">→</span>
+          </a></li>`).join('')}</ul>
+        </section>
       </div>
     </article>`;
 }
 
 function hubBody() {
-  return `
-    <div class="atlas-news">
+  return `<div class="atlas-news atlas-news-hub">
+    <div class="atlas-news-width atlas-news-index">
       <header class="atlas-news-hub-header">
-        <div class="atlas-news-width">
-          <h1>${newsTitle}</h1>
-          <p class="atlas-news-lead">Raid updates, hotfixes and atlas routes for your next run.</p>
-        </div>
+        <h1>${newsTitle}</h1>
+        <p class="atlas-news-lead">Raid updates, hotfixes and atlas routes.</p>
       </header>
-      <section class="atlas-news-width atlas-news-index" aria-label="Latest stories">
-        ${stories.map(entry => `<article>
-          <a class="atlas-news-feature" href="${entry.path}">
-            ${storyImage(entry.images[1] ?? entry.images[0], '', '')}
-            <div>
-              <p class="atlas-news-label">${publicationDate(entry)}</p>
-              <h2>${escape(headlineFor(entry))}</h2>
-              <p>${escape(entry.description)}</p>
-              <span class="atlas-news-feature-action">Read the article <span aria-hidden="true">→</span></span>
-            </div>
+      <section class="atlas-news-feature-grid" aria-label="Latest stories">
+        <article class="atlas-news-feature" aria-labelledby="atlas-news-talebound-title">
+          <a class="atlas-news-feature-image" href="${taleboundStory.path}" aria-labelledby="atlas-news-talebound-title">
+            ${storyImage(taleboundStory.images[0], '', '')}
           </a>
-        </article>`).join('')}
+          <div class="atlas-news-feature-copy">
+            <p class="atlas-news-label">${formatDate(taleboundStory.published)}</p>
+            <h2 id="atlas-news-talebound-title"><a href="${taleboundStory.path}">${escape(taleboundStory.title)} <span>${escape(taleboundStory.subtitle)}</span></a></h2>
+            <p>${escape(taleboundStory.description)}</p>
+          </div>
+        </article>
+      <article class="atlas-news-feature" aria-labelledby="atlas-news-feature-title">
+        <a class="atlas-news-feature-image" href="${story.path}" aria-labelledby="atlas-news-feature-title">
+          <picture>
+            <source media="(max-width: 48rem)" srcset="${mobileStoryImage}">
+            ${storyImage(story.images[1], '', '')}
+          </picture>
+        </a>
+        <div class="atlas-news-feature-copy">
+          <p class="atlas-news-label">${formatDate(story.published)}</p>
+          <h2 id="atlas-news-feature-title"><a href="${story.path}">${escape(story.title)} <span>${escape(story.subtitle)}</span></a></h2>
+          <p>Level 60 entrances for ${new Intl.ListFormat('en').format(raids.map(({ id, name }) => `<a href="${story.path}#${id}">${escape(name)}</a>`))}. See what changed for your next run.</p>
+          <nav aria-label="Jump into the raid article"><ul>${sectionLinks(story.path)}</ul></nav>
+        </div>
+      </article>
       </section>
-    </div>`;
+    </div>
+  </div>`;
 }
 
 function articleSummary(entry, origin) {
@@ -280,12 +306,15 @@ function newsSchema(entry, origin, canonical, description) {
       isPartOf: { '@id': collectionId },
       mainEntity: { '@id': article['@id'] },
       breadcrumb: { '@id': `${canonical}#breadcrumb` },
+      primaryImageOfPage: new URL(entry.images[0].path, origin).href,
     },
     {
       ...article,
       description,
       inLanguage: 'en',
       datePublished: entry.published,
+      ...(entry.modified ? { dateModified: entry.modified } : {}),
+      articleSection: newsTitle,
       author: organization,
       publisher: organization,
       mainEntityOfPage: { '@id': `${canonical}#webpage` },
@@ -324,6 +353,7 @@ export function renderAtlasNewsPage(path, origin) {
     head: `
       <title>${escape(title)}</title>
       <meta name="description" content="${escape(description)}">
+      <meta name="robots" content="max-image-preview:large">
       <link rel="canonical" href="${escape(canonical)}">
       <meta property="og:site_name" content="WoWCosmos">
       <meta property="og:type" content="${entry ? 'article' : 'website'}">
@@ -339,7 +369,8 @@ export function renderAtlasNewsPage(path, origin) {
       <meta name="twitter:image" content="${escape(image)}">
       <meta name="twitter:image:alt" content="${escape(imageAlt)}">
       <script type="application/ld+json">${newsSchema(entry, origin, canonical, description)}</script>`,
-    assets: '<link rel="stylesheet" href="/src/atlas-news.css">',
-    body: entry === taleboundStory ? renderTaleboundNews(publicationDate(entry)) : entry ? articleBody() : hubBody(),
+    assets: `<link rel="stylesheet" href="/src/atlas-news.css">
+      ${entry ? '<script type="module" src="/src/atlas-news.js"></script>' : ''}`,
+    body: entry === taleboundStory ? renderTaleboundNews(formatDate(entry.published)) : entry ? articleBody() : hubBody(),
   });
 }

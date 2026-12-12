@@ -25,10 +25,14 @@ test('news article advertises real images and preserves the reading and navigati
   assert.equal(breadcrumb['@type'], 'BreadcrumbList');
   assert.deepEqual(breadcrumb.itemListElement.map(entry => entry.item), [origin + newsPath, article.url]);
   assert.equal(publisher['@type'], 'Organization');
+  assert.equal(page.primaryImageOfPage, article.image[0].url);
+  assert.ok(html.includes('<meta name="robots" content="max-image-preview:large">'));
+  assert.ok(html.includes('Updated <time datetime="' + article.dateModified + '">'));
+  assert.ok(html.includes('data-news-copy'));
   assert.ok(html.includes('<link rel="canonical" href="' + article.url + '">'));
   assert.ok(html.includes('<time datetime="' + article.datePublished + '">'));
 
-  for (const fragment of ['raid-entrances', 'encounter-changes', 'consumables']) {
+  for (const fragment of ['raid-entrances', 'encounter-changes', 'consumables', 'barrow-deeps', 'hyjal-summit', 'onyxias-lair']) {
     assert.ok(html.includes('href="#' + fragment + '"'));
     assert.equal(html.match(new RegExp(' id="' + fragment + '"', 'g')).length, 1);
   }
@@ -55,6 +59,9 @@ test('news hub links to the article as part of its collection', () => {
   for (const path of [taleboundPath, articlePath]) {
     assert.ok(newsPaths.includes(path));
     assert.ok(html.includes('href="' + path + '"'));
+  }
+  for (const fragment of ['raid-entrances', 'encounter-changes', 'consumables', 'barrow-deeps', 'hyjal-summit', 'onyxias-lair']) {
+    assert.ok(html.includes('href="' + articlePath + '#' + fragment + '"'));
   }
   assert.equal(renderAtlasNewsPage('/news/missing/', origin), null);
 });
