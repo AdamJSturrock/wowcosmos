@@ -11,6 +11,8 @@ export function importSeasonRenders({ staging, snapshot, plan }) {
   const planned = new Set(read(plan).map(slot => slot.id));
   const rendered = read(path.join(staging, 'queue.json'));
   const workerById = new Map(rendered.items.map(job => [job.id, job]));
+  const authoritative = loadQueue();
+  const indexById = new Map(authoritative.items.map((job, index) => [job.id, index]));
   const jobs = [];
   for (const old of original.items) {
     const job = workerById.get(old.id);
@@ -19,6 +21,7 @@ export function importSeasonRenders({ staging, snapshot, plan }) {
       continue;
     }
     if (job.status !== 'rendered' || isDeepStrictEqual(job, old)) continue;
+    assert.deepEqual(authoritative.items[indexById.get(old.id)], old, `Authoritative job changed during rendering: ${old.id}`);
     assert.equal(job.outputPath, old.outputPath);
     assert.equal(job.thumbnailPath, old.thumbnailPath);
     assert.equal(job.meta.title, old.meta.title);
@@ -42,7 +45,7 @@ export function importSeasonRenders({ staging, snapshot, plan }) {
     for (const file of files) assert.ok(fs.statSync(path.join(staging, file)).size > 0);
     jobs.push({ job, files });
   }
-  assert.deepEqual(loadQueue(), original, 'Authoritative queue changed during the worker render.');
+  assert.deepEqual(loadQueue(), authoritative, 'Authoritative queue changed during the import.');
   for (const { job, files } of jobs) {
     for (const file of files) {
       const destination = path.join(EXPORT_ROOT, file);
@@ -51,9 +54,8 @@ export function importSeasonRenders({ staging, snapshot, plan }) {
       fs.copyFileSync(path.join(staging, file), temporary);
       fs.renameSync(temporary, destination);
     }
-    const index = original.items.findIndex(item => item.id === job.id);
-    original.items[index] = job;
+    authoritative.items[indexById.get(job.id)] = job;
   }
-  if (jobs.length) saveQueue(original);
+  if (jobs.length) saveQueue(authoritative);
   return jobs.map(({ job }) => job.id);
 }

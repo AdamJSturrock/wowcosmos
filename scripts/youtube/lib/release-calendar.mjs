@@ -45,7 +45,7 @@ export function planReleaseSlots(items, { now = Date.now(), start = now + LEAD_M
     const index = Math.floor((time - start) / (2 * SLOT_MS));
     const preferred = short
       ? (index % 3 === 0 ? 'lore' : 'quiz')
-      : index % 39 === 0 ? 'event' : index % 14 === 1 ? 'lore' : 'quiz';
+      : index % 39 === 0 ? 'event' : index % 13 === 1 ? 'lore' : 'quiz';
     const groups = [...new Set([preferred, 'quiz', 'lore', 'event'])];
     for (const group of groups) {
       const candidates = bins.get(`${short}:${group}`);
