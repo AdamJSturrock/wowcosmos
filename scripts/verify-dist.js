@@ -9,6 +9,7 @@ import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
+import { questChainPaths } from './quest-chains.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemPaths } from './items-page.js';
 import { itemLootShards } from './item-loot-page.js';
@@ -32,6 +33,9 @@ export function expectedDistPaths() {
     `${faqPath}index.html`,
     '/src/faq.css',
     '/src/faq.js',
+    ...questChainPaths.map(path => `${path}index.html`),
+    '/src/quest-chains.css',
+    '/src/quest-chains.js',
     '/src/guides.css',
     '/src/guides.js',
     '/src/guide-class-chooser.css',

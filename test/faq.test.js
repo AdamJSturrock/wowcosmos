@@ -7,6 +7,7 @@ import { renderSiteHeader } from '../scripts/site-nav.js';
 import { escape } from '../src/cartography.js';
 import { faqQueryWords, faqSearchWords } from '../src/faq.js';
 import { bookPath, faqPath, storePath } from '../src/library-paths.js';
+import { questChainPaths } from '../scripts/quest-chains.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
@@ -19,6 +20,7 @@ test('every FAQ answer is present in the HTML with a stable link and valid atlas
     storePath,
     bookPath('chronicle-volume-1'),
     ...itemPaths,
+    ...questChainPaths,
     ...canonicalSocialEntries().map(socialPath),
     ...canonicalModelEntries.map(entry => `/models/${entry.slug}/`),
   ]);
