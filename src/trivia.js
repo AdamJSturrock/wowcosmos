@@ -1,5 +1,5 @@
 import {
-  drawTriviaQuestion,
+  drawNextTriviaQuestion,
   recordTriviaAnswer,
   resetTriviaRun,
   restoreTriviaProgress,
@@ -53,8 +53,10 @@ if (root) {
   const progress = loadProgress();
   const arena = find('arena');
   const board = find('board');
-  const decks = find('categories');
-  const cards = [...decks.querySelectorAll('button[data-category]')];
+  const drawButton = find('draw');
+  const deckBack = find('card-back');
+  const categoryFaces = new Map([...root.querySelectorAll('template[data-trivia-face]')]
+    .map(template => [template.dataset.triviaFace, template.content.firstElementChild]));
   const sealTokens = [...root.querySelectorAll('[data-trivia-seal]')];
   const difficulties = find('difficulties');
   const stage = find('question');
@@ -67,7 +69,6 @@ if (root) {
   const reveal = find('reveal');
   const backButton = find('back');
   const continueButton = find('continue');
-  const retryButton = find('retry');
   const nextCardButton = find('next-card');
   const nextTierButton = find('next-tier');
   const replayButton = find('replay');
@@ -94,16 +95,7 @@ if (root) {
     if (status.textContent !== text) status.textContent = text;
     for (const [index, { id, label }] of triviaCategories.entries()) {
       const earned = run.seals.includes(id);
-      const pending = run.pending[id];
-      const card = cards[index];
       const token = sealTokens[index];
-      card.dataset.earned = String(earned);
-      card.disabled = earned;
-      const action = earned ? 'Seal earned' : pending ? 'Resume card' : 'Draw card';
-      const cardStatus = card.querySelector('[data-trivia-card-status]');
-      cardStatus.hidden = !earned && !pending;
-      cardStatus.textContent = action;
-      card.setAttribute('aria-label', `${label}: ${action}`);
       token.dataset.earned = String(earned);
       token.dataset.new = String(id === newSeal);
       token.querySelector('[data-trivia-seal-label]').textContent = `${label}: ${earned ? 'earned' : 'unearned'}`;
@@ -124,6 +116,7 @@ if (root) {
     backButton.hidden = true;
     find('active-tier').hidden = true;
     board.hidden = complete;
+    find('draw-label').textContent = Object.keys(run.pending).length ? 'Resume card' : 'Draw a card';
     completePanel.hidden = !complete;
     if (complete) {
       const next = nextDifficulty();
@@ -137,21 +130,27 @@ if (root) {
     }
   }
 
-  function showQuestion(card) {
-    const category = card.dataset.category;
-    const art = card.querySelector('.trivia-card-face');
-    const origin = (stage.hidden ? art : questionCard).getBoundingClientRect();
+  function showQuestion(previousCategory) {
+    const source = stage.hidden ? deckBack : questionCard;
+    const sourceBox = source.getBoundingClientRect();
+    const table = arena.getBoundingClientRect();
+    const origin = {
+      left: sourceBox.left - table.left - arena.clientLeft,
+      top: sourceBox.top - table.top - arena.clientTop,
+      width: sourceBox.width,
+      height: sourceBox.height,
+    };
     const run = activeRun();
-    const question = drawTriviaQuestion(questions, run, progress.difficulty, category);
+    const question = drawNextTriviaQuestion(questions, run, progress.difficulty, { previousCategory });
     if (!question) return;
+    const { category } = question;
     activeQuestion = question;
     revealed = false;
     saveProgress(progress);
 
     const categoryName = triviaCategories.find(({ id }) => id === category).label;
     const heading = find('question-title');
-    const face = art.cloneNode(true);
-    face.querySelector('.trivia-card-status').remove();
+    const face = categoryFaces.get(category).cloneNode(true);
     questionCard.dataset.category = category;
     questionCard.replaceChildren(face);
     stage.dataset.category = category;
@@ -175,9 +174,10 @@ if (root) {
     board.hidden = true;
     completePanel.hidden = true;
     stage.hidden = false;
-    playCardDeal(arena, face, questionCard, origin);
+    playCardDeal(arena, deckBack, face, questionCard, origin, () => {
+      heading.focus({ preventScroll: true });
+    });
     playSound('draw');
-    heading.focus({ preventScroll: true });
     bringTableIntoView();
   }
 
@@ -189,16 +189,14 @@ if (root) {
     }
   }
 
-  function returnToDecks(category) {
+  function returnToDeck() {
     showBoard();
     bringTableIntoView();
     if (!completePanel.hidden) {
       find('complete-title').focus({ preventScroll: true });
       return;
     }
-    (cards.find(card => !card.disabled && card.dataset.category === category)
-      || cards.find(card => !card.disabled)
-      || find('board-title')).focus();
+    drawButton.focus({ preventScroll: true });
   }
 
   function revealAnswer(chosen) {
@@ -229,11 +227,10 @@ if (root) {
     const explore = find('explore');
     explore.textContent = question.explore.label;
     explore.href = question.explore.path;
-    continueButton.textContent = complete ? 'See your results' : 'Choose a deck';
+    continueButton.textContent = complete ? 'See your results' : 'Back to deck';
     continueButton.className = complete ? 'trivia-primary' : 'trivia-secondary';
-    nextCardButton.hidden = !correct || complete;
+    nextCardButton.hidden = complete;
     backButton.hidden = complete;
-    retryButton.hidden = correct;
     hint.hidden = true;
     clue.hidden = true;
     reveal.hidden = false;
@@ -245,11 +242,8 @@ if (root) {
     reveal.scrollIntoView({ block: 'nearest' });
   }
 
-  enableCardTilt(decks);
-  decks.addEventListener('click', event => {
-    const card = event.target.closest('button[data-category]');
-    if (card && !card.disabled) showQuestion(card);
-  });
+  enableCardTilt(drawButton);
+  drawButton.addEventListener('click', () => showQuestion());
   difficulties.addEventListener('change', event => {
     if (!event.target.matches('input[name="trivia-difficulty"]')) return;
     progress.difficulty = event.target.value;
@@ -267,26 +261,21 @@ if (root) {
     const option = event.target.closest('button[data-answer]');
     if (option && activeQuestion && !revealed) revealAnswer(Number(option.dataset.answer));
   });
-  retryButton.addEventListener('click', () => showQuestion(cards.find(card => card.dataset.category === activeQuestion.category)));
-  backButton.addEventListener('click', () => returnToDecks(activeQuestion.category));
-  continueButton.addEventListener('click', () => returnToDecks(activeQuestion.category));
-  nextCardButton.addEventListener('click', () => {
-    const index = cards.findIndex(card => card.dataset.category === activeQuestion.category);
-    const next = [...cards.slice(index + 1), ...cards.slice(0, index)].find(card => !card.disabled);
-    if (next) showQuestion(next);
-  });
+  backButton.addEventListener('click', returnToDeck);
+  continueButton.addEventListener('click', returnToDeck);
+  nextCardButton.addEventListener('click', () => showQuestion(activeQuestion.category));
   nextTierButton.addEventListener('click', () => {
     const next = nextDifficulty();
     if (!next) return;
     progress.difficulty = next.id;
     difficulties.querySelector(`input[value="${next.id}"]`).checked = true;
     saveProgress(progress);
-    returnToDecks();
+    returnToDeck();
   });
   replayButton.addEventListener('click', () => {
     resetTriviaRun(progress);
     saveProgress(progress);
-    returnToDecks();
+    returnToDeck();
   });
 
   difficulties.querySelector(`input[value="${progress.difficulty}"]`).checked = true;

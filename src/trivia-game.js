@@ -67,6 +67,15 @@ export function drawTriviaQuestion(questions, run, difficulty, category, random 
   return question;
 }
 
+export function drawNextTriviaQuestion(questions, run, difficulty, { previousCategory, random = Math.random } = {}) {
+  const available = triviaCategories.map(({ id }) => id).filter(category =>
+    !run.seals.includes(category) && questions.some(question => question.category === category && question.difficulty === difficulty));
+  const pending = available.find(category => run.pending[category]);
+  const choices = available.length > 1 ? available.filter(category => category !== previousCategory) : available;
+  const category = pending ?? choices[Math.floor(random() * choices.length)];
+  if (category) return drawTriviaQuestion(questions, run, difficulty, category, random);
+}
+
 export function shuffledOptionOrder(length, random = Math.random) {
   const order = Array.from({ length }, (_, index) => index);
   for (let index = order.length - 1; index > 0; index -= 1) {

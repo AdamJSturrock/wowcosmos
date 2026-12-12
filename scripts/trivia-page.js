@@ -17,16 +17,14 @@ function renderDifficulty({ id, title, label }) {
   </label>`;
 }
 
-function renderCategory({ id, label, icon }) {
-  return `<button class="trivia-category" type="button" data-category="${id}" aria-label="Draw from ${escape(label)}" aria-controls="trivia-stage">
+function renderCategoryFace({ id, label, icon }) {
+  return `<template data-trivia-face="${id}">
     <span class="trivia-card-face">
-      <span class="trivia-card-art" aria-hidden="true"></span>
-      <span class="trivia-card-gem" aria-hidden="true">${brandIcon(icon, { size: 20 })}</span>
+      <span class="trivia-card-art"></span>
+      <span class="trivia-card-gem">${brandIcon(icon, { size: 20 })}</span>
       <span class="trivia-card-label">${escape(label)}</span>
-      <span class="trivia-card-status" data-trivia-card-status hidden></span>
-      <span class="trivia-card-foil" aria-hidden="true"></span>
     </span>
-  </button>`;
+  </template>`;
 }
 
 function renderSeal({ id, label, icon }, earned = false) {
@@ -64,6 +62,7 @@ export function renderTriviaPage(origin) {
       schema: [linkedData],
     }),
     assets: `
+      <link rel="preload" as="image" href="/src/trivia-card-art.webp" fetchpriority="low">
       <link rel="stylesheet" href="/src/trivia.css">
       <script type="module" src="/src/trivia.js"></script>`,
     body: `
@@ -82,7 +81,7 @@ export function renderTriviaPage(origin) {
               <legend class="trivia-sr-only">Difficulty</legend>
               ${triviaDifficulties.map(renderDifficulty).join('\n')}
             </fieldset>
-            <button class="trivia-back" type="button" data-trivia-back hidden><span aria-hidden="true">←</span> Decks</button>
+            <button class="trivia-back" type="button" data-trivia-back hidden><span aria-hidden="true">←</span> Deck</button>
             <p class="trivia-active-tier" data-trivia-active-tier hidden></p>
             <button class="trivia-sound" type="button" data-trivia-sound aria-label="Game sound" aria-pressed="false" hidden>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -92,21 +91,24 @@ export function renderTriviaPage(origin) {
               </svg>
             </button>
           </div>
-          <section class="trivia-board" data-trivia-board aria-labelledby="trivia-board-title">
-            <header class="trivia-board-heading">
-              <h2 id="trivia-board-title" data-trivia-board-title tabindex="-1">Draw a card</h2>
-              <p>Choose a deck. Answer correctly to claim its seal.</p>
-            </header>
-            <div class="trivia-categories" data-trivia-categories>
-              ${triviaCategories.map(renderCategory).join('\n')}
-            </div>
+          <section class="trivia-board" data-trivia-board aria-label="Trivia deck">
+            <button class="trivia-deck" type="button" data-trivia-draw aria-controls="trivia-stage">
+              <span class="trivia-deck-stack" aria-hidden="true">
+                <span class="trivia-card-back" data-trivia-card-back>
+                  <span class="trivia-card-foil"></span>
+                </span>
+              </span>
+              <span class="trivia-primary trivia-draw-label" data-trivia-draw-label>Draw a card</span>
+            </button>
+            <p>Answer correctly to earn the card’s category seal.</p>
           </section>
+          ${triviaCategories.map(renderCategoryFace).join('\n')}
           <section class="trivia-stage" id="trivia-stage" data-trivia-question aria-label="Question" hidden>
             <div class="trivia-question-layout">
               <div class="trivia-question-card" data-trivia-question-card aria-hidden="true"></div>
               <div class="trivia-question-content">
-                <p class="trivia-kicker" data-trivia-question-meta></p>
-                <h2 class="trivia-question-heading" data-trivia-question-title tabindex="-1"></h2>
+                <p class="trivia-kicker" id="trivia-category" data-trivia-question-meta></p>
+                <h2 class="trivia-question-heading" data-trivia-question-title tabindex="-1" aria-describedby="trivia-category"></h2>
                 <div class="trivia-options" data-trivia-options aria-label="Answer choices" role="group"></div>
                 <button class="trivia-hint" type="button" data-trivia-hint aria-controls="trivia-clue" aria-expanded="false">${brandIcon('sparkle', { size: 17 })} <span data-trivia-hint-label>Show hint</span></button>
                 <p class="trivia-clue" id="trivia-clue" data-trivia-clue hidden></p>
@@ -115,9 +117,8 @@ export function renderTriviaPage(origin) {
                   <p data-trivia-explanation></p>
                   <a class="trivia-explore" data-trivia-explore></a>
                   <div class="trivia-actions">
-                    <button class="trivia-primary" type="button" data-trivia-retry hidden>Draw another card</button>
-                    <button class="trivia-primary" type="button" data-trivia-next-card hidden>Draw next card</button>
-                    <button class="trivia-secondary" type="button" data-trivia-continue>Choose a deck</button>
+                    <button class="trivia-primary" type="button" data-trivia-next-card>Draw next card</button>
+                    <button class="trivia-secondary" type="button" data-trivia-continue>Back to deck</button>
                   </div>
                 </div>
               </div>

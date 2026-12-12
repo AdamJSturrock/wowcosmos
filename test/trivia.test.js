@@ -5,6 +5,7 @@ import { faqPath, triviaPath } from '../src/library-paths.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import {
+  drawNextTriviaQuestion,
   drawTriviaQuestion,
   recordTriviaAnswer,
   resetTriviaRun,
@@ -90,6 +91,30 @@ test('switching categories or reloading preserves any unanswered question', () =
   assert.equal(restored.runs.easy.hints, 1);
 });
 
+test('the shared deck resumes unanswered cards and draws from remaining categories', () => {
+  const progress = restoreTriviaProgress(null, questions);
+  const run = progress.runs.easy;
+  const initial = drawNextTriviaQuestion(questions, run, 'easy', { random: first });
+  assert.equal(initial.category, 'lore');
+  assert.equal(drawNextTriviaQuestion(questions, run, 'easy', { random: () => .9 }), initial);
+
+  recordTriviaAnswer(questions, run, initial, (initial.answer + 1) % 4);
+  const next = drawNextTriviaQuestion(questions, run, 'easy', {
+    previousCategory: initial.category,
+    random: first,
+  });
+  assert.equal(next.category, 'places');
+  recordTriviaAnswer(questions, run, next, next.answer);
+
+  for (let draw = 0; draw < 5; draw += 1) {
+    const current = drawNextTriviaQuestion(questions, run, 'easy', { random: first });
+    assert.ok(!run.seals.includes(current.category));
+    recordTriviaAnswer(questions, run, current, current.answer);
+  }
+  assert.equal(run.seals.length, 6);
+  assert.equal(drawNextTriviaQuestion(questions, run, 'easy', { random: first }), undefined);
+});
+
 test('the static landing explains the game and names all three difficulty controls', () => {
   const page = renderTriviaPage(origin);
   assert.ok(page.includes(`rel="canonical" href="${origin}${triviaPath}"`));
@@ -101,5 +126,7 @@ test('the static landing explains the game and names all three difficulty contro
     assert.ok(page.includes(`<strong>${title}</strong>`));
     assert.ok(page.includes(`<span>${label}</span>`));
   }
-  assert.doesNotMatch(page, /data-trivia-source/);
+  assert.equal([...page.matchAll(/<button[^>]*data-trivia-draw[\s>]/g)].length, 1);
+  assert.equal([...page.matchAll(/<template data-trivia-face=/g)].length, 6);
+  assert.doesNotMatch(page, /<button[^>]*data-category=|data-trivia-source/);
 });

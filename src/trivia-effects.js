@@ -4,29 +4,27 @@ function canAnimate() {
   return !motion.matches && document.documentElement.dataset.motionPaused !== 'true';
 }
 
-export function enableCardTilt(board) {
+export function enableCardTilt(card) {
   if (!window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) return;
-  for (const card of board.querySelectorAll('.trivia-category')) {
-    let frame = 0;
-    card.addEventListener('pointermove', event => {
-      if (card.disabled || event.pointerType === 'touch' || !canAnimate()) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const box = card.getBoundingClientRect();
-        const x = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
-        const y = Math.max(0, Math.min(1, (event.clientY - box.top) / box.height));
-        card.style.setProperty('--pitch', `${(0.5 - y) * 19}deg`);
-        card.style.setProperty('--yaw', `${(x - 0.5) * 24}deg`);
-        card.style.setProperty('--glare-x', `${x * 100}%`);
-        card.style.setProperty('--glare-y', `${y * 100}%`);
-        card.style.setProperty('--foil-angle', `${112 + x * 45 - y * 20}deg`);
-      });
+  let frame = 0;
+  card.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || !canAnimate()) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const box = card.querySelector('.trivia-deck-stack').getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
+      const y = Math.max(0, Math.min(1, (event.clientY - box.top) / box.height));
+      card.style.setProperty('--pitch', (0.5 - y) * 19 + 'deg');
+      card.style.setProperty('--yaw', (x - 0.5) * 24 + 'deg');
+      card.style.setProperty('--glare-x', x * 100 + '%');
+      card.style.setProperty('--glare-y', y * 100 + '%');
+      card.style.setProperty('--foil-angle', 112 + x * 45 - y * 20 + 'deg');
     });
-    card.addEventListener('pointerleave', () => {
-      cancelAnimationFrame(frame);
-      for (const property of ['--pitch', '--yaw', '--glare-x', '--glare-y', '--foil-angle']) card.style.removeProperty(property);
-    });
-  }
+  });
+  card.addEventListener('pointerleave', () => {
+    cancelAnimationFrame(frame);
+    for (const property of ['--pitch', '--yaw', '--glare-x', '--glare-y', '--foil-angle']) card.style.removeProperty(property);
+  });
 }
 
 export function finishCardDeal(arena) {
@@ -34,17 +32,20 @@ export function finishCardDeal(arena) {
   arena.classList.remove('trivia-is-dealing');
 }
 
-export function playCardDeal(arena, face, destination, start) {
+export function playCardDeal(arena, cardBack, face, destination, start, onReveal) {
   finishCardDeal(arena);
-  if (!canAnimate() || !face.animate) return;
+  if (!canAnimate() || !face.animate) {
+    onReveal();
+    return;
+  }
 
   const table = arena.getBoundingClientRect();
   const end = destination.getBoundingClientRect();
   const compact = end.width > 2 * end.height;
   const width = compact ? Math.min(start.width, end.height * 1.8) : end.width;
   const height = compact ? width / .71 : end.height;
-  const left = end.left + (end.width - width) / 2;
-  const top = end.top + (end.height - height) / 2;
+  const left = end.left - table.left - arena.clientLeft + (end.width - width) / 2;
+  const top = end.top - table.top - arena.clientTop + (end.height - height) / 2;
 
   // Keep both ends of the draw in the table's coordinates so scrolling doesn't detach the card.
   const deal = document.createElement('div');
@@ -52,34 +53,34 @@ export function playCardDeal(arena, face, destination, start) {
   deal.dataset.category = destination.dataset.category;
   deal.setAttribute('aria-hidden', 'true');
   Object.assign(deal.style, {
-    left: `${left - table.left - arena.clientLeft}px`,
-    top: `${top - table.top - arena.clientTop}px`,
+    left: `${left}px`,
+    top: `${top}px`,
     width: `${width}px`,
     height: `${height}px`,
   });
-  const front = face.cloneNode(true);
-  const back = document.createElement('span');
-  back.className = 'trivia-deal-back';
-  deal.append(front, back);
+  const back = cardBack.cloneNode(false);
+  back.removeAttribute('data-trivia-card-back');
+  deal.append(back, face.cloneNode(true));
   arena.append(deal);
 
   const dx = start.left + (start.width - width) / 2 - left;
   const dy = start.top + (start.height - height) / 2 - top;
-  const startScale = compact ? Math.min(1.08, start.width / width) : start.width / width;
+  const startScale = Math.min(start.width / width, start.height / height);
   const keyframes = [
-    { transform: `translate3d(${dx}px, ${dy - 8}px, 0) perspective(700px) rotateZ(-3deg) rotateY(0deg) scale(${startScale})` },
-    { transform: `translate3d(${dx * .39}px, ${dy * .39 - 34}px, 0) perspective(700px) rotateZ(5deg) rotateY(190deg) scale(1.07)`, offset: .56 },
-    { transform: 'translate3d(0, 0, 0) perspective(700px) rotateZ(0deg) rotateY(360deg) scale(1)' },
+    { transform: `translate3d(${dx}px, ${dy}px, 0) perspective(740px) rotateZ(0deg) rotateY(0deg) scale(${startScale})` },
+    { transform: `translate3d(${dx * .5}px, ${dy * .5 - 26}px, 0) perspective(740px) rotateZ(-5deg) rotateY(-50deg) scale(1.04)`, offset: .36 },
+    { transform: 'translate3d(0, 0, 0) perspective(740px) rotateZ(0deg) rotateY(-180deg) scale(1)' },
   ];
   if (compact) {
     keyframes.at(-1).opacity = 0;
     keyframes.splice(2, 0, { ...keyframes.at(-1), opacity: 1, offset: .82 });
   }
-  const animation = deal.animate(keyframes, { duration: 560, easing: 'cubic-bezier(.22,.72,.25,1)' });
+  const animation = deal.animate(keyframes, { duration: 580, easing: 'ease-in-out' });
   arena.classList.add('trivia-is-dealing');
   const finish = () => {
     if (!deal.isConnected) return;
     finishCardDeal(arena);
+    onReveal();
   };
   animation.onfinish = finish;
   animation.oncancel = finish;

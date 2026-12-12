@@ -515,7 +515,20 @@
   box-shadow: 0 0 12px #ff3c4e88;
 }
 
-/* Wide layout: Games dropdown becomes a 2x2 AAA Game Launcher Mega-Popover */
+.site-nav-dropdown-list[data-dropdown-layout="games"] a.site-nav-dropdown-link {
+  padding-block-start: 28px;
+}
+
+.site-nav-dropdown-list[data-dropdown-layout="games"] .site-nav-game-copy {
+  padding-inline-end: 0;
+}
+
+.site-nav-dropdown-list[data-dropdown-layout="games"] .site-nav-game-title,
+.site-nav-dropdown-list[data-dropdown-layout="games"] .site-nav-game-desc {
+  overflow-wrap: anywhere;
+}
+
+/* Wide navigation popovers */
 .site-masthead.is-wide .site-nav-dropdown-trigger {
   display: inline-flex;
   justify-content: center;
@@ -593,10 +606,15 @@
   pointer-events: none;
 }
 
-.site-masthead.is-wide .site-nav-dropdown-list[popover]:is(:popover-open, .\:popover-open) {
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="games"][popover] {
+  inline-size: min(calc(100dvw - 24px), 1420px);
+  padding: 11px;
+}
+
+.site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="games"][popover]:is(:popover-open, .\:popover-open) {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(208px, 1fr));
+  gap: 10px;
 }
 
 /* Wide layout: horizontal icon cards for Lore and Tools. */
@@ -672,20 +690,19 @@
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: clamp(58px, 6.2vw, 92px) minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  text-align: center;
   gap: 10px;
   inline-size: 100%;
   block-size: 100%;
-  min-block-size: 176px;
-  padding: 16px 14px 14px;
+  min-block-size: 102px;
+  padding: 30px 10px 12px;
+  text-align: start;
   border: 1px solid #79678f48;
   border-radius: 13px;
   background:
-    radial-gradient(ellipse 85% 65% at 50% 28%, var(--game-glow), transparent 72%),
+    radial-gradient(ellipse 95% 120% at 0 16%, var(--game-glow), transparent 74%),
     linear-gradient(165deg, #221a38e0 0%, #130f22f2 100%);
   box-shadow: inset 0 1px 0 #ffffff14, 0 10px 24px -12px #04030ad9;
   white-space: normal;
@@ -703,91 +720,34 @@
   transition: opacity 200ms ease, inset-inline 200ms ease;
 }
 
-.site-masthead.is-wide .site-nav-dropdown-list[popover] a.site-nav-dropdown-link::after {
-  display: none;
-}
-
 .site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-logo-wrap {
   inline-size: 100%;
-  block-size: 92px;
-  padding: 4px 8px;
+  block-size: 58px;
+  padding: 0;
   background: transparent;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-logo {
-  max-inline-size: 94%;
-  max-block-size: 88px;
-  filter: drop-shadow(0 8px 18px #04020be8);
+  max-block-size: 58px;
+  filter: drop-shadow(0 6px 12px #04020be8);
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-copy {
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
-  padding-inline-end: 0;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-title {
   font-family: Cinzel, Georgia, serif;
-  font-size: 14.5px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.03em;
   color: #fff8ec;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-desc {
   font-size: 12px;
-  line-height: 1.35;
+  line-height: 1.3;
   color: #ccc1dc;
-  max-inline-size: 28ch;
-}
-
-.site-masthead.is-wide .site-nav-dropdown-list[popover] > .site-nav-game-featured {
-  grid-column: 1 / -1;
-}
-
-.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured a.site-nav-dropdown-link {
-  flex-direction: row;
-  justify-content: flex-start;
-  min-block-size: 108px;
-  gap: 20px;
-  text-align: start;
-  background:
-    radial-gradient(ellipse 60% 150% at 14% 18%, #a05be647, transparent 76%),
-    linear-gradient(145deg, #282035, #171122 72%);
-}
-
-.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured a.site-nav-dropdown-link::after {
-  display: block;
-  inset: 0 0 0 40%;
-  height: auto;
-  background:
-    linear-gradient(90deg, #180f2300, #180f2344),
-    url('/src/trivia-table.webp') center 15% / cover;
-  mask-image: linear-gradient(90deg, transparent 5%, #000 70%);
-  pointer-events: none;
-  opacity: .48;
-}
-
-.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-logo-wrap {
-  flex: 0 0 min(178px, 33%);
-  inline-size: min(178px, 33%);
-  block-size: 84px;
-  padding: 0;
-}
-
-.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-logo {
-  max-inline-size: 100%;
-  max-block-size: 84px;
-}
-
-.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-copy {
-  position: relative;
-  z-index: 1;
-  align-items: flex-start;
-}
-
-.site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-featured .site-nav-game-desc {
-  max-inline-size: none;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[popover] .site-nav-game-badge {

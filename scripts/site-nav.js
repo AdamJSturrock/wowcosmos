@@ -95,17 +95,17 @@ export const SITE_GAMES_ITEMS = [
   {
     key: 'WoWCosmos Trivia',
     label: 'WoWCosmos Trivia',
-    desc: 'Draw cards and collect six seals in Warcraft trivia',
+    desc: 'Draw cards. Earn six Warcraft seals.',
     path: triviaPath,
     englishOnly: true,
-    featured: true,
+    badge: 'Quiz',
     logo: '/src/trivia-wordmark.webp',
     accent: 'violet',
   },
   {
     key: 'Ship Hunt',
     label: 'Draenei Ship Hunt',
-    desc: 'Hunt hidden starships & secrets across the cosmos',
+    desc: 'Hunt hidden draenei starships',
     path: shipHuntPath,
     badge: 'Atlas',
     logo: '/src/ship-hunt-logo.webp',
@@ -114,7 +114,7 @@ export const SITE_GAMES_ITEMS = [
   {
     key: 'Play',
     label: 'WoWGuesser',
-    desc: '360° Azeroth geography duels & daily streaks',
+    desc: '360° Azeroth geography duels',
     path: playPath,
     badge: 'Daily',
     logo: '/src/wowguesser-logo.webp',
@@ -123,16 +123,16 @@ export const SITE_GAMES_ITEMS = [
   {
     key: 'Boss Quiz',
     label: "Who's That Raid Boss?!",
-    desc: '3D boss silhouettes, Heroes, World Bosses & Pets',
+    desc: 'Guess bosses, heroes & pets',
     path: bossQuizPath,
-    badge: 'New',
+    badge: 'Silhouette',
     logo: '/src/quiz-logo-raid-boss.webp',
     accent: 'crimson',
   },
   {
     key: 'Space Sim',
     label: 'Great Dark Beyond',
-    desc: 'Pilot 8 iconic starships through 7 star systems',
+    desc: 'Pilot starships across seven systems',
     path: spacePath,
     badge: '3D Sim',
     logo: '/src/space-sim-logo.webp',
@@ -243,7 +243,7 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
           : (child.icon && NAV_DROPDOWN_ICONS[child.icon]
             ? `<span class="site-nav-item-icon" aria-hidden="true">${NAV_DROPDOWN_ICONS[child.icon]}</span>`
             : '');
-        return `<li${child.featured ? ' class="site-nav-game-featured"' : ''}>
+        return `<li>
               <a class="site-nav-dropdown-link" href="${escape(href)}"${languageAttr}${currentAttr}${accentAttr}>
                 ${badgeHtml}
                 ${mediaHtml}
