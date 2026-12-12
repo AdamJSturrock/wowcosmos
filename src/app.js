@@ -931,6 +931,7 @@ const state = { edition: 'forever', expansion: foreverExpansion, catalog: editio
   capitals: readStorage(capitalsPreference) === 'on', routes: false, flights: false, tab: 'places',
   instancesFilter: ['all', 'raids', 'dungeons', 'off'].includes(savedInstancesFilter) ? savedInstancesFilter : 'all',
   instanceFloor: 1,
+  selectedInstanceBossId: null,
   worldBosses: true,
   launchEvent: null,
   tourBossFocus: null,
@@ -1962,7 +1963,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   return ready;
 }
 
-function followPath(path, immediate = false, { tourNavigation = false, initialFloor = null } = {}) {
+function followPath(path, immediate = false, { tourNavigation = false, initialFloor = null, keepIndexOpen = false } = {}) {
   if (langSwitcherEl?.open) langSwitcherEl.open = false;
   if (!tourNavigation && !lorePanel.hidden) setPlaceLore(false, false);
   if (tourNavigation) {
@@ -1981,11 +1982,11 @@ function followPath(path, immediate = false, { tourNavigation = false, initialFl
   const focusWasInIndex = index.contains(document.activeElement);
   if (atlasRoute() !== path) {
     history.pushState({ atlasRoute: path }, '', atlasUrl(path, tourSearch(location.search)));
-    directory.scrollTop = 0;
+    if (!keepIndexOpen) directory.scrollTop = 0;
     if (immediate && worldHandoff) clearWorldHandoff();
     readPath(immediate, path, false, { initialFloor });
   }
-  if (indexOverlay.matches) setIndex(false, focusWasInIndex);
+  if (indexOverlay.matches && !keepIndexOpen) setIndex(false, focusWasInIndex);
 }
 
 function go(kind, id, edition = state.edition) {
@@ -2015,6 +2016,7 @@ function setIndex(open, moveFocus = false) {
   index.classList.toggle('open', open);
   indexOpen.setAttribute('aria-expanded', open);
   mobileDirectory.setAttribute('aria-expanded', open);
+  instanceEncountersButton?.setAttribute('aria-expanded', String(open));
   if (moveFocus) (open ? indexClose : indexOverlay.matches ? atlasMore : indexOpen).focus();
 }
 
@@ -2217,7 +2219,7 @@ function renderDirectory() {
     results('Island Expeditions', expeditions, region => item('region', region, region.subtitle, '◇')) +
     results('Islands', otherIslands, region => item('region', region, region.subtitle, '◇')) +
     results('Capitals', capitals, city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★'));
-  if (!directoryEntries.innerHTML && !activeInstanceChart(state)) directoryEntries.innerHTML = `<p class="empty">${escape(label('No matching places.'))}</p>`;
+  if (!directoryEntries.innerHTML && !currentInstanceStack()) directoryEntries.innerHTML = `<p class="empty">${escape(label('No matching places.'))}</p>`;
 }
 
 function renderContext() {
@@ -2913,7 +2915,7 @@ function renderInstanceFloorBar() {
     return;
   }
   const { chart } = stack;
-  const floors = chart.instanceFloors;
+  const floors = activeInstanceChart(state)?.instanceFloors || [];
   const active = instanceFloorFor(chart, state.instanceFloor);
   state.instanceFloor = active.floor;
   const restoreFocus = instanceFloorList.contains(document.activeElement);
@@ -2960,12 +2962,12 @@ function instanceViewOptions(stack) {
   };
 }
 
-function showInstanceFloor(floor, bossId = null) {
-  const chart = activeInstanceChart(state);
+function showInstanceFloor(floor, { bossId = null, fromSidebar = false } = {}) {
+  const chart = currentInstanceStack()?.chart;
   if (!chart) return;
   if (floor.mapId !== chart.id) {
     const kind = state.catalog.zoneById.has(floor.mapId) ? 'zone' : 'region';
-    followPath(pathFor(kind, floor.mapId), true, { initialFloor: floor.mapFloor });
+    followPath(pathFor(kind, floor.mapId), true, { initialFloor: floor.mapFloor, keepIndexOpen: fromSidebar });
   } else {
     state.instanceFloor = floor.mapFloor;
   }
@@ -2981,7 +2983,7 @@ function openCurrentInstanceStack() {
     ...instanceViewOptions(stack),
     onOpenFloor: showInstanceFloor,
     onSelectBoss: (boss, floor) => {
-      showInstanceFloor(floor, String(boss.id));
+      showInstanceFloor(floor, { bossId: String(boss.id) });
       focusBossInLore(boss.id);
     },
   });
@@ -2998,18 +3000,22 @@ function renderCurrentInstanceSidebar(stack) {
       if (current && state.selectedInstanceBossId != null) renderCurrentInstanceSidebar(current);
     }).catch(() => { /* Keep portrait and encounter details available. */ });
   }
+  const selectFloor = (floor, boss) => showInstanceFloor(floor, {
+    bossId: boss ? String(boss.id) : null,
+    fromSidebar: true,
+  });
   renderInstanceSidebar(instanceSidebar, {
     ...instanceViewOptions(stack),
     selectedBossId: state.selectedInstanceBossId,
     onOpenStack: openCurrentInstanceStack,
-    onSelectFloor: showInstanceFloor,
-    onSelectBoss: (boss, floor) => showInstanceFloor(floor, String(boss.id)),
+    onSelectFloor: floor => selectFloor(floor),
+    onSelectBoss: (boss, floor) => selectFloor(floor, boss),
     onOpenBoss: (boss, floor) => {
-      showInstanceFloor(floor, String(boss.id));
+      selectFloor(floor, boss);
       focusBossInLore(boss.id);
     },
     onLocateBoss: (boss, floor) => {
-      showInstanceFloor(floor, String(boss.id));
+      selectFloor(floor, boss);
       if (indexOverlay.matches) {
         setIndex(false);
         instanceEncountersButton?.focus({ preventScroll: true });

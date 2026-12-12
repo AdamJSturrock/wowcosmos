@@ -24,7 +24,7 @@ test('every Atlas dungeon and raid resolves a floor stack with valid map targets
   const states = [...expansions.map(atlasState), atlasState(foreverExpansion)];
 
   for (const instance of instanceCatalog) {
-    const chartId = instance.id === 'firelands' ? 'firelands-raid' : instance.id;
+    const chartId = instance.id;
     const supported = states.filter(state =>
       availableAtExpansion(state.expansion, instance.id)
       && (state.catalog.regionById.has(chartId) || state.catalog.zoneById.has(chartId)));
@@ -51,9 +51,11 @@ test('every Atlas dungeon and raid resolves a floor stack with valid map targets
 
 test('companion charts retain their canonical floor and the rest of the instance', () => {
   const state = atlasState(expansionById.get('midnight'));
+  const firelandsOverview = floorStack(state, 'firelands');
   const firelands = floorStack(state, 'anvil-of-conflagration');
 
-  assert.equal(floorStack(state, 'firelands'), null);
+  assert.equal(firelandsOverview.activeFloor, 1);
+  assert.deepEqual(firelandsOverview.floors, firelands.floors);
   assert.equal(firelands.activeFloor, 2);
   assert.deepEqual(firelands.floors.map(floor => [floor.floor, floor.mapId, floor.mapFloor]), [
     [1, 'firelands-raid', 1],

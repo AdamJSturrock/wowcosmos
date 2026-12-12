@@ -274,7 +274,9 @@ export function bossesForFloor(chart, floorNumber) {
 }
 
 export function resolveInstanceFloorStack(state) {
-  const chart = activeInstanceChart(state);
+  // Firelands' overview can open the raid stack while keeping its existing outdoor atlas rendering.
+  const overview = state?.region === 'firelands' && !state.zone && !state.city;
+  const chart = activeInstanceChart(state) || (overview ? state.catalog?.regionById.get('firelands') : null);
   if (!chart) return null;
   const instance = resolveInstanceForPlace(chart.id);
   const chartById = id => state.catalog.zoneById.get(id) || state.catalog.regionById.get(id);
