@@ -4183,6 +4183,13 @@ if (atlasLoreIndex) {
       return;
     }
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const sectionHref = event.target.closest('.instance-guide-contents a')?.getAttribute('href');
+    const section = sectionHref && document.getElementById(sectionHref.slice(1));
+    if (section) {
+      event.preventDefault();
+      section.scrollIntoView({ block: 'start' });
+      return;
+    }
     const floorLink = event.target.closest('a[data-instance-floor-link]');
     const floor = floorLink && currentInstanceStack()?.floors.find(candidate =>
       String(candidate.floor) === floorLink.dataset.instanceFloorLink);

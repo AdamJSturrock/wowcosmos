@@ -152,7 +152,8 @@ test('each canonical destination ships with substantive lore, hidden-until-found
     const page = renderSocialPage(template, entry);
     assert.doesNotMatch(page, /<h[1-6]\b[^>]*>\s*<\/h[1-6]>/i, `empty heading on ${path}`);
     assert.match(page, /<section id="atlas-lore-index"[^>]*hidden="until-found"/, path);
-    assert.match(page, /<article class="atlas-lore-index-article"><h2>[^<]+<\/h2>/, path);
+    if (entry.instanceId) assert.match(page, /<h2 id="instance-overview-title">[^<]+<\/h2>/, path);
+    else assert.match(page, /<article class="atlas-lore-index-article"><h2>[^<]+<\/h2>/, path);
 
     const links = new Set();
     for (const match of page.matchAll(/<a\b[^>]*\bhref="(\/[^"#?]*)"/g)) {

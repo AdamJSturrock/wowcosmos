@@ -129,6 +129,14 @@ export function openInstanceFloorView(dialog, {
   floorName.setAttribute('aria-atomic', 'true');
   const sourceLabel = element('p', 'floor-atlas-source');
   stageCaption.append(floorName, sourceLabel);
+  const previousFloor = button('floor-atlas-icon-button', '‹', label('Previous floor'));
+  const nextFloor = button('floor-atlas-icon-button', '›', label('Next floor'));
+  const floorNumber = element('span', 'floor-atlas-position');
+  const floorStepper = element('div', 'floor-atlas-stepper');
+  floorStepper.hidden = floors.length < 2;
+  floorStepper.setAttribute('role', 'group');
+  floorStepper.setAttribute('aria-label', label('Floors'));
+  floorStepper.append(previousFloor, floorNumber, nextFloor);
   const compass = element('div', 'floor-atlas-compass');
   compass.setAttribute('aria-hidden', 'true');
   const compassRing = element('span', 'floor-atlas-compass-ring');
@@ -146,9 +154,10 @@ export function openInstanceFloorView(dialog, {
   const rotateRight = button('floor-atlas-icon-button', '↷', label('Rotate right'));
   const zoomOut = button('floor-atlas-icon-button', '−', label('Zoom out'));
   const zoomIn = button('floor-atlas-icon-button', '+', label('Zoom in'));
-  const reset = button('floor-atlas-control', label('Reset view'));
-  const pan = button('floor-atlas-control', label('Pan map'));
+  const reset = button('floor-atlas-icon-button', '↺', label('Reset view'));
+  const pan = button('floor-atlas-icon-button', '✥', label('Pan map'));
   pan.setAttribute('aria-pressed', 'false');
+  const stack = button('floor-atlas-control', label('Stack'), label('Stack floors'));
   const explode = button('floor-atlas-control floor-atlas-explode', label('Explode floors'));
   explode.setAttribute('aria-pressed', 'false');
   const isolate = button('floor-atlas-control', label('Isolate floor'));
@@ -170,19 +179,26 @@ export function openInstanceFloorView(dialog, {
   const zoomControls = element('div', 'floor-atlas-control-group');
   zoomControls.append(zoomOut, zoomIn);
   const controls = element('div', 'floor-atlas-controls');
-  controls.append(orbitControls, zoomControls, pan, reset, showWalls, explode, isolate, spreadControl);
-  stage.append(scene, stageCaption, compass, hint, keyboardHint, controls);
+  const cameraDock = element('div', 'floor-atlas-camera-dock');
+  cameraDock.setAttribute('role', 'group');
+  cameraDock.setAttribute('aria-label', label('Camera controls'));
+  cameraDock.append(orbitControls, zoomControls, pan, reset);
+  const presentation = element('div', 'floor-atlas-presentation');
+  presentation.setAttribute('role', 'group');
+  presentation.setAttribute('aria-label', label('Floor presentation'));
+  presentation.append(stack, explode, isolate);
+  controls.append(cameraDock, presentation);
+  settings.viewControls.append(showWalls, spreadControl);
+  stage.append(scene, stageCaption, floorStepper, compass, hint, keyboardHint, controls);
 
   const floorList = element('ol', 'floor-atlas-list');
-  const floorsHeading = element('h3', 'floor-atlas-section-title', label('Floors'));
   const floorSection = element('section', 'floor-atlas-floor-section');
-  floorSection.append(floorsHeading, floorList);
-  const bossesHeading = element('h3', 'floor-atlas-section-title', label('Bosses'));
+  floorSection.append(floorList);
   const bossList = element('ul', 'floor-atlas-boss-list');
   const bossSection = element('section', 'floor-atlas-boss-section');
   const encounter = element('div', 'floor-atlas-encounter');
   encounter.hidden = true;
-  bossSection.append(bossesHeading, bossList, encounter);
+  bossSection.append(encounter, bossList);
   const passagesSection = element('section', 'floor-atlas-passages');
   const passageList = element('ul', 'floor-atlas-passage-list');
   passagesSection.append(element('h3', 'floor-atlas-section-title', label('Passages')), passageList);
@@ -223,7 +239,33 @@ export function openInstanceFloorView(dialog, {
   const actions = element('footer', 'floor-atlas-actions');
   actions.append(artworkStatus, openFloor, streetView);
   const sidebar = element('aside', 'floor-atlas-sidebar');
-  sidebar.append(floorSection, entrancesSection, passagesSection, routeSection, guideSection, bossSection, actions);
+  const tabs = element('div', 'floor-atlas-tabs');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', label('3D floor atlas'));
+  const panelDeck = element('div', 'floor-atlas-panel-deck');
+  const navigator = new Map();
+  let visiblePanel = 'floors';
+  for (const [id, name, children] of [
+    ['floors', 'Floors', [floorSection, guideSection]],
+    ['bosses', 'Bosses', [bossSection]],
+    ['route', 'Route', [entrancesSection, passagesSection, routeSection]],
+  ]) {
+    const tab = button('floor-atlas-tab', label(name));
+    const panel = element('div', 'floor-atlas-panel');
+    tab.id = `${dialog.id}-${id}-tab`;
+    panel.id = `${dialog.id}-${id}-panel`;
+    tab.dataset.floorAtlasTab = id;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panel.id);
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    listen(tab, 'click', () => openNavigator(id));
+    panel.append(...children);
+    tabs.append(tab);
+    panelDeck.append(panel);
+    navigator.set(id, { tab, panel });
+  }
+  sidebar.append(tabs, panelDeck, actions);
 
   const views = floors.map((floor, index) => {
     const layer = element('div', 'floor-atlas-layer');
@@ -263,7 +305,7 @@ export function openInstanceFloorView(dialog, {
       pin.tabIndex = -1;
       pin.dataset.bossId = String(boss.id);
       pin.append(renderInstanceBossPortrait(boss));
-      if (onSelectBoss) listen(pin, 'click', () => selectBoss(boss));
+      if (onSelectBoss) listen(pin, 'click', () => selectBoss(boss, true));
       layer.append(pin);
       return [{ pin, pos, boss, cutawayPosition: positionOnCutaway(contours, pos) }];
     });
@@ -344,6 +386,41 @@ export function openInstanceFloorView(dialog, {
   const body = element('div', 'floor-atlas-body');
   body.append(stage, sidebar);
   dialog.replaceChildren(header, body);
+
+  function openNavigator(id) {
+    visiblePanel = navigator.get(id).tab.hidden ? 'floors' : id;
+    for (const [key, { tab, panel }] of navigator) {
+      const active = key === visiblePanel;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      panel.hidden = !active;
+    }
+    if (visiblePanel !== 'floors') return;
+    const { panel } = navigator.get('floors');
+    const bounds = panel.getBoundingClientRect();
+    const row = views[selectedIndex].choice.getBoundingClientRect();
+    if (row.top < bounds.top) panel.scrollTop += row.top - bounds.top;
+    else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+  }
+
+  function syncNavigator() {
+    navigator.get('bosses').tab.hidden = !bossList.childElementCount;
+    navigator.get('route').tab.hidden = entrancesSection.hidden && passagesSection.hidden && routeSection.hidden;
+    openNavigator(visiblePanel);
+  }
+
+  listen(tabs, 'keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const available = [...navigator].filter(([, { tab }]) => !tab.hidden);
+    const index = available.findIndex(([id]) => id === visiblePanel);
+    const step = event.key === 'ArrowLeft' ? -1 : 1;
+    const target = event.key === 'Home' ? 0 : event.key === 'End' ? available.length - 1
+      : (index + step + available.length) % available.length;
+    const [id, { tab }] = available[target];
+    openNavigator(id);
+    tab.focus();
+  });
 
   function activateBoss(boss, floor) {
     dialog.close();
@@ -456,7 +533,8 @@ export function openInstanceFloorView(dialog, {
       watchPassage(choice, marker.passage);
       listen(choice, 'click', () => {
         traverse(marker);
-        views[marker.targetIndex].choice.focus({ preventScroll: true });
+        const followUp = passageList.querySelector('button') || navigator.get(visiblePanel).tab;
+        followUp.focus({ preventScroll: true });
       });
       row.append(choice);
       return row;
@@ -464,7 +542,7 @@ export function openInstanceFloorView(dialog, {
     passagesSection.hidden = !passageList.childElementCount;
   }
 
-  function selectBoss(boss) {
+  function selectBoss(boss, showEncounter = false) {
     selectedBoss = boss || null;
     const request = ++modelRequest;
     for (const choice of bossList.querySelectorAll('[data-boss-index]')) {
@@ -480,6 +558,10 @@ export function openInstanceFloorView(dialog, {
     encounter.hidden = !boss;
     encounter.replaceChildren();
     if (!boss) return;
+    if (showEncounter) {
+      openNavigator('bosses');
+      navigator.get('bosses').panel.scrollTop = 0;
+    }
 
     const heading = element('h4', 'floor-atlas-encounter-name');
     heading.append(renderInstanceBossPortrait(boss), element('span', '', boss.name));
@@ -509,6 +591,7 @@ export function openInstanceFloorView(dialog, {
         routeDestination.value = routeKey;
         routeSection.open = true;
         plotInstanceRoute();
+        openNavigator('route');
       });
       encounterActions.append(routeBoss);
     }
@@ -558,10 +641,10 @@ export function openInstanceFloorView(dialog, {
     spreadControl.hidden = Boolean(nativeFlat) || views.length < 2 || isolated || exploded;
     orbitControls.hidden = Boolean(nativeFlat);
     zoomControls.hidden = Boolean(nativeFlat);
-    isolate.hidden = Boolean(nativeFlat) || views.length < 2;
-    explode.hidden = Boolean(nativeFlat) || views.length < 2;
-    pan.hidden = Boolean(nativeFlat);
-    reset.hidden = Boolean(nativeFlat);
+    presentation.hidden = Boolean(nativeFlat) || views.length < 2;
+    cameraDock.hidden = Boolean(nativeFlat);
+    stack.setAttribute('aria-pressed', String(!exploded && !isolated));
+    controls.hidden = cameraDock.hidden && presentation.hidden;
     nativeMap.hidden = !nativeFlat;
     if (nativeFlat && nativeMap.src !== selected.nativeUrl) nativeMap.src = selected.nativeUrl;
     stage.dataset.floorAtlasMode = nativeFlat ? 'minimap' : nativeMesh || rendered ? 'cutaway' : 'illustrated';
@@ -570,6 +653,7 @@ export function openInstanceFloorView(dialog, {
     const blizzardMinimap = native || isNativeInstanceFloorMask(selected.floor);
     sourceLabel.textContent = label(blizzardMinimap ? 'Blizzard minimap' : rendered ? 'Chart-based cutaway' : 'Illustrated map');
     routeSection.hidden = !rendered || routePoints.size < 2;
+    syncNavigator();
     schedulePaint();
   }
 
@@ -666,6 +750,9 @@ export function openInstanceFloorView(dialog, {
       selected.map.fetchPriority = 'high';
     }
     floorName.textContent = selected.floor.name;
+    floorNumber.textContent = `${selectedIndex + 1} / ${views.length}`;
+    previousFloor.setAttribute('aria-disabled', String(selectedIndex === 0));
+    nextFloor.setAttribute('aria-disabled', String(selectedIndex === views.length - 1));
     floorName.hidden = floors.length === 1 && selected.floor.name === title;
     updateFloorActions(selected);
 
@@ -694,10 +781,6 @@ export function openInstanceFloorView(dialog, {
     bossSection.hidden = !bossList.childElementCount;
     selectBoss(previousIndex === selectedIndex ? selectedBoss : null);
     renderPassages(selected);
-    const listRect = floorList.getBoundingClientRect();
-    const choiceRect = selected.choice.getBoundingClientRect();
-    if (choiceRect.top < listRect.top) floorList.scrollTop += choiceRect.top - listRect.top;
-    else if (choiceRect.bottom > listRect.bottom) floorList.scrollTop += choiceRect.bottom - listRect.bottom;
     refreshMode();
     if (keepNative) showNativeMinimap();
     if (notify) onSelectFloor?.(selected.floor);
@@ -761,6 +844,18 @@ export function openInstanceFloorView(dialog, {
       const separated = floorStackLayout({ ...layoutOptions, planeWidth: largestWidth, planeHeight: largestHeight, exploded: true });
       for (const property of ['scale', 'xStep', 'yStep']) layout[property] += (separated[property] - layout[property]) * separationAmount;
     }
+    const selected = views[selectedIndex];
+    const focus = useCutaway && !isolated ? 1 - separationAmount : 0;
+    const activeBounds = useCutaway ? boundsFor(selected) : frame;
+    if (focus > 0) {
+      const fitted = floorStackLayout({
+        ...layoutOptions, floorCount: 1,
+        planeWidth: imageWidth * (activeBounds.maxX - activeBounds.minX),
+        planeHeight: heightFor(selected) * (activeBounds.maxY - activeBounds.minY),
+      });
+      const focusScale = clamp(fitted.scale * .88, layout.scale, layout.scale * 2.1);
+      layout.scale += (focusScale - layout.scale) * focus;
+    }
     const scale = layout.scale * camera.zoom;
     // Project map pixels through a yaw rotation and an orthographic tilt. The same
     // matrix transforms the illustration and its normalized encounter coordinates.
@@ -768,10 +863,11 @@ export function openInstanceFloorView(dialog, {
     const b = sin * scale * slope;
     const c = -sin * scale;
     const d = cos * scale * slope;
-    const frameX = (frame.maxX + frame.minX) / 2;
-    const frameY = (frame.maxY + frame.minY) / 2;
+    const frameX = (frame.maxX + frame.minX) * (1 - focus) / 2 + (activeBounds.maxX + activeBounds.minX) * focus / 2;
+    const frameY = (frame.maxY + frame.minY) * (1 - focus) / 2 + (activeBounds.maxY + activeBounds.minY) * focus / 2;
     const centerX = width / 2 + camera.panX;
     const middleIndex = (eligible.length - 1) / 2;
+    const cameraSlot = middleIndex + (eligible.indexOf(selected) - middleIndex) * focus;
     const centerY = height / 2 + camera.panY;
     const layers = [];
     const projectors = new Map();
@@ -787,7 +883,7 @@ export function openInstanceFloorView(dialog, {
       view.layer.dataset.context = faded ? 'faded' : active ? 'active' : 'visible';
       view.layer.style.setProperty('--floor-context-opacity', opacity);
       const viewHeight = heightFor(view);
-      const offset = (slot - middleIndex) * camera.zoom;
+      const offset = (slot - cameraSlot) * camera.zoom;
       const x = centerX + offset * layout.xStep;
       const y = centerY - offset * layout.yStep;
       const bounds = useCutaway ? boundsFor(view) : frame;
@@ -1024,6 +1120,13 @@ export function openInstanceFloorView(dialog, {
     pan.setAttribute('aria-pressed', String(panMap));
     dragHint.textContent = label(panMap ? 'Drag to pan' : 'Drag to orbit');
   });
+  listen(previousFloor, 'click', () => { if (selectedIndex > 0) selectFloor(selectedIndex - 1); });
+  listen(nextFloor, 'click', () => { if (selectedIndex + 1 < views.length) selectFloor(selectedIndex + 1); });
+  listen(stack, 'click', () => {
+    isolated = false;
+    setExploded(false);
+    resetCamera();
+  });
   listen(explode, 'click', () => setExploded(!exploded));
   listen(routeForm, 'submit', event => {
     event.preventDefault();
@@ -1058,8 +1161,11 @@ export function openInstanceFloorView(dialog, {
   });
   listen(spread, 'input', schedulePaint);
   listen(isolate, 'click', () => {
-    isolated = !isolated;
+    const next = !isolated;
+    if (exploded) setExploded(false);
+    isolated = next;
     isolate.setAttribute('aria-pressed', String(isolated));
+    resetCamera();
     refreshMode();
   });
   listen(close, 'click', () => dialog.close());
@@ -1067,7 +1173,7 @@ export function openInstanceFloorView(dialog, {
     const boss = event.target.closest('[data-boss-index]');
     if (!boss) return;
     const { floor } = views[selectedIndex];
-    selectBoss(floor.bosses[Number(boss.dataset.bossIndex)]);
+    selectBoss(floor.bosses[Number(boss.dataset.bossIndex)], true);
   });
   listen(openFloor, 'click', () => {
     const selected = views[selectedIndex];

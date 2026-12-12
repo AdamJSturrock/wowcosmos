@@ -95,6 +95,17 @@
   font: 650 11px/1.4 var(--sans, system-ui, sans-serif);
 }
 
+.floor-atlas-settings-view-controls {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding-block: 7px 4px;
+}
+
+.floor-atlas-settings-view-controls:not(:has(> :not([hidden]))) { display: none; }
+.floor-atlas-settings-view-controls .floor-atlas-spread { flex: 1; }
+.floor-atlas-settings-view-controls .floor-atlas-spread input { inline-size: 100%; }
+
 .floor-atlas-settings-row {
   display: flex;
   align-items: center;

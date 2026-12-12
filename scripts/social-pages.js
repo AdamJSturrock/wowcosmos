@@ -7,6 +7,7 @@ import {
   tr,
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
+import { instanceOverview, renderInstanceOverview } from './instance-overview.js';
 import * as archiveCatalog from '../src/archives-catalog.js';
 import { archiveText } from '../src/archives-copy.js';
 import { atlasArchiveShelf } from '../src/atlas-archives.js';
@@ -232,7 +233,8 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
         ? formatTemplate('site.imageAlt.panorama', '{title} in {expansion} on WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
         : formatTemplate('site.imageAlt.default', '{title} on the WoWCosmos atlas', { title: cardTitle }, locale);
   const placeName = isHome ? lore.title : entryTitle;
-  const instancePage = Boolean(entry.instanceId && lore.instanceMeta);
+  const overview = instanceOverview(entry, lore, locale);
+  const instancePage = Boolean(overview);
 
   if (instancePage) {
     pageTitle = formatTemplate(
@@ -350,6 +352,44 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     page.mainEntity = { '@id': place['@id'] };
     page.primaryImageOfPage = { '@id': preview['@id'] };
     place.mainEntityOfPage = { '@id': page['@id'] };
+    if (overview.image) {
+      const artwork = {
+        '@type': 'ImageObject',
+        '@id': `${canonical}#guide-artwork`,
+        contentUrl: new URL(overview.image.href, origin).href,
+        caption: overview.image.alt,
+        width: overview.image.width,
+        height: overview.image.height,
+      };
+      page.image = [image, { '@id': artwork['@id'] }];
+      linkedData['@graph'].push(artwork);
+    }
+    const navigation = [overview.entrance?.href, ...overview.related.map(item => item.href)].filter(Boolean);
+    if (navigation.length) page.significantLink = navigation.map(href => new URL(href, origin).href);
+    const sections = [
+      ['instance-floors', 'Floors', overview.floors],
+      ['instance-encounters', 'Encounters', overview.encounters.map(item => ({
+        ...item, href: `#instance-encounter-${item.id}`,
+      }))],
+      ['instance-related', 'Related maps', overview.related],
+    ].filter(([, , items]) => items.length);
+    if (sections.length) {
+      page.hasPart = sections.map(([id, name, items]) => ({
+        '@type': 'WebPageElement',
+        '@id': `${canonical}#${id}`,
+        name: tr(name, locale),
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: items.length,
+          itemListElement: items.map((item, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: item.name,
+            url: new URL(item.href, item.href.startsWith('#') ? canonical : origin).href,
+          })),
+        },
+      }));
+    }
     linkedData['@graph'].push(place, preview);
   }
 
@@ -395,7 +435,10 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
 
   const childDirectoryHtml = renderChildDirectoryHtml(basePath, entry, isHome, locale);
   const archiveShelf = atlasArchiveShelf(archiveCatalog, lore.id, { edition: loreEntry.edition, expansion: loreEntry.expansion, locale });
-  const atlasSeoContent = `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${archiveShelf}${childDirectoryHtml}</article>`;
+  const atlasSeoContent = overview
+    ? `<article class="atlas-lore-index-article">${renderInstanceOverview(overview, locale)}${archiveShelf}
+        <details class="instance-guide-story"><summary>${escapeHtml(tr('Full lore', locale))}</summary>${loreHtml}</details>${childDirectoryHtml}</article>`
+    : `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${archiveShelf}${childDirectoryHtml}</article>`;
 
   const desktopSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'atlas' });
   const mobileSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'overflow' });

@@ -76,6 +76,8 @@ export function createFloorAtlasSettings({ label = value => value, onChange } = 
   panel.append(header);
 
   const floors = group('Floor appearance');
+  const viewControls = node('div', 'floor-atlas-settings-view-controls');
+  floors.append(viewControls);
   const floorsAbove = node('select');
   floorsAbove.dataset.floorSetting = 'floorsAbove';
   for (const [value, text] of floorOptions) {
@@ -210,5 +212,5 @@ export function createFloorAtlasSettings({ label = value => value, onChange } = 
     floorsAbove.disabled = !compact;
   }
 
-  return { element, values, close, setCompact };
+  return { element, values, close, setCompact, viewControls };
 }
