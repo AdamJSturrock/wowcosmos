@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { getInstanceFloorMask, isNativeInstanceFloorMask } from '../src/instance-floor-mask.js';
+import { positionOnCutaway } from '../src/instance-cutaway-scene.js';
 import { instanceById, instanceCatalog } from '../src/instances.js';
 
 function contains(point, rings) {
@@ -59,4 +60,14 @@ test('Blackrock cutaways and Classic minimaps align with calibrated encounter pi
       assert.ok(contains(boss.classicPos, getInstanceFloorMask(floor)), boss.name);
     }
   }
+});
+
+test('cutaways accept edge pins but omit a Classic variant position outside the mapped rooms', () => {
+  const shape = [[[.1, .1], [.9, .1], [.9, .9], [.1, .9]]];
+  assert.equal(positionOnCutaway(shape, [.099, .5]), true);
+  assert.equal(positionOnCutaway(shape, [.07, .5]), false);
+
+  const instance = instanceById.get('blackfathom-deeps');
+  const dom = instance.bosses.find(boss => boss.name === 'Domina');
+  assert.equal(positionOnCutaway(getInstanceFloorMask({ image: instance.classicImage }), dom.pos), false);
 });

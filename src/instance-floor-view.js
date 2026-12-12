@@ -1,4 +1,4 @@
-import { createInstanceCutawayScene, cutawayBounds } from './instance-cutaway-scene.js';
+import { createInstanceCutawayScene, cutawayBounds, positionOnCutaway } from './instance-cutaway-scene.js';
 import { getInstanceFloorMask, isNativeInstanceFloorMask } from './instance-floor-mask.js';
 import { instanceFloorLinks } from './instance-floor-links.js';
 import { instanceMinimapFloor, loadLocalInstanceMinimap } from './instance-minimap.js';
@@ -41,7 +41,7 @@ function coordinatesFor(boss) {
 
 export function openInstanceFloorView(dialog, {
   title, instanceId, edition, retailJournalInstanceId, runScope, floors, activeFloor,
-  onSelectFloor, onOpenFloor, onSelectBoss, onStreetView,
+  onSelectFloor, onOpenFloor, onSelectBoss, onStreetView, onRunChange,
   hasBossModel, onOpenBossModel,
   label = value => value,
 }) {
@@ -61,6 +61,7 @@ export function openInstanceFloorView(dialog, {
   let displayArt = false;
   let displayNative = false;
   let nativeRequest = 0;
+  let runChanged = false;
   let defeatedBosses = instanceRunDefeatedBossIds(runScope);
   let pendingFrame = 0;
   let pointer;
@@ -209,7 +210,7 @@ export function openInstanceFloorView(dialog, {
       pin.append(renderInstanceBossPortrait(boss));
       if (onSelectBoss) listen(pin, 'click', () => selectBoss(boss));
       layer.append(pin);
-      return [{ pin, pos, boss }];
+      return [{ pin, pos, boss, cutawayPosition: positionOnCutaway(contours, pos) }];
     });
     scene.append(layer);
 
@@ -362,6 +363,7 @@ export function openInstanceFloorView(dialog, {
       checkbox.checked = defeatedBosses.has(String(boss.id));
       listen(checkbox, 'change', () => {
         toggleInstanceRunBoss(runScope, boss.id);
+        runChanged = true;
         defeatedBosses = instanceRunDefeatedBossIds(runScope);
         for (const node of stage.querySelectorAll('[data-boss-id]')) {
           node.toggleAttribute('data-defeated', defeatedBosses.has(node.dataset.bossId));
@@ -597,7 +599,8 @@ export function openInstanceFloorView(dialog, {
       for (const marker of [...view.pins, ...view.passagePins]) {
         const [u, v] = marker.pos;
         const outOfFocus = marker.targetIndex != null && index !== selectedIndex && marker.targetIndex !== selectedIndex;
-        marker.pin.hidden = native || outOfFocus || (!useCutaway && view.unavailable);
+        const unregistered = useCutaway && marker.boss && !marker.cutawayPosition;
+        marker.pin.hidden = native || outOfFocus || unregistered || (!useCutaway && view.unavailable);
         if (marker.targetIndex != null) {
           marker.pin.toggleAttribute('data-highlighted', marker.passage === (hoveredPassage ?? arrival?.passage));
         }
@@ -780,6 +783,7 @@ export function openInstanceFloorView(dialog, {
     cancelAnimationFrame(pendingFrame);
     for (const view of views) if (view.nativeUrl) URL.revokeObjectURL(view.nativeUrl);
     activeViews.delete(dialog);
+    if (runChanged) onRunChange?.();
   }
   activeViews.set(dialog, cleanUp);
   listen(dialog, 'close', () => { if (!dialog.open) cleanUp(); });

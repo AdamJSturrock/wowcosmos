@@ -74,6 +74,28 @@ export function cutawayBounds(contours) {
   return contours?.length ? prepareGeometry(contours).bounds : null;
 }
 
+export function positionOnCutaway(contours, position, edgeTolerance = .008) {
+  if (!contours?.length || !position) return false;
+  let inside = false;
+  for (const ring of contours) {
+    if (pointInsideRing(position, ring)) inside = !inside;
+  }
+  if (inside) return true;
+
+  const [x, y] = position;
+  for (const ring of contours) {
+    for (const [index, [ax, ay]] of ring.entries()) {
+      const [bx, by] = ring[(index + 1) % ring.length];
+      const dx = bx - ax;
+      const dy = by - ay;
+      const length = dx * dx + dy * dy;
+      const projection = length ? clamp(((x - ax) * dx + (y - ay) * dy) / length, 0, 1) : 0;
+      if (Math.hypot(x - ax - projection * dx, y - ay - projection * dy) <= edgeTolerance) return true;
+    }
+  }
+  return false;
+}
+
 function traceRing(path, points, offsetY = 0) {
   path.moveTo(points[0].x, points[0].y + offsetY);
   for (let index = 1; index < points.length; index += 1) {

@@ -2993,6 +2993,10 @@ async function openCurrentInstanceStack() {
     edition: state.edition,
     retailJournalInstanceId: retailJournalForStack(stack),
     runScope: runScopeForStack(stack),
+    onRunChange: () => {
+      const current = currentInstanceStack();
+      if (current) renderCurrentInstanceSidebar(current);
+    },
     onOpenFloor: showInstanceFloor,
     onSelectBoss: (boss, floor) => {
       showInstanceFloor(floor, { bossId: String(boss.id) });
