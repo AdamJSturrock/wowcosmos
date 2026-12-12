@@ -507,6 +507,37 @@
   color: #d7c8d8;
 }
 
+.community-card-item:target .creator-card {
+  border-color: var(--gold);
+}
+
+.creator-archive-works {
+  display: grid;
+  gap: 4px;
+  margin: 13px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.creator-archive-works a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #8d758b56;
+  border-radius: 5px;
+  color: var(--gold);
+  font-size: .875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.creator-archive-works a:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+}
+
 .creator-card-footer {
   display: flex;
   flex-wrap: wrap;

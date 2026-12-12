@@ -7,6 +7,9 @@ import {
   tr,
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
+import * as archiveCatalog from '../src/archives-catalog.js';
+import { archiveText } from '../src/archives-copy.js';
+import { atlasArchiveShelf } from '../src/atlas-archives.js';
 import { atlasTravelLabels } from '../src/atlas-travel-locales.js';
 import { canonicalSocialEntries, socialDestination, socialDestinationForPath, socialEntries, socialPath } from '../src/social-catalog.js';
 import * as locationLoreApi from '../src/location-lore.js';
@@ -353,7 +356,8 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   }
 
   const childDirectoryHtml = renderChildDirectoryHtml(basePath, entry, isHome, locale);
-  const atlasSeoContent = `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${childDirectoryHtml}</article>`;
+  const archiveShelf = atlasArchiveShelf(archiveCatalog, lore.id, { edition: loreEntry.edition, expansion: loreEntry.expansion, locale });
+  const atlasSeoContent = `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${archiveShelf}${childDirectoryHtml}</article>`;
 
   const desktopSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'atlas' });
   const mobileSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'overflow' });
@@ -364,7 +368,8 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   if (locale !== DEFAULT_LOCALE) {
     html = html
       .replace(/(<a\b[^>]*\bclass="[^"]*\batlas-brand\b[^"]*"[^>]*\bhref=")\//g, `$1${escapeHtml(localizePath('/', locale))}`)
-      .replace(/\bhref="\/(tours|models|addon|store|library|videos|gallery|wowguesser|play|merchandise|community|terms|privacy)\/(#analytics)?"/g, (_, segment, hash = '') => `href="${escapeHtml(localizePath(`/${segment}/`, locale))}${hash}"`);
+      .replace(/\bhref="\/(tours|models|addon|store|library|videos|archives|gallery|wowguesser|play|merchandise|community|terms|privacy)\/(#analytics)?"/g, (_, segment, hash = '') => `href="${escapeHtml(localizePath(`/${segment}/`, locale))}${hash}"`)
+      .replace('>Azeroth Archives</a>', `>${escapeHtml(archiveText('Azeroth Archives', locale))}</a>`);
   }
   if (html.includes('<!--LANGUAGE_SWITCHER-->')) {
     html = html.replace('<!--LANGUAGE_SWITCHER-->', () => desktopSwitcher);

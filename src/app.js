@@ -31,6 +31,8 @@ import { adjacentExpansion, cinematicScaleBand, cinematicSurfaceKey, tourStops }
 import { placeLore } from './place-lore.js';
 import { renderPlaceBookLinks } from './library-links.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
+import { renderAtlasArchiveShelf } from './atlas-archives.js';
+import { archiveText } from './archives-copy.js';
 import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
 import { atlasTravelAnswer, createLocationLoreDialog, locationMetaDescription, locationPageTitle } from './location-lore.js';
@@ -634,6 +636,7 @@ function translateStaticShell(locale) {
   setText('#atlas-overflow a[href$="/addon/"]', 'WoW Addon');
   setText('#atlas-overflow a[href$="/library/"]', 'Library');
   setText('#atlas-overflow a[href$="/videos/"]', 'Videos');
+  setText('#atlas-overflow a[href$="/archives/"]', archiveText('Azeroth Archives', locale));
   setText('#atlas-overflow a[href$="/gallery/"]', 'Gallery');
   setText('#atlas-overflow a[href$="/store/"]', 'Store');
   setText('.atlas-tour-shop span', 'Store');
@@ -2448,6 +2451,7 @@ function renderPlaceLore() {
     });
   }
   renderPlaceMusic(lorePanel.querySelector('.lore-music'), id, state.edition, expansion?.id);
+  renderAtlasArchiveShelf(loreFooter.querySelector('[data-atlas-archives]'), id, { edition: state.edition, expansion: expansion?.id, locale: activeLocale });
   renderPlaceVideos(loreFooter.querySelector('.lore-videos'), id, { edition: state.edition, expansion: expansion?.id });
   renderPlaceBookLinks(loreFooter.querySelector('.lore-books'), id, media.references, activeLocale);
   const loreLocation = state.worlds ? `worlds/${expansion.id}` : id;

@@ -1,3 +1,4 @@
+import { archivesPath } from '../src/archives-catalog.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localizePath, renderLanguageSwitcher, tr } from '../src/i18n.js';
 import {
@@ -48,6 +49,14 @@ export const SITE_LORE_ITEMS = [
     desc: '106 narrated lore journeys & boss-by-boss raid tours',
     path: toursPath,
     icon: 'headphones',
+    accent: 'gold',
+  },
+  {
+    key: 'Archives',
+    label: 'Azeroth Archives',
+    desc: 'Comics, machinima, audio stories & player culture',
+    path: archivesPath,
+    icon: 'book',
     accent: 'gold',
   },
   {

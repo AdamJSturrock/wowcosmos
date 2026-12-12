@@ -1,5 +1,6 @@
 import { mountAzerothSky } from './azeroth-sky-events.js';
 import { atlasTravelAnswers } from './atlas-travel-answers.js';
+import { renderAtlasArchiveShelf } from './atlas-archives.js';
 import { atlasTravelLabels, localizedTravelAnswer } from './atlas-travel-locales.js';
 import { bossModelsFor, wowheadBossUrl } from './boss-renders.js';
 import { brandIcon } from './brand-icons.js';
@@ -1047,6 +1048,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
   const article = dialog.querySelector('.location-lore-article');
   const music = dialog.querySelector('.lore-music');
   const videos = dialog.querySelector('.lore-videos');
+  const archives = dialog.querySelector('[data-atlas-archives]');
   const books = dialog.querySelector('.lore-books');
   const tabsBar = dialog.querySelector('.location-lore-tabs');
   const panels = {
@@ -1900,6 +1902,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
 
   function open({ preserveScroll = false, tab = 'overview', skyEvent, cosmicTopic } = {}) {
     if (music) renderPlaceMusic(music, lore.id, entry?.edition, entry?.expansion);
+    renderAtlasArchiveShelf(archives, lore.id, { edition: entry?.edition, expansion: entry?.expansion });
     if (videos) renderPlaceVideos(videos, lore.id, { edition: entry?.edition, expansion: entry?.expansion });
     if (books) renderPlaceBookLinks(books, lore.id, lore.references, getLocale());
     if (!dialog.open) dialog.showModal();

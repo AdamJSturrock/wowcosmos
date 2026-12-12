@@ -1,6 +1,8 @@
 import { rmSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
+import { archivePaths } from '../src/archives-catalog.js';
+import { renderArchiveRoute } from './archive-routes.js';
 import { libraryBooks, libraryIndexPath, renderLibraryIndex } from './library-catalog.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { renderLibraryPage } from './library-pages.js';
@@ -238,6 +240,12 @@ await Promise.all([
     const modelsEmbedDocsDir = new URL(localizePath(modelsEmbedDocsPath, locale).slice(1), output);
     await mkdir(modelsEmbedDocsDir, { recursive: true });
     await writeFile(new URL('index.html', modelsEmbedDocsDir), renderModelsEmbedDocsPage(origin, locale));
+    for (const archivePath of archivePaths) {
+      const archiveDir = new URL(localizePath(archivePath, locale).slice(1), output);
+      await mkdir(archiveDir, { recursive: true });
+      await writeFile(new URL('index.html', archiveDir), renderArchiveRoute(archivePath, origin, locale));
+    }
+
     const communityDir = new URL(localizePath(communityPath, locale).slice(1), output);
     await mkdir(communityDir, { recursive: true });
     await writeFile(new URL('index.html', communityDir), renderCommunityPage(origin, locale));

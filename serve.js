@@ -21,6 +21,7 @@ import { booksById, libraryBookForPath, libraryIndexPath, renderLibraryIndex } f
 import { libraryCardForPath } from './scripts/library-metadata.js';
 import { renderLibraryPage } from './scripts/library-pages.js';
 import { coverFallbackPath, coverWidths, downloadableCover } from './scripts/library-cover-sources.js';
+import { renderArchiveRoute } from './scripts/archive-routes.js';
 import { renderAddonPage } from './scripts/addon-page.js';
 import { renderCommunityPage } from './scripts/community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './scripts/digital-store-page.js';
@@ -401,7 +402,10 @@ async function handleRequest(request, response) {
   const card = socialCardForPath(path);
   const origin = process.env.SITE_ORIGIN || localOrigin;
   try {
-    if (discovery) {
+    const archive = renderArchiveRoute(policyPath, origin, locale);
+    if (archive) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(archive);
+    } else if (discovery) {
       const body = discovery.render(origin);
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
     } else if (basePath === '/' || basePath === '/index.html') {

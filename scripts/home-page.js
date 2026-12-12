@@ -921,6 +921,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Includes the Warcraft lore podcast spotlight and direct links to matching Library volumes.', locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
+                <a class="btn-secondary" href="${escape(localizePath('/archives/', locale))}">Azeroth Archives <span aria-hidden="true">→</span></a>
                 <a class="btn-primary" href="${escape(locVideos)}">${escape(tr('Watch Lore Videos', locale))} <span aria-hidden="true">→</span></a>
               </div>
             </div>

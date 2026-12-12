@@ -15,6 +15,7 @@ import { renderSpacePage, spaceSocialImagePath } from '../scripts/space-page.js'
 import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
+import { archivePaths, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import {
   addonPath, bossQuizPath, communityPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
@@ -43,7 +44,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, spacePath, addonPath,
     ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath,
     ...loreVideos.map(video => videoWatchPath(video.id)), merchandisePath, storePath, storeDigitalPath,
-    communityPath, '/terms/', '/privacy/',
+    communityPath, ...archivePaths, '/terms/', '/privacy/',
   ];
   for (const locale of LOCALES) {
     const sitemap = siteDiscovery.get(`/sitemap-${locale}.xml`).render(productionOrigin);
@@ -90,7 +91,10 @@ test('video sitemap lists each watch page with a crawlable player and matching t
   assert.ok(sitemap.includes('The History of Netherstorm &amp; Warcraft’s Deleted Zone'));
 
   const urls = [...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<video:video>([\s\S]*?)<\/video:video>\s*<\/url>/g)];
-  assert.equal(urls.length, LOCALES.length * loreVideos.length);
+  const eligibleArchives = archiveWorks.filter(work => work.published
+    && work.destinations.some(destination => destination.type === 'watch' && destination.videoId));
+  assert.ok(eligibleArchives.length > 0);
+  assert.equal(urls.length, LOCALES.length * (loreVideos.length + eligibleArchives.length));
   const metadataByUrl = new Map(urls.map(([, url, metadata]) => [url, metadata]));
   assert.equal(metadataByUrl.size, urls.length);
   for (const locale of LOCALES) {
@@ -101,6 +105,21 @@ test('video sitemap lists each watch page with a crawlable player and matching t
       assert.ok(metadata.includes(`<video:player_loc>https://www.youtube-nocookie.com/embed/${video.id}</video:player_loc>`));
       assert.ok(metadata.includes(`<video:thumbnail_loc>https://i.ytimg.com/vi/${video.id}/hqdefault.jpg</video:thumbnail_loc>`));
       if (video.uploadDate) assert.ok(metadata.includes(`<video:publication_date>${video.uploadDate}</video:publication_date>`));
+      assert.doesNotMatch(metadata, /<video:content_loc>/);
+    }
+    for (const work of archiveWorks) {
+      const url = new URL(archiveWorkPath(work.id, locale), productionOrigin).href;
+      const metadata = metadataByUrl.get(url);
+      if (!eligibleArchives.includes(work)) {
+        assert.equal(metadata, undefined, url);
+        continue;
+      }
+      const { videoId } = work.destinations.find(destination => destination.type === 'watch' && destination.videoId);
+      assert.ok(metadata, url);
+      assert.ok(metadata.includes(`<video:player_loc>https://www.youtube-nocookie.com/embed/${videoId}</video:player_loc>`));
+      assert.ok(metadata.includes(`<video:thumbnail_loc>https://i.ytimg.com/vi/${videoId}/hqdefault.jpg</video:thumbnail_loc>`));
+      assert.ok(metadata.includes(`<video:publication_date>${work.published}</video:publication_date>`));
+      if (work.durationSeconds) assert.ok(metadata.includes(`<video:duration>${work.durationSeconds}</video:duration>`));
       assert.doesNotMatch(metadata, /<video:content_loc>/);
     }
   }

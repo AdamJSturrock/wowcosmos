@@ -461,6 +461,18 @@
   text-underline-offset: 3px;
 }
 
+.videos-fan-films-jump {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  gap: 7px;
+  margin-block-start: 9px;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
 .videos-controls {
   display: grid;
   gap: 14px;

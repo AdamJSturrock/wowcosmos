@@ -1,5 +1,12 @@
 export default {
   strings: {
+    "Works in the Archives": "Œuvres dans les Archives",
+    "Digital comics": "Bandes dessinées numériques",
+    "Read Warcraft issues online and find the places and characters behind each story.": "Lisez les bandes dessinées Warcraft en ligne et découvrez les lieux et les personnages de chaque histoire.",
+    "Browse digital comics": "Parcourir les bandes dessinées numériques",
+    "Made by the community": "Créations de la communauté",
+    "Explore the films, art, and stories that players have made in and around Azeroth.": "Découvrez les films, les œuvres et les histoires créés par les joueurs dans l’univers d’Azeroth.",
+    "Browse community works": "Parcourir les créations de la communauté",
     "A 1,000-piece jigsaw celebrating twenty years of World of Warcraft.": "Un puzzle de 1 000 pièces célébrant les vingt ans de World of Warcraft.",
     "A 12-ounce mug celebrating the Alliance and the Horde.": "Un mug de 35 cl célébrant l'Alliance et la Horde.",
     "A 1:12 display figure with alternate armour, a staff, and a diorama base.": "Une figurine de collection à l'échelle 1:12 avec armure interchangeable, bâton et socle diorama.",

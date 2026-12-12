@@ -2,6 +2,13 @@ const contact = '<a href="" target="_blank" rel="noopener noreferrer">Adam Sturr
 
 export default {
   strings: {
+    "Works in the Archives": "Werke im Archiv",
+    "Digital comics": "Digitale Comics",
+    "Read Warcraft issues online and find the places and characters behind each story.": "Lies Warcraft-Comics online und entdecke die Schauplätze und Figuren ihrer Geschichten.",
+    "Browse digital comics": "Digitale Comics entdecken",
+    "Made by the community": "Aus der Community",
+    "Explore the films, art, and stories that players have made in and around Azeroth.": "Entdecke Filme, Kunst und Geschichten, die Spieler in und um Azeroth geschaffen haben.",
+    "Browse community works": "Werke der Community entdecken",
     'A 1,000-piece jigsaw celebrating twenty years of World of Warcraft.': 'Ein 1.000-Teile-Puzzle zum zwanzigjährigen Jubiläum von World of Warcraft.',
     'A 12-ounce mug celebrating the Alliance and the Horde.': 'Eine 350-ml-Tasse zu Ehren von Allianz und Horde.',
     'A 1:12 display figure with alternate armour, a staff, and a diorama base.': 'Eine Sammelfigur im Maßstab 1:12 mit austauschbarer Rüstung, Stab und Diorama-Sockel.',

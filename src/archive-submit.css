@@ -1,0 +1,121 @@
+.archive-submit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .86fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 56px);
+  width: min(100% - 2 * clamp(16px, 5vw, 64px), 1160px);
+  margin: clamp(26px, 6vw, 80px) auto;
+}
+
+.archive-submit-intro {
+  min-width: 0;
+  min-height: 550px;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid #806254;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, #1a1325 4%, #1a1325e8 26%, #1a132554 68%, #1a1325c2 100%),
+    #20162b url("/src/store-library-banner.webp") center / cover no-repeat;
+}
+
+.archive-submit-return {
+  display: inline-flex;
+  align-items: center;
+  gap: .6em;
+  min-height: 44px;
+  color: var(--gold);
+  font-weight: 700;
+  text-underline-offset: .2em;
+}
+
+.archive-submit-intro h1 {
+  margin: min(5vw, 50px) 0 14px;
+  color: #fff3df;
+  font: 700 clamp(32px, 5.5vw, 66px)/1.04 var(--heading);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.archive-submit-intro p {
+  max-width: 37ch;
+  margin: 0;
+  color: #f1e4f0;
+}
+
+.archive-submit-panel {
+  min-width: 0;
+  padding: clamp(22px, 3.3vw, 36px);
+  border: 1px solid #6d5269;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #271d32, #1c1526 78%);
+  box-shadow: 0 22px 50px #0b061a4a;
+}
+
+.archive-submit-form {
+  display: grid;
+  gap: 17px;
+}
+
+.archive-submit-field {
+  display: grid;
+  gap: 6px;
+  color: #f8ebdd;
+  font-weight: 700;
+}
+
+.archive-submit-field small {
+  color: #d0c1d6;
+  font-size: .82em;
+  font-weight: 400;
+}
+
+.archive-submit-field span small {
+  margin-inline-start: .3em;
+}
+
+.archive-submit-field input,
+.archive-submit-field select {
+  min-width: 0;
+  min-height: 46px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #836982;
+  border-radius: 6px;
+  background: #171020;
+  color: var(--paper);
+  font: inherit;
+  font-weight: 400;
+}
+
+.archive-submit-form button {
+  justify-self: start;
+  margin-top: 3px;
+  cursor: pointer;
+}
+
+#archive-posting-note {
+  margin: 14px 0 0;
+  color: #d0c1d6;
+  font-size: .875rem;
+}
+
+.archive-submit-fallback {
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--gold);
+}
+
+@media (max-width: 760px) {
+  .archive-submit { grid-template-columns: minmax(0, 1fr); }
+  .archive-submit-intro {
+    min-height: 0;
+    padding-block: 17px 42px;
+    background-image:
+      linear-gradient(90deg, #1a1325f7, #1a132581),
+      url("/src/store-library-banner.webp");
+  }
+  .archive-submit-intro h1 { margin-top: 12px; }
+}

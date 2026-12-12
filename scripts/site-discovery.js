@@ -1,3 +1,4 @@
+import { archivePaths, archivesPath, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { escape as escapeXml } from '../src/cartography.js';
@@ -65,6 +66,7 @@ function canonicalPaths() {
     storePath,
     storeDigitalPath,
     communityPath,
+    ...archivePaths,
     ...policyPages.keys(),
   ];
 }
@@ -121,8 +123,26 @@ function renderModelsLocaleSitemap(origin, locale) {
 }
 
 function renderVideoSitemap(origin) {
-  const entries = LOCALES.flatMap(locale => loreVideos.map(video => {
-    const url = new URL(localizePath(videoWatchPath(video.id), locale), origin).href;
+  const archiveVideos = archiveWorks.flatMap(work => {
+    const video = work.destinations.find(destination => destination.type === 'watch' && destination.videoId);
+    if (!/^[A-Za-z0-9_-]{11}$/.test(video?.videoId ?? '')
+      || !/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(work.published ?? '')
+      || Number.isNaN(Date.parse(work.published))) return [];
+    return [{
+      id: video.videoId,
+      path: archiveWorkPath(work.id),
+      title: work.title,
+      summary: work.description,
+      uploadDate: work.published,
+      durationSeconds: work.durationSeconds,
+    }];
+  });
+  const videos = [
+    ...loreVideos.map(video => ({ ...video, path: videoWatchPath(video.id) })),
+    ...archiveVideos,
+  ];
+  const entries = LOCALES.flatMap(locale => videos.map(video => {
+    const url = new URL(localizePath(video.path, locale), origin).href;
     return [
       '  <url>',
       `    <loc>${escapeXml(url)}</loc>`,
@@ -131,6 +151,8 @@ function renderVideoSitemap(origin) {
       `      <video:title>${escapeXml(tr(video.title, locale))}</video:title>`,
       `      <video:description>${escapeXml(tr(video.summary, locale))}</video:description>`,
       `      <video:player_loc>${escapeXml(youtubePlayerUrl(video.id))}</video:player_loc>`,
+      ...(Number.isInteger(video.durationSeconds) && video.durationSeconds > 0 && video.durationSeconds <= 28800
+        ? [`      <video:duration>${video.durationSeconds}</video:duration>`] : []),
       ...(video.uploadDate ? [`      <video:publication_date>${escapeXml(video.uploadDate)}</video:publication_date>`] : []),
       '    </video:video>',
       '  </url>',
@@ -209,6 +231,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [WoWCosmos Store](${new URL(storePath, origin).href}): Browse the unified store hub for Warcraft books, physical collectibles, and digital game keys.
 - [Digital Store](${new URL(storeDigitalPath, origin).href}): Compare Battle.net gift cards, World of Warcraft game time, and expansion keys.
 - [Merchandise](${new URL(merchandisePath, origin).href}): Explore Warcraft figures, games, and accessories with links to the Blizzard Gear Store and Amazon.
+- [Azeroth Archives](${new URL(archivesPath, origin).href}): Explore original Warcraft comics, fan films, audio stories, and player history through the places they connect to.
 - [Warcraft Community Hub](${new URL(communityPath, origin).href}): Browse top World of Warcraft influencers, lore creators, ranked fan-made websites, and interactive Azeroth maps.
 - [Sitemap](${sitemap}): Sitemap index linking to five core language sitemaps, five dedicated 3D model sitemaps, and a video sitemap covering all five languages.
 - [Contributing guide](https://raw.githubusercontent.com/AdamJSturrock/wowcosmos/main/CONTRIBUTING.md): Local setup, map review and contribution guidance.

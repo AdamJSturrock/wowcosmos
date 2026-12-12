@@ -2,7 +2,8 @@ import { readdir, rename, rm, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
-import { LOCALES } from '../src/i18n.js';
+import { archivePaths } from '../src/archives-catalog.js';
+import { LOCALES, localizePath } from '../src/i18n.js';
 import { faqPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
@@ -69,6 +70,14 @@ export function expectedDistPaths() {
     '/src/gathering/quests-tbc-wrath.json',
     '/src/gathering/quests-retail.json',
     ...siteDiscovery.keys(),
+    ...LOCALES.flatMap(locale => archivePaths.map(path => `${localizePath(path, locale)}index.html`)),
+    '/src/archives.css',
+    '/src/archives-page.js',
+    '/src/archives-catalog.js',
+    '/src/archives-works.js',
+    '/src/archive-submit.js',
+    '/src/archive-submit.css',
+    '/src/archives-shelf.css',
     ...LOCALES.flatMap(locale => loreVideos.map(video => `${videoWatchPath(video.id, locale)}index.html`)),
   ];
 

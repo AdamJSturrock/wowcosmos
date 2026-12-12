@@ -6,6 +6,8 @@ import {
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { galleryPath, tourPath, toursPath } from '../src/library-paths.js';
+import { archiveSubmitPath } from '../src/archives-catalog.js';
+import { archiveSubmitCopy } from './archive-submit-copy.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { catalogueSearchText } from '../src/catalogue-filters.js';
 
@@ -136,6 +138,7 @@ export function renderGalleryPage(origin, locale = DEFAULT_LOCALE) {
 
   const cardsHtml = items.map((item, idx) => renderArtworkCard(item, idx, locale)).join('\n');
   const localizedToursPath = localizePath(toursPath, locale);
+  const communityCopy = archiveSubmitCopy(locale);
 
   const schemaData = {
     '@context': 'https://schema.org',
@@ -193,6 +196,10 @@ ${ogLocaleMetaHtml(locale).join('\n')}
         <span class="gallery-stat-pill"><strong>${countsBySource.get('official') || 0}</strong> ${escape(tr('Official Blizzard Art', locale))}</span>
         <span class="gallery-stat-pill"><strong>${countsBySource.get('wowcosmos') || 0}</strong> ${escape(tr('WoWCosmos Concept Art', locale))}</span>
         <a class="gallery-tour-pill" href="${escape(localizedToursPath)}">${escape(tr('Browse Audio Tours', locale))} →</a>
+      </div>
+      <div class="gallery-community-links">
+        <a href="${escape(localizePath('/archives/collections/community/', locale))}">${escape(communityCopy.collection)} <span aria-hidden="true">→</span></a>
+        <a href="${escape(localizePath(archiveSubmitPath, locale))}">${escape(communityCopy.title)} <span aria-hidden="true">→</span></a>
       </div>
     </section>
 

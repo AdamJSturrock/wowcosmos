@@ -2,6 +2,13 @@ const contact = '<a href="" target="_blank" rel="noopener noreferrer">envía un 
 
 export default {
   strings: {
+    "Works in the Archives": "Obras en el Archivo",
+    "Digital comics": "Cómics digitales",
+    "Read Warcraft issues online and find the places and characters behind each story.": "Lee cómics de Warcraft en línea y descubre los lugares y personajes de cada historia.",
+    "Browse digital comics": "Explorar cómics digitales",
+    "Made by the community": "Creado por la comunidad",
+    "Explore the films, art, and stories that players have made in and around Azeroth.": "Descubre las películas, el arte y las historias que los jugadores han creado en torno a Azeroth.",
+    "Browse community works": "Explorar creaciones de la comunidad",
     'A 1,000-piece jigsaw celebrating twenty years of World of Warcraft.': 'Un puzle de 1000 piezas que conmemora los veinte años de World of Warcraft.',
     'A 12-ounce mug celebrating the Alliance and the Horde.': 'Una taza de 355 ml dedicada a la Alianza y a la Horda.',
     'A 1:12 display figure with alternate armour, a staff, and a diorama base.': 'Una figura de exposición a escala 1:12 con armadura intercambiable, un bastón y una base diorama.',

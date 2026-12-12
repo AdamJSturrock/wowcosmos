@@ -1,4 +1,5 @@
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
+import { renderArchivesShelf } from './archives-shelf.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localeMeta, localizePath, tr } from '../src/i18n.js';
 import {
@@ -240,6 +241,7 @@ function libraryHome(optimizedCovers, locale = DEFAULT_LOCALE) {
         ${featured.map((book, index) => `<a href="${escape(localizePath(bookPath(book.id), locale))}" aria-label="${escape(tr(book.title, locale))}">${cover(book, optimizedCovers, index === 1 ? 'hero-primary' : 'hero', locale)}</a>`).join('')}
       </div>
     </header>
+    ${renderArchivesShelf('comics', locale)}
     ${renderCuratedLorePaths(optimizedCovers, locale)}
     <div class="library-content" id="bookshelves">
       <div class="library-controls" hidden>
@@ -470,7 +472,7 @@ export function renderLibraryPage(origin, book, optimizedCovers, locale = DEFAUL
   const assets = [
     '<script type="module" src="/src/library-covers.js"></script>',
     book ? '<script type="module" src="/src/library-share.js"></script>'
-      : '<link rel="stylesheet" href="/src/library-browse.css"><script type="module" src="/src/library-page.js"></script>',
+      : '<link rel="stylesheet" href="/src/library-browse.css"><link rel="stylesheet" href="/src/archives-shelf.css"><script type="module" src="/src/library-page.js"></script>',
     book && bookPreviews[book.id] ? '<script type="module" src="/src/library-preview.js"></script>' : '',
   ].filter(Boolean).join('\n  ');
   return renderCataloguePage({
