@@ -24,6 +24,7 @@ import { guideRoutes } from './guide-catalogue.js';
 import { renderGuidesPage } from './guides-page.js';
 import { itemPaths, renderItemsPage } from './items-page.js';
 import { itemLootShards, renderItemLootPage } from './item-loot-page.js';
+import { renderItemComparePage } from './item-compare-page.js';
 import { newsPaths, renderAtlasNewsPage } from './atlas-news-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
@@ -43,7 +44,7 @@ import { renderVideoWatchPage } from './video-watch-page.js';
 import { renderVideosPage } from './videos-page.js';
 import { loreVideos } from '../src/lore-videos.js';
 import {
-  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
+  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   tourPath, toursPath, triviaPath, videosPath, videoWatchPath,
@@ -214,6 +215,7 @@ await Promise.all([...itemLootShards()].map(async ([path, body]) => {
 
 for (const [paths, render] of [
   [itemPaths, renderItemsPage],
+  [[itemComparePath], (_path, origin) => renderItemComparePage(origin)],
   [newsPaths, renderAtlasNewsPage],
   [expansionReleasePaths, renderExpansionReleasePage],
 ]) {

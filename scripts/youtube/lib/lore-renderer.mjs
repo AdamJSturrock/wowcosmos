@@ -15,6 +15,36 @@ const normalizeAudio = 'loudnorm=I=-16:TP=-1.5:LRA=11,apad';
 const run = args => execFileSync('ffmpeg', ['-nostdin', '-y', '-v', 'error', ...args], { stdio: 'inherit' });
 const local = (url) => path.join(REPO_ROOT, url.replace(/^\//, ''));
 
+function concatenate(work, manifestName, clips, output) {
+  const manifest = path.join(work, manifestName);
+  fs.writeFileSync(manifest, clips.map(file => `file '${path.basename(file)}'`).join('\n') + '\n');
+  run(['-f', 'concat', '-safe', '1', '-i', manifest, '-c', 'copy', '-movflags', '+faststart', output]);
+}
+
+async function brandBumper(page, job, work, kind, duration) {
+  const logo = fs.readFileSync(local('/src/brand-masthead.webp')).toString('base64');
+  const backdrop = fs.readFileSync(local('/src/home-hero-cosmos.webp')).toString('base64');
+  const card = path.join(work, `${kind}.png`);
+  const clip = path.join(work, `${kind}.mp4`);
+  const isIntro = kind === 'intro';
+  await page.setViewportSize({ width: job.width, height: job.height });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>
+    *{box-sizing:border-box}
+    body{margin:0;height:100vh;display:grid;place-items:center;text-align:center;
+      background:linear-gradient(#0a0d1a72,#090b17e8),center / cover no-repeat url(data:image/webp;base64,${backdrop});
+      color:#f7dea8;font-family:Arial,sans-serif}
+    main{width:78vw;display:grid;justify-items:center;gap:28px}
+    img{display:block;width:min(68vw,880px);height:auto}
+    p{margin:0;font-size:${job.meta.isShort ? 31 : 30}px;font-weight:bold;letter-spacing:.13em}
+  </style><main><img alt="WoWCosmos" src="data:image/webp;base64,${logo}">
+  <p>${isIntro ? (job.format === 'lore-event' ? 'ATLAS EVENT REPLAY' : 'WARCRAFT LORE') : 'WOWCOSMOS.COM'}</p></main>`);
+  await page.screenshot({ path: card });
+  const fade = isIntro ? 'fade=t=in:st=0:d=0.2' : `fade=t=out:st=${duration - 0.35}:d=0.35`;
+  run(['-loop', '1', '-framerate', String(FPS), '-i', card, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
+    '-map', '0:v', '-map', '1:a', '-t', String(duration), '-vf', fade, ...VIDEO, ...AUDIO, clip]);
+  return clip;
+}
+
 function audioDuration(file) {
   const output = execFileSync('ffprobe', [
     '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file,
@@ -83,12 +113,10 @@ async function renderTour(page, job, work, output, thumbnail) {
       ...VIDEO, ...AUDIO, clip]);
     marks.push({ start: cursor, title: stop.title });
     cursor += duration;
-    clips.push(`file '${path.basename(clip)}'`);
+    clips.push(clip);
   }
-  const manifest = path.join(work, 'segments.txt');
-  fs.writeFileSync(manifest, clips.join('\n') + '\n');
-  run(['-f', 'concat', '-safe', '1', '-i', manifest, '-c', 'copy', '-movflags', '+faststart', output]);
-  return { durationSec: cursor, chapters: formatVideoChapters(marks, cursor) };
+  concatenate(work, 'segments.txt', clips, output);
+  return { durationSec: cursor, marks };
 }
 
 async function renderEvent(browser, job, work, output, thumbnail, origin, recordFrames) {
@@ -168,7 +196,7 @@ async function renderEvent(browser, job, work, output, thumbnail, origin, record
   run(['-i', clip, ...sound, '-map', '0:v', '-map', '1:a', '-af', normalizeAudio,
     '-t', String(durationSec), '-vf', `fps=${FPS}`, ...VIDEO, ...AUDIO, '-movflags', '+faststart', output]);
   if (thumbnail) run(['-ss', String(Math.floor(durationSec / 3)), '-i', output, '-frames:v', '1', thumbnail]);
-  return { durationSec, chapters: formatVideoChapters(phases, durationSec) };
+  return { durationSec, marks: phases };
 }
 
 export async function renderLoreVideo({ browser, page, job, origin, recordFrames }) {
@@ -177,12 +205,24 @@ export async function renderLoreVideo({ browser, page, job, origin, recordFrames
   fs.mkdirSync(work, { recursive: true });
   const output = path.join(EXPORT_ROOT, job.outputPath);
   const thumbnail = job.thumbnailPath && path.join(EXPORT_ROOT, job.thumbnailPath);
+  const content = path.join(work, 'content.mp4');
   const temporary = path.join(work, 'finished.mp4');
   const temporaryThumbnail = thumbnail && path.join(work, 'thumbnail.png');
   try {
-    const { durationSec, chapters } = job.format === 'lore-event'
-      ? await renderEvent(browser, job, work, temporary, temporaryThumbnail, origin, recordFrames)
-      : await renderTour(page, job, work, temporary, temporaryThumbnail);
+    const source = job.format === 'lore-event'
+      ? await renderEvent(browser, job, work, content, temporaryThumbnail, origin, recordFrames)
+      : await renderTour(page, job, work, content, temporaryThumbnail);
+    const introSec = job.meta.isShort ? 1 : 2;
+    const outroSec = job.meta.isShort ? 2 : 3;
+    const durationSec = source.durationSec + introSec + outroSec;
+    if (job.meta.isShort && durationSec >= 180) throw new Error(`Branded lore Short exceeds three minutes: ${job.id}.`);
+    const intro = await brandBumper(page, job, work, 'intro', introSec);
+    const outro = await brandBumper(page, job, work, 'outro', outroSec);
+    concatenate(work, 'branded.txt', [intro, content, outro], temporary);
+    const chapters = formatVideoChapters(
+      source.marks.map((mark, index) => ({ ...mark, start: index === 0 ? 0 : mark.start + introSec })),
+      durationSec,
+    );
     const description = withRoundChapters(job.meta.description, chapters);
     const sizeMb = Number((fs.statSync(temporary).size / 1048576).toFixed(2));
     fs.renameSync(temporary, output);
