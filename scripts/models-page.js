@@ -184,7 +184,7 @@ function renderDefaultModelDossier(locale, locModels) {
               <dd>${escape(factionText)}</dd>
             </div>` : ''}
             ${heightText ? `<div class="model-dossier-fact">
-              <dt>${escape(tr('True Warcraft Height', locale))}</dt>
+              <dt>${escape(tr('In-game model height', locale))}</dt>
               <dd class="model-dossier-fact-height">
                 <span>${escape(heightText)}</span>
                 <button type="button" class="model-dossier-compare-btn" data-dossier-compare="anduin-high-king">${escape(tr('Compare vs Human', locale))}</button>

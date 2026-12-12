@@ -2036,7 +2036,7 @@ async function initModelsStudio(root) {
         cmpBtn.dataset.dossierCompare = isHumanTarget ? 'arthas-lich-king' : 'anduin-high-king';
         cmpBtn.textContent = isHumanTarget ? 'Compare vs Lich King' : 'Compare vs Human';
         heightFrag.append(heightSpan, cmpBtn);
-        addFact('True Warcraft Height', heightFrag, 'model-dossier-fact-height');
+        addFact('In-game model height', heightFrag, 'model-dossier-fact-height');
       }
 
       const liveClips = Array.isArray(loaded?.clips) && loaded.clips.length

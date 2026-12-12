@@ -38,9 +38,10 @@ import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-p
 import { renderGalleryPage } from './scripts/gallery-page.js';
 import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
+import { renderFaqPage } from './scripts/faq-page.js';
 import { videoById } from './src/lore-videos.js';
 import {
-  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   toursPath, videosPath,
@@ -390,6 +391,8 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
     } else if (basePath === '/' || basePath === '/index.html') {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderHomePage(origin, locale));
+    } else if (path === faqPath || path === faqPath.slice(0, -1)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
     } else if (path === homeSocialImagePath) {
       const { renderLandingCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderLandingCard(root);

@@ -10,6 +10,7 @@ import {
   addonPath,
   bossQuizPath,
   communityPath,
+  faqPath,
   galleryPath,
   libraryPath,
   merchandisePath,
@@ -59,7 +60,7 @@ function canonicalPaths() {
   ];
 }
 
-function renderUrlset(origin, locale, paths) {
+function renderUrlset(origin, locale, paths, monolingualPaths = []) {
   // A new build does not establish when each page's content last changed.
   const urls = paths.map(path => {
     const loc = escapeXml(new URL(localizePath(path, locale), origin).href);
@@ -76,6 +77,7 @@ function renderUrlset(origin, locale, paths) {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ...urls,
+    ...monolingualPaths.map(path => `  <url><loc>${escapeXml(new URL(path, origin).href)}</loc></url>`),
     '</urlset>',
     '',
   ].join('\n');
@@ -101,7 +103,7 @@ function renderSitemapIndex(origin) {
 }
 
 function renderLocaleSitemap(origin, locale) {
-  return renderUrlset(origin, locale, canonicalPaths());
+  return renderUrlset(origin, locale, canonicalPaths(), locale === DEFAULT_LOCALE ? [faqPath] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
@@ -178,6 +180,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 ## Sources and contributions
 
+- [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
 - [WoWGuesser](${new URL(playPath, origin).href}): Play the 360-degree Azeroth GeoGuessr-style geography challenge across Normal, Heroic, and Mythic tiers, Daily Azeroth seeds, Lore Rivals, and shareable friend challenges.
 - [Who's That Raid Boss?!](${new URL(bossQuizPath, origin).href}): Guess World of Warcraft Raid Bosses, World Bosses, Heroes, and Battle Pets from live 3D silhouettes across Easy, Medium, Hard, and Insane modes with Daily Challenges, Ranked Leaderboards, and Borderlands comic reveals.
 - [Great Dark Beyond Space Sim](${new URL(spacePath, origin).href}): Pilot iconic Warcraft starships across Azeroth, Argus, Outland, Draenor, and K'aresh in a 3D space flight simulator.

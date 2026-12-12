@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { faqAnswers, faqCategories } from '../scripts/faq-data.js';
+import { renderFaqPage } from '../scripts/faq-page.js';
+import { renderSiteHeader } from '../scripts/site-nav.js';
+import { escape } from '../src/cartography.js';
+import { faqSearchWords } from '../src/faq.js';
+import { faqPath } from '../src/library-paths.js';
+import { canonicalModelEntries } from '../src/model-slugs.js';
+import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
+
+test('every FAQ answer is present in the HTML with a stable link, source and valid atlas destinations', () => {
+  const origin = 'https://atlas.example';
+  const html = renderFaqPage(origin);
+  const canonicalPaths = new Set([
+    faqPath,
+    '/atlas/',
+    ...canonicalSocialEntries().map(socialPath),
+    ...canonicalModelEntries.map(entry => `/models/${entry.slug}/`),
+  ]);
+  const ids = new Set([...faqCategories, ...faqAnswers].map(({ id }) => id));
+  assert.equal(ids.size, faqCategories.length + faqAnswers.length);
+  assert.ok(html.includes(`rel="canonical" href="${origin}${faqPath}"`));
+  assert.ok(html.includes('src="/src/faq.js"'));
+  for (const { id, category, question, answer, sources, explore = [] } of faqAnswers) {
+    assert.ok(faqCategories.some(group => group.id === category), category);
+    assert.ok(html.includes(`id="${id}" data-faq-answer`), id);
+    assert.ok(html.includes(`href="#${id}"`), id);
+    assert.ok(html.includes(`<summary>${escape(question)}</summary>`), question);
+    assert.ok(html.includes(`<p data-faq-text>${escape(answer)}</p>`), id);
+    assert.ok(sources.length > 0, id);
+    for (const [, href] of sources) assert.equal(new URL(href).protocol, 'https:');
+    for (const [, href] of explore) {
+      const url = new URL(href, origin);
+      assert.equal(url.origin, origin);
+      assert.ok(canonicalPaths.has(url.pathname), href);
+      if (url.pathname === faqPath && url.hash) assert.ok(ids.has(url.hash.slice(1)), href);
+    }
+  }
+});
+
+test('localized menus link to the English FAQ and search handles slash commands and punctuation', () => {
+  const nav = renderSiteHeader({ locale: 'fr' });
+  assert.ok(nav.includes(`href="${faqPath}" lang="en" hreflang="en"`));
+  assert.ok(!nav.includes(`href="/fr${faqPath}"`));
+  assert.deepEqual(faqSearchWords('  /WAY, Zul’Aman, Éxile’s Reach  '), ['way', 'zulaman', 'exiles', 'reach']);
+});

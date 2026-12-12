@@ -3,7 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { LOCALES } from '../src/i18n.js';
-import { tourPath, toursPath, videoWatchPath } from '../src/library-paths.js';
+import { faqPath, tourPath, toursPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
@@ -22,6 +22,9 @@ export function expectedDistPaths() {
     '/favicon.ico',
     '/models-dossier.json',
     '/src/atlas-bundle.css',
+    `${faqPath}index.html`,
+    '/src/faq.css',
+    '/src/faq.js',
     '/src/gathering/catalog.json',
     '/src/gathering/icons-atlas.json',
     '/src/gathering/icons-atlas.webp',

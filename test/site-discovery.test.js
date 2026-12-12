@@ -13,7 +13,7 @@ import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import {
-  addonPath, bossQuizPath, communityPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
+  addonPath, bossQuizPath, communityPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
   playPath, spacePath, storeDigitalPath, storePath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
@@ -46,6 +46,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
+    if (locale === 'en') expected.push(new URL(faqPath, productionOrigin).href);
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.every(url => !new URL(url).hash));
@@ -70,6 +71,7 @@ test('the sitemap index references every per-language sitemap with all canonical
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/classic/kalimdor/</loc>'));
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/forever/kalimdor/</loc>'));
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/models/embed-docs/</loc>'));
+  assert.match(enSitemap, /<url><loc>https:\/\/wowcosmos\.com\/faq\/<\/loc><\/url>/);
 });
 
 test('video sitemap lists each watch page with a crawlable player and matching thumbnail', async () => {
@@ -121,6 +123,7 @@ test('robots.txt and the atlas guide link to the sitemap and pages on the config
   assert.match(guide, /^# WoWCosmos\n\n> /);
   assert.ok(guide.includes('[WoWCosmos home](https://atlas.example/)'));
   assert.ok(guide.includes('[WoWCosmos atlas](https://atlas.example/atlas/)'));
+  assert.ok(guide.includes('[World of Warcraft FAQ](https://atlas.example/faq/)'));
   assert.ok(guide.includes('[Sitemap](https://atlas.example/sitemap.xml)'));
 
   const allLocaleSitemaps = LOCALES.map(locale => siteDiscovery.get(`/sitemap-${locale}.xml`).render(origin)).join('\n');

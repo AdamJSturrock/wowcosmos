@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, localeMeta, localizePath, t } from './i18n.js';
 
 export const atlasRootPath = '/atlas/';
+export const faqPath = '/faq/';
 export const playPath = '/wowguesser/';
 export const bossQuizPath = '/boss-quiz/';
 export const bossQuizPartyPath = '/boss-quiz/party/';

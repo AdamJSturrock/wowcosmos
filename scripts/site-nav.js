@@ -5,6 +5,7 @@ import {
   atlasRootPath,
   bossQuizPath,
   communityPath,
+  faqPath,
   galleryPath,
   libraryPath,
   modelsEmbedDocsPath,
@@ -103,6 +104,15 @@ export const SITE_GAMES_ITEMS = [
 
 export const SITE_TOOLS_ITEMS = [
   {
+    key: 'WoW FAQ',
+    label: 'WoW FAQ',
+    desc: 'Find answers about quests, maps and Warcraft lore',
+    path: faqPath,
+    englishOnly: true,
+    icon: 'book',
+    accent: 'violet',
+  },
+  {
     key: '3D Models',
     label: '3D Model Viewer',
     desc: 'Inspect 5,000+ live 3D raid bosses, heroes, mounts & pets',
@@ -147,7 +157,8 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
       const layout = item.layout || 'games';
       const hasCurrent = item.children.some((child) => child.key === page);
       const childrenHtml = item.children.map((child) => {
-        const href = localizePath(child.path, locale);
+        const href = child.englishOnly ? child.path : localizePath(child.path, locale);
+        const languageAttr = child.englishOnly ? ' lang="en" hreflang="en"' : '';
         const currentAttr = page === child.key ? ' aria-current="page"' : '';
         const accentAttr = child.accent ? ` data-game-accent="${escape(child.accent)}"` : '';
         const badgeHtml = child.badge
@@ -159,7 +170,7 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
             ? `<span class="site-nav-item-icon" aria-hidden="true">${NAV_DROPDOWN_ICONS[child.icon]}</span>`
             : '');
         return `<li>
-              <a class="site-nav-dropdown-link" href="${escape(href)}"${currentAttr}${accentAttr}>
+              <a class="site-nav-dropdown-link" href="${escape(href)}"${languageAttr}${currentAttr}${accentAttr}>
                 ${badgeHtml}
                 ${mediaHtml}
                 <span class="site-nav-game-copy">

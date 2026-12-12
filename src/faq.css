@@ -1,0 +1,142 @@
+.faq {
+  --faq-panel: #181524;
+  --faq-raised: #232033;
+  --faq-text: #eee8f7;
+  --faq-muted: #bdb2c8;
+  --faq-link: #ddd0ff;
+  --faq-edge: #79678f;
+  background: #10101a;
+  color: var(--faq-text);
+}
+
+.faq :focus-visible { outline-color: #c9a6ff; }
+.faq-width {
+  width: min(70rem, 100% - 2 * clamp(1rem, 4.5vw, 3rem));
+  margin-inline: auto;
+}
+
+.faq-hero {
+  padding-block: clamp(2.8rem, 6vw, 5.5rem);
+  border-bottom: 1px solid #79678f63;
+  background:
+    linear-gradient(90deg, #10101a 0%, #151222ed 36%, #161225a3 70%, #1512222b),
+    linear-gradient(0deg, #15122299, transparent 65%),
+    #181524 url('/src/home-hero-cosmos.webp') right 44% / cover no-repeat;
+}
+
+.faq-hero h1 {
+  margin: 0;
+  max-width: 21ch;
+  font: 700 clamp(1.95rem, 4.4vw, 3.4rem)/1.1 var(--heading);
+  text-wrap: balance;
+}
+
+.faq-hero p {
+  max-width: 49ch;
+  margin: .9rem 0 0;
+  color: var(--faq-muted);
+}
+
+.faq-search { max-width: 34rem; margin-top: 1.7rem; }
+.faq-search label { display: block; margin-bottom: .4rem; font-size: .9rem; font-weight: 700; }
+.faq-search-field { position: relative; }
+.faq-search-field svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 1rem;
+  transform: translateY(-50%);
+  color: var(--faq-link);
+  pointer-events: none;
+}
+
+.faq-search-field input {
+  width: 100%;
+  min-height: 3.1rem;
+  padding: .6rem .8rem .6rem 2.8rem;
+  border: 1px solid var(--faq-edge);
+  border-radius: 7px;
+  background: var(--faq-panel);
+  color: var(--faq-text);
+}
+
+.faq-search-field input::placeholder { color: var(--faq-muted); opacity: 1; }
+.faq-content { padding-block: 1.5rem 4.5rem; }
+.faq-categories { display: flex; flex-wrap: wrap; gap: .55rem; }
+.faq-categories a, .faq-empty button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--faq-edge);
+  border-radius: 7px;
+  background: var(--faq-panel);
+  color: var(--faq-link);
+  font-size: .88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.faq-categories a:hover, .faq-empty button:hover { background: var(--faq-raised); }
+.faq-categories a[aria-current="true"] { background: #7042a0; color: #f6eeff; }
+.faq-status { margin: .85rem 0 0; color: var(--faq-muted); font-size: .88rem; }
+.faq-group { margin-top: 1.7rem; }
+.faq-group h2 {
+  margin: 0 0 .65rem;
+  color: var(--gold);
+  font: 700 clamp(1.15rem, 2.2vw, 1.55rem)/1.35 var(--heading);
+}
+
+.faq-answer {
+  border: 1px solid #79678f85;
+  border-radius: 7px;
+  background: var(--faq-panel);
+}
+
+.faq-answer + .faq-answer { margin-top: .45rem; }
+.faq-answer[open], .faq-answer:target { border-color: var(--faq-edge); }
+.faq-answer summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 48px;
+  padding: .7rem 1rem;
+  border-radius: 6px;
+  list-style: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.faq-answer summary::-webkit-details-marker { display: none; }
+.faq-answer summary:hover { background: var(--faq-raised); }
+.faq-answer summary::after {
+  content: '';
+  flex: none;
+  width: .55rem;
+  height: .55rem;
+  margin-inline-end: .15rem;
+  border: solid var(--faq-link);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.faq-answer[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.faq-answer-copy { margin-inline: 1rem; padding-bottom: 1rem; }
+.faq-answer-copy p { max-width: 73ch; margin: .35rem 0 .8rem; }
+.faq-answer-copy a { color: var(--faq-link); text-underline-offset: .2em; }
+.faq-answer-copy a:hover { color: #ffe5b8; }
+.faq-answer-copy ul { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin: 0 0 .4rem; padding: 0; list-style: none; }
+.faq-explore { font-weight: 700; }
+.faq-sources, .faq-permalink { font-size: .86rem; }
+.faq-sources a, .faq-answer-copy .faq-permalink { color: var(--faq-muted); }
+.faq-permalink { display: inline-block; margin-top: .4rem; }
+.faq-empty { margin-top: 1.7rem; }
+.faq-empty button { cursor: pointer; }
+
+@media (max-width: 640px) {
+  .faq-hero {
+    background:
+      linear-gradient(90deg, #10101aed 0%, #151222c4 64%, #1512228c),
+      #181524 url('/src/home-hero-cosmos.webp') 65% center / cover no-repeat;
+  }
+}

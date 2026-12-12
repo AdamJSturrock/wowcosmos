@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import sharp from 'sharp';
 import { homeSocialImagePath, renderHomePage } from '../scripts/home-page.js';
+import { renderFaqPage } from '../scripts/faq-page.js';
 import { renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { renderPlayPage } from '../scripts/play-page.js';
 import { renderToursPage } from '../scripts/tours-page.js';
@@ -120,6 +121,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
   const pages = [
     ['home', renderHomePage(productionOrigin, 'en'), null],
     ['play', renderPlayPage(productionOrigin, 'en'), '/wowguesser/'],
+    ['faq', renderFaqPage(productionOrigin), '/faq/'],
     ['boss quiz', renderBossQuizPage(productionOrigin, 'en'), '/boss-quiz/'],
     ['tours index', renderToursPage(productionOrigin, undefined, 'en'), '/tours/'],
     ['tour detail', renderToursPage(productionOrigin, audioTours[0], 'en'), '/tours/'],
@@ -156,11 +158,11 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
+      ['/atlas/', '/tours/', '/library/', '/videos/', '/gallery/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {
-      assert.match(navMenu, new RegExp(`href="${activeHref.replaceAll('/', '\\/')}" aria-current="page"`), `${label} marks active page`);
+      assert.match(navMenu, new RegExp(`href="${activeHref.replaceAll('/', '\\/')}"[^>]* aria-current="page"`), `${label} marks active page`);
     }
   }
 });

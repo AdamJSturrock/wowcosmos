@@ -9,6 +9,7 @@ import { renderCoverVariants } from './library-cover-images.js';
 import { renderAddonPage } from './addon-page.js';
 import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
+import { renderFaqPage } from './faq-page.js';
 import { homeSocialImagePath, renderHomePage } from './home-page.js';
 import { renderMerchandisePage } from './merchandise-page.js';
 import { renderModelsEmbedDocsPage } from './models-embed-docs-page.js';
@@ -26,7 +27,7 @@ import { renderVideoWatchPage } from './video-watch-page.js';
 import { renderVideosPage } from './videos-page.js';
 import { loreVideos } from '../src/lore-videos.js';
 import {
-  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
+  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   tourPath, toursPath, videosPath, videoWatchPath,
@@ -161,6 +162,10 @@ await copyFile(new URL('src/models-dossier.json', project), new URL('models-doss
 await copyFile(new URL('brand/favicon.ico', project), new URL('favicon.ico', output));
 await Promise.all([...siteDiscovery].map(([path, { render }]) =>
   writeFile(new URL(path.slice(1), output), render(origin))));
+
+const faqDirectory = new URL(faqPath.slice(1), output);
+await mkdir(faqDirectory, { recursive: true });
+await writeFile(new URL('index.html', faqDirectory), renderFaqPage(origin));
 
 for (const locale of LOCALES) {
   for (const path of policyPages.keys()) {
