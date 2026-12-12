@@ -89,6 +89,8 @@
 .site-search-dialog::backdrop {
   background: #090711b8;
   backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+
 }
 
 .site-search-dialog *, .site-search-dialog *::before, .site-search-dialog *::after {
