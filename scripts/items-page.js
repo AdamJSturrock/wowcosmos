@@ -1,7 +1,9 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
+import { compareGearPath, renderGearTooltip } from '../src/item-gear.js';
+import itemGear from './item-gear-data.js';
 import { itemPath, items } from '../src/items-data.js';
-import { itemLootPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
+import { itemComparePath, itemLootPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 
 export { itemsPath };
@@ -97,6 +99,7 @@ function renderIndex() {
     </section>
     <nav class="items-more" aria-label="More ways to find loot">
       <a href="${itemLootPath}">${icon('search', 21)}<span><strong>Retail loot lookup</strong><span>Find dungeon and raid drops</span></span>${arrow}</a>
+      <a href="${itemComparePath}">${icon('sword', 21)}<span><strong>Compare gear</strong><span>See stats and equipment swaps</span></span>${arrow}</a>
       <a href="/atlas/">${icon('globe', 21)}<span><strong>World atlas</strong><span>Explore zones, dungeons, and raids</span></span>${arrow}</a>
       <a href="${modelsPath}">${icon('cube', 21)}<span><strong>3D Model Viewer</strong><span>Inspect mounts, weapons, and bosses</span></span>${arrow}</a>
     </nav>
@@ -125,8 +128,12 @@ function renderEncounter({ title, description, modelSlug }) {
 }
 
 function renderDetail(item) {
+  const gear = itemGear[item.id];
   const [mapLabel, mapUrl] = item.map;
   const links = [...item.related, ['Open item in loot lookup', `${itemLootPath}?id=${item.id}`]];
+  if (item.slug === 'arachnofrost-vest') {
+    links.unshift(['Compare with Shadowed Orator’s Tunic', compareGearPath(item.id, 221095)]);
+  }
   const sections = [
     ['How to get it', 'item-how'],
     ...(item.waypoints ? [['Waypoints', 'item-waypoints']] : []),
@@ -136,20 +143,22 @@ function renderDetail(item) {
   ];
   return `<article class="items-explorer library-content" aria-labelledby="item-title">
     ${renderBreadcrumbs(item)}
-    <header class="items-hero item-hero" data-item-art="${item.slug}">
+    <header class="items-hero item-hero${gear ? ' item-gear-hero' : ''}" data-item-art="${item.slug}">
       <div class="items-hero-copy">
         <p class="item-edition">${escape(item.kind)} <span aria-hidden="true">·</span> ${escape(item.editionLabel)}</p>
         <h1 id="item-title">${escape(item.name)}</h1>
-        <p>${escape(item.summary)}</p>
+        ${gear ? `<p class="item-gear-source"><strong>${escape(item.source)}</strong> <span aria-hidden="true">·</span> ${escape(item.location)}</p>` : ''}
+        <p>${escape(gear ? 'Cloth chest armor with Critical Strike and Haste.' : item.summary)}</p>
         <div class="item-actions">
-          <a class="library-button" href="${escape(mapUrl)}">${icon('pin', 18)} Open map</a>
+          ${gear ? `<a class="library-button" href="${escape(compareGearPath(item.id))}">Compare gear ${arrow}</a>` : ''}
+          <a class="${gear ? 'item-secondary-button' : 'library-button'}" href="${escape(mapUrl)}">${icon('pin', 18)} Open map</a>
           <a class="item-secondary-button" href="${item.encounter ? '#item-encounter' : escape(modelPath(item))}">${icon('cube', 18)} ${item.encounter ? 'Inspect encounter' : 'View in 3D'}</a>
         </div>
       </div>
-      <figure class="item-detail-art item-art">
+      ${gear ? renderGearTooltip(item.name, gear, { showName: false }) : `<figure class="item-detail-art item-art">
         ${picture(item, { priority: true })}
         ${item.encounter ? `<figcaption class="items-art-caption">${escape(item.encounter.title)}</figcaption>` : ''}
-      </figure>
+      </figure>`}
     </header>
     <nav class="item-contents" aria-label="On this page">
       ${sections.map(([label, section]) => `<a href="#${section}">${escape(label)}</a>`).join('')}
@@ -161,6 +170,9 @@ function renderDetail(item) {
           <ol class="item-steps" role="list">${item.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
         </section>
         ${renderWaypoints(item)}
+        ${gear && item.encounter ? `<figure class="item-detail-art item-art item-encounter-art" data-item-art="${item.slug}">
+          ${picture(item)}<figcaption class="items-art-caption">${escape(item.encounter.title)}</figcaption>
+        </figure>` : ''}
         ${item.encounter ? renderEncounter(item.encounter) : ''}
       </div>
       <aside class="item-guide-side" aria-label="Item details and routes">
@@ -279,6 +291,7 @@ export function renderItemsPage(path, origin) {
       <meta name="twitter:image:alt" content="${escape(artAlt(visual))}">
       <script type="application/ld+json">${JSON.stringify(structuredData(item, url, origin)).replaceAll('<', '\\u003c')}</script>`,
     assets: '<link rel="stylesheet" href="/src/items.css">' +
+      (itemGear[item?.id] ? '<link rel="stylesheet" href="/src/item-gear.css">' : '') +
       (item ? '' : '<script type="module" src="/src/items.js"></script>'),
     body: item ? renderDetail(item) : renderIndex(),
   });

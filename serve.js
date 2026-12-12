@@ -52,10 +52,11 @@ import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
 import { itemPaths, renderItemsPage } from './scripts/items-page.js';
 import { itemLootShards, renderItemLootPage } from './scripts/item-loot-page.js';
+import { renderItemComparePage } from './scripts/item-compare-page.js';
 import { newsPaths, renderAtlasNewsPage } from './scripts/atlas-news-page.js';
 import { videoById } from './src/lore-videos.js';
 import {
-  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
+  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   toursPath, triviaPath, videosPath,
@@ -459,6 +460,8 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
     } else if (path === basePath && itemPaths.includes(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemsPage(policyPath, origin));
+    } else if (path === basePath && policyPath === itemComparePath) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemComparePage(origin));
     } else if (path === basePath && policyPath === itemLootPath) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemLootPage(origin));
     } else if (path === basePath && newsPaths.includes(policyPath)) {
