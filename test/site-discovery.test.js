@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
 import { libraryPaths } from '../scripts/library-catalog.js';
+import { guideRoutes } from '../scripts/guide-catalogue.js';
 import { bossQuizSocialImagePath, renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { playSocialImagePath, renderPlayPage } from '../scripts/play-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
@@ -49,7 +50,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
     if (locale === 'en') {
-      expected.push(...[faqPath, ...itemPaths, ...newsPaths].map(path => new URL(path, productionOrigin).href));
+      expected.push(...[faqPath, ...itemPaths, ...newsPaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
     }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);

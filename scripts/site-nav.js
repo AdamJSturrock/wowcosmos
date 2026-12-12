@@ -6,6 +6,7 @@ import {
   bossQuizPath,
   communityPath,
   faqPath,
+  guidesPath,
   galleryPath,
   itemsPath,
   libraryPath,
@@ -162,6 +163,7 @@ export const SITE_TOOLS_ITEMS = [
 
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
+  { key: 'WoW Guides', label: 'Guides', path: guidesPath, englishOnly: true },
   { key: 'Lore', label: 'Lore', id: 'site-lore-menu', layout: 'list', children: SITE_LORE_ITEMS },
   { key: 'Games', label: 'Games', id: 'site-games-menu', layout: 'games', children: SITE_GAMES_ITEMS },
   { key: 'Tools', label: 'Tools', id: 'site-tools-menu', layout: 'list', children: SITE_TOOLS_ITEMS },
@@ -169,7 +171,7 @@ export const SITE_NAV_ITEMS = [
   { key: 'Store', label: 'Store', path: storePath },
 ];
 
-export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE } = {}) {
+export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE, localized = true } = {}) {
   const homeHref = localizePath('/', locale);
   const itemsHtml = SITE_NAV_ITEMS.map((item) => {
     if (Array.isArray(item.children)) {
@@ -220,11 +222,12 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
           </li>`;
     }
 
-    const { key, label, path, cta } = item;
-    const href = localizePath(path, locale);
+    const { key, label, path, cta, englishOnly } = item;
+    const href = englishOnly ? path : localizePath(path, locale);
+    const languageAttr = englishOnly ? ' lang="en" hreflang="en"' : '';
     const classAttr = cta ? ' class="site-nav-atlas-cta"' : '';
     const currentAttr = page === key ? ' aria-current="page"' : '';
-    return `<li><a${classAttr} href="${escape(href)}"${currentAttr}>${escape(tr(label, locale))}</a></li>`;
+    return `<li><a${classAttr} href="${escape(href)}"${languageAttr}${currentAttr}>${escape(tr(label, locale))}</a></li>`;
   }).join('\n          ');
 
   return `<header class="site-masthead">
@@ -263,7 +266,7 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
             <path d="M8 4.4 6.5 2.75M12 4.4l1.5-1.65M3 9.25h3.5M13.5 9.25H17M3.75 13l2.75-1.25M16.25 13l-2.75-1.25M3.75 5.75 6.5 7M16.25 5.75 13.5 7"/>
           </svg>
         </button>
-        ${renderLanguageSwitcher({ basePath, locale, variant: 'catalogue' })}
+        ${renderLanguageSwitcher({ basePath: localized ? basePath : '/', locale, variant: 'catalogue' })}
       </nav>
     </div>
   </header>`;

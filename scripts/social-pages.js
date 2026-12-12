@@ -341,10 +341,10 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   socialHead.unshift(meta('name', 'atlas-locale', locale));
   if (!isHome) socialHead.unshift(meta('name', 'atlas-route', entry.hash));
 
-  let loreHtml = renderLocationLore(lore, locale);
+  let loreHtml = renderLocationLore(lore, locale, basePath);
   if (locale !== DEFAULT_LOCALE) {
     loreHtml = loreHtml
-      .replace(/href="(\/[^"]*)"/g, (_, href) => `href="${escapeHtml(localizePath(href, locale))}"`)
+      .replace(/href="(\/(?!guides\/)[^"]*)"/g, (_, href) => `href="${escapeHtml(localizePath(href, locale))}"`)
       .replace(/(<a\b[^>]*\bdata-atlas-route="([^"]+)"[^>]*>)([^<]*)(<\/a>)/g, (_, open, route, text, close) => {
         const dest = socialDestination(route);
         return `${open}${escapeHtml(dest ? tr(dest.title, locale) : text)}${close}`;

@@ -12,7 +12,7 @@ export function formatTemplate(key, fallback, vars = undefined, locale = DEFAULT
   ));
 }
 
-export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOCALE, head, assets = '', body }) {
+export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOCALE, localized = true, head, assets = '', body }) {
   return `<!doctype html>
 <html lang="${escape(locale)}">
 <head>
@@ -37,7 +37,7 @@ export function renderCataloguePage({ page, basePath = '/', locale = DEFAULT_LOC
   ${assets}
 </head>
 <body>
-  ${renderSiteHeader({ page, basePath, locale })}
+  ${renderSiteHeader({ page, basePath, locale, localized })}
   <main>${body}</main>
   ${renderSiteFooter({ locale, basePath, affiliateDisclosure: true })}
 </body>

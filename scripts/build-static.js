@@ -10,6 +10,8 @@ import { renderAddonPage } from './addon-page.js';
 import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
 import { renderFaqPage } from './faq-page.js';
+import { guideRoutes } from './guide-catalogue.js';
+import { renderGuidesPage } from './guides-page.js';
 import { itemPaths, renderItemsPage } from './items-page.js';
 import { itemLootShards, renderItemLootPage } from './item-loot-page.js';
 import { newsPaths, renderAtlasNewsPage } from './atlas-news-page.js';
@@ -169,6 +171,12 @@ await Promise.all([...siteDiscovery].map(([path, { render }]) =>
 const faqDirectory = new URL(faqPath.slice(1), output);
 await mkdir(faqDirectory, { recursive: true });
 await writeFile(new URL('index.html', faqDirectory), renderFaqPage(origin));
+
+await Promise.all([...guideRoutes.keys()].map(async path => {
+  const directory = new URL(path.slice(1), output);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), renderGuidesPage(path, origin));
+}));
 
 const lootDirectory = new URL(itemLootPath.slice(1), output);
 await mkdir(lootDirectory, { recursive: true });

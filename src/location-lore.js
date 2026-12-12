@@ -20,6 +20,7 @@ import { BOSS_EXTRA_LORE } from './model-lore-bosses.js';
 import { placeLore } from './place-lore.js';
 import { placeHistory } from './place-lore-history.js';
 import { raidResourceLinks } from './raid-resource-links.js';
+import { guideLinkForAtlas } from './guide-links.js';
 import { atlasPath, socialDestination, socialPath } from './social-catalog.js';
 import { renderUlduarObservatoryMarkup } from './ulduar-observatory.js';
 import { activateVideoFacade, renderPlaceVideos, resetVideoFacades } from './videos-embed.js';
@@ -929,10 +930,11 @@ export function renderTitanModelShowcase(titanModel, locale = getLocale()) {
   </section>`;
 }
 
-export function renderLocationLore(lore, locale = getLocale()) {
+export function renderLocationLore(lore, locale = getLocale(), atlasPath) {
   const { lead, sections = [], note, historyTitle, history, facts, landmarks, chartNote, related, references, instanceMeta, bosses = [], titanModel, travelAnswer } = lore;
   const L = (text, alt) => labelFor(text, locale, alt);
   const raidResources = raidResourceLinks(instanceMeta?.id, locale);
+  const guide = guideLinkForAtlas(atlasPath);
   return `
     ${travelAnswer ? `<section class="lore-dossier-section" data-atlas-travel>
       <h3>${escape(atlasTravelLabels(locale).heading)}</h3>
@@ -942,6 +944,7 @@ export function renderLocationLore(lore, locale = getLocale()) {
         `<li><a href="${escape(href)}">${escape(label)}</a></li>`).join('')}</ul>
     </section>` : ''}
     ${lead ? `<p class="location-lore-lead">${escape(lead)}</p>` : ''}
+    ${guide ? `<p><a href="${escape(guide.href)}" lang="en" hreflang="en">${escape(guide.label)}</a></p>` : ''}
     ${renderTitanModelShowcase(titanModel, locale)}
     ${renderInstanceMetaStrip(instanceMeta, locale)}
     ${raidResources ? `<nav aria-label="${escape(tr('Raid', locale))}">
@@ -1892,7 +1895,7 @@ export function createLocationLoreDialog(dialog, { selectWorld, openSkyRecord } 
     dialog.dataset.locale = locale;
     title.textContent = lore.title;
     context.textContent = lore.context || '';
-    article.innerHTML = renderLocationLore(lore, locale);
+    article.innerHTML = renderLocationLore(lore, locale, socialPath(entry));
   }
 
   function open({ preserveScroll = false, tab = 'overview', skyEvent, cosmicTopic } = {}) {
