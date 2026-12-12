@@ -10,6 +10,8 @@ import { libraryPaths } from './library-catalog.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { questChainPaths } from './quest-chains.js';
+import { questRecordIds } from './quest-catalog.js';
+import { questRecordPath } from '../src/quest-record-links.js';
 import { itemLootNames } from './item-loot-page.js';
 import { itemPaths } from './items-page.js';
 import { wowAchievementPaths } from './wow-achievements-page.js';
@@ -47,6 +49,7 @@ import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
 const itemSitemapPath = '/sitemap-items.xml';
+const questSitemapPath = '/sitemap-quests.xml';
 const videoSitemapPath = '/sitemap-videos.xml';
 const gallerySitemapPath = '/sitemap-gallery.xml';
 
@@ -113,6 +116,7 @@ function renderSitemapIndex(origin) {
     videoSitemapPath,
     gallerySitemapPath,
     itemSitemapPath,
+    questSitemapPath,
   ];
   const sitemaps = paths.map(path => {
     const loc = escapeXml(new URL(path, origin).href);
@@ -286,9 +290,13 @@ export const siteDiscovery = new Map([
     contentType: 'application/xml; charset=utf-8',
     render: origin => renderUrlset(origin, DEFAULT_LOCALE, [], itemLootNames().map(([id]) => itemRecordPath(id))),
   }],
+  [questSitemapPath, {
+    contentType: 'application/xml; charset=utf-8',
+    render: origin => renderUrlset(origin, DEFAULT_LOCALE, [], questRecordIds().map(id => questRecordPath(id))),
+  }],
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
-    render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\nDisallow: /models-dossier.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,
+    render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\nDisallow: /models-dossier.json\nDisallow: /quest-record-data/\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,
   }],
   ['/llms.txt', { contentType: 'text/plain; charset=utf-8', render: renderLlmsTxt }],
 ]);

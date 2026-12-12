@@ -44,6 +44,7 @@ test('the sitemap index references every per-language sitemap with all canonical
       `${productionOrigin}/sitemap-videos.xml`,
       `${productionOrigin}/sitemap-gallery.xml`,
       `${productionOrigin}/sitemap-items.xml`,
+      `${productionOrigin}/sitemap-quests.xml`,
     ],
   );
   assert.doesNotMatch(index, /<lastmod\b/);
@@ -88,6 +89,15 @@ test('the sitemap index references every per-language sitemap with all canonical
   assert.ok(enSitemap.includes('<loc>https://wowcosmos.com/models/embed-docs/</loc>'));
   assert.match(enSitemap, /<url><loc>https:\/\/wowcosmos\.com\/faq\/<\/loc><\/url>/);
   assert.match(enSitemap, /<url><loc>https:\/\/wowcosmos\.com\/trivia\/<\/loc><\/url>/);
+});
+
+test('quest sitemap publishes unique canonical quest IDs without edition queries', () => {
+  const quests = siteDiscovery.get('/sitemap-quests.xml').render(productionOrigin);
+  const urls = [...quests.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+  assert.ok(urls.length > 25000);
+  assert.equal(new Set(urls).size, urls.length);
+  assert.ok(urls.includes(productionOrigin + '/quests/155/'));
+  assert.ok(urls.every(url => !new URL(url).search));
 });
 
 test('video sitemap lists each watch page with a crawlable player and matching thumbnail', async () => {

@@ -19,7 +19,7 @@ import { buildDataAtlasReports } from './data-atlas-reports.js';
 import { questHelpPaths } from './quest-help-content.js';
 import { renderQuestHelpPage } from './quest-help-page.js';
 import { questChainPages, questChainRedirects } from './quest-chains.js';
-import { questCatalogShards } from './quest-catalog.js';
+import { questCatalogShards, questRecordFiles } from './quest-catalog.js';
 import { renderQuestChainsPage } from './quest-chains-page.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { renderGuidesPage } from './guides-page.js';
@@ -205,7 +205,7 @@ await Promise.all([...questChainPages].map(async ([path, edition]) => {
   await writeFile(new URL('index.html', directory), renderQuestChainsPage(origin, edition));
 }));
 
-await Promise.all([...questCatalogShards()].map(async ([path, body]) => {
+await Promise.all([...questCatalogShards(), ...questRecordFiles()].map(async ([path, body]) => {
   const file = new URL(path.slice(1), output);
   await mkdir(new URL('./', file), { recursive: true });
   await writeFile(file, body);

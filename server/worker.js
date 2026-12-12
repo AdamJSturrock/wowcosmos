@@ -1,6 +1,8 @@
 import { itemRecordRoot } from '../src/library-paths.js';
 import { audioResponse } from './audio-response.js';
 import { handleItemRecord } from './item-record.js';
+import { handleQuestRecord } from './quest-record.js';
+import { questIdFromPath } from '../src/quest-record-links.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey, siteAliasPath } from './atlas-redirect.js';
 import { CASC_API_RE } from './casc-proxy.js';
 import { handleLeaderboardRequest, LEADERBOARD_API_PATH } from './leaderboard-api.js';
@@ -61,6 +63,13 @@ export default {
       return handleItemRecord(url, request.method, `https://${CANONICAL_HOST}`, async path => {
         const asset = await env.ASSETS.fetch(new Request(new URL(path, url)));
         if (!asset.ok) throw new Error('Item data unavailable');
+        return asset.json();
+      });
+    }
+    if (questIdFromPath(url.pathname)) {
+      return handleQuestRecord(url, request.method, `https://${CANONICAL_HOST}`, async path => {
+        const asset = await env.ASSETS.fetch(new Request(new URL(path, url)));
+        if (!asset.ok) throw new Error('Quest data unavailable');
         return asset.json();
       });
     }

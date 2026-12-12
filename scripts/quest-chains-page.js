@@ -1,6 +1,7 @@
 import { escape } from '../src/cartography.js';
 import { questHelpPath } from '../src/library-paths.js';
 import { defiasFinalDrop, defiasFinalDropMap, questGuidePathFor } from '../src/quest-help-links.js';
+import { questRecordPath } from '../src/quest-record-links.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
@@ -58,10 +59,11 @@ function renderStep(step, zones, edition, count) {
     <header><h3>${escape(step.title)}</h3><label data-chain-control hidden><input type="checkbox" data-chain-check="${step.number}"> Done<span class="qc-sr"> with step ${step.number}</span></label></header>
     <p>${escape(step.text)}</p>
     <ul class="qc-stops">${stops.join('')}</ul>
-    ${helpPath || step.number < count ? `<div class="quest-chain-dossier">
+    <div class="quest-chain-dossier">
+      <a class="qc-link" href="${questRecordPath(step.id, edition.id)}">Quest #${step.id} details</a>
       ${helpPath ? `<a class="qc-link" href="${escape(helpPath)}">Find the missing Defias Traitor</a>` : ''}
       ${step.number < count ? `<a class="qc-link" href="#step-${step.number + 1}">Next step <span aria-hidden="true">↓</span></a>` : ''}
-    </div>` : ''}
+    </div>
   </li>`;
 }
 

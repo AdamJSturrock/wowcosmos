@@ -48,7 +48,9 @@ import { buildDataAtlasReports } from './scripts/data-atlas-reports.js';
 import { questHelpPaths } from './scripts/quest-help-content.js';
 import { renderQuestHelpPage } from './scripts/quest-help-page.js';
 import { questChainPages, questChainRedirects } from './scripts/quest-chains.js';
-import { questCatalogPaths, questCatalogShards } from './scripts/quest-catalog.js';
+import { questCatalogPaths, questCatalogShards, questRecordFiles } from './scripts/quest-catalog.js';
+import { questIdFromPath } from './src/quest-record-links.js';
+import { handleQuestRecord } from './server/quest-record.js';
 import { renderQuestChainsPage } from './scripts/quest-chains-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
@@ -213,6 +215,12 @@ async function handleRequest(request, response) {
       return JSON.parse(lootShards.get(shardPath));
     });
     response.writeHead(item.status, Object.fromEntries(item.headers)).end(item.body ? await item.text() : undefined);
+    return;
+  }
+  if (questIdFromPath(path)) {
+    const record = await handleQuestRecord(url, request.method, process.env.SITE_ORIGIN || localOrigin,
+      shardPath => JSON.parse(questRecordFiles().get(shardPath)));
+    response.writeHead(record.status, Object.fromEntries(record.headers)).end(record.body ? await record.text() : undefined);
     return;
   }
   const questRedirect = questChainRedirects.get(path);

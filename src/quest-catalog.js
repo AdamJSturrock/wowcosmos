@@ -1,8 +1,8 @@
 import { localizePath } from './i18n.js';
+import { compareQuestNames, mergeQuestEditions, questEditionLabels, questPageSize, questRecordPath } from './quest-record-links.js';
 
-const editions = ['retail', 'classic', 'tbc-wrath', 'forever'];
+const editions = [...questEditionLabels.keys()];
 const types = ['all', 'quests', 'chains', 'guides'];
-const pageSize = 12;
 const queryKeys = ['q', 'edition', 'type', 'zone'];
 const pendingCatalogs = new Map();
 
@@ -19,7 +19,9 @@ function parseSelection(read) {
   const edition = read('edition');
   const type = read('type');
   const zone = read('zone') || '';
+  const page = read('page') || '';
   return {
+    page: /^[1-9][0-9]{0,5}$/.test(page) ? Number(page) : 1,
     q: (read('q') || '').trim().slice(0, 120),
     edition: editions.includes(edition) ? edition : 'all',
     type: types.includes(type) ? type : 'all',
@@ -81,7 +83,8 @@ function findQuests(catalogs, selection, compare) {
       if (score >= 0) results.push({ quest, edition, score });
     }
   }
-  return results.sort((a, b) => b.score - a.score || compare(a.quest.name, b.quest.name) || a.quest.id - b.quest.id);
+  results.sort((a, b) => b.score - a.score || compareQuestNames(a.quest, b.quest, compare));
+  return mergeQuestEditions(results);
 }
 
 function createElement(tag, className, text) {
@@ -91,23 +94,27 @@ function createElement(tag, className, text) {
   return element;
 }
 
-function renderQuest({ quest, edition }, locale, editionLabels) {
+function renderQuest({ quest, edition, editionCount }, editionLabels, locale, number, texts) {
   const result = createElement('li', 'quest-result');
   const link = createElement('a', 'quest-result__link');
   const icon = createElement('span', 'quest-result__icon', '!');
-  const arrow = createElement('span', 'quest-result__arrow', '↗');
+  const arrow = createElement('span', 'quest-result__arrow', '›');
   const body = createElement('span', 'quest-result__body');
   const context = [quest.giverZone.title, quest.npc, `#${quest.id}`].filter(Boolean).join(' · ');
-  const label = createElement('span', 'quest-result__edition', editionLabels.get(edition));
-  const path = localizePath(quest.giverZone.path, locale);
-  link.href = `${path}?quest=${quest.id}${quest.giverZone.hash}`;
+  const label = createElement('span', 'quest-result__edition', editionCount > 1
+    ? texts.editions.replace('{count}', number.format(editionCount)) : editionLabels.get(edition));
+  const map = createElement('a', 'quest-result__map', texts.map);
+  map.href = `${localizePath(quest.giverZone.path, locale)}?quest=${quest.id}${quest.giverZone.hash}`;
+  map.setAttribute('aria-label', `${texts.map} · ${quest.name}`);
+  link.href = questRecordPath(quest.id, edition);
+  link.hreflang = 'en';
   const name = createElement('span', 'quest-result__name', quest.name);
   name.lang = 'en';
   body.append(name, createElement('span', 'quest-result__context', context));
   icon.setAttribute('aria-hidden', 'true');
   arrow.setAttribute('aria-hidden', 'true');
   link.append(icon, body, label, arrow);
-  result.append(link);
+  result.append(link, map);
   return result;
 }
 
@@ -138,10 +145,15 @@ function initialize(root) {
   const form = root.querySelector('[data-quest-search]');
   const results = root.querySelector('[data-quest-results]');
   const status = root.querySelector('[data-quest-status]');
-  const more = root.querySelector('[data-quest-more]');
+  const pagination = [...root.querySelectorAll('[data-quest-pagination]')].map(nav => ({
+    nav,
+    previous: nav.querySelector('[data-quest-page="previous"]'),
+    next: nav.querySelector('[data-quest-page="next"]'),
+    status: nav.querySelector('[data-quest-page-status]'),
+  }));
   const retry = root.querySelector('[data-quest-retry]');
   const reset = root.querySelector('[data-quest-reset]');
-  if (!form || !results || !status || !more) return;
+  if (!form || !results || !status || !pagination.length) return;
 
   const locale = document.documentElement.lang.split('-')[0] || 'en';
   const { compare } = new Intl.Collator(locale, { sensitivity: 'base' });
@@ -150,17 +162,19 @@ function initialize(root) {
   const sections = root.querySelectorAll('[data-quest-editorial]');
   const defaultStatus = status.textContent;
   const queryField = form.elements.namedItem('q');
-  const zone = form.elements.namedItem('zone');
   const editionOptions = form.elements.namedItem('edition')?.options || [];
   const editionLabels = new Map([...editionOptions].map(option => [option.value, option.textContent.trim()]));
   const texts = {
+    map: root.dataset.mapLabel || 'Map',
+    editions: root.dataset.editionCount || '{count} editions',
     loading: root.dataset.loading || 'Searching quests…',
     empty: root.dataset.noResults || 'No matching quests. Try a different name, zone, NPC, or quest ID.',
     error: root.dataset.error || 'The quest list couldn’t load. Try again.',
     partial: root.dataset.partial || 'Some quest results couldn’t load.',
     matches: root.dataset.matchCount || '{count} matching quests',
     matchOne: root.dataset.matchOne || (locale === 'en' ? '{count} quest' : null),
-    showing: root.dataset.resultCount || '{shown} of {count} matching quests',
+    showing: root.dataset.resultRange || '{first}–{last} of {count} quests',
+    page: root.dataset.pageStatus || 'Page {page} of {pages}',
     editorialMatches: root.dataset.editorialCount || '{count} matching guides and chains',
   };
 
@@ -169,61 +183,64 @@ function initialize(root) {
   }
 
   let selection;
-  let matches = [];
-  let shown = 0;
-  let hasErrors = false;
   let updateId = 0;
   let timer;
 
-  function displayNext(focus = false) {
-    const visible = matches.slice(shown, shown + pageSize);
-    const cards = visible.map(match => renderQuest(match, locale, editionLabels));
-    results.append(...cards);
-    shown += cards.length;
-    more.hidden = shown >= matches.length;
-    if (focus) cards[0]?.firstElementChild?.focus();
+  function pageUrl(page) {
+    const url = new URL(location.href);
+    if (page > 1) url.searchParams.set('page', page);
+    else url.searchParams.delete('page');
+    url.hash = 'browse';
+    return url;
+  }
+
+  function setPageLink(link, available, page, rel) {
+    if (available) {
+      link.href = pageUrl(page);
+      link.rel = rel;
+      link.removeAttribute('aria-disabled');
+    } else {
+      link.removeAttribute('href');
+      link.removeAttribute('rel');
+      link.setAttribute('aria-disabled', 'true');
+    }
+  }
+
+  function setPagination(page, count) {
+    const total = Math.ceil(count / questPageSize);
+    for (const controls of pagination) {
+      controls.nav.hidden = total <= 1;
+      controls.status.textContent = texts.page.replace('{page}', number.format(page)).replace('{pages}', number.format(total));
+      setPageLink(controls.previous, page > 1, page - 1, 'prev');
+      setPageLink(controls.next, page < total, page + 1, 'next');
+    }
   }
 
   function setStatus(text, count = 0) {
-    status.textContent = text.replace('{count}', number.format(count)).replace('{shown}', number.format(shown));
-  }
-
-  function showMatchStatus() {
-    const totalText = matches.length === 1 && texts.matchOne ? texts.matchOne : texts.matches;
-    const text = shown === matches.length ? totalText : texts.showing;
-    setStatus(hasErrors ? `${text}. ${texts.partial}` : text, matches.length);
-  }
-
-  function fillZones(catalogs) {
-    if (!zone || zone.tagName !== 'SELECT') return;
-    const titles = new Map(catalogs.flatMap(([, catalog]) => catalog.zones.map(place => [place.id, place.title])));
-    if (selection.zone && !titles.has(selection.zone)) titles.set(selection.zone, selection.zone.replaceAll('-', ' '));
-    const options = [...titles].sort(([, a], [, b]) => compare(a, b));
-    zone.replaceChildren(zone.options[0], ...options.map(([id, title]) => new Option(title, id)));
-    zone.value = selection.zone;
+    status.textContent = text.replace('{count}', number.format(count));
   }
 
   async function update() {
     const id = ++updateId;
-    const active = Boolean(selection.q || selection.zone || selection.type !== 'all' || selection.edition !== 'all');
-    const showQuests = active && (selection.type === 'all' || selection.type === 'quests');
+    const filtered = Boolean(selection.q || selection.zone || selection.type !== 'all' || selection.edition !== 'all');
+    const firstPage = !filtered && selection.page === 1;
     root.dataset.questView = selection.type;
-    for (const element of defaults) element.hidden = active;
-    if (reset) reset.hidden = !active;
-    const editorialCount = updateEditorial(sections, selection, active);
+    for (const element of defaults) element.hidden = !firstPage;
+    if (reset) reset.hidden = !filtered;
+    const editorialCount = updateEditorial(sections, selection, filtered);
     results.replaceChildren();
     results.removeAttribute('aria-busy');
     results.hidden = true;
-    more.hidden = true;
     if (retry) retry.hidden = true;
-    matches = [];
-    shown = 0;
-    if (!showQuests) {
-      if (active) {
-        setStatus(editorialCount ? texts.editorialMatches : texts.empty, editorialCount);
-      } else {
-        setStatus(defaultStatus);
-      }
+    if (firstPage) {
+      setPagination(1, Number(root.dataset.questCount));
+      setStatus(defaultStatus);
+      return;
+    }
+
+    setPagination(1, 0);
+    if (selection.type === 'chains' || selection.type === 'guides') {
+      setStatus(editorialCount ? texts.editorialMatches : texts.empty, editorialCount);
       return;
     }
 
@@ -236,32 +253,34 @@ function initialize(root) {
     const catalogs = responses.flatMap((response, index) =>
       response.status === 'fulfilled' ? [[requested[index], response.value]] : []
     );
-    hasErrors = catalogs.length !== requested.length;
+    const hasErrors = catalogs.length !== requested.length;
     if (retry) retry.hidden = !hasErrors;
     if (!catalogs.length) {
       setStatus(texts.error);
       return;
     }
 
-    fillZones(catalogs);
-    matches = findQuests(catalogs, selection, compare);
-    results.hidden = !matches.length;
-    displayNext();
-    if (matches.length) {
-      showMatchStatus();
-    } else if (hasErrors) {
-      setStatus(texts.partial);
-    } else {
-      setStatus(editorialCount ? texts.editorialMatches : texts.empty, editorialCount);
+    const matches = findQuests(catalogs, selection, compare);
+    if (!matches.length) {
+      setStatus(hasErrors ? texts.partial : editorialCount ? texts.editorialMatches : texts.empty, editorialCount);
+      return;
     }
+
+    const page = Math.min(selection.page, Math.ceil(matches.length / questPageSize));
+    const offset = (page - 1) * questPageSize;
+    const visible = matches.slice(offset, offset + questPageSize);
+    results.hidden = false;
+    results.append(...visible.map(match => renderQuest(match, editionLabels, locale, number, texts)));
+    setPagination(page, matches.length);
+    const title = matches.length <= questPageSize
+      ? (matches.length === 1 && texts.matchOne ? texts.matchOne : texts.matches)
+      : texts.showing.replace('{first}', number.format(offset + 1)).replace('{last}', number.format(offset + visible.length));
+    setStatus(hasErrors ? `${title}. ${texts.partial}` : title, matches.length);
   }
 
   function setFormValue(key, value) {
     const field = form.elements.namedItem(key);
     if (!field) return;
-    if (key === 'zone' && value && field.tagName === 'SELECT' && ![...field.options].some(option => option.value === value)) {
-      field.add(new Option(value.replaceAll('-', ' '), value));
-    }
     if (field.value !== value) field.value = value;
   }
 
@@ -278,6 +297,7 @@ function initialize(root) {
     const fields = new FormData(form);
     selection = parseSelection(key => fields.get(key));
     const url = new URL(location.href);
+    url.searchParams.delete('page');
     for (const key of queryKeys) {
       const defaultListOption = (key === 'type' || key === 'edition') && selection[key] === 'all';
       if (selection[key] && !defaultListOption) url.searchParams.set(key, selection[key]);
@@ -300,9 +320,14 @@ function initialize(root) {
     submitSelection();
     root.querySelector('#browse')?.scrollIntoView();
   });
-  more.addEventListener('click', () => {
-    displayNext(true);
-    showMatchStatus();
+  root.addEventListener('click', event => {
+    const link = event.target.closest('[data-quest-page][href]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.pushState(history.state, '', link.href);
+    readLocation();
+    root.querySelector('#quest-browse-title')?.focus();
+    root.querySelector('#browse')?.scrollIntoView();
   });
   retry?.addEventListener('click', update);
   reset?.addEventListener('click', event => {

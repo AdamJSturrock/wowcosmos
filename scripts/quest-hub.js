@@ -1,15 +1,23 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { localizePath } from '../src/i18n.js';
+import { questPageSize, questRecordPath } from '../src/quest-record-links.js';
 import { questHelpPath, questGuides } from './quest-help-content.js';
 import { chainPath, defiasChain, editions } from './quest-chains.js';
-import { questCatalogConfig, questCatalogEntry } from './quest-catalog.js';
+import { questCatalogConfig, questCatalogEntry, questFirstPage, questRecordIds } from './quest-catalog.js';
 
 export const questHeroArt = '/src/quest-art/frontier.webp';
 export const defiasArt = '/src/audio-tours/art/edwin-vancleef.webp';
 
 const labels = {
   en: {
+    mapLabel: 'Map',
+    editionCount: '{count} editions',
+    pageNav: 'Quest pages',
+    previous: 'Previous',
+    next: 'Next',
+    pageStatus: 'Page {page} of {pages}',
+    resultRange: '{first}–{last} of {count} quests',
     intro: 'Find a quest by name, ID, NPC, or zone.',
     search: 'Search',
     browse: 'Browse quests',
@@ -18,8 +26,6 @@ const labels = {
     quests: 'Quests',
     chains: 'Chains',
     guides: 'Guides',
-    suggested: 'Suggested quests',
-    more: 'More quests',
     retry: 'Try again',
     chain: 'Quest chain',
     chainFacts: '7 quests · Alliance · Level 14+',
@@ -29,7 +35,6 @@ const labels = {
     noResults: 'No quests match. Try a different name, ID, or game version.',
     error: 'The quest list could not load.',
     matchCount: '{count} quests',
-    resultCount: '{shown} of {count} quests',
     howToBrowse: 'Browse quests in the atlas',
     clearFilters: 'Clear filters',
     matchOne: '{count} quest',
@@ -37,6 +42,13 @@ const labels = {
     editorialCount: '{count} matching guides or chains',
   },
   fr: {
+    mapLabel: 'Carte',
+    editionCount: '{count} versions',
+    pageNav: 'Pages de quêtes',
+    previous: 'Précédente',
+    next: 'Suivante',
+    pageStatus: 'Page {page} sur {pages}',
+    resultRange: '{first}–{last} quêtes sur {count}',
     intro: 'Recherchez une quête par nom, identifiant, PNJ ou zone.',
     search: 'Rechercher',
     browse: 'Parcourir les quêtes',
@@ -45,8 +57,6 @@ const labels = {
     quests: 'Quêtes',
     chains: 'Séries',
     guides: 'Guides',
-    suggested: 'Quêtes suggérées',
-    more: 'Plus de quêtes',
     retry: 'Réessayer',
     chain: 'Série de quêtes',
     chainFacts: '7 quêtes · Alliance · Niveau 14+',
@@ -56,7 +66,6 @@ const labels = {
     noResults: 'Aucun résultat. Essayez un autre nom, identifiant ou une autre version.',
     error: 'Impossible de charger la liste de quêtes.',
     matchCount: '{count} quêtes',
-    resultCount: '{shown} quêtes sur {count}',
     howToBrowse: 'Parcourir les quêtes dans l’atlas',
     clearFilters: 'Effacer les filtres',
     matchOne: '{count} quête',
@@ -64,6 +73,13 @@ const labels = {
     editorialCount: '{count} guides ou séries correspondent',
   },
   es: {
+    mapLabel: 'Mapa',
+    editionCount: '{count} versiones',
+    pageNav: 'Páginas de misiones',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    pageStatus: 'Página {page} de {pages}',
+    resultRange: '{first}–{last} de {count} misiones',
     intro: 'Busca una misión por nombre, ID, PNJ o zona.',
     search: 'Buscar',
     browse: 'Explorar misiones',
@@ -72,8 +88,6 @@ const labels = {
     quests: 'Misiones',
     chains: 'Cadenas',
     guides: 'Guías',
-    suggested: 'Misiones sugeridas',
-    more: 'Más misiones',
     retry: 'Reintentar',
     chain: 'Cadena de misiones',
     chainFacts: '7 misiones · Alianza · Nivel 14+',
@@ -83,7 +97,6 @@ const labels = {
     noResults: 'No hay coincidencias. Prueba otro nombre, ID o versión.',
     error: 'No se pudo cargar la lista de misiones.',
     matchCount: '{count} misiones',
-    resultCount: '{shown} de {count} misiones',
     howToBrowse: 'Explorar misiones en el atlas',
     clearFilters: 'Borrar filtros',
     matchOne: '{count} misión',
@@ -91,6 +104,13 @@ const labels = {
     editorialCount: '{count} guías o cadenas coinciden',
   },
   de: {
+    mapLabel: 'Karte',
+    editionCount: '{count} Versionen',
+    pageNav: 'Questseiten',
+    previous: 'Zurück',
+    next: 'Weiter',
+    pageStatus: 'Seite {page} von {pages}',
+    resultRange: '{first}–{last} von {count} Quests',
     intro: 'Suche nach Questname, ID, NPC oder Gebiet.',
     search: 'Suchen',
     browse: 'Quests durchsuchen',
@@ -99,8 +119,6 @@ const labels = {
     quests: 'Quests',
     chains: 'Questreihen',
     guides: 'Guides',
-    suggested: 'Vorgeschlagene Quests',
-    more: 'Mehr Quests',
     retry: 'Erneut versuchen',
     chain: 'Questreihe',
     chainFacts: '7 Quests · Allianz · Stufe 14+',
@@ -110,7 +128,6 @@ const labels = {
     noResults: 'Keine Treffer. Versuche es mit einem anderen Namen, einer ID oder einer Spielversion.',
     error: 'Die Questliste konnte nicht geladen werden.',
     matchCount: '{count} Quests',
-    resultCount: '{shown} von {count} Quests',
     howToBrowse: 'Quests im Atlas durchsuchen',
     clearFilters: 'Filter löschen',
     matchOne: '{count} Quest',
@@ -118,6 +135,13 @@ const labels = {
     editorialCount: '{count} passende Guides oder Questreihen',
   },
   it: {
+    mapLabel: 'Mappa',
+    editionCount: '{count} versioni',
+    pageNav: 'Pagine delle missioni',
+    previous: 'Precedente',
+    next: 'Successiva',
+    pageStatus: 'Pagina {page} di {pages}',
+    resultRange: '{first}–{last} di {count} missioni',
     intro: 'Cerca una missione per nome, ID, PNG o zona.',
     search: 'Cerca',
     browse: 'Sfoglia le missioni',
@@ -126,8 +150,6 @@ const labels = {
     quests: 'Missioni',
     chains: 'Serie',
     guides: 'Guide',
-    suggested: 'Missioni suggerite',
-    more: 'Altre missioni',
     retry: 'Riprova',
     chain: 'Serie di missioni',
     chainFacts: '7 missioni · Alleanza · Livello 14+',
@@ -137,7 +159,6 @@ const labels = {
     noResults: 'Nessun risultato. Prova un altro nome, ID o versione.',
     error: 'Impossibile caricare l’elenco delle missioni.',
     matchCount: '{count} missioni',
-    resultCount: '{shown} di {count} missioni',
     howToBrowse: 'Sfoglia le missioni nell’atlante',
     clearFilters: 'Azzera i filtri',
     matchOne: '{count} missione',
@@ -145,15 +166,6 @@ const labels = {
     editorialCount: '{count} guide o serie corrispondenti',
   },
 };
-
-const starterQuests = [
-  ['classic', 54],
-  ['classic', 65],
-  ['classic', 4921],
-  ['classic', 55],
-  ['retail', 60],
-  ['forever', 314],
-];
 
 const featuredEdition = editions.find(edition => edition.id === 'classic');
 const featuredName = 'The Defias Brotherhood';
@@ -188,7 +200,7 @@ function renderAtlasChains(locale, stepsLabel) {
         <a href="${escape(foreverStart.href)}">WoW: Forever <span aria-hidden="true">›</span></a>
       </div>
       <details class="quest-feature-steps"><summary>${escape(stepsLabel)}</summary>
-        <ol lang="en">${steps.map(step => `<li><a href="${escape(step.href)}">${escape(step.label || step.name)}</a></li>`).join('')}</ol>
+        <ol lang="en">${steps.map(step => `<li><a href="${questRecordPath(step.id, 'classic')}" hreflang="en">${escape(step.label || step.name)}</a></li>`).join('')}</ol>
       </details>
     </li>`;
   }).join('')}</ul>`;
@@ -202,30 +214,43 @@ export function questHubLinks(locale) {
   ];
 }
 
-function renderStarterQuests(locale, editionList) {
-  return starterQuests.map(([edition, id]) => questCatalogEntry(edition, id, locale)).filter(Boolean)
-    .map(({ id, name, giverLocation, npc, edition, href }) => `
-    <li class="quest-result"><a class="quest-result__link" href="${escape(href)}">
+function renderFirstPage(locale, editionList, { mapLabel, editionCount }) {
+  const number = new Intl.NumberFormat(locale);
+  return questFirstPage(locale).map(({ quest: { id, name, zone, npc, atlas }, edition, editionCount: count }) => `
+    <li class="quest-result"><a class="quest-result__link" href="${questRecordPath(id, edition)}" hreflang="en">
       <span class="quest-result__icon" aria-hidden="true">!</span>
-      <span class="quest-result__body"><span class="quest-result__name" lang="en">${escape(name)}</span><span class="quest-result__context">${escape([giverLocation, npc, `#${id}`].filter(Boolean).join(' · '))}</span></span>
-      <span class="quest-result__edition">${escape(editionList.find(item => item.id === edition).title)}</span>
-      <span class="quest-result__arrow" aria-hidden="true">↗</span>
-    </a></li>`).join('');
+      <span class="quest-result__body"><span class="quest-result__name" lang="en">${escape(name)}</span><span class="quest-result__context">${escape([zone, npc, `#${id}`].filter(Boolean).join(' · '))}</span></span>
+      <span class="quest-result__edition">${escape(count > 1 ? editionCount.replace('{count}', number.format(count)) : editionList.find(item => item.id === edition).title)}</span>
+      <span class="quest-result__arrow" aria-hidden="true">›</span>
+    </a><a class="quest-result__map" href="${escape(atlas)}" aria-label="${escape(mapLabel + ' · ' + name)}">${escape(mapLabel)}</a></li>`).join('');
+}
+
+function pagination({ pageNav, previous, next, pageStatus }, locale, pages) {
+  const number = new Intl.NumberFormat(locale);
+  return `<nav class="quest-pagination" aria-label="${escape(pageNav)}" data-quest-pagination>
+    <a data-quest-page="previous" aria-disabled="true"><span aria-hidden="true">‹</span> ${escape(previous)}</a>
+    <span data-quest-page-status>${escape(pageStatus.replace('{page}', number.format(1)).replace('{pages}', number.format(pages)))}</span>
+    <a data-quest-page="next" href="?page=2#browse" rel="next">${escape(next)} <span aria-hidden="true">›</span></a>
+  </nav>`;
 }
 
 export function renderQuestHub(copy, locale, breadcrumbs) {
   const {
-    intro, search, browse, show, everything, quests, chains, guides, suggested, more, retry, chain,
-    chainFacts, chainDescription, guideTitle, loading, noResults, error, matchCount, matchOne, resultCount,
-    editorialCount, partial, howToBrowse, clearFilters,
+    intro, search, browse, show, everything, quests, chains, guides, retry, chain,
+    chainFacts, chainDescription, guideTitle, loading, noResults, error, matchCount, matchOne, resultRange,
+    pageStatus, editorialCount, partial, howToBrowse, clearFilters, mapLabel, editionCount,
   } = labels[locale];
   const editionList = questCatalogConfig();
-  const total = new Intl.NumberFormat(locale).format(editionList.reduce((n, edition) => n + edition.count, 0));
+  const total = questRecordIds().length;
+  const number = new Intl.NumberFormat(locale);
+  const firstPageStatus = resultRange.replace('{first}', number.format(1))
+    .replace('{last}', number.format(questPageSize)).replace('{count}', number.format(total));
+  const pageNav = pagination(labels[locale], locale, Math.ceil(total / questPageSize));
   const defaultChain = defiasChain(featuredEdition);
   const localizedHub = localizePath(questHelpPath, locale);
 
-  return `<div class="quest-hub" data-quest-catalog data-loading="${escape(loading)}" data-no-results="${escape(noResults)}"
-      data-error="${escape(error)}" data-match-count="${escape(matchCount)}" data-result-count="${escape(resultCount)}"
+  return `<div class="quest-hub" data-quest-catalog data-quest-count="${total}" data-map-label="${escape(mapLabel)}" data-edition-count="${escape(editionCount)}" data-loading="${escape(loading)}" data-no-results="${escape(noResults)}"
+      data-error="${escape(error)}" data-match-count="${escape(matchCount)}" data-result-range="${escape(resultRange)}" data-page-status="${escape(pageStatus)}"
       data-match-one="${escape(matchOne)}" data-partial="${escape(partial)}" data-editorial-count="${escape(editorialCount)}">
     <header class="quest-hero" style="--quest-art:url('${questHeroArt}')">
       <div class="quest-wrap">
@@ -235,6 +260,7 @@ export function renderQuestHub(copy, locale, breadcrumbs) {
           <p>${escape(intro)}</p>
         </div>
         <form id="quest-search-form" class="quest-search" role="search" action="${escape(localizedHub)}" data-quest-search>
+          <input type="hidden" name="zone" value="">
           <div class="quest-search-field">
             <label for="quest-search-input">${escape(copy.search)}</label>
             ${brandIcon('search', { size: 22 })}
@@ -250,7 +276,7 @@ export function renderQuestHub(copy, locale, breadcrumbs) {
     <div class="quest-wrap quest-hub-layout">
       <section class="quest-browse" id="browse" aria-labelledby="quest-browse-title">
         <header class="quest-section-heading">
-          <h2 id="quest-browse-title">${escape(browse)}</h2>
+          <h2 id="quest-browse-title" tabindex="-1">${escape(browse)}</h2>
           <div class="quest-filters">
             <label>${escape(copy.filters)}
               <select name="edition" form="quest-search-form" aria-controls="quest-catalog-results">
@@ -267,13 +293,13 @@ export function renderQuestHub(copy, locale, breadcrumbs) {
           </div>
         </header>
         <div class="quest-results-toolbar">
-          <span class="quest-results-status" role="status" data-quest-status>${escape(suggested)}</span>
-          <span data-quest-default>${escape(matchCount.replace('{count}', total))}</span>
+          <span class="quest-results-status" role="status" data-quest-status>${escape(firstPageStatus)}</span>
           <a class="quest-reset" href="${escape(localizedHub)}" data-quest-reset hidden>${escape(clearFilters)}</a>
+          ${pageNav}
         </div>
-        <ul class="quest-results" data-quest-default>${renderStarterQuests(locale, editionList)}</ul>
+        <ul class="quest-results" data-quest-default>${renderFirstPage(locale, editionList, labels[locale])}</ul>
         <ul id="quest-catalog-results" class="quest-results" data-quest-results hidden></ul>
-        <button class="quest-more" type="button" data-quest-more hidden>${escape(more)}</button>
+        ${pageNav}
         <button class="quest-more" type="button" data-quest-retry hidden>${escape(retry)}</button>
         <noscript><p><a href="${escape(localizePath('/atlas/', locale))}">${escape(howToBrowse)}</a></p></noscript>
       </section>

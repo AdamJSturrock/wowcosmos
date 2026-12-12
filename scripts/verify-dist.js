@@ -13,7 +13,7 @@ import { guideRoutes } from './guide-catalogue.js';
 import { mopTalentGuides } from './guides/mop-talent-planners.js';
 import { mopClassArt, mopTalentArt } from './mop-talent-planner-page.js';
 import { questChainPaths } from './quest-chains.js';
-import { questCatalogPaths } from './quest-catalog.js';
+import { questCatalogPaths, questRecordDataPaths } from './quest-catalog.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemBrowsePaths } from './item-browse-page.js';
 import { itemPaths } from './items-page.js';
@@ -61,6 +61,9 @@ export function expectedDistPaths() {
     '/src/quest-catalog.css',
     '/src/quest-art/frontier.webp',
     ...questCatalogPaths,
+    ...questRecordDataPaths(),
+    '/src/quest-record-links.js',
+    '/sitemap-quests.xml',
     ...LOCALES.flatMap(locale => questHelpPaths.map(path => `${localizePath(path, locale)}index.html`)),
     ...questChainPaths.map(path => `${path}index.html`),
     '/src/quest-chains.css',

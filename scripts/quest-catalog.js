@@ -3,17 +3,18 @@ import { shardForState } from '../src/gathering.js';
 import { localizePath } from '../src/i18n.js';
 import { socialEntries, socialDestinationForPath, socialPath } from '../src/social-catalog.js';
 
-const editions = [
-  { id: 'retail', title: 'Retail' },
-  { id: 'classic', title: 'Classic Era' },
-  { id: 'tbc-wrath', title: 'Burning Crusade & Wrath' },
-  { id: 'forever', title: 'WoW: Forever' },
-];
+import {
+  compareQuestNames, mergeQuestEditions, questEditionLabels, questPageSize, questRecordBucketCount, questRecordDataPath,
+} from '../src/quest-record-links.js';
+
+const editions = [...questEditionLabels].map(([id, title]) => ({ id, title }));
 const catalogPath = id => `/quest-catalog/${id}.json`;
 export const questCatalogPaths = editions.map(({ id }) => catalogPath(id));
 
 const catalogs = new Map();
 let shards;
+let questRecords;
+let recordFiles;
 
 function atlasZones() {
   const candidates = new Map();
@@ -39,6 +40,7 @@ function atlasZones() {
 function buildCatalogs() {
   if (catalogs.size === editions.length) return;
   const routes = atlasZones();
+  const records = new Map();
   for (const { id } of editions) {
     const url = new URL(`../src/gathering/quests-${id}.json`, import.meta.url);
     const { quests } = JSON.parse(readFileSync(url, 'utf8'));
@@ -66,6 +68,34 @@ function buildCatalogs() {
       const primaryZone = zoneIndex(quest.z);
       if (primaryZone === undefined) throw new Error(`No ${id} atlas route for quest ${questId} in ${quest.z}`);
       const giverZone = quest.s?.[1] && quest.s[1] !== quest.z ? zoneIndex(quest.s[1]) : undefined;
+      const route = routes.get(`${id}/${quest.z}`);
+      const atlasRoute = routes.get(`${id}/${quest.s?.[1]}`) ?? route;
+      const atlasLink = place => `${place.path}?quest=${questId}${place.hash}`;
+      const related = ids => [ids].flat().filter(other => quests[other])
+        .map(other => [other, quests[other].n]);
+      const stop = tuple => {
+        if (!tuple?.[0]) return undefined;
+        const place = routes.get(`${id}/${tuple[1]}`);
+        return [tuple[0], place?.title ?? route.title, tuple[2], tuple[3], place && atlasLink(place)];
+      };
+      const record = {
+        name: quest.n,
+        zone: route.title,
+        atlas: atlasLink(atlasRoute),
+        level: quest.l || undefined,
+        requiredLevel: quest.r || undefined,
+        faction: quest.f || undefined,
+        description: quest.d || undefined,
+        start: stop(quest.s),
+        end: stop(quest.e),
+        objectives: quest.o?.map(objective => [objective.n, objective.k]).filter(([name]) => name),
+        previous: related(quest.prev),
+        next: related(quest.next),
+      };
+      const key = Number(questId);
+      const variants = records.get(key) ?? {};
+      variants[id] = record;
+      records.set(key, variants);
       const objectives = new Set();
       for (const { k, n, src } of quest.o || []) {
         if (typeof src === 'string' && src) objectives.add(src);
@@ -80,6 +110,7 @@ function buildCatalogs() {
     });
     catalogs.set(id, { zones, names, rows });
   }
+  questRecords = records;
 }
 
 export function questCatalogConfig() {
@@ -107,4 +138,36 @@ export function questCatalogShards() {
     shards = new Map([...catalogs].map(([id, catalog]) => [catalogPath(id), JSON.stringify(catalog)]));
   }
   return shards;
+}
+
+export function questFirstPage(locale) {
+  buildCatalogs();
+  const { compare } = new Intl.Collator(locale, { sensitivity: 'base' });
+  const entries = [...catalogs].flatMap(([edition, { rows, zones, names }]) =>
+    rows.map(([id, name, zone, start, , , , giverZone = zone]) => {
+      const [, location, path, hash] = zones[giverZone];
+      return { edition, quest: { id, name, zone: location, npc: names[start],
+        atlas: `${localizePath(path, locale)}?quest=${id}${hash}` } };
+    }));
+  entries.sort((a, b) => compareQuestNames(a.quest, b.quest, compare));
+  return mergeQuestEditions(entries).slice(0, questPageSize);
+}
+
+export function questRecordIds() {
+  buildCatalogs();
+  return [...questRecords.keys()].sort((a, b) => a - b);
+}
+
+export function questRecordDataPaths() {
+  return Array.from({ length: questRecordBucketCount }, (_, i) => questRecordDataPath(i));
+}
+
+export function questRecordFiles() {
+  buildCatalogs();
+  if (!recordFiles) {
+    const buckets = new Map(questRecordDataPaths().map(path => [path, {}]));
+    for (const [id, variants] of questRecords) buckets.get(questRecordDataPath(id))[id] = variants;
+    recordFiles = new Map([...buckets].map(([path, bucket]) => [path, JSON.stringify(bucket)]));
+  }
+  return recordFiles;
 }
