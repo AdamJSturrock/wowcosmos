@@ -7,7 +7,11 @@ import { foreverGuides } from './guides/forever.js';
 import { mopGuides } from './guides/mop.js';
 import { retailGuides } from './guides/retail.js';
 import { tbcGuides } from './guides/tbc.js';
-import { rogueTalentGuide } from './guides/rogue.js';
+import { mopTalentDirectory, mopTalentGuides } from './guides/mop-talent-planners.js';
+import { arcaneMageGuide } from './guides/arcane-mage.js';
+import { guardianDruidGuide } from './guides/guardian-druid.js';
+import { tbcHunterGearGuide } from './guides/tbc-hunter-gear.js';
+import { specUsageGuide } from './guides/mythic-plus-spec-usage.js';
 import { specializationGuide } from './guides/specialization.js';
 
 const topics = {
@@ -15,7 +19,11 @@ const topics = {
   classes: ['Classes', 'specializations roles specs builds talents'],
   'challenge-modes': ['Challenge Modes', 'timed dungeon gold silver bronze'],
   'beast-mastery-hunter': ['Beast Mastery Hunter', 'bm hunter specialization rotation boss opener hunter talents build pet'],
-  'rogue-talents': ['Rogue Talent Planner', 'talent calculator rogue rogue talents build pve pvp glyphs assassination combat subtlety'],
+  'arcane-mage': ['Arcane Mage', 'mage specialization rotation opener priorities arcane missiles builds'],
+  'guardian-druid': ['Guardian Druid', 'bear tank specialization rotation defensives mitigation rage'],
+  'beast-mastery-hunter-gearing': ['Beast Mastery Hunter gear', 'tbc burning crusade hunter bm best in slot bis loot zulaman phase 4'],
+  'mythic-plus-spec-usage': ['Mythic+ run analyzer', 'mythic plus spec usage composition group representation csv tier rankings'],
+  'talent-planners': ['Talent Planners', 'talent calculator share build character classes mists pandaria'],
   delves: ['Delves', 'solo bountiful keys vault'],
   dungeons: ['Dungeons', 'instances party heroic normal'],
   gearing: ['Gearing', 'best in slot bis armor weapons pre raid loot upgrades'],
@@ -57,6 +65,7 @@ const editions = [
         tour('Listen to the Midnight story', 'expansion-midnight'),
         ['Warcraft updates', newsPath],
       ],
+      'mythic-plus': [['Analyze your Mythic+ runs', guidePath('retail', 'mythic-plus-spec-usage')]],
       leveling: [['Eversong Woods map', '/midnight/quelthalas/eversong-woods/'], ['Harandar map', '/midnight/quelthalas/harandar/']],
       raids: [
         ['The Voidspire instance map', '/atlas/retail/the-voidspire/'],
@@ -65,8 +74,13 @@ const editions = [
         model('Inspect Belo’ren in 3D', 'beloren-child-of-alar'),
       ],
     },
-    classFeature: specializationGuide.slug,
-    guides: [...retailGuides, specializationGuide],
+    guides: [
+      ...retailGuides,
+      { ...specializationGuide, className: 'Hunter' },
+      arcaneMageGuide,
+      guardianDruidGuide,
+      specUsageGuide,
+    ],
   },
   {
     id: 'forever', title: 'WoW Forever', short: 'Forever', art: '/src/home-card-forever.webp',
@@ -102,7 +116,14 @@ const editions = [
         tour('Listen to the story of Karazhan', 'raid-karazhan'),
       ],
       dungeons: [['Hellfire Ramparts instance map', atlasNavigationUrl('#retail/era/burning-crusade/hellfire-ramparts', '', 'en')]],
-      gearing: [['Browse items and loot sources', itemsPath]],
+      gearing: [
+        ['Beast Mastery Hunter gear in the Zul’Aman phase', guidePath('tbc-classic', 'beast-mastery-hunter-gearing')],
+        ['Browse items and loot sources', itemsPath],
+      ],
+      'beast-mastery-hunter-gearing': [
+        ['Zul’Aman instance map', atlasNavigationUrl('#retail/era/burning-crusade/zulaman', '', 'en')],
+        ['Browse items and loot sources', itemsPath],
+      ],
       leveling: [['Hellfire Peninsula map', '/burning-crusade/outland/hellfire-peninsula/'], ['Nagrand map', '/burning-crusade/outland/nagrand/']],
       quests: [['Hellfire Peninsula map', '/burning-crusade/outland/hellfire-peninsula/'], ['Nagrand map', '/burning-crusade/outland/nagrand/']],
       raids: [
@@ -112,7 +133,7 @@ const editions = [
       ],
       reputation: [['Shattrath City map', '/burning-crusade/outland/terokkar-forest/shattrath-city/']],
     },
-    guides: tbcGuides,
+    guides: [...tbcGuides, { ...tbcHunterGearGuide, className: 'Hunter' }],
   },
   {
     id: 'mop-classic', title: 'Mists of Pandaria Classic', short: 'Mists of Pandaria', art: '/src/adventure-pandaria.webp',
@@ -120,7 +141,7 @@ const editions = [
     description: 'Explore Pandaria through story quests, Scenarios, Pet Battles, raids and timed Challenge Modes.',
     atlas: ['Pandaria map', '/mists-of-pandaria/pandaria/'],
     cinematic: ['Mists of Pandaria cinematic', videoWatchPath('wvYXoyxLv64')],
-    featured: ['quests', 'challenge-modes', 'pet-battles'],
+    featured: ['talent-planners', 'quests', 'challenge-modes'],
     links: {
       'challenge-modes': [
         ['Temple of the Jade Serpent instance map', atlasNavigationUrl('#retail/era/mists/temple-of-the-jade-serpent', '', 'en')],
@@ -136,8 +157,7 @@ const editions = [
       ],
       reputation: [['Valley of the Four Winds map', '/mists-of-pandaria/pandaria/valley-of-the-four-winds/']],
     },
-    classFeature: rogueTalentGuide.slug,
-    guides: [...mopGuides, rogueTalentGuide],
+    guides: [...mopGuides, mopTalentDirectory, ...mopTalentGuides],
   },
 ];
 
@@ -145,7 +165,9 @@ export const guideEditions = editions.map(({ guides, ...edition }) => ({
   ...edition,
   path: guidePath(edition.id),
   guides: guides.map(guide => {
-    const [topic, keywords] = topics[guide.slug];
+    const [topic, keywords] = guide.talentPlanner
+      ? [`${guide.className} Talent Planner`, `talent calculator ${guide.className} build mists level 90`]
+      : topics[guide.slug];
     return { ...guide, topic, keywords, path: guidePath(edition.id, guide.slug) };
   }),
 }));

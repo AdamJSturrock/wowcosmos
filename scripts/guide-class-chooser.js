@@ -1,3 +1,5 @@
+import { escape } from '../src/cartography.js';
+
 const roles = {
   tank: 'Tank',
   healer: 'Healer',
@@ -32,7 +34,7 @@ const editionClasses = {
   'mop-classic': [...coreClasses, deathKnight, monk],
 };
 
-export function renderGuideClassChooser(editionId) {
+export function renderGuideClassChooser(editionId, guides = []) {
   if (!Object.hasOwn(editionClasses, editionId)) return '';
 
   const classes = editionClasses[editionId].toSorted(([a], [b]) => a.localeCompare(b, 'en'));
@@ -54,6 +56,8 @@ export function renderGuideClassChooser(editionId) {
         <h3>${name}</h3>
         <p class="guide-class-roles">${classRoles.map(role => roles[role]).join(' · ')}</p>
         <p>${description}</p>
+        ${guides.filter(guide => guide.className === name)
+          .map(guide => `<a class="guide-class-resource" href="${escape(guide.path)}">${escape(guide.topic)}</a>`).join('')}
       </li>`).join('')}
     </ul>
   </section>`;

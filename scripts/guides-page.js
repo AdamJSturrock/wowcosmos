@@ -3,7 +3,8 @@ import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, models
 import { renderCataloguePage } from './catalogue-page.js';
 import { guideEditions, guideRoutes } from './guide-catalogue.js';
 import { renderGuideClassChooser } from './guide-class-chooser.js';
-import { renderRogueTalentPlanner } from './rogue-talent-planner-page.js';
+import { renderMopTalentPlanner, talentPlannerId } from './mop-talent-planner-page.js';
+import { renderRunAnalysis } from './run-analysis-page.js';
 
 const siteName = 'WoWCosmos';
 const hubTitle = 'World of Warcraft Guides';
@@ -71,7 +72,7 @@ function renderGuideIndex(editions, allEditions = false) {
       ${editions.map(edition => `<section class="guide-topic-group" data-guide-edition="${edition.id}" aria-label="${escape(edition.title)}">
         ${allEditions ? `<h3><a href="${edition.path}">${escape(edition.title)}</a></h3>` : ''}
         <ul class="guide-topic-list">${edition.guides.map(guide => `<li class="guide-topic" data-guide-topic data-keywords="${escape([
-          edition.title, guide.topic, guide.keywords, ...guide.sections.map(section => section.heading), ...(guide.checklist ?? []),
+          edition.title, guide.topic, guide.keywords, ...(guide.sections ?? []).map(section => section.heading), ...(guide.checklist ?? []),
         ].join(' '))}">
           <a href="${guide.path}">${escape(guide.title)} <span aria-hidden="true">→</span></a>
           <p>${escape(guide.summary)}</p>
@@ -148,11 +149,11 @@ function renderChecklist(checklist) {
   </section>`;
 }
 
-function renderArticle({ title, summary, sections, checklist, crumbs, edition, art, quickLink, planner = false, beforeSections = '', afterSections = '' }) {
+function renderArticle({ title, summary, sections, checklist, crumbs, edition, art, quickLink, tool, beforeSections = '', afterSections = '' }) {
   const outline = sections.map((section, index) => ({ ...section, id: sectionId(section.heading, index) }));
   const jumpLinks = [
     ...(checklist?.length ? [{ id: 'guide-start', heading: 'Start here' }] : []),
-    ...(planner ? [{ id: 'rogue-talent-planner', heading: 'Plan your Rogue talents' }] : []),
+    ...(tool ? [{ id: tool.id, heading: tool.heading }] : []),
     ...outline,
   ];
   return `<article class="guide-article"${edition ? ` data-edition="${edition.id}"` : ''}>
@@ -175,12 +176,12 @@ function renderArticle({ title, summary, sections, checklist, crumbs, edition, a
       </aside>
       <div class="guide-prose">
         ${checklist?.length ? renderChecklist(checklist) : ''}
-        ${planner ? renderRogueTalentPlanner() : ''}
         ${art ? `<figure class="guide-figure">
           <img src="${escape(art.src)}" alt="${escape(art.caption)}" width="800" height="450" decoding="async">
           <figcaption>${escape(art.caption)} · ${escape(art.credit)}</figcaption>
         </figure>` : ''}
         ${beforeSections}
+        ${tool?.markup ?? ''}
         ${outline.map(section => `<section id="${section.id}"><h2>${escape(section.heading)}</h2>
           ${section.paragraphs?.map(paragraph => `<p>${escape(paragraph)}</p>`).join('') ?? ''}
           ${renderList(section.steps, 'ol')}${renderList(section.bullets, 'ul')}
@@ -191,7 +192,51 @@ function renderArticle({ title, summary, sections, checklist, crumbs, edition, a
   </article>`;
 }
 
-function renderGuide(edition, guide, crumbs, fieldGuide) {
+function renderTalentDirectory(edition, directory, crumbs) {
+  return `<header class="guide-article-head" data-edition="${edition.id}">
+    <img class="guide-hero-image" src="${edition.art}" alt="" fetchpriority="high">
+    <div class="guide-wrap guide-article-intro">${renderBreadcrumbs(crumbs)}
+      <h1>${escape(directory.title)}</h1><p>${escape(directory.summary)}</p>
+    </div>
+  </header>
+  <section class="guide-wrap guide-section" aria-labelledby="talent-directory-heading" data-edition="${edition.id}">
+    <h2 id="talent-directory-heading">Choose your class</h2>
+    <ul class="guide-links guide-talent-directory">${edition.guides.filter(guide => guide.talentPlanner)
+      .map(guide => `<li><a href="${escape(guide.path)}">${escape(guide.className)} <span aria-hidden="true">→</span></a></li>`).join('')}</ul>
+    <p class="guide-directory-related"><a href="${edition.guides.find(guide => guide.slug === 'classes').path}">Compare classes and roles</a></p>
+  </section>`;
+}
+
+function articleTool(guide) {
+  if (guide?.talentPlanner) return {
+    id: talentPlannerId(guide.className),
+    heading: 'Plan your talents',
+    markup: renderMopTalentPlanner(guide.talentPlanner),
+    assets: '<link rel="stylesheet" href="/src/mop-talent-planner.css"><script type="module" src="/src/mop-talent-planner.js"></script>',
+  };
+
+  if (guide?.tool === 'spec-usage') return {
+    id: 'mythic-spec-usage',
+    heading: 'Analyze your runs',
+    markup: renderRunAnalysis(),
+    assets: '<link rel="stylesheet" href="/src/run-analysis.css"><script type="module" src="/src/run-analysis.js"></script>',
+  };
+
+  if (guide?.comparisons?.length) return {
+    id: 'guide-gear-targets',
+    heading: 'Gear targets by source',
+    markup: `<section id="guide-gear-targets" aria-labelledby="guide-gear-heading">
+      <h2 id="guide-gear-heading">Gear targets by source</h2>
+      <table class="guide-gear-table">
+        <thead><tr><th scope="col">Item</th><th scope="col">Where to get it</th><th scope="col">When to use it</th></tr></thead>
+        <tbody>${guide.comparisons.map(({ item, source, why }) =>
+          `<tr><th scope="row">${escape(item)}</th><td>${escape(source)}</td><td>${escape(why)}</td></tr>`).join('')}</tbody>
+      </table>
+    </section>`,
+  };
+}
+
+function renderGuide(edition, guide, crumbs, fieldGuide, tool) {
   const related = guide.related.map(slug => {
     const target = edition.guides.find(item => item.slug === slug);
     return [target.title, target.path];
@@ -200,16 +245,21 @@ function renderGuide(edition, guide, crumbs, fieldGuide) {
     const counterpart = other.guides.find(item => item.slug === guide.slug);
     return counterpart ? [[`${guide.topic} in ${other.title}`, counterpart.path]] : [];
   });
-  const resources = [...(edition.links[guide.slug] ?? []), edition.atlas];
+  const contextualLinks = edition.links[guide.slug] ?? [];
+  const featuredGuide = contextualLinks.find(([, href]) => guideRoutes.get(href)?.guide);
+  const resources = [...contextualLinks.filter(link => link !== featuredGuide), edition.atlas];
   if (guide.slug === 'reputation' || guide.slug === 'classes' || guide.slug === 'raids') resources.push(fieldGuide);
 
   const quickLink = resources.find(([label]) => label.endsWith('map')) ?? edition.atlas;
-  const featured = guide.slug === 'classes' && edition.guides.find(item => item.slug === edition.classFeature);
-  const classChooser = guide.slug === 'classes'
-    ? `${featured ? `<p class="guide-feature"><a href="${featured.path}">${escape(featured.title)} <span aria-hidden="true">→</span></a></p>` : ''}
-      ${renderGuideClassChooser(edition.id)}`
+  const talentDirectory = edition.guides.find(item => item.type === 'talent-directory');
+  const feature = talentDirectory && (guide.slug === 'classes' || guide.talentPlanner)
+    ? ['Browse Mists Classic talent planners', talentDirectory.path]
+    : featuredGuide;
+  const featuredLink = feature
+    ? `<p class="guide-feature"><a href="${escape(feature[1])}">${escape(feature[0])} <span aria-hidden="true">→</span></a></p>`
     : '';
-  return renderArticle({ ...guide, crumbs, edition, quickLink, planner: guide.slug === 'rogue-talents', beforeSections: classChooser, afterSections: `
+  const classChooser = guide.slug === 'classes' ? renderGuideClassChooser(edition.id, edition.guides) : '';
+  return renderArticle({ ...guide, crumbs, edition, quickLink, tool, beforeSections: featuredLink + classChooser, afterSections: `
     <section class="guide-connected" aria-labelledby="related-guides">
       <h2 id="related-guides">Keep reading</h2>
       ${renderLinks(related)}
@@ -265,7 +315,8 @@ export function renderGuidesPage(path, origin) {
   const canonical = new URL(path, origin).href;
   const socialTitle = `${title} · ${siteName}`;
   const image = new URL(entry?.art.src ?? edition?.art ?? (fieldGuide ? '/src/social-azeroth-forever.webp' : '/src/social-galaxy-midnight.webp'), origin).href;
-  const pageType = guide || entry ? 'Article' : 'CollectionPage';
+  const pageType = (guide && guide.type !== 'talent-directory') || entry ? 'Article' : 'CollectionPage';
+  const tool = articleTool(guide);
   const structured = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -289,7 +340,8 @@ export function renderGuidesPage(path, origin) {
   };
 
   let body;
-  if (guide) body = renderGuide(edition, guide, crumbs, fieldGuideLink);
+  if (guide?.type === 'talent-directory') body = renderTalentDirectory(edition, guide, crumbs);
+  else if (guide) body = renderGuide(edition, guide, crumbs, fieldGuideLink, tool);
   else if (edition) body = renderEdition(edition, crumbs);
   else if (fieldGuide) body = renderFieldGuide(crumbs, fieldGuide, entry);
   else body = renderHub(crumbs, fieldGuideLink);
@@ -313,7 +365,7 @@ export function renderGuidesPage(path, origin) {
     assets: `<link rel="stylesheet" href="/src/guides.css">
       <script type="module" src="/src/guides.js"></script>
       ${guide?.slug === 'classes' ? '<link rel="stylesheet" href="/src/guide-class-chooser.css"><script type="module" src="/src/guide-class-chooser.js"></script>' : ''}
-      ${guide?.slug === 'rogue-talents' ? '<link rel="stylesheet" href="/src/rogue-talent-planner.css"><script type="module" src="/src/rogue-talent-planner.js"></script>' : ''}`,
+      ${tool?.assets ?? ''}`,
     body: `<div class="guide-page">${body}</div>`,
   });
 }

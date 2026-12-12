@@ -1,18 +1,18 @@
-const levelKey = 'rogue-level';
-const talentsKey = 'rogue-talents';
 const defaultLevel = 90;
 
 function initPlanner(planner) {
-  const levelInput = planner.querySelector('[data-rogue-level]');
-  const status = planner.querySelector('[data-rogue-status]');
-  const fallback = planner.querySelector('[data-rogue-share-fallback]');
-  const shareInput = planner.querySelector('[data-rogue-share-url]');
-  const tiers = [...planner.querySelectorAll('[data-rogue-tier]')].map(row => ({
+  const levelKey = planner.dataset.levelParam;
+  const talentsKey = planner.dataset.selectionParam;
+  const levelInput = planner.querySelector('[data-talent-level]');
+  const status = planner.querySelector('[data-talent-status]');
+  const fallback = planner.querySelector('[data-talent-share-fallback]');
+  const shareInput = planner.querySelector('[data-talent-share-url]');
+  const tiers = [...planner.querySelectorAll('[data-talent-tier]')].map(row => ({
     row,
-    minimum: Number(row.dataset.rogueTier),
+    minimum: Number(row.dataset.talentTier),
     choices: [...row.querySelectorAll('input[type="radio"]')],
-    clear: row.querySelector('[data-rogue-clear]'),
-    note: row.querySelector('[data-rogue-tier-note]'),
+    clear: row.querySelector('[data-talent-clear]'),
+    note: row.querySelector('[data-talent-tier-note]'),
   }));
 
   function buildSummary() {
@@ -82,7 +82,7 @@ function initPlanner(planner) {
     });
   }
 
-  planner.querySelector('[data-rogue-reset]').addEventListener('click', () => {
+  planner.querySelector('[data-talent-reset]').addEventListener('click', () => {
     levelInput.value = String(defaultLevel);
     for (const { choices } of tiers) {
       for (const choice of choices) choice.checked = false;
@@ -91,7 +91,7 @@ function initPlanner(planner) {
     status.textContent = 'Planner reset. Choose a character level and start a new build.';
   });
 
-  planner.querySelector('[data-rogue-share]').addEventListener('click', async () => {
+  planner.querySelector('[data-talent-share]').addEventListener('click', async () => {
     const url = buildUrl().href;
     try {
       await navigator.clipboard.writeText(url);
@@ -106,8 +106,8 @@ function initPlanner(planner) {
   });
 
   restoreFromLocation();
-  for (const control of planner.querySelectorAll('[data-rogue-interactive]')) control.hidden = false;
+  for (const control of planner.querySelectorAll('[data-talent-interactive]')) control.hidden = false;
 }
 
-const planner = document.querySelector('[data-rogue-talent-planner]');
+const planner = document.querySelector('[data-talent-planner]');
 if (planner) initPlanner(planner);

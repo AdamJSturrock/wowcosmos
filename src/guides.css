@@ -224,3 +224,17 @@
 
 .guide-prose > .guide-feature { padding: .8rem .9rem; margin: 0 0 1.25rem; border-inline-start: 3px solid var(--guide-accent); background: var(--guide-panel); }
 .guide-feature a { font-weight: 700; text-underline-offset: .2em; }
+
+.guide-talent-directory { margin-block: .9rem 1.15rem; }
+.guide-talent-directory a { min-height: 36px; align-items: center; }
+.guide-directory-related a { text-underline-offset: .2em; }
+.guide-gear-table { width: 100%; border-collapse: collapse; font-size: .94rem; line-height: 1.45; overflow-wrap: anywhere; }
+.guide-gear-table :is(th, td) { border: 1px solid var(--guide-border); padding: .62rem; text-align: start; vertical-align: top; }
+.guide-gear-table thead { background: var(--guide-panel); }
+.guide-gear-table tbody th { color: var(--guide-accent); }
+.guide-prose .guide-class-resource { display: inline-block; margin-top: .55rem; font-size: .9rem; font-weight: 700; text-underline-offset: .18em; }
+
+@media (max-width: 540px) {
+  .guide-gear-table { font-size: .84rem; }
+  .guide-gear-table :is(th, td) { padding: .44rem; }
+}

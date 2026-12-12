@@ -9,7 +9,7 @@ import { audioTours } from '../src/audio-tours-data.js';
 import { guideLinkForAtlas } from '../src/guide-links.js';
 import { questHelpPath, wowAchievementsPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
-import { rogueTalentTiers } from '../src/rogue-talent-data.js';
+import { mopTalentGuides } from '../scripts/guides/mop-talent-planners.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { canonicalSocialEntries, socialDestinationForPath, socialPath } from '../src/social-catalog.js';
 
@@ -33,6 +33,7 @@ test('every guide is reachable from a static index and renders its canonical pag
     for (const guide of edition.guides) {
       assert.ok(hub.includes(`href="${guide.path}"`));
       assert.ok(index.includes(`href="${guide.path}"`));
+      if (guide.type === 'talent-directory') continue;
       assert.ok(guide.sections.length >= 3);
       assert.ok(guide.related.length > 0);
       assert.ok(guide.related.every(slug => slug !== guide.slug && edition.guides.some(item => item.slug === slug)));
@@ -48,12 +49,12 @@ test('every guide is reachable from a static index and renders its canonical pag
     assert.ok(html.includes(`<link rel="canonical" href="${productionOrigin}${path}">`));
     assert.doesNotMatch(html, /href="\/(fr|es|de|it)\/guides\//);
     const structured = JSON.parse(/<script type="application\/ld\+json">([^<]*)<\/script>/.exec(html)[1]);
-    if (guide || entry) assert.match(structured['@graph'][0].dateModified, /^\d{4}-\d{2}-\d{2}$/);
+    if ((guide && guide.type !== 'talent-directory') || entry) assert.match(structured['@graph'][0].dateModified, /^\d{4}-\d{2}-\d{2}$/);
     if (guide?.checklist) {
       assert.match(html, /data-guide-checklist/);
       assert.equal([...html.matchAll(/data-guide-step/g)].length, guide.checklist.length);
     }
-    assert.equal(structured['@graph'][0]['@type'], guide || entry ? 'Article' : 'CollectionPage');
+    assert.equal(structured['@graph'][0]['@type'], (guide && guide.type !== 'talent-directory') || entry ? 'Article' : 'CollectionPage');
     assert.equal(structured['@graph'][1].itemListElement.at(-1).item, productionOrigin + path);
     const body = /<main>([\s\S]*?)<\/main>/.exec(html)[1];
     for (const [, href] of body.matchAll(/href="(\/[^"]+)"/g)) {
@@ -81,17 +82,41 @@ test('Atlas guide links resolve and stay in English on localized Atlas pages', (
   }
 });
 
-test('the Rogue planner renders six playable talent tiers and links from the class guide', () => {
-  const path = '/guides/mop-classic/rogue-talents/';
-  const html = renderGuidesPage(path, productionOrigin);
-  const tiers = [...html.matchAll(/data-rogue-tier="(\d+)"/g)].map(([, level]) => Number(level));
-  assert.deepEqual(tiers, [15, 30, 45, 60, 75, 90]);
-  assert.ok(rogueTalentTiers.every(tier => tier.talents.length === 3));
-  const ids = rogueTalentTiers.flatMap(tier => tier.talents.map(talent => talent.id));
-  assert.equal(new Set(ids).size, 18);
-  assert.equal([...html.matchAll(/name="rogue-tier-\d+"/g)].length, 18);
-  assert.match(html, /href="#rogue-talent-planner"/);
-  assert.match(html, /src="\/src\/rogue-talent-planner\.js"/);
-  assert.ok(renderGuidesPage('/guides/mop-classic/classes/', productionOrigin).includes(path));
-  assert.ok(renderGuidesPage('/guides/retail/classes/', productionOrigin).includes('/guides/retail/beast-mastery-hunter/'));
+test('all five talent planners render playable tiers and are reachable from the directory and class chooser', () => {
+  const directory = renderGuidesPage('/guides/mop-classic/talent-planners/', productionOrigin);
+  const classGuide = renderGuidesPage('/guides/mop-classic/classes/', productionOrigin);
+  assert.deepEqual(mopTalentGuides.map(guide => guide.className), ['Druid', 'Hunter', 'Mage', 'Monk', 'Rogue']);
+  for (const guide of mopTalentGuides) {
+    const path = `/guides/mop-classic/${guide.slug}/`;
+    const html = renderGuidesPage(path, productionOrigin);
+    assert.ok(directory.includes(`href="${path}"`), path);
+    assert.ok(classGuide.includes(`href="${path}"`), path);
+    const tiers = [...html.matchAll(/data-talent-tier="(\d+)"/g)].map(([, level]) => Number(level));
+    assert.deepEqual(tiers, [15, 30, 45, 60, 75, 90], path);
+    assert.ok(guide.talentPlanner.tiers.every(tier => tier.talents.length === 3), path);
+    const ids = guide.talentPlanner.tiers.flatMap(tier => tier.talents.map(talent => talent.id));
+    assert.equal(new Set(ids).size, 18, path);
+    assert.equal([...html.matchAll(/name="talent-tier-\d+"/g)].length, 18, path);
+    assert.match(html, /src="\/src\/mop-talent-planner\.js"/);
+    assert.ok(html.includes('data-level-param="' + (guide.className === 'Rogue' ? 'rogue-level' : 'level') + '"'));
+    assert.ok(html.includes('data-selection-param="' + (guide.className === 'Rogue' ? 'rogue-talents' : 'talents') + '"'));
+    assert.ok(html.includes(`href="#${guide.className.toLowerCase()}-talent-planner"`));
+  }
+});
+
+test('class guides link to new specialization and gear articles, and Mythic+ links to its analyzer', () => {
+  const retail = renderGuidesPage('/guides/retail/classes/', productionOrigin);
+  for (const slug of ['beast-mastery-hunter', 'arcane-mage', 'guardian-druid']) {
+    assert.ok(retail.includes(`href="/guides/retail/${slug}/"`));
+  }
+  const gearPath = '/guides/tbc-classic/beast-mastery-hunter-gearing/';
+  const gear = renderGuidesPage(gearPath, productionOrigin);
+  assert.match(gear, /<table class="guide-gear-table">/);
+  assert.ok(renderGuidesPage('/guides/tbc-classic/classes/', productionOrigin).includes(gearPath));
+  assert.ok(renderGuidesPage('/guides/tbc-classic/gearing/', productionOrigin).includes(gearPath));
+  const toolPath = '/guides/retail/mythic-plus-spec-usage/';
+  const analyzer = renderGuidesPage(toolPath, productionOrigin);
+  assert.match(analyzer, /id="mythic-spec-usage"/);
+  assert.match(analyzer, /src="\/src\/run-analysis\.js"/);
+  assert.ok(renderGuidesPage('/guides/retail/mythic-plus/', productionOrigin).includes(toolPath));
 });
