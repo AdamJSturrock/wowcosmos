@@ -14,6 +14,9 @@ export const itemsPath = '/items/';
 export const itemComparePath = `${itemsPath}compare/`;
 export const itemLootPath = `${itemsPath}loot/`;
 export const itemBrowsePath = `${itemsPath}browse/`;
+export const itemBrowsePageSize = 120;
+export const itemBrowsePagePath = position => position < itemBrowsePageSize
+  ? itemBrowsePath : `${itemBrowsePath}${Math.floor(position / itemBrowsePageSize) + 1}/`;
 export const itemRecordRoot = `${itemsPath}id/`;
 export const itemRecordPath = id => `${itemRecordRoot}${id}/`;
 export const newsPath = '/news/';

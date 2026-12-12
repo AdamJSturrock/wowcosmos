@@ -1,26 +1,24 @@
 import { escape } from '../src/cartography.js';
-import { itemBrowsePath, itemRecordPath, itemsPath } from '../src/library-paths.js';
+import { itemBrowsePath, itemBrowsePagePath, itemBrowsePageSize, itemRecordPath, itemsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { itemBrowsePreview } from './item-browse-preview.js';
 import { itemLootNames } from './item-loot-page.js';
 import { renderItemSearchForm } from './item-search-form.js';
 
-const pageSize = 120;
-const pagePath = page => page === 1 ? itemBrowsePath : `${itemBrowsePath}${page}/`;
 const formatCount = new Intl.NumberFormat('en');
 
 let catalogue;
 function getCatalogue() {
   if (catalogue) return catalogue;
   const names = itemLootNames();
-  const pagination = Array.from({ length: Math.ceil(names.length / pageSize) }, (_, index) => pagePath(index + 1));
+  const pagination = Array.from({ length: Math.ceil(names.length / itemBrowsePageSize) }, (_, index) => itemBrowsePagePath(index * itemBrowsePageSize));
   const letterLinks = new Map();
   const rows = names.map(([id, name], index) => {
     const initial = name[0]?.normalize('NFD')[0].toUpperCase();
     const letter = /^[A-Z]$/.test(initial) ? initial : '0–9 & symbols';
-    const anchor = letterLinks.has(letter) ? '' : `item-${id}`;
-    if (anchor) letterLinks.set(letter, `${pagination[Math.floor(index / pageSize)]}#${anchor}`);
+    const anchor = `item-${id}`;
+    if (!letterLinks.has(letter)) letterLinks.set(letter, `${itemBrowsePagePath(index)}#${anchor}`);
     return { id, name, anchor };
   });
   catalogue = { pagination, letterLinks, rows };
@@ -36,8 +34,8 @@ export function renderItemBrowsePage(path, origin) {
   const index = pagination.indexOf(path);
   if (index < 0) return undefined;
   const page = index + 1;
-  const start = index * pageSize;
-  const currentRows = rows.slice(start, start + pageSize);
+  const start = index * itemBrowsePageSize;
+  const currentRows = rows.slice(start, start + itemBrowsePageSize);
   const title = index === 0 ? 'Retail Item Catalogue' : `Retail Item Catalogue, Page ${page}`;
   const description = index === 0
     ? 'Browse Retail World of Warcraft items and find their dungeon and raid drops, encounter maps, and acquisition guides.'
@@ -81,7 +79,7 @@ export function renderItemBrowsePage(path, origin) {
       </nav>
       ${pager}
       <ul class="item-browse-list" aria-label="Items by name">
-        ${currentRows.map(({ id, name, anchor }) => `<li${anchor ? ` id="${anchor}"` : ''}><a href="${itemRecordPath(id)}">${escape(name)}</a><span>Item ${id}</span></li>`).join('')}
+        ${currentRows.map(({ id, name, anchor }) => `<li id="${anchor}"><a href="${itemRecordPath(id)}">${escape(name)}</a><span>Item ${id}</span></li>`).join('')}
       </ul>
       ${pager}
     </section>`,

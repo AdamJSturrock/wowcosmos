@@ -4,12 +4,12 @@ import { gearComparison } from '../src/item-gear.js';
 import { renderItemComparePage } from '../scripts/item-compare-page.js';
 import { itemLootNames, itemLootShards, renderItemLootPage } from '../scripts/item-loot-page.js';
 import { itemPaths, renderItemsPage } from '../scripts/items-page.js';
-import { itemLootDataPath, itemLootNamesPath, matchingLootNames } from '../src/item-loot.js';
-import { itemPageForId } from '../src/items-data.js';
+import { itemLootDataPath, itemLootNamesPath, matchingLootNames, normalizeLootName } from '../src/item-loot.js';
+import { itemPageForId, items } from '../src/items-data.js';
 import { itemBrowsePaths, renderItemBrowsePage } from '../scripts/item-browse-page.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import worker from '../server/worker.js';
-import { itemRecordPath } from '../src/library-paths.js';
+import { itemBrowsePagePath, itemRecordPath } from '../src/library-paths.js';
 
 test('Arachnofrost Vest lookup leads to its encounter, map, and dedicated item guide', () => {
   const id = 221176;
@@ -38,7 +38,8 @@ test('loot search includes curated guides with no indexed encounter and normaliz
   assert.deepEqual(matchingLootNames(names, 'Thunderfury')[0], [19019, 'Thunderfury, Blessed Blade of the Windseeker']);
   assert.deepEqual(matchingLootNames(names, 'Time-Lost Proto-Drake')[0], [44168, 'Reins of the Time-Lost Proto-Drake']);
   for (const id of [19019, 44168]) {
-    assert.deepEqual(JSON.parse(shards.get(itemLootDataPath(id))).items[id], [names.find(([key]) => key === id)[1], []]);
+    const [name, sources] = JSON.parse(shards.get(itemLootDataPath(id))).items[id];
+    assert.deepEqual([name, sources], [names.find(([key]) => key === id)[1], []]);
     assert.ok(itemPageForId(id, 'retail'));
   }
 });
@@ -109,11 +110,26 @@ test('every searchable ID has its own catalogue link, item record and sitemap UR
   const names = itemLootNames();
   assert.ok(names.length >= 18101);
   const shards = new Map([...itemLootShards()].map(([path, body]) => [path, JSON.parse(body)]));
-  for (const [id, name] of names) {
+  const byId = new Map(names.map(([id, name]) => [id, name]));
+  for (const [position, [id, name]] of names.entries()) {
     const shard = shards.get(itemLootDataPath(id));
-    const [recordName, encounters] = shard.items[id];
+    const [recordName, encounters, , details] = shard.items[id];
     assert.equal(recordName, name);
-    assert.ok(encounters.every(index => shard.encounters[index]));
+    assert.equal(details.position, position);
+    assert.deepEqual(details.previous, names[position - 1]?.slice(0, 2));
+    assert.deepEqual(details.next, names[position + 1]?.slice(0, 2));
+    assert.ok(details.sameName.every(other => other !== id && normalizeLootName(byId.get(other)) === normalizeLootName(name)));
+    for (const index of encounters) {
+      const [instance, boss, floor, path, , loot] = shard.encounters[index];
+      for (const [otherId, otherName] of loot) {
+        assert.equal(byId.get(otherId), otherName);
+        const otherShard = shards.get(itemLootDataPath(otherId));
+        assert.ok(otherShard.items[otherId][1].some(otherIndex => {
+          const [otherInstance, otherBoss, otherFloor, otherPath] = otherShard.encounters[otherIndex];
+          return otherInstance === instance && otherBoss === boss && otherFloor === floor && otherPath === path;
+        }));
+      }
+    }
   }
 
   const origin = 'https://atlas.example';
@@ -150,6 +166,12 @@ test('the Worker serves full Retail item documents and preserves the acquisition
   assert.ok(html.includes('Fangs of the Queen'));
   assert.match(html, /href="[^"]*city-of-threads[^"]*">Open City of Threads map/);
   assert.ok(html.includes('/models/embed/?model=fangs-of-the-queen&amp;controls=minimal'));
+  assert.ok(html.includes('Open encounter in Model Viewer'));
+  assert.ok(html.includes('More loot from this encounter'));
+  assert.ok(!html.includes('id="item-model"'));
+  const position = itemLootNames().findIndex(([id]) => id === 221176);
+  assert.ok(html.includes(`href="${itemBrowsePagePath(position)}#item-221176"`));
+  assert.ok(renderItemBrowsePage(itemBrowsePagePath(position), origin).includes('id="item-221176"'));
   assert.ok(html.includes('href="/items/arachnofrost-vest/"'));
   assert.ok(html.includes('Item Level 74'));
   assert.ok(html.includes('href="/items/compare/?a=221176"'));
@@ -160,6 +182,13 @@ test('the Worker serves full Retail item documents and preserves the acquisition
   const olderHtml = await older.text();
   assert.ok(olderHtml.includes('Thunderfury, Blessed Blade of the Windseeker'));
   assert.ok(olderHtml.includes('href="/items/thunderfury/"'));
+  for (const item of items.filter(entry => entry.modelSlug)) {
+    const detail = await worker.fetch(new Request(origin + itemRecordPath(item.id)), env);
+    const markup = await detail.text();
+    assert.ok(markup.includes('id="item-model"'));
+    assert.ok(markup.includes(`href="/models/${item.modelSlug}/"`));
+    assert.ok(markup.includes(`/models/embed/?model=${item.modelSlug}&amp;controls=minimal`));
+  }
 
   const head = await worker.fetch(new Request(origin + path, { method: 'HEAD' }), env);
   assert.equal(head.status, 200);

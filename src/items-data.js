@@ -174,9 +174,14 @@ const itemsByModel = new Map(items.filter(item => item.modelSlug).map(item => [i
 
 export const itemPath = item => `${itemsPath}${item.slug}/`;
 
-export function itemPageForId(id, edition) {
+export function itemGuideForId(id, edition) {
   const item = itemsById.get(Number(id));
-  return item?.editions.includes(edition) ? itemPath(item) : undefined;
+  return item?.editions.includes(edition) ? item : undefined;
+}
+
+export function itemPageForId(id, edition) {
+  const item = itemGuideForId(id, edition);
+  return item ? itemPath(item) : undefined;
 }
 
 export function itemPageForModel(slug) {

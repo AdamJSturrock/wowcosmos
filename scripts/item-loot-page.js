@@ -5,7 +5,7 @@ import { splitChartForInstanceFloor } from '../src/instances.js';
 import { bossIdToSlug } from '../src/model-slugs.js';
 import { gearType } from '../src/item-gear.js';
 import itemGear from './item-gear-data.js';
-import { itemLootDataPath, itemLootNamesPath } from '../src/item-loot.js';
+import { itemLootDataPath, itemLootNamesPath, normalizeLootName } from '../src/item-loot.js';
 import { items as itemGuides } from '../src/items-data.js';
 import { itemBrowsePath, itemComparePath, itemLootPath, itemsPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
@@ -25,6 +25,7 @@ export function itemLootShards() {
     .map(entry => [entry.placeId, socialPath(entry)]));
   const encounters = [];
   const encounterIndex = new Map();
+  const lootByEncounter = [];
   const items = new Map(Object.entries(journal.items).map(([id, name]) => [Number(id), [name, new Set()]]));
 
   for (const instance of instanceCatalog) {
@@ -40,9 +41,14 @@ export function itemLootShards() {
         const href = maps.get(splitChart) || map;
         encounterIndex.set(encounterKey, encounters.length);
         encounters.push([instance.name, boss.name, floor || '', href, bossIdToSlug.get(String(boss.id)) || '']);
+        lootByEncounter.push(new Set());
       }
       const index = encounterIndex.get(encounterKey);
-      for (const itemId of itemIds) items.get(itemId)?.[1].add(index);
+      for (const itemId of itemIds) {
+        if (!items.has(itemId)) continue;
+        items.get(itemId)[1].add(index);
+        lootByEncounter[index].add(itemId);
+      }
     }
   }
 
@@ -50,8 +56,32 @@ export function itemLootShards() {
     if (guide.editions.includes('retail')) items.set(guide.id, [guide.name, items.get(guide.id)?.[1] ?? new Set()]);
   }
 
+  const directory = [...items].map(([id, [name]]) => [id, name])
+    .sort((a, b) => a[1].localeCompare(b[1], 'en') || a[0] - b[0]);
+  const itemsByName = new Map();
+  for (const record of directory) {
+    const key = normalizeLootName(record[1]);
+    if (!itemsByName.has(key)) itemsByName.set(key, []);
+    itemsByName.get(key).push(record[0]);
+  }
+  for (const [index, ids] of lootByEncounter.entries()) {
+    const entries = [...ids].map(id => [id, items.get(id)[0]]);
+    entries.sort((a, b) => a[1].localeCompare(b[1], 'en') || a[0] - b[0]);
+    const names = new Set();
+    const distinct = [];
+    for (const entry of entries) {
+      const key = normalizeLootName(entry[1]);
+      if (names.has(key)) continue;
+      names.add(key);
+      distinct.push(entry);
+      if (distinct.length === 7) break;
+    }
+    encounters[index].push(distinct);
+  }
+
   const buckets = new Map();
-  for (const [id, [name, sourceIds]] of items) {
+  for (const [position, [id, name]] of directory.entries()) {
+    const [, sourceIds] = items.get(id);
     const path = itemLootDataPath(id);
     if (!buckets.has(path)) buckets.set(path, { encounters: [], indexBySource: new Map(), items: {} });
     const bucket = buckets.get(path);
@@ -62,16 +92,21 @@ export function itemLootShards() {
       }
       return bucket.indexBySource.get(sourceId);
     });
-    const gear = itemGear[id];
-    bucket.items[id] = gear ? [name, indices, gear] : [name, indices];
+    const sameName = itemsByName.get(normalizeLootName(name)).filter(otherId => id !== otherId);
+    bucket.items[id] = [name, indices, itemGear[id] ?? null, {
+      position,
+      previous: directory[position - 1],
+      next: directory[position + 1],
+      sameName,
+    }];
   }
 
   cachedShards = new Map([...buckets].map(([path, { encounters, items }]) =>
     [path, JSON.stringify({ encounters, items })]));
-  cachedNames = [...items].map(([id, [name]]) => {
+  cachedNames = directory.map(([id, name]) => {
     const gear = itemGear[id];
     return gear ? [id, name, gearType(gear), gear[0], gear[5]] : [id, name];
-  }).sort((a, b) => a[1].localeCompare(b[1], 'en') || a[0] - b[0]);
+  });
   cachedShards.set(itemLootNamesPath, JSON.stringify(cachedNames));
   return cachedShards;
 }
