@@ -43,6 +43,7 @@ import {
 } from './world-builders.js';
 import { createCockpitAndCamera } from './cockpit.js';
 import { createCombatSystem, createModelAnimController } from './combat.js';
+import { getSectorThreat } from './sector-threat.js';
 import { createProgressionManager } from './progression.js';
 import { createMultiplayerManager } from './multiplayer.js';
 import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute } from './sortie.js';
@@ -1721,6 +1722,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
     // Spawn system enemy waves & iconic Capital Ship Bosses (skip AI waves when inside an active Multiplayer Arena)
     const mpActive = multiplayer.getState().active;
     if (spawnEnemies && !mpActive && Array.isArray(sys.enemyWaves)) {
+      const threat = inSortieSector(sys.id) ? null : getSectorThreat(sys.threatLevel);
       for (const wave of sys.enemyWaves) {
         const wPos = new THREE.Vector3(
           wave.pos[0] * COSMOS_WORLD_SCALE,
@@ -1732,6 +1734,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
           count: wave.count || 3,
           includeBattleship: Boolean(wave.hasFlagship),
           includeCorvette: (wave.count || 3) >= 3,
+          threat,
         });
       }
       // Auto-spawn iconic Capital Ship Bosses in major warfront sectors (including Tempest Keep in Outland!)
@@ -3026,6 +3029,7 @@ export function createSpaceSimEngine({ viewport, callbacks = {} } = {}) {
         playerPos: flight.state.position,
         playerQuat: flight.state.quaternion,
         playerRadius: (selectedShip.baseLength || 16) * 0.34,
+        playerVelocity: flight.state.velocity,
         paused: false,
         obstacles,
         playerShield,

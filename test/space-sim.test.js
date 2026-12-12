@@ -19,6 +19,8 @@ import {
 import { createProgressionManager, TALENT_TREES, SHIP_UPGRADES } from '../src/space-sim/progression.js';
 import { createFlightAxes } from '../src/space-sim/controls.js';
 import { createCampaignProgress, readActiveSortie, readCompletedSortie, saveActiveSortie, saveCompletedSortie } from '../src/space-sim/session-state.js';
+import { createCombatSystem } from '../src/space-sim/combat.js';
+import { getSectorThreat } from '../src/space-sim/sector-threat.js';
 import { getDailySortie, calculateSortieScore, getOrbitalDescentRoute, fetchSpaceLeaderboard, submitSpaceScore } from '../src/space-sim/sortie.js';
 import { createMemoryKv, handleLeaderboardRequest } from '../server/leaderboard-api.js';
 import { handleSpaceMpRequest } from '../server/space-mp-room.js';
@@ -78,6 +80,67 @@ test('Space Sim catalog defines 8 playable ships, 12 star systems, 55+ worlds, 1
       }
     }
   }
+});
+
+test('Azeroth patrols stay local and break pursuit outside their patrol area', () => {
+  const combat = createCombatSystem({ THREE, scene: new THREE.Scene() });
+  const patrol = combat.spawnEnemy('fighter', new THREE.Vector3(), {
+    threat: getSectorThreat(getSystemById('azeroth-system').threatLevel),
+  });
+  const updateAt = x => combat.update(1 / 60, { playerPos: new THREE.Vector3(x, 0, 0) });
+
+  updateAt(1050);
+  assert.equal(patrol.patrol.engaged, false);
+  updateAt(700);
+  assert.equal(patrol.patrol.engaged, true);
+  updateAt(1050);
+  assert.equal(patrol.patrol.engaged, true);
+  updateAt(1600);
+  assert.equal(patrol.patrol.engaged, false);
+  combat.clearAll();
+});
+
+test('Argus fighter pairs flank and punish steady flight without extra hull', t => {
+  t.mock.method(Math, 'random', () => 0.5);
+
+  function flyPastPair(systemId) {
+    let damageTaken = 0;
+    const combat = createCombatSystem({
+      THREE,
+      scene: new THREE.Scene(),
+      audio: {},
+      onPlayerDamaged(damage) { damageTaken += damage; },
+    });
+    const threat = getSectorThreat(getSystemById(systemId).threatLevel);
+    const fighters = combat.spawnWave({ center: new THREE.Vector3(0, 0, 420), count: 2, threat });
+    fighters.forEach((fighter, i) => {
+      fighter.position.set(i === 0 ? -100 : 100, 0, 420);
+      fighter.strafeSeed = 0;
+      fighter.fireCooldown = 0;
+    });
+    const input = {
+      playerPos: new THREE.Vector3(),
+      playerVelocity: new THREE.Vector3(42, 0, 0),
+      playerQuat: new THREE.Quaternion(),
+      playerRadius: 12,
+    };
+    combat.update(1 / 60, input);
+    const openingFire = fighters.map(fighter => fighter.fireCooldown > 0);
+    for (let frame = 1; frame < 600; frame += 1) {
+      input.playerPos.addScaledVector(input.playerVelocity, 1 / 60);
+      combat.update(1 / 60, input);
+    }
+    const result = { openingFire, damageTaken, hull: fighters[0].maxHp };
+    combat.clearAll();
+    return result;
+  }
+
+  const azeroth = flyPastPair('azeroth-system');
+  const argus = flyPastPair('argus-system');
+  assert.deepEqual(azeroth.openingFire, [true, true]);
+  assert.deepEqual(argus.openingFire, [true, false]);
+  assert.equal(argus.hull, azeroth.hull);
+  assert.ok(argus.damageTaken > azeroth.damageTaken * 2, 'Argus should punish a steady flight path');
 });
 
 test('6DOF quaternion flight controller accelerates, boosts, rolls, and computes exact lead intercept', () => {
