@@ -12,7 +12,7 @@ import { guideRoutes } from './guide-catalogue.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemPaths } from './items-page.js';
 import { itemLootShards } from './item-loot-page.js';
-import { newsPaths } from './atlas-news-page.js';
+import { newsImagePaths, newsPaths } from './atlas-news-page.js';
 import { sectionSocialCards } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { socialCards } from './social-pages.js';
@@ -50,6 +50,7 @@ export function expectedDistPaths() {
     ...itemLootShards().keys(),
     '/src/items.css',
     '/src/atlas-news.css',
+    ...newsImagePaths,
     '/src/expansion-pages.css',
     `${triviaPath}index.html`,
     '/src/trivia.css',
