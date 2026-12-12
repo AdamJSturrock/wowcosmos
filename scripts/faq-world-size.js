@@ -59,7 +59,7 @@ export const worldSizeDetails = {
     rows: worldSizeRows,
   },
   notes: [
-    `For the globe estimate, each axis of six Azeroth map frames was projected onto the atlas sphere. Dividing its in-game distance by the central angle gives a fitted radius. The resulting diameters range from ${globeDiameter} because the regions sit at different scales on the globe. Outland and Draenor have their own maps.`,
+    `For the globe estimate, each axis of six Azeroth map frames was projected onto the atlas sphere. Dividing its in-game distance by the central angle gives a fitted radius. The resulting diameters range from ${globeDiameter} because the regions sit at different scales on the globe. Outland and Draenor have their own maps. For comparison, Earth is about 12,742 km across.`,
     'The published lore maps establish where places are and how the world changed. They do not provide an established planetary diameter or continent scale for this comparison.',
   ],
 };
