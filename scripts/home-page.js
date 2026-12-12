@@ -269,7 +269,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
           '@type': 'SearchAction',
           target: {
             '@type': 'EntryPoint',
-            urlTemplate: `${new URL(locLibrary, origin).href}?q={search_term_string}`,
+            urlTemplate: `${new URL(localizePath('/search/', locale), origin).href}?q={search_term_string}`,
           },
           'query-input': 'required name=search_term_string',
         },
@@ -591,11 +591,11 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <img src="/src/home-hero-cosmos.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
             </div>
             <div class="arcade-card-stage">
-              <img class="arcade-logo" src="/src/trivia-crest.webp" alt="" width="512" height="512" loading="lazy" decoding="async">
+              <img class="arcade-logo" src="/src/trivia-wordmark.webp" alt="" width="768" height="426" loading="lazy" decoding="async">
             </div>
             <div class="arcade-card-body">
               <h3>WoWCosmos Trivia</h3>
-              <p>Earn a seal in each of six categories from Lore to the Cosmos. Play a quick round as a Tavern Regular or take on deeper questions as a Loremaster.</p>
+              <p>Draw cards from six Warcraft decks and earn a seal for each one. Start as a Tavern Regular or take on the Loremaster tier.</p>
               <div class="arcade-actions">
                 <a class="arcade-cta arcade-cta--violet" href="${triviaPath}" hreflang="en">Play trivia <span aria-hidden="true">→</span></a>
               </div>

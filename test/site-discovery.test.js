@@ -16,11 +16,12 @@ import { renderSpacePage, spaceSocialImagePath } from '../scripts/space-page.js'
 import { productionOrigin } from '../scripts/social-pages.js';
 import { tourPaths } from '../scripts/tours-page.js';
 import worker from '../server/worker.js';
-import { archivePaths, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
+import { archiveAliases } from '../src/archives-aliases.js';
+import { archiveDestinationPath, archiveWorkById, archivePaths, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import { questHelpPaths } from '../src/quest-help-links.js';
 import {
-  addonPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
+  addonPath, bossQuizPath, bossQuizPartyPath, communityPath, dataAtlasPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
   playPath, spacePath, storeDigitalPath, storePath, triviaPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
@@ -44,7 +45,7 @@ test('the sitemap index references every per-language sitemap with all canonical
   assert.doesNotMatch(index, /<lastmod\b/);
 
   const basePaths = [
-    '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, spacePath, addonPath,
+    '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, bossQuizPartyPath, spacePath, addonPath,
     ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath,
     ...loreVideos.map(video => videoWatchPath(video.id)), merchandisePath, storePath, storeDigitalPath,
     communityPath, ...archivePaths, ...questHelpPaths, '/terms/', '/privacy/',
@@ -163,6 +164,24 @@ test('robots.txt and the atlas guide link to the sitemap and pages on the config
     .filter(url => url !== `${origin}/sitemap.xml`);
   assert.equal(new Set(destinations).size, destinations.length);
   assert.ok(destinations.every(url => enSitemap.includes(`<loc>${url}</loc>`) || allLocaleSitemaps.includes(`<loc>${url}</loc>`)));
+});
+
+test('archive companions resolve directly to localized canonical works', async () => {
+  assert.equal(archiveAliases.size, 5);
+  for (const locale of LOCALES) {
+    for (const [id, canonical] of archiveAliases) {
+      const legacy = archiveWorkPath(id, locale);
+      const target = localizePath(canonical, locale);
+      assert.equal(archiveDestinationPath(archiveWorkById.get(id), locale), target);
+      assert.ok(!archivePaths.includes(archiveWorkPath(id)));
+      for (const path of [legacy, legacy.slice(0, -1)]) {
+        const response = await worker.fetch(new Request(productionOrigin + path + '?ref=atlas'), {});
+        assert.equal(response.status, 301);
+        assert.equal(response.headers.get('Location'), productionOrigin + target + '?ref=atlas');
+      }
+    }
+  }
+  assert.ok(archivePaths.includes('/archives/the-burdens-of-shaohao/'));
 });
 
 test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths while preserving query strings', async () => {

@@ -34,7 +34,8 @@ export const publishedArchiveWorks = [
       "ulduar-2026"
     ],
     "image": "/src/audio-tours/art/black-temple.webp",
-    "published": "2020-08-08T08:56:40-07:00",
+    "viewCount": 3847986,
+    "published": "2020-08-08",
     "durationSeconds": 231
   },
   {
@@ -71,7 +72,8 @@ export const publishedArchiveWorks = [
       "black-temple-2020",
       "ulduar-2026"
     ],
-    "published": "2017-07-01T23:54:20-07:00",
+    "viewCount": 4771223,
+    "published": "2017-07-01",
     "durationSeconds": 133
   },
   {
@@ -108,7 +110,8 @@ export const publishedArchiveWorks = [
       "naxxramas-2017",
       "black-temple-2020"
     ],
-    "published": "2026-08-20T08:56:44-07:00",
+    "viewCount": 2016375,
+    "published": "2026-08-20",
     "durationSeconds": 293
   },
   {
@@ -145,7 +148,8 @@ export const publishedArchiveWorks = [
       "classic-launch-experience"
     ],
     "creatorId": "captain-grim",
-    "published": "2024-11-10T08:03:40-08:00",
+    "viewCount": 577833,
+    "published": "2024-11-10",
     "durationSeconds": 346
   },
   {
@@ -170,7 +174,8 @@ export const publishedArchiveWorks = [
       "the-world-of-warcraft-that-you-play"
     ],
     "creatorId": "captain-grim",
-    "published": "2019-09-09T06:14:44-07:00",
+    "viewCount": 1490359,
+    "published": "2019-09-09",
     "durationSeconds": 248
   },
   {
@@ -193,7 +198,8 @@ export const publishedArchiveWorks = [
     "relatedIds": [
       "classic-launch-experience"
     ],
-    "published": "2006-11-20T15:39:02-08:00",
+    "viewCount": 18844924,
+    "published": "2006-11-20",
     "durationSeconds": 211
   },
   {

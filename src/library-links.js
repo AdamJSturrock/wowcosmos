@@ -161,7 +161,7 @@ function mergeTourMatches(toursByPlace, id) {
   return merged;
 }
 
-function mergeBookLinks(index, id) {
+export function mergeBookLinks(index, id) {
   const seen = new Set();
   const merged = [];
   for (const placeId of relatedPlaceLookupIds(id)) {

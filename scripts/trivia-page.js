@@ -9,18 +9,29 @@ const description = 'Earn six seals in a World of Warcraft quiz covering lore, m
 
 function renderDifficulty({ id, title, label }) {
   return `<label class="trivia-difficulty">
-    <input type="radio" name="trivia-difficulty" value="${escape(id)}"${id === 'easy' ? ' checked' : ''}>
+    <input type="radio" name="trivia-difficulty" value="${id}"${id === 'easy' ? ' checked' : ''}>
     <strong>${escape(title)}</strong>
     <span>${escape(label)}</span>
   </label>`;
 }
 
 function renderCategory({ id, label, icon }) {
-  return `<button class="trivia-category" type="button" data-category="${escape(id)}" aria-pressed="false" aria-controls="trivia-stage">
-    <span class="trivia-category-icon">${brandIcon(icon, { size: 24 })}</span>
-    <span class="trivia-category-label">${escape(label)}</span>
-    <span class="trivia-category-status" data-trivia-earned hidden>${brandIcon('check', { size: 15 })} Seal earned</span>
+  return `<button class="trivia-category" type="button" data-category="${id}" aria-label="Draw from ${escape(label)}" aria-controls="trivia-stage">
+    <span class="trivia-card-face">
+      <span class="trivia-card-art" aria-hidden="true"></span>
+      <span class="trivia-card-gem" aria-hidden="true">${brandIcon(icon, { size: 20 })}</span>
+      <span class="trivia-card-label">${escape(label)}</span>
+      <span class="trivia-card-status" data-trivia-card-status hidden></span>
+      <span class="trivia-card-foil" aria-hidden="true"></span>
+    </span>
   </button>`;
+}
+
+function renderSeal({ id, label, icon }, earned = false) {
+  return `<li class="trivia-seal" data-category="${id}" data-earned="${earned}"${earned ? '' : ' data-trivia-seal'}>
+    <span class="trivia-seal-token" aria-hidden="true">${brandIcon(icon, { size: 19 })}</span>
+    <span class="trivia-sr-only" data-trivia-seal-label>${escape(label)}: ${earned ? 'earned' : 'unearned'}</span>
+  </li>`;
 }
 
 export function renderTriviaPage(origin) {
@@ -60,78 +71,84 @@ export function renderTriviaPage(origin) {
       <script type="module" src="/src/trivia.js"></script>`,
     body: `
     <div class="trivia" data-trivia>
-      <header class="trivia-hero">
-        <div class="trivia-width trivia-hero-inner">
-          <div class="trivia-hero-copy">
-            <h1>WoWCosmos <span>Trivia</span></h1>
-            <p>From the taverns of Azeroth to the edge of the Great Dark Beyond. How well do you know Warcraft?</p>
-            <a class="trivia-jump" href="#trivia-game" data-trivia-jump hidden>Play trivia</a>
-          </div>
-          <img class="trivia-hero-mark" src="/src/trivia-crest.webp" width="550" height="550" alt="" decoding="async" fetchpriority="high">
-        </div>
+      <header class="trivia-hero trivia-width">
+        <h1 class="trivia-sr-only">WoWCosmos <span>Trivia</span></h1>
+        <img class="trivia-hero-logo" src="/src/trivia-wordmark.webp" width="172" height="95" alt="" decoding="async" fetchpriority="high">
       </header>
       <noscript>
         <p class="trivia-width trivia-no-script">Enable JavaScript to play, or browse the <a href="${faqPath}">World of Warcraft FAQ</a>.</p>
       </noscript>
-      <div class="trivia-width trivia-game" id="trivia-game" data-trivia-game tabindex="-1" hidden>
-        <fieldset class="trivia-difficulties" data-trivia-difficulties>
-          <legend>Difficulty</legend>
-          ${triviaDifficulties.map(renderDifficulty).join('\n')}
-        </fieldset>
-        <div class="trivia-arena">
-          <section class="trivia-board" aria-labelledby="trivia-board-title">
-            <header class="trivia-panel-header">
-              <h2 id="trivia-board-title" tabindex="-1">Choose a category</h2>
-              <p class="trivia-progress" data-trivia-progress role="status">0 of 6 seals</p>
+      <div class="trivia-width trivia-game" id="trivia-game" data-trivia-game hidden>
+        <div class="trivia-arena" data-trivia-arena>
+          <div class="trivia-arena-toolbar">
+            <fieldset class="trivia-difficulties" data-trivia-difficulties>
+              <legend class="trivia-sr-only">Difficulty</legend>
+              ${triviaDifficulties.map(renderDifficulty).join('\n')}
+            </fieldset>
+            <button class="trivia-back" type="button" data-trivia-back hidden><span aria-hidden="true">←</span> Decks</button>
+            <p class="trivia-active-tier" data-trivia-active-tier hidden></p>
+            <button class="trivia-sound" type="button" data-trivia-sound aria-label="Game sound" aria-pressed="false" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4z"/>
+                <path class="trivia-sound-wave" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+                <path class="trivia-sound-mute" d="m16 10 4 4m0-4-4 4"/>
+              </svg>
+            </button>
+          </div>
+          <section class="trivia-board" data-trivia-board aria-labelledby="trivia-board-title">
+            <header class="trivia-board-heading">
+              <h2 id="trivia-board-title" data-trivia-board-title tabindex="-1">Draw a card</h2>
+              <p>Choose a deck. Answer correctly to claim its seal.</p>
             </header>
             <div class="trivia-categories" data-trivia-categories>
-              <div class="trivia-core" aria-hidden="true">${brandIcon('orb', { size: 34 })}</div>
               ${triviaCategories.map(renderCategory).join('\n')}
             </div>
           </section>
-          <section class="trivia-stage" id="trivia-stage" aria-label="Question and results">
-            <div class="trivia-stage-copy" data-trivia-ready>
-              <p class="trivia-kicker" data-trivia-difficulty-name>Tavern Regular</p>
-              <h2>Earn all six seals</h2>
-              <p data-trivia-difficulty-description>Famous faces and familiar places.</p>
-              <ol class="trivia-steps">
-                <li>Answer a question correctly to earn that category’s seal.</li>
-                <li>Use a hint if you get stuck. You can retry any unfinished category.</li>
-              </ol>
-            </div>
-            <div data-trivia-question hidden>
-              <p class="trivia-kicker" data-trivia-question-meta></p>
-              <h2 class="trivia-question-heading" data-trivia-question-title tabindex="-1"></h2>
-              <button class="trivia-hint" type="button" data-trivia-hint aria-controls="trivia-clue" aria-expanded="false">${brandIcon('sparkle', { size: 17 })} <span data-trivia-hint-label>Show hint</span></button>
-              <p class="trivia-clue" id="trivia-clue" data-trivia-clue hidden></p>
-              <div class="trivia-options" data-trivia-options aria-label="Answer choices" role="group"></div>
-              <div class="trivia-reveal" data-trivia-reveal hidden>
-                <h3 class="trivia-reveal-title" data-trivia-result-title tabindex="-1"></h3>
-                <p data-trivia-explanation></p>
-                <div class="trivia-reveal-links">
-                  <a data-trivia-explore></a>
+          <section class="trivia-stage" id="trivia-stage" data-trivia-question aria-label="Question" hidden>
+            <div class="trivia-question-layout">
+              <div class="trivia-question-card" data-trivia-question-card aria-hidden="true"></div>
+              <div class="trivia-question-content">
+                <p class="trivia-kicker" data-trivia-question-meta></p>
+                <h2 class="trivia-question-heading" data-trivia-question-title tabindex="-1"></h2>
+                <div class="trivia-options" data-trivia-options aria-label="Answer choices" role="group"></div>
+                <button class="trivia-hint" type="button" data-trivia-hint aria-controls="trivia-clue" aria-expanded="false">${brandIcon('sparkle', { size: 17 })} <span data-trivia-hint-label>Show hint</span></button>
+                <p class="trivia-clue" id="trivia-clue" data-trivia-clue hidden></p>
+                <div class="trivia-reveal" data-trivia-reveal hidden>
+                  <h3 class="trivia-reveal-title" data-trivia-result-title tabindex="-1"></h3>
+                  <p data-trivia-explanation></p>
+                  <a class="trivia-explore" data-trivia-explore></a>
+                  <div class="trivia-actions">
+                    <button class="trivia-primary" type="button" data-trivia-retry hidden>Draw another card</button>
+                    <button class="trivia-primary" type="button" data-trivia-next-card hidden>Draw next card</button>
+                    <button class="trivia-secondary" type="button" data-trivia-continue>Choose a deck</button>
+                  </div>
                 </div>
-                <div class="trivia-actions">
-                  <button class="trivia-primary" type="button" data-trivia-retry hidden>Try another question</button>
-                  <button class="trivia-primary" type="button" data-trivia-continue>Choose another category</button>
-                </div>
-              </div>
-            </div>
-            <div data-trivia-complete hidden>
-              <p class="trivia-kicker" data-trivia-completed-tier></p>
-              <h2 data-trivia-complete-title tabindex="-1">The constellation is complete</h2>
-              <p>You earned every seal.</p>
-              <dl class="trivia-results">
-                <div class="trivia-stat"><dt>Seals</dt><dd data-trivia-result-seals></dd></div>
-                <div class="trivia-stat"><dt>Accuracy</dt><dd data-trivia-result-accuracy></dd></div>
-                <div class="trivia-stat"><dt>Hints used</dt><dd data-trivia-result-hints></dd></div>
-              </dl>
-              <div class="trivia-actions">
-                <button class="trivia-primary" type="button" data-trivia-next-tier hidden></button>
-                <button class="trivia-primary" type="button" data-trivia-replay>Play again</button>
               </div>
             </div>
           </section>
+          <section class="trivia-complete" data-trivia-complete aria-labelledby="trivia-complete-title" hidden>
+            <div class="trivia-victory-emblem" aria-hidden="true">
+              <span class="trivia-victory-star">${brandIcon('sparkle', { size: 40 })}</span>
+              <ul>${triviaCategories.map(category => renderSeal(category, true)).join('')}</ul>
+            </div>
+            <p class="trivia-kicker" data-trivia-completed-tier></p>
+            <h2 id="trivia-complete-title" data-trivia-complete-title tabindex="-1">Constellation complete</h2>
+            <dl class="trivia-results">
+              <div><dt>Seals</dt><dd data-trivia-result-seals></dd></div>
+              <div><dt>Accuracy</dt><dd data-trivia-result-accuracy></dd></div>
+              <div><dt>Hints used</dt><dd data-trivia-result-hints></dd></div>
+            </dl>
+            <div class="trivia-actions">
+              <button class="trivia-primary" type="button" data-trivia-next-tier hidden></button>
+              <button class="trivia-secondary" type="button" data-trivia-replay>Play again</button>
+            </div>
+          </section>
+          <div class="trivia-collection">
+            <p data-trivia-progress role="status">0 of 6 seals</p>
+            <ul class="trivia-seals" aria-label="Category seals">
+              ${triviaCategories.map(category => renderSeal(category)).join('\n')}
+            </ul>
+          </div>
         </div>
         <p class="trivia-related">Keep exploring in the <a href="${faqPath}">World of Warcraft FAQ</a> or open the <a href="/atlas/">interactive atlas</a>.</p>
       </div>

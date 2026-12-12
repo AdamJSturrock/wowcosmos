@@ -8,8 +8,12 @@ import {
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
 import { instanceOverview, renderInstanceOverview } from '../src/instance-overview.js';
+import { searchCopy } from '../src/search-copy.js';
 import * as archiveCatalog from '../src/archives-catalog.js';
 import { archiveText } from '../src/archives-copy.js';
+import { bookPath } from '../src/library-paths.js';
+import { mergeBookLinks } from '../src/library-links.js';
+import { placeBookIndex } from './library-catalog.js';
 import { atlasArchiveShelf } from '../src/atlas-archives.js';
 import { atlasTravelLabels } from '../src/atlas-travel-locales.js';
 import { canonicalSocialEntries, socialDestination, socialDestinationForPath, socialEntries, socialPath } from '../src/social-catalog.js';
@@ -435,10 +439,17 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
 
   const childDirectoryHtml = renderChildDirectoryHtml(basePath, entry, isHome, locale);
   const archiveShelf = atlasArchiveShelf(archiveCatalog, lore.id, { edition: loreEntry.edition, expansion: loreEntry.expansion, locale });
+  const books = mergeBookLinks(placeBookIndex, lore.id).filter(book => {
+    const href = `href="${bookPath(book.id, locale)}"`;
+    return !loreHtml.includes(href) && !archiveShelf.includes(href);
+  });
+  const reading = books.length ? `<section><h3>${escapeHtml(tr('On the bookshelf', locale))}</h3>
+    <ul>${books.map(book => `<li><a href="${escapeHtml(bookPath(book.id, locale))}">${escapeHtml(tr(book.title, locale))}</a>
+      <p>${escapeHtml(tr(book.note, locale))}</p></li>`).join('')}</ul></section>` : '';
   const atlasSeoContent = overview
-    ? `<article class="atlas-lore-index-article">${renderInstanceOverview(overview, locale)}${archiveShelf}
+    ? `<article class="atlas-lore-index-article">${renderInstanceOverview(overview, locale)}${archiveShelf}${reading}
         <details class="instance-guide-story"><summary>${escapeHtml(tr('Full lore', locale))}</summary>${loreHtml}</details>${childDirectoryHtml}</article>`
-    : `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${archiveShelf}${childDirectoryHtml}</article>`;
+    : `<article class="atlas-lore-index-article"><h2>${escapeHtml(lore.title)}</h2>${loreHtml}${archiveShelf}${reading}${childDirectoryHtml}</article>`;
 
   const desktopSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'atlas' });
   const mobileSwitcher = renderLanguageSwitcher({ basePath, locale, variant: 'overflow' });
@@ -467,6 +478,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   }
   return html
     .replace('<!--ATLAS_SEO_CONTENT-->', () => atlasSeoContent)
+    .replace('<!--SITE_SEARCH_LINK-->', () => `<a href="${escapeHtml(localizePath('/search/', locale))}">${escapeHtml(searchCopy(locale).title)}</a>`)
     .replace('<h1 id="map-title"></h1>', () => `<h1 id="map-title">${escapeHtml(isHome ? tr('Great Dark Beyond', locale) : entryTitle)}</h1>`)
     .replace('<p id="map-description"></p>', () => `<p id="map-description">${escapeHtml(description)}</p>`)
     .replace('aria-label="Map location"></nav>', () => `aria-label="${escapeHtml(tr('Map location', locale))}">${breadcrumbs}</nav>`)

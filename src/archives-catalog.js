@@ -1,4 +1,8 @@
 import { DEFAULT_LOCALE, localizePath } from './i18n.js';
+import { archiveAliases } from './archives-aliases.js';
+import { archiveEditorial } from './archives-editorial.js';
+import { classicMachinima } from './archives-machinima-classic.js';
+import { modernMachinima } from './archives-machinima-modern.js';
 import { publishedArchiveWorks } from './archives-works.js';
 
 export const archivesPath = '/archives/';
@@ -6,6 +10,11 @@ export const archiveSubmitPath = '/archives/submit/';
 export const archiveWorkPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${archivesPath}${id}/`, locale);
 export const archiveExhibitPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${archivesPath}exhibits/${id}/`, locale);
 export const archiveCollectionPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${archivesPath}collections/${id}/`, locale);
+
+export function archiveDestinationPath(work, locale = DEFAULT_LOCALE) {
+  const canonical = archiveAliases.get(work.id);
+  return canonical ? localizePath(canonical, locale) : archiveWorkPath(work.id, locale);
+}
 
 const blackTemple = { id: 'black-temple', label: 'Black Temple', path: '/atlas/retail/black-temple/' };
 const shadowmoon = { id: 'shadowmoon-valley', label: 'Shadowmoon Valley', path: '/burning-crusade/outland/shadowmoon-valley/' };
@@ -20,7 +29,7 @@ const archiveCompanions = [
     description: 'Illidan demands a terrible price from the recruits who would join his fight against the Burning Legion.',
     series: 'Harbingers', year: 2016, language: 'en',
     image: '/src/home-tour-illidan.webp',
-    destinations: [{ type: 'watch', url: '/videos/mUfOIvlC6Eo/' }],
+    destinations: [{ type: 'watch', url: archiveAliases.get('harbingers-illidan') }],
     places: [{ ...blackTemple, relationship: 'depicted' }, { ...shadowmoon, relationship: 'contextual' }],
     relatedIds: ['black-temple-2020', 'illidan-novel'],
   },
@@ -28,7 +37,7 @@ const archiveCompanions = [
     id: 'illidan-novel', title: 'World of Warcraft: Illidan', kind: 'book', origin: 'official',
     description: 'Follow Illidan and the demon hunters as they prepare a counterattack against the Burning Legion from Outland.',
     credit: 'William King', year: 2016, language: 'en',
-    destinations: [{ type: 'details', url: '/library/illidan/' }],
+    destinations: [{ type: 'details', url: archiveAliases.get('illidan-novel') }],
     places: [{ ...blackTemple, relationship: 'depicted' }, { ...shadowmoon, relationship: 'contextual' }],
     relatedIds: ['harbingers-illidan', 'black-temple-raid-tour'],
   },
@@ -36,7 +45,7 @@ const archiveCompanions = [
     id: 'black-temple-raid-tour', title: 'Black Temple Raid Tour', kind: 'audio-tour', origin: 'wowcosmos',
     description: 'Follow the raid route from the sewers beneath the temple to Illidan’s summit.',
     image: '/src/audio-tours/art/raid-black-temple-illidan.webp',
-    destinations: [{ type: 'listen', url: '/tours/raid-black-temple/' }],
+    destinations: [{ type: 'listen', url: archiveAliases.get('black-temple-raid-tour') }],
     places: [{ ...blackTemple, relationship: 'discussed' }],
     relatedIds: ['black-temple-2020', 'illidan-novel'],
   },
@@ -45,7 +54,7 @@ const archiveCompanions = [
     description: 'Trace Sylvanas Windrunner from her early life in Quel’Thalas through her fight to decide her own fate.',
     credit: 'Christie Golden', year: 2022, language: 'en',
     image: '/src/audio-tours/art/sylvanas-silvermoon-stand.webp',
-    destinations: [{ type: 'details', url: '/library/sylvanas/' }],
+    destinations: [{ type: 'details', url: archiveAliases.get('sylvanas-novel') }],
     places: [{ ...windrunnerSpire, relationship: 'referenced' }, { ...ghostlands, relationship: 'contextual' }],
     relatedIds: ['three-sisters', 'seasons'],
   },
@@ -53,7 +62,7 @@ const archiveCompanions = [
     id: 'pearl-of-pandaria', title: 'World of Warcraft: Pearl of Pandaria', kind: 'manga', origin: 'official',
     description: 'Li Li Stormstout leaves the Wandering Isle to find her uncle Chen and a pearl said to reveal Pandaria.',
     credit: 'Micky Neilson, writer · Sean Galloway, artist', year: 2012, language: 'en',
-    destinations: [{ type: 'details', url: '/library/pearl-of-pandaria/' }],
+    destinations: [{ type: 'details', url: archiveAliases.get('pearl-of-pandaria') }],
     places: [{ ...pandaria, relationship: 'referenced' }],
     relatedIds: ['li-lis-travel-journal', 'the-burdens-of-shaohao'],
   },
@@ -63,6 +72,15 @@ const archiveCompanions = [
     series: 'The Burdens of Shaohao', year: 2013, language: 'en',
     image: '/src/audio-tours/art/emperor-shaohao.webp',
     destinations: [{ type: 'watch', url: '/videos/-D--GWwca0g/' }],
+    episodesIntro: 'Watch the prelude first, then follow Shaohao’s journey through five short chapters.',
+    episodes: [
+      { title: 'Prelude: The Vision', description: 'A waterspeaker’s vision warns the newly crowned emperor of a coming catastrophe.', url: '/videos/-D--GWwca0g/' },
+      { title: 'Part 1: Doubt', description: 'Yu’lon guides Shaohao as he confronts his own uncertainty.', url: '/videos/afpRzcAAZVM/' },
+      { title: 'Part 2: Despair', description: 'Lost in the marshes, Shaohao learns hope from Chi-Ji.', url: '/videos/gMEHZPZTAVc/' },
+      { title: 'Part 3: Fear', description: 'Niuzao helps Shaohao face his fear at the mantid frontier.', url: '/videos/lom_plwy9iA/' },
+      { title: 'Part 4: Anger', description: 'On Kun-Lai Summit, Shaohao confronts his anger with the Monkey King.', url: '/videos/BSWYMQEQhEo/' },
+      { title: 'Part 5: The Sundering', description: 'As the world breaks apart, Shaohao acts to protect Pandaria.', url: '/videos/EREaWhXj4_Q/' },
+    ],
     places: [
       { ...pandaria, relationship: 'depicted' },
       { ...jadeForest, relationship: 'depicted' },
@@ -73,7 +91,18 @@ const archiveCompanions = [
   },
 ];
 
-export const archiveWorks = [...publishedArchiveWorks, ...archiveCompanions];
+export const archiveWorks = [...publishedArchiveWorks, ...classicMachinima, ...modernMachinima, ...archiveCompanions].map(work => {
+  const editorial = archiveEditorial[work.id];
+  if (!editorial) return work;
+  return {
+    ...work,
+    editorial,
+    image: editorial.image ?? work.image,
+    imageAlt: editorial.imageAlt ?? work.imageAlt,
+    imagePosition: editorial.imagePosition ?? work.imagePosition,
+    imageCaption: editorial.imageCaption ?? work.imageCaption,
+  };
+});
 export const archiveWorkById = new Map(archiveWorks.map(work => [work.id, work]));
 
 export const archiveCollections = [
@@ -163,5 +192,5 @@ export const archivePaths = [
   archiveSubmitPath,
   ...archiveCollections.filter(collection => archiveWorksForCollection(collection.id).length).map(collection => archiveCollectionPath(collection.id)),
   ...archiveExhibits.map(exhibit => archiveExhibitPath(exhibit.id)),
-  ...archiveWorks.map(work => archiveWorkPath(work.id)),
+  ...archiveWorks.filter(work => !archiveAliases.has(work.id)).map(work => archiveWorkPath(work.id)),
 ];

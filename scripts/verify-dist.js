@@ -18,6 +18,7 @@ import { newsImagePaths, newsPaths } from './atlas-news-page.js';
 import { questHelpPaths } from './quest-help-content.js';
 import { sectionSocialCards } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
+import { searchPath } from './search-page.js';
 import { socialCards } from './social-pages.js';
 import { tourCards, tourSocialImagePath } from './tours-page.js';
 
@@ -37,6 +38,13 @@ export function expectedDistPaths() {
     '/src/data-atlas.js',
     '/src/data-atlas-signals.js',
     '/src/data-atlas-observatory.webp',
+    ...LOCALES.flatMap(locale => [`${localizePath(searchPath, locale)}index.html`, `/search-index/${locale}.json`]),
+    '/src/search-copy.js',
+    '/src/search-dialog.css',
+    '/src/search-dialog.js',
+    '/src/search-page.css',
+    '/src/search-page.js',
+    '/src/site-search.js',
     `${faqPath}index.html`,
     '/src/faq.css',
     '/src/faq.js',
@@ -62,12 +70,17 @@ export function expectedDistPaths() {
     ...itemLootShards().keys(),
     '/src/items.css',
     '/src/atlas-news.css',
+    '/src/atlas-news.js',
     ...newsImagePaths,
     '/src/expansion-pages.css',
     `${triviaPath}index.html`,
     '/src/trivia.css',
     '/src/trivia.js',
     '/src/trivia-crest.webp',
+    '/src/trivia-card-art.webp',
+    '/src/trivia-effects.js',
+    '/src/trivia-table.webp',
+    '/src/trivia-wordmark.webp',
     '/src/trivia-game.js',
     '/src/trivia-questions-bosses.js',
     '/src/trivia-questions-lore.js',
@@ -94,6 +107,15 @@ export function expectedDistPaths() {
     '/src/gallery.css',
     ...LOCALES.flatMap(locale => archivePaths.map(path => `${localizePath(path, locale)}index.html`)),
     '/src/archives.css',
+    '/src/archives-browse.css',
+    '/src/archives-detail.css',
+    '/src/archives-editorial.js',
+    '/src/archives-cover.webp',
+    '/src/archives-library-800.webp',
+    '/src/archive-work-thumbnail.js',
+    '/src/archives-machinima-order.js',
+    '/src/archives-machinima-classic.js',
+    '/src/archives-machinima-modern.js',
     '/src/archives-page.js',
     '/src/archives-catalog.js',
     '/src/archives-works.js',

@@ -1,6 +1,7 @@
 import { brandIcon } from '../src/brand-icons.js';
-import { archiveCollectionPath, archiveWorkPath, archiveWorksForCollection } from '../src/archives-catalog.js';
-import { archiveText } from '../src/archives-copy.js';
+import { archiveCollectionPath, archiveDestinationPath, archiveWorksForCollection } from '../src/archives-catalog.js';
+import { archiveWorkThumbnail } from '../src/archive-work-thumbnail.js';
+import { archiveKindIcon, archiveText, kindLabel } from '../src/archives-copy.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, tr } from '../src/i18n.js';
 
@@ -8,18 +9,20 @@ const shelves = {
   machinima: {
     title: 'Machinima & fan films',
     description: 'Raid trailers, comedy and stories made by Warcraft players.',
-    action: 'Browse all fan films',
-    fallbackIcon: 'film',
+    action: 'Browse the Machinima library',
+    lead: ['black-temple-2020', 'warsong-gulch-experience', 'ulduar-2026'],
   },
   comics: {
     title: 'Digital comics',
     description: 'Read Warcraft issues online and find the places and characters behind each story.',
     action: 'Browse digital comics',
+    lead: ['three-sisters', 'twilight-of-suramar', 'singularity'],
   },
   community: {
     title: 'Made by the community',
     description: 'Explore the films, art, and stories that players have made in and around Azeroth.',
     action: 'Browse community works',
+    lead: ['dark-legacy-comics', 'the-remarkable-life-of-ibelin', 'student-art-contest-2025'],
   },
 };
 
@@ -27,29 +30,34 @@ function digitalComic(work) {
   return work.destinations.some(({ type }) => type === 'read' || type === 'watch');
 }
 
-function featuredWorks(works) {
-  const groups = new Set();
+function featuredWorks(works, leads) {
+  const picked = leads.map(id => works.find(work => work.id === id)).filter(Boolean);
+  if (picked.length === 3) return picked;
+  const groups = new Set(picked.map(work => work.series || work.credit || work.id));
   const distinctWorks = works.filter(work => {
     const group = work.series || work.credit || work.id;
     if (groups.has(group)) return false;
     groups.add(group);
     return true;
   });
-  return [...distinctWorks, ...works.filter(work => !distinctWorks.includes(work))].slice(0, 3);
+  return [...new Set([...picked, ...distinctWorks, ...works])].slice(0, 3);
 }
 
-function renderShelfWork(work, locale, fallbackIcon) {
+function renderShelfWork(work, locale) {
   const issue = work.issue == null ? '' : `${archiveText('Issue', locale)} ${work.issue}`;
-  const detail = [work.series && tr(work.series, locale), issue].filter(Boolean).join(' · ') || work.credit;
-  const image = typeof work.image === 'string' ? work.image : work.image?.src;
-  const visual = image?.startsWith('/src/')
+  const seconds = work.durationSeconds;
+  const runtime = seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '';
+  const context = work.series ? tr(work.series, locale) : work.credit || kindLabel(work.kind, locale);
+  const detail = [context, issue, runtime].filter(Boolean).join(' · ');
+  const image = archiveWorkThumbnail(work);
+  const visual = image
     ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async" width="320" height="180">`
-    : fallbackIcon ? brandIcon(fallbackIcon, { size: 20 }) : '';
+    : brandIcon(archiveKindIcon(work.kind), { size: 20 });
   return `<li>
-    <a class="archives-shelf-work" href="${escape(archiveWorkPath(work.id, locale))}">
+    <a class="archives-shelf-work" href="${escape(archiveDestinationPath(work, locale))}">
       <span class="archives-shelf-art" aria-hidden="true">${visual}</span>
       <span class="archives-shelf-work-copy">
-        <strong>${escape(tr(work.title, locale))}</strong>
+        <strong>${escape(archiveText(work.title, locale))}</strong>
         ${detail ? `<small>${escape(detail)}</small>` : ''}
       </span>
       <span class="archives-shelf-arrow" aria-hidden="true">↗</span>
@@ -71,6 +79,6 @@ export function renderArchivesShelf(id, locale = DEFAULT_LOCALE) {
         ${escape(tr(shelf.action, locale))} <span aria-hidden="true">→</span>
       </a>
     </div>
-    <ul class="archives-shelf-works">${featuredWorks(works).map(work => renderShelfWork(work, locale, shelf.fallbackIcon)).join('')}</ul>
+    <ul class="archives-shelf-works">${featuredWorks(works, shelf.lead).map(work => renderShelfWork(work, locale)).join('')}</ul>
   </section>`;
 }

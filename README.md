@@ -66,6 +66,8 @@ Reader ratings are snapshots of ISBN-matched records. When multiple sources are 
 
 ## Deploy
 
+Global search uses the static indexes in `dist/search-index/`. Run `npm run build` before testing search with `npm start`.
+
 Cloudflare Workers serves the generated site from `dist/` and handles `/published-map`. After `npm ci`, run `npm run build` and `npx wrangler@4.169.1 deploy` from the Cloudflare account that hosts WoWCosmos.
 
 ## Social previews

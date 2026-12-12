@@ -5,13 +5,13 @@ import { renderSocialPage } from '../scripts/social-pages.js';
 import { socialDestination } from '../src/social-catalog.js';
 import { atlasArchiveShelf, renderAtlasArchiveShelf } from '../src/atlas-archives.js';
 
-const archiveWorkPath = (id, locale) => `${locale === 'en' ? '' : '/' + locale}/archives/${id}/`;
+const archiveDestinationPath = ({ id }, locale) => `${locale === 'en' ? '' : '/' + locale}/archives/${id}/`;
 
 test('the place archive shelf uses era-aware matches and local links with visible editorial origin', () => {
   let lookup;
   const catalog = {
     archivesPath: '/archives/',
-    archiveWorkPath,
+    archiveDestinationPath,
     archiveWorksForPlace(placeId, options) {
       lookup = { placeId, ...options };
       return [
@@ -42,7 +42,7 @@ test('deep-linked place pages publish the shelf and localize the Atlas navigatio
   const html = renderSocialPage(template, location, 'https://example.test', 'es');
   assert.match(html, /id="atlas-overflow"[\s\S]*?<a href="\/es\/archives\/">/);
   assert.match(html, /atlas-lore-index-article[\s\S]*?class="atlas-archive-shelf"/);
-  assert.match(html, /href="\/es\/archives\/harbingers-illidan\/"/);
+  assert.match(html, /href="\/es\/videos\/mUfOIvlC6Eo\/"/);
 });
 
 test('the interactive shelf follows the latest place selection', async () => {
@@ -59,5 +59,5 @@ test('the interactive shelf follows the latest place selection', async () => {
 
   await renderAtlasArchiveShelf(container, 'black-temple', { locale: 'fr' });
   assert.equal(container.hidden, false);
-  assert.match(container.innerHTML, /href="\/fr\/archives\/harbingers-illidan\/"/);
+  assert.match(container.innerHTML, /href="\/fr\/videos\/mUfOIvlC6Eo\/"/);
 });

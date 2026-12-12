@@ -1,11 +1,12 @@
-import { archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
+import { archiveDestinationPath, archiveWorks } from '../src/archives-catalog.js';
 import { escape } from '../src/cartography.js';
 import {
   communityCreators, communitySites, creatorRoleById, creatorRoles,
   interactiveMaps, siteCategories, siteCategoryById,
 } from '../src/community-data.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
-import { communityPath, videosPath } from '../src/library-paths.js';
+import { booksById } from './library-catalog.js';
+import { bookPath, communityPath, videosPath } from '../src/library-paths.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { renderArchivesShelf } from './archives-shelf.js';
 
@@ -62,7 +63,7 @@ function creatorArchiveLinks(creator, locale) {
   const works = worksByCreator.get(creator.id);
   if (!works) return '';
   return `<ul class="creator-archive-works" aria-label="${escape(tr('Works in the Archives', locale))}">
-    ${works.slice(0, 2).map(work => `<li><a href="${escape(archiveWorkPath(work.id, locale))}">${escape(tr(work.title, locale))} <span aria-hidden="true">↗</span></a></li>`).join('')}
+    ${works.slice(0, 2).map(work => `<li><a href="${escape(archiveDestinationPath(work, locale))}">${escape(tr(work.title, locale))} <span aria-hidden="true">↗</span></a></li>`).join('')}
   </ul>`;
 }
 
@@ -132,6 +133,8 @@ function creatorCard(creator, index, locale = DEFAULT_LOCALE) {
           </div>
         </dl>
         ${creatorArchiveLinks(creator, locale)}
+        ${creator.bookIds?.length ? `<div class="creator-facts"><strong>${escape(tr('Books', locale))}</strong>
+          <ul class="creator-archive-works">${creator.bookIds.map(id => `<li><a href="${escape(bookPath(id, locale))}">${escape(tr(booksById.get(id).title, locale))}</a></li>`).join('')}</ul></div>` : ''}
       </div>
       <footer class="creator-card-footer">
         ${socialLinksMarkup(creator, locale)}

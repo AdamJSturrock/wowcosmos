@@ -1,5 +1,6 @@
 import { escape } from '../src/cartography.js';
-import { expansionsPath } from '../src/library-paths.js';
+import { booksById } from './library-catalog.js';
+import { bookPath, expansionsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { expansionReleases } from './expansion-release-data.js';
 
@@ -120,11 +121,13 @@ function renderHighlights(highlights, patch) {
   </section>`;
 }
 
-function renderDestinations({ locations, characters, instances }) {
+function renderDestinations({ locations, characters, instances, bookId }) {
+  const book = booksById.get(bookId);
   const groups = [
     ['Zones and landmarks', locations],
     ['Characters', characters],
     ['Dungeons and raids', instances],
+    ['Related reading', book && [{ label: book.title, href: bookPath(book.id) }]],
   ].filter(([, entries]) => entries?.length);
   if (!groups.length) return '';
   return `<section class="release-section" aria-labelledby="release-explore-title">

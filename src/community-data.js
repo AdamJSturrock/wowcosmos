@@ -568,6 +568,7 @@ export const communityCreators = [
   },
   {
     id: 'flying-buttress',
+    bookIds: ['war-of-the-ancients-archive', 'arthas-rise-of-the-lich-king', 'illidan'],
     name: 'Flying Buttress',
     handle: '@FlyingButtress',
     avatar: '/src/community/flying-buttress.webp',
