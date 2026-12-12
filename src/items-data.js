@@ -110,10 +110,35 @@ export const items = [
       ['Kael’thas Sunstrider in the 3D Model Viewer', '/models/kaelthas-sunstrider-the-eye/'],
     ],
   },
+  {
+    id: 221176,
+    slug: 'arachnofrost-vest',
+    name: 'Arachnofrost Vest',
+    kind: 'Cloth chest armour',
+    editions: ['retail'],
+    editionLabel: 'Retail · The War Within',
+    location: 'City of Threads, Azj-Kahet',
+    summary: 'The Arachnofrost Vest is a bind-on-pickup cloth chest piece from the Fangs of the Queen encounter in City of Threads. It provides Critical Strike and Haste.',
+    map: ['Open the City of Threads dungeon map', '/atlas/retail/city-of-threads/'],
+    encounter: {
+      title: 'Fangs of the Queen',
+      modelSlug: 'fangs-of-the-queen',
+      description: 'Twins Nx and Vx are Queen Ansurek’s assassins. The vest is listed for their shared encounter in the Transformatory.',
+    },
+    steps: [
+      'Choose a character and loot specialisation eligible for cloth armour. In the Adventure Guide, open The War Within → City of Threads and select the difficulty you intend to run.',
+      'Enter City of Threads in Azj-Kahet and reach the Fangs of the Queen. Use the dungeon map to see the entrance and the encounter route.',
+      'Defeat Nx and Vx and check the encounter loot. The vest is a possible drop. The item level and stat values depend on the version you obtain.',
+    ],
+    related: [
+      ['Azj-Kahet zone map', '/the-war-within/khaz-algar/azj-kahet/'],
+      ['Retail loot record · Item 221176', '/items/loot/?id=221176'],
+    ],
+  },
 ];
 
 const itemsById = new Map(items.map(item => [item.id, item]));
-const itemsByModel = new Map(items.map(item => [item.modelSlug, item]));
+const itemsByModel = new Map(items.filter(item => item.modelSlug).map(item => [item.modelSlug, item]));
 
 export const itemPath = item => `${itemsPath}${item.slug}/`;
 

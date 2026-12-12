@@ -139,3 +139,13 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+.item-encounter iframe {
+  display: block;
+  width: 100%;
+  height: clamp(18rem, 48vw, 32rem);
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--panel);
+}

@@ -1,3 +1,6 @@
+import { itemPath, items as itemGuides } from './items-data.js';
+import { modelsEmbedPath, modelsPath } from './library-paths.js';
+
 const shardCount = 32;
 export const itemLootNamesPath = '/src/item-loot/names.json';
 
@@ -80,21 +83,60 @@ async function lookupItem(page) {
       return;
     }
 
-    const [name, sourceIds] = item;
+    const [storedName, sourceIds] = item;
+    const name = storedName || `Item ${itemId}`;
+    const guide = itemGuides.find(entry => entry.id === itemId && entry.editions.includes('retail'));
+    const card = page.querySelector('[data-loot-item]');
+    const summary = card.querySelector('[data-loot-summary]');
+    const guideLink = card.querySelector('[data-loot-guide]');
     const results = page.querySelector('[data-loot-results]');
-    results.querySelector('h2').textContent = name || `Item ${itemId}`;
-    results.hidden = false;
-    status.textContent = sourceIds.length
-      ? `${sourceIds.length} mapped ${sourceIds.length === 1 ? 'encounter' : 'encounters'}`
-      : 'No linked encounter is available for this item.';
     const list = results.querySelector('ul');
+
+    document.title = `${name} · Retail loot · WoWCosmos`;
+    page.querySelector('h1').textContent = name;
+    page.querySelector('[data-loot-intro]').hidden = true;
+    card.hidden = false;
+    const firstSource = encounters[sourceIds[0]];
+    summary.textContent = guide?.summary || (sourceIds.length === 1
+      ? `Drops from ${firstSource[1]} in ${firstSource[0]}.`
+      : `Retail encounter loot · Item ${itemId}`);
+    if (guide) {
+      guideLink.href = itemPath(guide);
+      guideLink.textContent = `Read the ${name} guide`;
+      guideLink.hidden = false;
+    }
+    results.querySelector('h2').textContent = 'Where it drops';
+    results.hidden = sourceIds.length === 0;
+    status.textContent = sourceIds.length ? '' : 'No dungeon or raid drop is listed for this item.';
     for (const index of sourceIds) {
-      const [instance, encounter, floor, href] = encounters[index];
+      const [instance, encounter, floor, href, model] = encounters[index];
       const row = document.createElement('li');
-      const link = textElement('a', instance);
-      link.href = href;
-      const context = textElement('span', floor ? `${encounter} · ${floor}` : encounter);
-      row.append(link, context);
+      const map = textElement('a', `Open ${instance} map`);
+      map.href = href;
+      const links = document.createElement('div');
+      links.className = 'item-loot-links';
+      links.append(map);
+      row.append(textElement('h3', encounter), textElement('span', floor ? `${instance} · ${floor}` : instance), links);
+      if (guide?.encounter?.title === encounter) {
+        row.append(textElement('p', guide.encounter.description));
+      }
+      if (model) {
+        const slug = encodeURIComponent(model);
+        const view = textElement('a', 'Open model viewer');
+        view.href = `${modelsPath}${slug}/`;
+        links.append(view);
+        const preview = document.createElement('details');
+        preview.append(textElement('summary', `Inspect ${encounter} in 3D`));
+        preview.addEventListener('toggle', () => {
+          if (!preview.open || preview.querySelector('iframe')) return;
+          const frame = document.createElement('iframe');
+          frame.title = `${encounter} in 3D`;
+          frame.src = `${modelsEmbedPath}?model=${slug}&controls=minimal`;
+          frame.allowFullscreen = true;
+          preview.append(frame);
+        });
+        row.append(preview);
+      }
       list.append(row);
     }
   } catch {
