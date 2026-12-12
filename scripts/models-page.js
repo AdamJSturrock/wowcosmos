@@ -13,6 +13,7 @@ import { expansions } from '../src/expansion-timeline.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { bossRowKey, visibleShardCount } from '../src/model-catalog-counts.js';
+import { itemModelShards } from '../src/item-model-shards.js';
 import { getShowcaseLore } from '../src/model-lore.js';
 import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
 import { formatTemplate } from './catalogue-page.js';
@@ -77,6 +78,8 @@ function formatDossierHeight(meters) {
 function dossierCategoryLabel(cat, locale) {
   if (cat === 'hero') return tr('Hero', locale);
   if (cat === 'weapon') return tr('Weapon', locale);
+  if (cat === 'armor') return tr('Armor', locale);
+  if (cat === 'item') return tr('Item', locale);
   if (cat === 'artifact') return tr('Legion Artifact', locale);
   if (cat === 'mount') return tr('Mount', locale);
   if (cat === 'pet') return tr('Battle Pet', locale);
@@ -234,10 +237,14 @@ function renderEmbedPlinthOptgroups() {
 const catalogBosses = new Map(Object.entries(boss3DManifest).map(([id, entry]) => [bossRowKey(entry, id), entry]));
 const boss3DCount = catalogBosses.size;
 const showcaseEntries = Object.entries(showcase3DManifest);
-const catalogShards = catalogShardsMod?.catalogShardsManifest || {};
+const catalogShards = { ...catalogShardsMod?.catalogShardsManifest, ...itemModelShards };
 const shardCountFor = (id) => visibleShardCount(catalogShards[id]);
+const itemCountFor = category => Object.values(itemModelShards).filter(shard => shard.category === category)
+  .reduce((sum, shard) => sum + visibleShardCount(shard), 0);
 const showcaseHeroCount = showcaseEntries.filter(([, entry]) => entry.category === 'hero').length;
-const showcaseWeaponCount = showcaseEntries.filter(([, entry]) => entry.category === 'weapon').length;
+const showcaseWeaponCount = showcaseEntries.filter(([, entry]) => entry.category === 'weapon').length + itemCountFor('weapon');
+const showcaseArmorCount = itemCountFor('armor');
+const showcaseOtherItemCount = itemCountFor('item');
 const showcaseArtifactCount = shardCountFor('artifacts');
 const showcaseMountCount = showcaseEntries.filter(([, entry]) => entry.category === 'mount').length + shardCountFor('mounts');
 const showcasePetCount = shardCountFor('pets');
@@ -358,6 +365,8 @@ export function renderModelsPage(origin = productionOrigin, locale = DEFAULT_LOC
     { key: 'all', label: tr('All', locale), count: totalCatalogEntries },
     { key: 'hero', label: tr('Heroes', locale), count: showcaseHeroCount },
     { key: 'weapon', label: tr('Weapons', locale), count: showcaseWeaponCount },
+    ...(showcaseArmorCount ? [{ key: 'armor', label: tr('Armor', locale), count: showcaseArmorCount }] : []),
+    ...(showcaseOtherItemCount ? [{ key: 'item', label: tr('Other Items', locale), count: showcaseOtherItemCount }] : []),
     ...(showcaseArtifactCount > 0 ? [{ key: 'artifact', label: tr('Artifacts', locale), count: showcaseArtifactCount }] : []),
     { key: 'mount', label: tr('Mounts', locale), count: showcaseMountCount },
     ...(showcasePetCount > 0 ? [{ key: 'pet', label: tr('Battle Pets', locale), count: showcasePetCount }] : []),
@@ -446,6 +455,8 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     data-label-static="${escape(tr('Static model', locale))}"
     data-label-hero="${escape(tr('Hero', locale))}"
     data-label-weapon="${escape(tr('Weapon', locale))}"
+    data-label-armor="${escape(tr('Armor', locale))}"
+    data-label-item="${escape(tr('Item', locale))}"
     data-label-artifact="${escape(tr('Legion Artifact', locale))}"
     data-label-mount="${escape(tr('Mount', locale))}"
     data-label-pet="${escape(tr('Battle Pet', locale))}"

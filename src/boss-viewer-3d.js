@@ -650,14 +650,28 @@ export async function loadCatalogShardsIndex() {
   if (!catalogShardsIndexPromise) {
     catalogShardsIndexPromise = (async () => {
       try {
-        const mod = await import('./catalog-shards-manifest.js');
+        const [mod, { itemModelShards, itemModelUniqueAppearances }] = await Promise.all([
+          import('./catalog-shards-manifest.js'),
+          import('./item-model-shards.js'),
+        ]);
+        const shards = { ...mod.catalogShardsManifest, ...itemModelShards };
+        const itemShards = Object.values(itemModelShards);
         return {
           baseUrl: (mod.CATALOG_SHARDS_BASE_URL || DEFAULT_MODEL_BASE_URL).replace(/\/$/, ''),
-          shards: mod.catalogShardsManifest || {},
-          totalEntries: mod.CATALOG_SHARD_TOTAL_ENTRIES || 0,
-          uniqueGlbs: mod.CATALOG_SHARD_UNIQUE_GLBS || 0,
-          shardIdForModelSlug: mod.shardIdForModelSlug || (() => null),
-          shardIdsForCategory: mod.shardIdsForCategory || (() => []),
+          shards,
+          totalEntries: (mod.CATALOG_SHARD_TOTAL_ENTRIES || 0) + itemShards.reduce((sum, shard) => sum + shard.count, 0),
+          uniqueGlbs: (mod.CATALOG_SHARD_UNIQUE_GLBS || 0) + Number(itemModelUniqueAppearances),
+          shardIdForModelSlug(slug) {
+            const low = String(slug || '').trim().toLowerCase();
+            const itemId = /^item-(?:armor|weapons|other)-([1-9]\d{0,9})$/.exec(low)?.[1];
+            const itemShard = itemId && itemShards.find(shard =>
+              low.startsWith(shard.prefix) && Number(itemId) % shard.partitions === shard.partition);
+            return itemShard?.id || mod.shardIdForModelSlug(low);
+          },
+          shardIdsForCategory(category) {
+            return Object.values(shards).filter(shard => !category || category === 'all' || shard.category === category)
+              .map(shard => shard.id);
+          },
         };
       } catch {
         return {

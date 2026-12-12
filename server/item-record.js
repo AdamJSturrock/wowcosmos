@@ -1,4 +1,5 @@
 import { escape } from '../src/cartography.js';
+import { itemAppearanceDescription, renderItemIcon, renderItemModelLink } from '../src/item-appearance.js';
 import { normalizeLootName, parseLootItemId, itemLootDataPath } from '../src/item-loot.js';
 import { compareGearPath, itemEncounterPath } from '../src/item-gear.js';
 import { itemGuideForId, itemPath } from '../src/items-data.js';
@@ -102,8 +103,10 @@ function renderBreadcrumbs(name) {
 function renderRecord(id, name, sources, gear, details, origin) {
   const path = itemRecordPath(id);
   const guide = itemGuideForId(id, 'retail');
-  const model = guide?.modelSlug;
+  const [icon, quality, type, itemModel] = details.appearance ?? [];
+  const model = guide?.modelSlug || itemModel;
   const hasDisplay = Boolean(gear || model);
+  const descriptor = itemAppearanceDescription(type, quality);
   const locationCount = new Set(sources.map(([instance]) => instance)).size;
   const facts = `<dl class="item-record-facts${hasDisplay ? ' item-record-details' : ''}">
     <div><dt>Item ID</dt><dd>${id}</dd></div>
@@ -112,14 +115,21 @@ function renderRecord(id, name, sources, gear, details, origin) {
   const guideLink = guide ? `<a class="item-secondary-button" href="${escape(itemPath(guide))}">Acquisition guide</a>` : '';
   const titleId = 'item-record-title';
   const [knownLocation, knownSource] = sources.length === 1 ? sources[0] : [];
-  const actions = `<a class="library-button" href="${escape(compareGearPath(id))}">Compare gear</a>${guideLink}`;
+  const modelAction = model ? renderItemModelLink(model, name, { curated: Boolean(guide?.modelSlug) }) : '';
+  const actions = `${modelAction}<a class="${model ? 'item-secondary-button' : 'library-button'}" href="${escape(compareGearPath(id))}">Compare gear</a>${guideLink}`;
   const header = gear ? renderItemGearHeader({
-    name, titleId, gear, source: guide?.source ?? knownSource, location: guide?.location ?? knownLocation, actions,
-  }) : model ? renderItemModelHeader({ ...guide, name, editionLabel: 'Retail' }, { titleId, secondaryAction: guideLink })
+    name, titleId, gear, icon, source: guide?.source ?? knownSource, location: guide?.location ?? knownLocation, actions,
+  }) : guide?.modelSlug ? renderItemModelHeader({ ...guide, name, editionLabel: 'Retail' }, { titleId, icon, secondaryAction: guideLink })
     : `<header class="item-loot-header">
-      <h1 id="${titleId}">${escape(name)}</h1>
-      <p class="item-edition">Retail</p>
-      ${facts}
+      <div class="item-record-identity item-quality-${quality ?? 1}">
+        ${renderItemIcon(icon)}
+        <div>
+          <h1 id="${titleId}">${escape(name)}</h1>
+          <p class="item-edition">${escape(descriptor || 'Retail')}</p>
+        </div>
+      </div>
+      ${!hasDisplay ? facts : ''}
+      ${modelAction || guideLink ? `<div class="item-actions">${modelAction}${guideLink}</div>` : ''}
     </header>`;
   let description = guide?.summary || `${name}, item ${id} in Retail World of Warcraft.`;
   if (sources.length === 1) description = `${name} drops from ${sources[0][1]} in ${sources[0][0]} in Retail World of Warcraft.`;
@@ -145,7 +155,7 @@ function renderRecord(id, name, sources, gear, details, origin) {
       ],
       mainEntity: { '@type': 'Thing', name, identifier: String(id) },
     }),
-    assets: '<link rel="stylesheet" href="/src/items.css"><link rel="stylesheet" href="/src/item-loot.css">' +
+    assets: '<link rel="stylesheet" href="/src/items.css"><link rel="stylesheet" href="/src/item-loot.css"><link rel="stylesheet" href="/src/item-appearance.css">' +
       (hasDisplay ? '<link rel="stylesheet" href="/src/item-detail.css">' : '') +
       (gear ? '<link rel="stylesheet" href="/src/item-gear.css">' : '') +
       (model ? '<script type="module" src="/src/item-model-preview.js"></script>' : ''),

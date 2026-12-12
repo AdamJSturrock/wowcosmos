@@ -1,4 +1,5 @@
 import { escape } from './cartography.js';
+import { renderItemIcon } from './item-appearance.js';
 import { parseLootItemId } from './item-loot.js';
 import { itemComparePath } from './library-paths.js';
 
@@ -82,10 +83,10 @@ function gearLevel(gear) {
     <p class="gear-quality-name">${qualities[gear.quality]} <span aria-hidden="true">·</span> Retail base item</p>`;
 }
 
-export function renderGearIdentity(name, record, titleId) {
+export function renderGearIdentity(name, record, titleId, icon) {
   const gear = unpackGear(record);
   return `<div class="item-gear-identity gear-quality-${gear.quality}">
-    ${gearIcon(gear)}
+    ${renderItemIcon(icon) || gearIcon(gear)}
     <div>
       <h1 id="${titleId}">${escape(name)}</h1>
       ${gearLevel(gear)}

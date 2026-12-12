@@ -1,15 +1,14 @@
-import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { renderGearIdentity, renderGearTooltip } from '../src/item-gear.js';
-import { modelsEmbedPath, modelsPath } from '../src/library-paths.js';
+import { renderItemIcon, renderItemModelLink } from '../src/item-appearance.js';
 
 export function itemArtPath(item) {
   return `/src/item-art-${item.slug}.webp`;
 }
 
-export function renderItemGearHeader({ name, titleId, gear, source, location, actions }) {
+export function renderItemGearHeader({ name, titleId, gear, icon, source, location, actions }) {
   return `<header class="item-detail-header item-gear-header">
-    ${renderGearIdentity(name, gear, titleId)}
+    ${renderGearIdentity(name, gear, titleId, icon)}
     ${renderGearTooltip(name, gear, { showIdentity: false })}
     <div class="item-gear-footer">
       ${source ? `<p class="item-header-source"><strong>${escape(source)}</strong>${location ? ` <span aria-hidden="true">·</span> ${escape(location)}` : ''}</p>` : ''}
@@ -18,10 +17,10 @@ export function renderItemGearHeader({ name, titleId, gear, source, location, ac
   </header>`;
 }
 
-export function renderItemModelHeader(item, { titleId, secondaryAction }) {
-  const model = encodeURIComponent(item.modelSlug);
+export function renderItemModelHeader(item, { titleId, secondaryAction, icon }) {
   return `<header class="item-detail-header item-model-hero" data-item-art="${item.slug}">
     <div class="item-model-heading">
+      ${renderItemIcon(icon)}
       <p class="item-edition">${escape(item.kind)} <span aria-hidden="true">·</span> ${escape(item.editionLabel)}</p>
       <h1 id="${titleId}">${escape(item.name)}</h1>
       <p class="item-header-source"><strong>${escape(item.source)}</strong> <span aria-hidden="true">·</span> ${escape(item.location)}</p>
@@ -31,10 +30,7 @@ export function renderItemModelHeader(item, { titleId, secondaryAction }) {
       <img src="${itemArtPath(item)}" alt="${escape(`3D render of ${item.name}`)}" width="900" height="650" fetchpriority="high" decoding="async">
     </figure>
     <div class="item-actions">
-      <a class="library-button" href="${modelsPath}${model}/" data-item-model-link
-        data-item-model-src="${modelsEmbedPath}?model=${model}&amp;controls=minimal" data-item-model-name="${escape(item.name)}">
-        ${brandIcon('cube', { size: 18 })} View in 3D
-      </a>
+      ${renderItemModelLink(item.modelSlug, item.name, { curated: true })}
       ${secondaryAction}
     </div>
   </header>`;

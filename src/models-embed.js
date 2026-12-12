@@ -468,6 +468,8 @@ async function initEmbedPlayer(root) {
   function categoryLabel(cat) {
     if (cat === 'hero') return d.labelHero || 'Hero';
     if (cat === 'weapon') return d.labelWeapon || 'Weapon';
+    if (cat === 'armor') return d.labelArmor || 'Armor';
+    if (cat === 'item') return d.labelItem || 'Item';
     if (cat === 'artifact') return d.labelArtifact || 'Legion Artifact';
     if (cat === 'mount') return d.labelMount || 'Mount';
     if (cat === 'pet') return d.labelPet || 'Battle Pet';

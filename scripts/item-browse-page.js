@@ -1,4 +1,6 @@
 import { escape } from '../src/cartography.js';
+import { itemAppearanceDescription, itemModelPath, renderItemIcon } from '../src/item-appearance.js';
+import { itemGuideForId } from '../src/items-data.js';
 import { itemBrowsePath, itemBrowsePagePath, itemBrowsePageSize, itemRecordPath, itemsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
@@ -14,12 +16,17 @@ function getCatalogue() {
   const names = itemLootNames();
   const pagination = Array.from({ length: Math.ceil(names.length / itemBrowsePageSize) }, (_, index) => itemBrowsePagePath(index * itemBrowsePageSize));
   const letterLinks = new Map();
-  const rows = names.map(([id, name], index) => {
+  const counts = new Map();
+  for (const [, name] of names) counts.set(name, (counts.get(name) || 0) + 1);
+  const rows = names.map(([id, name, gearType, level, , appearance], index) => {
     const initial = name[0]?.normalize('NFD')[0].toUpperCase();
     const letter = /^[A-Z]$/.test(initial) ? initial : '0–9 & symbols';
     const anchor = `item-${id}`;
     if (!letterLinks.has(letter)) letterLinks.set(letter, `${itemBrowsePagePath(index)}#${anchor}`);
-    return { id, name, anchor };
+    const [icon, quality, type, itemModel] = appearance ?? [];
+    const guideModel = itemGuideForId(id, 'retail')?.modelSlug;
+    return { id, name, anchor, icon, quality, type: type || gearType, level, model: guideModel || itemModel,
+      duplicate: counts.get(name) > 1 };
   });
   catalogue = { pagination, letterLinks, rows };
   return catalogue;
@@ -65,7 +72,7 @@ export function renderItemBrowsePage(path, origin) {
         { name: title, path },
       ],
     }),
-    assets: '<link rel="stylesheet" href="/src/items.css"><link rel="stylesheet" href="/src/item-loot.css">',
+    assets: '<link rel="stylesheet" href="/src/items.css"><link rel="stylesheet" href="/src/item-loot.css"><link rel="stylesheet" href="/src/item-appearance.css">',
     body: `<section class="item-loot items-explorer library-content" aria-labelledby="item-browse-title">
       <nav class="items-breadcrumbs" aria-label="Breadcrumb"><ol>
         <li><a href="/">WoWCosmos</a></li>
@@ -84,7 +91,19 @@ export function renderItemBrowsePage(path, origin) {
       </details>
       ${pager}
       <ul class="item-browse-list" aria-label="Items by name">
-        ${currentRows.map(({ id, name, anchor }) => `<li id="${anchor}"><a href="${itemRecordPath(id)}">${escape(name)}</a><span>Item ${id}</span></li>`).join('')}
+        ${currentRows.map(({ id, name, anchor, icon, quality, type, level, model, duplicate }) => {
+          const metadata = itemAppearanceDescription(type, quality, level);
+          return `<li id="${anchor}" class="item-quality-${quality ?? 1}">
+            <a class="item-browse-entry" href="${itemRecordPath(id)}">
+              ${renderItemIcon(icon, { placeholder: true })}
+              <span class="item-browse-identity">
+                <strong>${escape(name)}</strong>
+                ${metadata || duplicate ? `<small>${escape([metadata, duplicate ? `#${id}` : ''].filter(Boolean).join(' · '))}</small>` : ''}
+              </span>
+            </a>
+            ${model ? `<a class="item-browse-model" href="${itemModelPath(model)}" aria-label="${escape(`View ${name} in 3D`)}">3D</a>` : ''}
+          </li>`;
+        }).join('')}
       </ul>
       ${pager}
     </section>`,

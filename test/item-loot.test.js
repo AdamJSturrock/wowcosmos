@@ -34,9 +34,9 @@ test('Arachnofrost Vest lookup leads to its encounter, map, and dedicated item g
 test('loot search includes curated guides with no indexed encounter and normalizes apostrophes', () => {
   const shards = itemLootShards();
   const names = JSON.parse(shards.get(itemLootNamesPath));
-  assert.deepEqual(matchingLootNames(names, "Mimiron's Head")[0], [45693, 'Mimiron’s Head']);
-  assert.deepEqual(matchingLootNames(names, 'Thunderfury')[0], [19019, 'Thunderfury, Blessed Blade of the Windseeker']);
-  assert.deepEqual(matchingLootNames(names, 'Time-Lost Proto-Drake')[0], [44168, 'Reins of the Time-Lost Proto-Drake']);
+  assert.deepEqual(matchingLootNames(names, "Mimiron's Head")[0].slice(0, 2), [45693, 'Mimiron’s Head']);
+  assert.deepEqual(matchingLootNames(names, 'Thunderfury')[0].slice(0, 2), [19019, 'Thunderfury, Blessed Blade of the Windseeker']);
+  assert.deepEqual(matchingLootNames(names, 'Time-Lost Proto-Drake')[0].slice(0, 2), [44168, 'Reins of the Time-Lost Proto-Drake']);
   for (const id of [19019, 44168]) {
     const [name, sources] = JSON.parse(shards.get(itemLootDataPath(id))).items[id];
     assert.deepEqual([name, sources], [names.find(([key]) => key === id)[1], []]);
@@ -84,9 +84,9 @@ test('base armor tooltips use exact item stats and keep unknown gear out of swap
   assert.match(detail, /\+14 Haste/);
   assert.match(detail, /href="\/items\/compare\/\?a=221176"/);
   assert.match(detail, /href="\/items\/compare\/\?a=221176&amp;b=221095"/);
-  assert.match(detail, /class="item-gear-identity gear-quality-3"[^>]*>\s*<img[^>]*item-icon-nerubian-cloth-chest.webp[^>]*>\s*<div>\s*<h1[^>]*>Arachnofrost Vest<\/h1>/);
+  assert.match(detail, /class="item-gear-identity gear-quality-3"[^>]*>\s*<span class="item-icon"[^>]*><\/span>\s*<div>\s*<h1[^>]*>Arachnofrost Vest<\/h1>/);
   assert.ok(detail.indexOf('15 Armor') < detail.indexOf('Compare gear'));
-  assert.ok(!detail.includes('data-item-model-link'));
+  assert.ok(detail.includes('href="/models/?model=item-armor-221176" data-item-model-link'));
   assert.deepEqual(gearComparison(vest, tunic), {
     comparable: true,
     rows: [
@@ -208,7 +208,19 @@ test('the Worker serves full Retail item documents and preserves the acquisition
   assert.ok(html.includes('Item Level 74'));
   assert.ok(html.indexOf('15 Armor') < html.indexOf('Compare gear'));
   assert.ok(html.indexOf('Compare gear') < html.indexOf('<dt>Item ID</dt>'));
-  assert.ok(!html.includes('data-item-model-link'));
+  assert.ok(html.includes('href="/models/?model=item-armor-221176" data-item-model-link'));
+  assert.ok(html.includes('class="item-icon"'));
+  assert.ok(html.includes('data-item-model-src="/models/embed/?model=item-armor-221176&amp;controls=minimal"'));
+
+  const cap = await worker.fetch(new Request(origin + itemRecordPath(221070)), env);
+  const capHtml = await cap.text();
+  const browse = renderItemBrowsePage('/items/browse/', origin);
+  const capRow = browse.split('id="item-221070"')[1].split('</li>')[0];
+  const capIcon = /background-image:url\(\/src\/item-icons-\d+\.webp\);background-position:[^"]+/.exec(capRow)?.[0];
+  assert.ok(capIcon);
+  assert.ok(capHtml.includes(capIcon));
+  assert.ok(capRow.includes('Mail head · Rare · Item Level 74'));
+  assert.ok(capRow.includes('href="/models/?model=item-armor-221070"'));
   assert.ok(html.includes('href="/items/compare/?a=221176"'));
   assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '">'));
 

@@ -8,6 +8,7 @@ import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_
 import { siteDiscovery } from '../scripts/site-discovery.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
+import { itemModelShards } from '../src/item-model-shards.js';
 import { catalogShardsManifest } from '../src/catalog-shards-manifest.js';
 import { bossRowKey, visibleShardCount } from '../src/model-catalog-counts.js';
 import {
@@ -18,7 +19,7 @@ import {
   resolveShowcase3DModel,
   validWieldModesForEntry,
 } from '../src/boss-viewer-3d.js';
-import { parseEmbedParams } from '../src/models-embed.js';
+import { parseEmbedParams, resolveEmbedTarget } from '../src/models-embed.js';
 import { buildEmbedQueryParams } from '../src/models-embed-docs.js';
 import { SHOWCASE_ROUTES, SHOWCASE_EXPANSIONS } from '../src/models-page.js';
 import { socialDestination } from '../src/social-catalog.js';
@@ -38,16 +39,36 @@ test('every hand-authored 3D showcase points to a real atlas route and a selecta
   }
 });
 
+test('item appearance shards resolve the same model in the viewer and the embed', async ({ mock }) => {
+  const file = 'equipment/v1/abcdef0123456789abcdef01.glb';
+  const slug = 'item-armor-221070';
+  const shard = Object.values(itemModelShards).find(entry =>
+    entry.category === 'armor' && 221070 % entry.partitions === entry.partition);
+  mock.method(globalThis, 'fetch', async url => {
+    assert.equal(new URL(url).pathname, `/${shard.file}`);
+    return new Response(JSON.stringify({
+      entries: { [slug]: { name: "Azeroth's Greatest BEE.E.O. Cap", itemId: 221070, category: 'armor', file } },
+    }));
+  });
+  const resolved = await resolveShowcase3DModel(slug);
+  const embed = await resolveEmbedTarget(slug);
+  assert.equal(resolved.itemId, 221070);
+  assert.equal(resolved.url, `https://models.wowcosmos.com/${file}`);
+  assert.equal(embed.resolved.url, resolved.url);
+  assert.equal(embed.category, 'armor');
+});
+
 test('3D Model Viewer page renders full-screen studio shell, dynamic catalog counts, controls, and SEO across all 5 locales', () => {
   const bossRows = new Set(Object.entries(boss3DManifest).map(([id, entry]) => bossRowKey(entry, id)));
   const catalogSize = bossRows.size + Object.keys(showcase3DManifest).length
-    + Object.values(catalogShardsManifest).reduce((sum, shard) => sum + visibleShardCount(shard), 0);
+    + Object.values({ ...catalogShardsManifest, ...itemModelShards }).reduce((sum, shard) => sum + visibleShardCount(shard), 0);
 
   const enHtml = renderModelsPage(productionOrigin, 'en');
   assert.match(enHtml, /<link rel="canonical" href="https:\/\/wowcosmos\.com\/models\/">/);
   assert.match(enHtml, /<meta property="og:image" content="https:\/\/wowcosmos\.com\/social\/models\.png">/);
   assert.match(enHtml, /viewport-fit=cover/);
   assert.match(enHtml, /data-models-shell/);
+  assert.match(enHtml, /data-cat-filter="armor"/);
   assert.match(enHtml, /data-initial-model=""/);
   assert.match(enHtml, /data-initial-slug=""/);
   assert.match(enHtml, /data-model-lore-jump/);

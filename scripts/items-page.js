@@ -2,6 +2,8 @@ import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { compareGearPath } from '../src/item-gear.js';
 import itemGear from './item-gear-data.js';
+import itemAppearances from './item-appearance-data.js';
+import { renderItemModelLink } from '../src/item-appearance.js';
 import { itemPath, items } from '../src/items-data.js';
 import { itemBrowsePath, itemComparePath, itemRecordPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderItemSearchForm } from './item-search-form.js';
@@ -135,6 +137,7 @@ function renderEncounter(item) {
 
 function renderDetail(item) {
   const gear = itemGear[item.id];
+  const [itemIcon, , , itemModel] = itemAppearances[item.id] ?? [];
   const [mapLabel, mapUrl] = item.map;
   const mapAction = `<a class="item-secondary-button" href="${escape(mapUrl)}">${icon('pin', 18)} Open map</a>`;
   const links = [...item.related, ['View Retail item record', itemRecordPath(item.id)]];
@@ -151,11 +154,12 @@ function renderDetail(item) {
   return `<article class="items-explorer library-content" aria-labelledby="item-title">
     ${renderBreadcrumbs(item)}
     ${gear ? renderItemGearHeader({
-      name: item.name, titleId: 'item-title', gear, source: item.source, location: item.location,
-      actions: `<a class="library-button" href="${escape(compareGearPath(item.id))}">Compare gear ${arrow}</a>
+      name: item.name, titleId: 'item-title', gear, icon: itemIcon, source: item.source, location: item.location,
+      actions: `${itemModel ? renderItemModelLink(itemModel, item.name) : ''}
+        <a class="${itemModel ? 'item-secondary-button' : 'library-button'}" href="${escape(compareGearPath(item.id))}">Compare gear ${arrow}</a>
         ${mapAction}
         ${item.encounter ? `<a class="item-secondary-button" href="#item-encounter">${icon('cube', 18)} Inspect encounter</a>` : ''}`,
-    }) : renderItemModelHeader(item, { titleId: 'item-title', secondaryAction: mapAction })}
+    }) : renderItemModelHeader(item, { titleId: 'item-title', icon: itemIcon, secondaryAction: mapAction })}
     <nav class="item-contents" aria-label="On this page">
       ${sections.map(([label, section]) => `<a href="#${section}">${escape(label)}</a>`).join('')}
     </nav>
@@ -275,9 +279,9 @@ export function renderItemsPage(path, origin) {
       schema: structuredData(item, url, origin),
     }),
     assets: '<link rel="stylesheet" href="/src/items.css">' +
-      (item ? '<link rel="stylesheet" href="/src/item-detail.css">' : '<script type="module" src="/src/items.js"></script>') +
+      (item ? '<link rel="stylesheet" href="/src/item-detail.css"><link rel="stylesheet" href="/src/item-appearance.css">' : '<script type="module" src="/src/items.js"></script>') +
       (itemGear[item?.id] ? '<link rel="stylesheet" href="/src/item-gear.css">' : '') +
-      (item?.modelSlug ? '<script type="module" src="/src/item-model-preview.js"></script>' : ''),
+      ((item?.modelSlug || itemAppearances[item?.id]?.[3]) ? '<script type="module" src="/src/item-model-preview.js"></script>' : ''),
     body: item ? renderDetail(item) : renderIndex(),
   });
 }

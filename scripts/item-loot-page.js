@@ -5,6 +5,7 @@ import { splitChartForInstanceFloor } from '../src/instances.js';
 import { bossIdToSlug } from '../src/model-slugs.js';
 import { gearType } from '../src/item-gear.js';
 import itemGear from './item-gear-data.js';
+import itemAppearances from './item-appearance-data.js';
 import { itemLootDataPath, itemLootNamesPath, normalizeLootName } from '../src/item-loot.js';
 import { items as itemGuides } from '../src/items-data.js';
 import { itemBrowsePath, itemComparePath, itemLootPath, itemsPath } from '../src/library-paths.js';
@@ -100,6 +101,7 @@ export function itemLootShards() {
       previous: directory[position - 1],
       next: directory[position + 1],
       sameName,
+      appearance: itemAppearances[id],
     }];
   }
 
@@ -107,6 +109,8 @@ export function itemLootShards() {
     [path, JSON.stringify({ encounters, items })]));
   cachedNames = directory.map(([id, name]) => {
     const gear = itemGear[id];
+    const appearance = itemAppearances[id];
+    if (appearance) return [id, name, gearType(gear), gear?.[0] ?? 0, gear?.[5] ?? 0, appearance];
     return gear ? [id, name, gearType(gear), gear[0], gear[5]] : [id, name];
   });
   cachedShards.set(itemLootNamesPath, JSON.stringify(cachedNames));
@@ -150,6 +154,7 @@ export function renderItemLootPage(origin) {
     }),
     assets: `<link rel="stylesheet" href="/src/items.css">
   <link rel="stylesheet" href="/src/item-loot.css">
+  <link rel="stylesheet" href="/src/item-appearance.css">
   <link rel="stylesheet" href="/src/item-gear.css">
   <script type="module" src="/src/item-loot.js"></script>`,
     body: `<section class="item-loot items-explorer library-content" data-item-loot aria-labelledby="item-loot-title">

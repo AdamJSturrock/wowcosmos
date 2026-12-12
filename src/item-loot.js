@@ -1,4 +1,5 @@
 import { itemRecordPath } from './library-paths.js';
+import { itemAppearanceDescription, itemIconStyle } from './item-appearance.js';
 
 const shardCount = 32;
 export const itemLootNamesPath = '/src/item-loot/names.json';
@@ -55,11 +56,25 @@ async function searchItemNames(page, query) {
     results.querySelector('h2').textContent = 'Matching items';
     results.hidden = false;
     const list = results.querySelector('ul');
-    for (const [id, name] of matches.slice(0, 30)) {
+    for (const [id, name, gearType, level, , appearance] of matches.slice(0, 30)) {
+      const [icon, quality, type] = appearance ?? [];
       const row = document.createElement('li');
+      row.dataset.lootItemResult = '';
+      const iconStyle = itemIconStyle(icon);
+      if (iconStyle) {
+        const image = document.createElement('span');
+        image.className = `item-icon item-quality-${quality}`;
+        image.setAttribute('aria-hidden', 'true');
+        image.style.cssText = iconStyle;
+        row.append(image);
+      }
       const link = textElement('a', name);
       link.href = itemRecordPath(id);
-      row.append(link, textElement('span', `Item ${id}`));
+      const metadata = itemAppearanceDescription(type || gearType, quality, level);
+      const description = [metadata, `#${id}`].filter(Boolean).join(' · ');
+      const identity = document.createElement('div');
+      identity.append(link, textElement('small', description));
+      row.append(identity);
       list.append(row);
     }
   } catch {

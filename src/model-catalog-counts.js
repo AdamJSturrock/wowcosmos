@@ -8,6 +8,7 @@ export function bossRowKey(entry, id) {
 }
 
 export function showcaseRowKey(entry) {
+  if (entry.itemId) return `item|${entry.itemId}`;
   return [entry.category || 'hero', String(entry.name || '').trim().toLowerCase()].join('|');
 }
 

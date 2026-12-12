@@ -18,7 +18,7 @@ import {
 import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
 import { audioTourById } from './audio-tours-data.js';
-import { modelAtlasPath, tourPath } from './library-paths.js';
+import { itemRecordPath, modelAtlasPath, tourPath } from './library-paths.js';
 import { itemPageForModel } from './items-data.js';
 import { canonicalSlugForModelParam, modelVariantFromSelection, resolveModelPathSlug } from './model-slugs.js';
 import { createModelGraphicsNotice, modelAppearance, readCompareAppearance, writeComparison } from './models-view-state.js';
@@ -703,6 +703,8 @@ async function initModelsStudio(root) {
   function categoryLabel(cat) {
     if (cat === 'hero') return d.labelHero || 'Hero';
     if (cat === 'weapon') return d.labelWeapon || 'Weapon';
+    if (cat === 'armor') return d.labelArmor || 'Armor';
+    if (cat === 'item') return d.labelItem || 'Item';
     if (cat === 'artifact') return d.labelArtifact || 'Legion Artifact';
     if (cat === 'mount') return d.labelMount || 'Mount';
     if (cat === 'pet') return d.labelPet || 'Battle Pet';
@@ -1058,6 +1060,7 @@ async function initModelsStudio(root) {
         kind: 'showcase',
         slug,
         shardId,
+        itemId: entry.itemId,
         name: entry.name || slug,
         category: cat,
         expansion: expId,
@@ -1074,7 +1077,7 @@ async function initModelsStudio(root) {
         emitterCount: entry.m2Emitters || 0,
         modelCount: Array.isArray(entry.models) ? entry.models.length : 1,
         featuredRank: 1500,
-        searchText: `${entry.name || ''} ${slug} ${cat} ${exp?.name || ''} ${entry.zone || ''} ${entry.subtitle || ''}`.toLowerCase(),
+        searchText: `${entry.name || ''} ${slug} ${cat} ${exp?.name || ''} ${entry.zone || ''} ${entry.subtitle || ''} ${entry.itemId || ''}`.toLowerCase(),
       };
       if (!showcaseCatNameKeys.has(normKey)) state.catalog.push(shardItem);
       itemByParam.set(lowerSlug, shardItem);
@@ -1961,7 +1964,7 @@ async function initModelsStudio(root) {
     const taglineText = dossier?.tagline || '';
     const originText = dossier?.origin || item.instanceName || '';
     const factionText = dossier?.faction || (item.kind === 'boss' ? item.instanceName : '') || '';
-    const loreText = dossier?.lore || `${item.name} is a ${catText.toLowerCase()} from World of Warcraft${eraText ? ` (${eraText})` : ''}${item.instanceName ? `, encountered in ${item.instanceName}` : ''}. Inspect this interactive 3D model from every angle, compare its true Warcraft scale, or preview its animations above.`;
+    const loreText = item.itemId ? '' : dossier?.lore || `${item.name} is a ${catText.toLowerCase()} from World of Warcraft${eraText ? ` (${eraText})` : ''}${item.instanceName ? `, encountered in ${item.instanceName}` : ''}. Inspect this interactive 3D model from every angle, compare its true Warcraft scale, or preview its animations above.`;
 
     if (dossierEyebrowEl) dossierEyebrowEl.textContent = eyebrowText;
     if (dossierTitleEl) dossierTitleEl.textContent = item.name;
@@ -1988,14 +1991,14 @@ async function initModelsStudio(root) {
       atlasArrow.setAttribute('aria-hidden', 'true');
       atlasArrow.textContent = '→';
       atlasLink.append(atlasText, atlasArrow);
-      linksFrag.appendChild(atlasLink);
+      if (!item.itemId) linksFrag.appendChild(atlasLink);
 
-      const itemGuide = locale === 'en' && itemPageForModel(item.slug);
+      const itemGuide = item.itemId ? itemRecordPath(item.itemId) : locale === 'en' && itemPageForModel(item.slug);
       if (itemGuide) {
         const guideLink = document.createElement('a');
         guideLink.className = 'model-dossier-action';
         guideLink.href = itemGuide;
-        guideLink.textContent = 'How to get it';
+        guideLink.textContent = item.itemId ? 'View item' : 'How to get it';
         linksFrag.appendChild(guideLink);
       }
 
