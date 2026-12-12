@@ -97,8 +97,10 @@
 
 .archives-shelf-art {
   position: relative;
-  display: block;
+  display: grid;
+  place-items: center;
   aspect-ratio: 4 / 3;
+  color: var(--gold);
   overflow: hidden;
   border-radius: 4px;
   background: linear-gradient(130deg, #dfb77a76 0 12%, transparent 12% 41%, #dab17a65 41% 43%, transparent 43%),

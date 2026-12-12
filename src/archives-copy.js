@@ -43,6 +43,24 @@ const originLabels = {
 };
 
 const texts = {
+  "Warcraft films, comics, and stories you can follow across Azeroth.": ["Des films, des BD et des récits de Warcraft à suivre à travers Azeroth.", "Películas, cómics e historias de Warcraft que puedes seguir por todo Azeroth.", "Warcraft-Filme, Comics und Geschichten aus ganz Azeroth.", "Film, fumetti e storie di Warcraft da seguire attraverso Azeroth."],
+  "Featured film": ["Film à la une", "Película destacada", "Film im Fokus", "Film in evidenza"],
+  "Watch film": ["Regarder le film", "Ver la película", "Film ansehen", "Guarda il film"],
+  "Browse by collection": ["Parcourir les collections", "Explorar por colección", "Nach Sammlungen stöbern", "Sfoglia per collezione"],
+  "Show more": ["Afficher plus", "Mostrar más", "Mehr anzeigen", "Mostra altro"],
+  "Showing {visible} of {count} results": ["{visible} résultats sur {count}", "{visible} de {count} resultados", "{visible} von {count} Ergebnissen", "{visible} di {count} risultati"],
+  "Showing all {count} results": ["Les {count} résultats sont affichés", "Se muestran los {count} resultados", "Alle {count} Ergebnisse werden angezeigt", "Tutti i {count} risultati sono visibili"],
+  "Filters": ["Filtres", "Filtros", "Filter", "Filtri"],
+  "Open exhibit": ["Ouvrir l’exposition", "Abrir la exposición", "Ausstellung öffnen", "Apri la mostra"],
+  "In this exhibit": ["Dans cette exposition", "En esta exposición", "In dieser Ausstellung", "In questa mostra"],
+  "On this page": ["Sur cette page", "En esta página", "Auf dieser Seite", "In questa pagina"],
+  "About this work": ["À propos de cette œuvre", "Sobre esta obra", "Über dieses Werk", "Su quest’opera"],
+  "Start the exhibit": ["Découvrir l’exposition", "Empezar la exposición", "Ausstellung beginnen", "Inizia la mostra"],
+  "View on the atlas": ["Voir dans l’atlas", "Ver en el atlas", "Im Atlas ansehen", "Apri nell’atlante"],
+  "Original language": ["Langue originale", "Idioma original", "Originalsprache", "Lingua originale"],
+  "Illustration": ["Illustration", "Ilustración", "Illustration", "Illustrazione"],
+  "Watch on YouTube": ["Regarder sur YouTube", "Ver en YouTube", "Auf YouTube ansehen", "Guarda su YouTube"],
+  "Work details": ["Détails de l’œuvre", "Detalles de la obra", "Details zum Werk", "Dettagli dell’opera"],
   'Azeroth Archives': ['Archives d’Azeroth', 'Archivos de Azeroth', 'Archive von Azeroth', 'Archivi di Azeroth'],
   'Follow Warcraft’s stories from the map to the page and screen. Explore official lore, fan films, and moments made by players.': [
     'Suivez les histoires de Warcraft de la carte à l’écran et sur le papier. Explorez le récit officiel, les films des fans et les moments marquants des joueurs.',

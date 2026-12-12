@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, localizePath } from './i18n.js';
+import { archiveEditorial } from './archives-editorial.js';
 import { publishedArchiveWorks } from './archives-works.js';
 
 export const archivesPath = '/archives/';
@@ -73,7 +74,18 @@ const archiveCompanions = [
   },
 ];
 
-export const archiveWorks = [...publishedArchiveWorks, ...archiveCompanions];
+export const archiveWorks = [...publishedArchiveWorks, ...archiveCompanions].map(work => {
+  const editorial = archiveEditorial[work.id];
+  if (!editorial) return work;
+  return {
+    ...work,
+    editorial,
+    image: editorial.image ?? work.image,
+    imageAlt: editorial.imageAlt ?? work.imageAlt,
+    imagePosition: editorial.imagePosition ?? work.imagePosition,
+    imageCaption: editorial.imageCaption ?? work.imageCaption,
+  };
+});
 export const archiveWorkById = new Map(archiveWorks.map(work => [work.id, work]));
 
 export const archiveCollections = [
