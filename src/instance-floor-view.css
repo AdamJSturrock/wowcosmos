@@ -799,7 +799,18 @@
 }
 
 .floor-atlas-defeated input { accent-color: var(--floor-accent); }
-.floor-atlas-boss-choice[data-defeated] > span:last-child { text-decoration: line-through; opacity: .7; }
+.floor-atlas-boss-choice[data-defeated] .floor-atlas-boss-name { text-decoration: line-through; opacity: .7; }
+
+.floor-atlas-boss-name {
+  display: grid;
+  gap: 3px;
+}
+
+.floor-atlas-boss-floor {
+  color: var(--floor-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
 
 .floor-atlas-section-title {
   margin: 0 6px 10px;

@@ -384,6 +384,24 @@ export function openInstanceFloorView(dialog, {
   }
 
   const body = element('div', 'floor-atlas-body');
+  const encounterChoices = views.flatMap(({ floor }, floorIndex) =>
+    (floor.bosses ?? []).map(boss => ({ boss, floorIndex, floorName: floor.name })));
+  bossList.append(...encounterChoices.map(({ boss, floorIndex, floorName }, index) => {
+    const entry = element('li', 'floor-atlas-boss-row');
+    const choice = onSelectBoss ? button('floor-atlas-boss-choice', '') : element('span', 'floor-atlas-boss-choice');
+    const name = element('span', 'floor-atlas-boss-name', boss.name);
+    if (views.length > 1) name.append(element('span', 'floor-atlas-boss-floor', floorName));
+    choice.append(renderInstanceBossPortrait(boss), name);
+    if (onSelectBoss) {
+      choice.dataset.bossIndex = String(index);
+      choice.dataset.bossId = String(boss.id);
+      choice.dataset.bossFloor = String(floorIndex);
+    }
+    entry.append(choice);
+    return entry;
+  }));
+  bossSection.hidden = !encounterChoices.length;
+
   body.append(stage, sidebar);
   dialog.replaceChildren(header, body);
 
@@ -549,11 +567,13 @@ export function openInstanceFloorView(dialog, {
       choice.setAttribute('aria-pressed', String(choice.dataset.bossId === String(boss?.id ?? '')));
       choice.toggleAttribute('data-defeated', defeatedBosses.has(choice.dataset.bossId));
     }
-    for (const { pin, boss: item } of views[selectedIndex].pins) {
-      const hit = boss && String(boss.id) === String(item.id);
-      pin.toggleAttribute('data-active', Boolean(hit));
-      pin.toggleAttribute('data-defeated', defeatedBosses.has(String(item.id)));
-      if (onSelectBoss) pin.setAttribute('aria-pressed', String(Boolean(hit)));
+    for (const [index, view] of views.entries()) {
+      for (const { pin, boss: item } of view.pins) {
+        const hit = index === selectedIndex && String(item.id) === String(boss?.id ?? '');
+        pin.toggleAttribute('data-active', hit);
+        pin.toggleAttribute('data-defeated', defeatedBosses.has(String(item.id)));
+        if (onSelectBoss) pin.setAttribute('aria-pressed', String(hit));
+      }
     }
     encounter.hidden = !boss;
     encounter.replaceChildren();
@@ -767,18 +787,6 @@ export function openInstanceFloorView(dialog, {
         marker.pin.toggleAttribute('data-arrival', arrival?.index === selectedIndex && arrival?.pos === marker.pos);
       }
     }
-    bossList.replaceChildren(...(selected.floor.bosses ?? []).map((boss, bossIndex) => {
-      const entry = element('li', 'floor-atlas-boss-row');
-      const name = onSelectBoss ? button('floor-atlas-boss-choice', '') : element('span', 'floor-atlas-boss-choice');
-      name.append(renderInstanceBossPortrait(boss), element('span', '', boss.name));
-      if (onSelectBoss) {
-        name.dataset.bossIndex = String(bossIndex);
-        name.dataset.bossId = String(boss.id);
-      }
-      entry.append(name);
-      return entry;
-    }));
-    bossSection.hidden = !bossList.childElementCount;
     selectBoss(previousIndex === selectedIndex ? selectedBoss : null);
     renderPassages(selected);
     refreshMode();
@@ -1170,10 +1178,11 @@ export function openInstanceFloorView(dialog, {
   });
   listen(close, 'click', () => dialog.close());
   listen(bossList, 'click', event => {
-    const boss = event.target.closest('[data-boss-index]');
-    if (!boss) return;
-    const { floor } = views[selectedIndex];
-    selectBoss(floor.bosses[Number(boss.dataset.bossIndex)], true);
+    const choice = event.target.closest('[data-boss-index]');
+    if (!choice) return;
+    const { boss, floorIndex } = encounterChoices[Number(choice.dataset.bossIndex)];
+    selectFloor(floorIndex);
+    selectBoss(boss, true);
   });
   listen(openFloor, 'click', () => {
     const selected = views[selectedIndex];
