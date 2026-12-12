@@ -1,4 +1,6 @@
+import { itemRecordRoot } from '../src/library-paths.js';
 import { audioResponse } from './audio-response.js';
+import { handleItemRecord } from './item-record.js';
 import { atlasRedirect, atlasRedirectManifest, legacyAtlasKey, siteAliasPath } from './atlas-redirect.js';
 import { CASC_API_RE } from './casc-proxy.js';
 import { handleLeaderboardRequest, LEADERBOARD_API_PATH } from './leaderboard-api.js';
@@ -54,6 +56,13 @@ export default {
       target.pathname = alias || url.pathname;
       target.search = url.search;
       return Response.redirect(target.toString(), 301);
+    }
+    if (url.pathname.startsWith(itemRecordRoot)) {
+      return handleItemRecord(url, request.method, `https://${CANONICAL_HOST}`, async path => {
+        const asset = await env.ASSETS.fetch(new Request(new URL(path, url)));
+        if (!asset.ok) throw new Error('Item data unavailable');
+        return asset.json();
+      });
     }
     if (url.pathname === '/published-map') return publishedMap(url);
     if (CASC_API_RE.test(url.pathname)) {

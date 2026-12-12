@@ -10,6 +10,7 @@ import { libraryPaths } from './library-catalog.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { questChainPaths } from './quest-chains.js';
+import { itemLootNames } from './item-loot-page.js';
 import { itemPaths } from './items-page.js';
 import { wowAchievementPaths } from './wow-achievements-page.js';
 import { newsPaths } from './atlas-news-page.js';
@@ -25,7 +26,7 @@ import {
   faqPath,
   guidesPath,
   galleryPath,
-  itemsPath,
+  itemBrowsePath, itemRecordPath, itemsPath,
   libraryPath,
   merchandisePath,
   modelsEmbedDocsPath,
@@ -45,6 +46,7 @@ import { loreVideos, youtubePlayerUrl, youtubeThumbUrl } from '../src/lore-video
 import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
+const itemSitemapPath = '/sitemap-items.xml';
 const videoSitemapPath = '/sitemap-videos.xml';
 const gallerySitemapPath = '/sitemap-gallery.xml';
 
@@ -110,6 +112,7 @@ function renderSitemapIndex(origin) {
     ...LOCALES.map(locale => `/sitemap-models-${locale}.xml`),
     videoSitemapPath,
     gallerySitemapPath,
+    itemSitemapPath,
   ];
   const sitemaps = paths.map(path => {
     const loc = escapeXml(new URL(path, origin).href);
@@ -126,7 +129,7 @@ function renderSitemapIndex(origin) {
 
 function renderLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, canonicalPaths(),
-    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
+    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
@@ -280,6 +283,10 @@ export const siteDiscovery = new Map([
   ]),
   [videoSitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderVideoSitemap }],
   [gallerySitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderGallerySitemap }],
+  [itemSitemapPath, {
+    contentType: 'application/xml; charset=utf-8',
+    render: origin => renderUrlset(origin, DEFAULT_LOCALE, [], itemLootNames().map(([id]) => itemRecordPath(id))),
+  }],
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
     render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\nDisallow: /models-dossier.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,

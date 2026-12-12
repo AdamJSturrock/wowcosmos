@@ -12,6 +12,7 @@ import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { questChainPaths } from './quest-chains.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
+import { itemBrowsePaths } from './item-browse-page.js';
 import { itemPaths } from './items-page.js';
 import { wowAchievementPaths } from './wow-achievements-page.js';
 import { itemLootShards } from './item-loot-page.js';
@@ -67,7 +68,7 @@ export function expectedDistPaths() {
     '/src/run-analysis-data.js',
     '/src/guide-links.js',
     ...[...guideRoutes.keys()].map(path => `${path}index.html`),
-    ...[...itemPaths, ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),
+    ...[...itemPaths, ...itemBrowsePaths(), ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),
     `${itemLootPath}index.html`,
     `${itemComparePath}index.html`,
     '/src/item-gear.js',

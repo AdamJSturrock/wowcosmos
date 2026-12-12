@@ -3,7 +3,8 @@ import { escape } from '../src/cartography.js';
 import { compareGearPath, renderGearTooltip } from '../src/item-gear.js';
 import itemGear from './item-gear-data.js';
 import { itemPath, items } from '../src/items-data.js';
-import { itemComparePath, itemLootPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
+import { itemBrowsePath, itemComparePath, itemRecordPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
+import { renderItemSearchForm } from './item-search-form.js';
 import { renderCataloguePage } from './catalogue-page.js';
 
 export { itemsPath };
@@ -66,15 +67,11 @@ function renderIndex() {
       <div class="items-hero-copy">
         <h1 id="items-title">Items <span>&amp; Mounts</span></h1>
         <p>Find who drops your gear and how to get the mounts you’re missing.</p>
-        <form class="items-search" action="${itemLootPath}" method="get" role="search" aria-label="Search items and Retail loot">
-          <label for="items-search-query">Search items and Retail loot</label>
-          <div class="items-search-controls">
-            ${icon('search', 21)}
-            <input id="items-search-query" name="q" type="search" placeholder="Item name or ID" maxlength="100" required>
-            <button class="library-button" type="submit">Search ${arrow}</button>
-          </div>
-        </form>
-        <a class="items-hero-jump" href="#item-guides">Browse item guides <span aria-hidden="true">↓</span></a>
+        ${renderItemSearchForm()}
+        <div class="items-hero-links">
+          <a class="items-hero-jump" href="${itemBrowsePath}">Browse all items ${arrow}</a>
+          <a class="items-hero-jump" href="#item-guides">Acquisition guides <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
       <a class="items-feature item-art" href="${itemPath(featured)}">
         ${picture(featured, { priority: true, decorative: true })}
@@ -98,7 +95,7 @@ function renderIndex() {
       </ul>
     </section>
     <nav class="items-more" aria-label="More ways to find loot">
-      <a href="${itemLootPath}">${icon('search', 21)}<span><strong>Retail loot lookup</strong><span>Find dungeon and raid drops</span></span>${arrow}</a>
+      <a href="${itemBrowsePath}">${icon('search', 21)}<span><strong>Retail item catalogue</strong><span>Browse dungeon and raid loot</span></span>${arrow}</a>
       <a href="${itemComparePath}">${icon('sword', 21)}<span><strong>Compare gear</strong><span>See stats and equipment swaps</span></span>${arrow}</a>
       <a href="/atlas/">${icon('globe', 21)}<span><strong>World atlas</strong><span>Explore zones, dungeons, and raids</span></span>${arrow}</a>
       <a href="${modelsPath}">${icon('cube', 21)}<span><strong>3D Model Viewer</strong><span>Inspect mounts, weapons, and bosses</span></span>${arrow}</a>
@@ -130,7 +127,7 @@ function renderEncounter({ title, description, modelSlug }) {
 function renderDetail(item) {
   const gear = itemGear[item.id];
   const [mapLabel, mapUrl] = item.map;
-  const links = [...item.related, ['Open item in loot lookup', `${itemLootPath}?id=${item.id}`]];
+  const links = [...item.related, ['View Retail item record', itemRecordPath(item.id)]];
   if (item.slug === 'arachnofrost-vest') {
     links.unshift(['Compare with Shadowed Orator’s Tunic', compareGearPath(item.id, 221095)]);
   }

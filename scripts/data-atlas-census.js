@@ -5,7 +5,7 @@ import { items } from '../src/items-data.js';
 import { GATHERING_CATEGORIES, summarizeResources } from '../src/gathering.js';
 import { catalogShardsManifest } from '../src/catalog-shards-manifest.js';
 import { itemLootNamesPath } from '../src/item-loot.js';
-import { dataAtlasPath, itemLootPath, itemsPath, modelsPath } from '../src/library-paths.js';
+import { dataAtlasPath, itemBrowsePath, itemRecordPath, itemsPath, modelsPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { itemLootShards } from './item-loot-page.js';
 
@@ -216,7 +216,7 @@ function lootAvailability() {
         mostInstances = instances;
         leaders = [];
       }
-      leaders.push({ label: name, href: `${itemLootPath}?id=${id}` });
+      leaders.push({ label: name, href: itemRecordPath(id) });
     }
   }
   leaders.sort((a, b) => a.label.localeCompare(b.label, 'en'));
@@ -279,7 +279,7 @@ export async function buildCensusReports() {
       method: 'The encounter journal count uses distinct item IDs with a known name in the index. A dossier entry can document multiple edition-specific item IDs. These are two views of item coverage and may include the same item.',
       columns: [column('catalogue', 'Catalog'), numberColumn('count', 'Records'), column('unit', 'Counted unit')],
       rows: [
-        { catalogue: 'Retail encounter items', count: Object.keys(journal.items).length, unit: 'Item IDs', href: itemLootPath },
+        { catalogue: 'Retail encounter items', count: Object.keys(journal.items).length, unit: 'Item IDs', href: itemBrowsePath },
         { catalogue: 'WoWCosmos item dossiers', count: items.length, unit: 'Item profiles', href: itemsPath },
       ],
     },

@@ -1,6 +1,5 @@
 import { bossPrimaryRender } from './boss-renders.js';
-import { itemPageForId } from './items-data.js';
-import { itemLootPath } from './library-paths.js';
+import { itemRecordPath } from './library-paths.js';
 
 let journalData;
 let journalLoad;
@@ -104,7 +103,7 @@ export function renderInstanceBossJournal(container, journalInstanceId, boss, {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         if (type === 'item') {
-          link.href = itemPageForId(id, 'retail') || `${itemLootPath}?id=${id}`;
+          link.href = itemRecordPath(id);
           link.removeAttribute('target');
           link.removeAttribute('rel');
         }

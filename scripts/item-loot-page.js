@@ -1,4 +1,3 @@
-import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import journal from '../src/instance-journal-data.js';
 import { instanceCatalog } from '../src/instances-data.js';
@@ -8,11 +7,13 @@ import { gearType } from '../src/item-gear.js';
 import itemGear from './item-gear-data.js';
 import { itemLootDataPath, itemLootNamesPath } from '../src/item-loot.js';
 import { items as itemGuides } from '../src/items-data.js';
-import { itemComparePath, itemLootPath, itemsPath } from '../src/library-paths.js';
+import { itemBrowsePath, itemComparePath, itemLootPath, itemsPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderItemSearchForm } from './item-search-form.js';
 
 let cachedShards;
+let cachedNames;
 
 export function itemLootShards() {
   if (cachedShards) return cachedShards;
@@ -43,6 +44,10 @@ export function itemLootShards() {
     }
   }
 
+  for (const guide of itemGuides) {
+    if (guide.editions.includes('retail')) items.set(guide.id, [guide.name, items.get(guide.id)?.[1] ?? new Set()]);
+  }
+
   const buckets = new Map();
   for (const [id, [name, sourceIds]] of items) {
     const path = itemLootDataPath(id);
@@ -61,17 +66,17 @@ export function itemLootShards() {
 
   cachedShards = new Map([...buckets].map(([path, { encounters, items }]) =>
     [path, JSON.stringify({ encounters, items })]));
-  const names = new Map([...items].map(([id, [name]]) => [id, name]));
-  for (const guide of itemGuides) {
-    if (guide.editions.includes('retail')) names.set(guide.id, guide.name);
-  }
-  cachedShards.set(itemLootNamesPath, JSON.stringify(
-    [...names].map(([id, name]) => {
-      const gear = itemGear[id];
-      return gear ? [id, name, gearType(gear), gear[0], gear[5]] : [id, name];
-    }).sort((a, b) => a[1].localeCompare(b[1], 'en')),
-  ));
+  cachedNames = [...items].map(([id, [name]]) => {
+    const gear = itemGear[id];
+    return gear ? [id, name, gearType(gear), gear[0], gear[5]] : [id, name];
+  }).sort((a, b) => a[1].localeCompare(b[1], 'en') || a[0] - b[0]);
+  cachedShards.set(itemLootNamesPath, JSON.stringify(cachedNames));
   return cachedShards;
+}
+
+export function itemLootNames() {
+  if (!cachedNames) itemLootShards();
+  return cachedNames;
 }
 
 export function renderItemLootPage(origin) {
@@ -93,32 +98,16 @@ export function renderItemLootPage(origin) {
       </ol></nav>
       <header class="item-loot-header">
         <h1 id="item-loot-title">Retail loot lookup</h1>
-        <p data-loot-intro>Find dungeon and raid drops, or look up an item from the acquisition guides.</p>
-        <form class="items-search" action="${itemLootPath}" method="get" role="search" aria-label="Search items and Retail loot">
-          <label for="loot-item-id">Search items and Retail loot</label>
-          <div class="items-search-controls">
-            ${brandIcon('search', { size: 21 })}
-            <input id="loot-item-id" name="q" type="search" placeholder="Item name or ID" maxlength="100" required>
-            <button class="library-button" type="submit">Search <span aria-hidden="true">→</span></button>
-          </div>
-        </form>
+        ${renderItemSearchForm()}
+        <a class="items-hero-jump" href="${itemBrowsePath}">Browse all items <span aria-hidden="true">→</span></a>
       </header>
-      <div data-loot-item hidden>
-        <p data-loot-summary></p>
-        <div data-loot-gear hidden></div>
-        <div class="gear-summary-links">
-          <a data-loot-compare hidden>Compare gear <span aria-hidden="true">→</span></a>
-          <a data-loot-guide hidden></a>
-        </div>
-      </div>
       <p data-loot-status role="status"></p>
       <section data-loot-results aria-labelledby="item-loot-result-name" hidden>
         <h2 id="item-loot-result-name"></h2>
-        <ul></ul>
+        <ul class="item-loot-list"></ul>
       </section>
       <noscript><p>Enable JavaScript to look up an item.</p></noscript>
       <p class="item-loot-note"><a href="${itemComparePath}">Compare Retail armor</a></p>
-      <p class="item-loot-note">Loot can vary by difficulty and patch. Seasonal and faction-only loot is excluded.</p>
     </section>`,
   });
 }

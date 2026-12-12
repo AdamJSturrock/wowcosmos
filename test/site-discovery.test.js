@@ -22,7 +22,7 @@ import { archiveDestinationPath, archiveWorkById, archivePaths, archiveWorkPath,
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import { questHelpPaths } from '../src/quest-help-links.js';
 import {
-  addonPath, bossQuizPath, bossQuizPartyPath, communityPath, dataAtlasPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
+  addonPath, bossQuizPath, bossQuizPartyPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemBrowsePath, merchandisePath, modelsEmbedDocsPath, modelsPath,
   playPath, spacePath, storeDigitalPath, storePath, triviaPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
@@ -41,6 +41,7 @@ test('the sitemap index references every per-language sitemap with all canonical
       ...LOCALES.map(locale => new URL(`/sitemap-models-${locale}.xml`, productionOrigin).href),
       `${productionOrigin}/sitemap-videos.xml`,
       `${productionOrigin}/sitemap-gallery.xml`,
+      `${productionOrigin}/sitemap-items.xml`,
     ],
   );
   assert.doesNotMatch(index, /<lastmod\b/);
@@ -57,7 +58,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
     if (locale === 'en') {
-      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
+      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
     }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);

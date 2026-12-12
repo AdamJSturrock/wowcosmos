@@ -19,6 +19,7 @@ not_found_handling = "404-page"
 # Static Assets at $0 and 0 Worker invocations, regardless of traffic volume.
 run_worker_first = [
   "/api/*",
+  "/items/id/*",
   "/og/model/*",
   "/published-map",
   "/share/*",

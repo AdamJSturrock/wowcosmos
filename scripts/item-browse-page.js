@@ -1,0 +1,76 @@
+import { escape } from '../src/cartography.js';
+import { itemBrowsePath, itemRecordPath, itemsPath } from '../src/library-paths.js';
+import { renderCataloguePage } from './catalogue-page.js';
+import { itemLootNames } from './item-loot-page.js';
+import { renderItemSearchForm } from './item-search-form.js';
+
+const pageSize = 120;
+const pagePath = page => page === 1 ? itemBrowsePath : `${itemBrowsePath}${page}/`;
+const formatCount = new Intl.NumberFormat('en');
+
+let catalogue;
+function getCatalogue() {
+  if (catalogue) return catalogue;
+  const names = itemLootNames();
+  const pagination = Array.from({ length: Math.ceil(names.length / pageSize) }, (_, index) => pagePath(index + 1));
+  const letterLinks = new Map();
+  const rows = names.map(([id, name], index) => {
+    const initial = name[0]?.normalize('NFD')[0].toUpperCase();
+    const letter = /^[A-Z]$/.test(initial) ? initial : '0–9 & symbols';
+    const anchor = letterLinks.has(letter) ? '' : `item-${id}`;
+    if (anchor) letterLinks.set(letter, `${pagination[Math.floor(index / pageSize)]}#${anchor}`);
+    return { id, name, anchor };
+  });
+  catalogue = { pagination, letterLinks, rows };
+  return catalogue;
+}
+
+export function itemBrowsePaths() {
+  return getCatalogue().pagination;
+}
+
+export function renderItemBrowsePage(path, origin) {
+  const { pagination, letterLinks, rows } = getCatalogue();
+  const index = pagination.indexOf(path);
+  if (index < 0) return undefined;
+  const page = index + 1;
+  const start = index * pageSize;
+  const currentRows = rows.slice(start, start + pageSize);
+  const title = index === 0 ? 'Retail Item Catalogue' : `Retail Item Catalogue, Page ${page}`;
+  const previous = pagination[index - 1];
+  const next = pagination[index + 1];
+  const pager = `<nav class="item-browse-pager" aria-label="Item catalogue pages">
+    ${previous ? `<a href="${previous}" rel="prev">← Previous</a>` : ''}
+    <span>Page ${page} of ${pagination.length}</span>
+    ${next ? `<a href="${next}" rel="next">Next →</a>` : ''}
+  </nav>`;
+  return renderCataloguePage({
+    page: 'Items',
+    basePath: path,
+    localized: false,
+    head: `<title>${title} · WoWCosmos</title>
+    <meta name="description" content="Browse Retail World of Warcraft items and find their dungeon and raid drops, encounter maps, and acquisition guides.">
+    <link rel="canonical" href="${escape(new URL(path, origin).href)}">`,
+    assets: '<link rel="stylesheet" href="/src/items.css"><link rel="stylesheet" href="/src/item-loot.css">',
+    body: `<section class="item-loot items-explorer library-content" aria-labelledby="item-browse-title">
+      <nav class="items-breadcrumbs" aria-label="Breadcrumb"><ol>
+        <li><a href="/">WoWCosmos</a></li>
+        <li><a href="${itemsPath}">Items &amp; mounts</a></li>
+        <li><span aria-current="page">Retail item catalogue</span></li>
+      </ol></nav>
+      <header class="item-loot-header">
+        <h1 id="item-browse-title">Retail item catalogue</h1>
+        <p>${formatCount.format(rows.length)} items</p>
+        ${renderItemSearchForm()}
+      </header>
+      <nav class="item-browse-letters" aria-label="Browse item names by first letter">
+        ${[...letterLinks].map(([letter, href]) => `<a href="${href}">${escape(letter)}</a>`).join('')}
+      </nav>
+      ${pager}
+      <ul class="item-browse-list" aria-label="Items by name">
+        ${currentRows.map(({ id, name, anchor }) => `<li${anchor ? ` id="${anchor}"` : ''}><a href="${itemRecordPath(id)}">${escape(name)}</a><span>Item ${id}</span></li>`).join('')}
+      </ul>
+      ${pager}
+    </section>`,
+  });
+}

@@ -50,6 +50,8 @@ import { questChainPages } from './scripts/quest-chains.js';
 import { renderQuestChainsPage } from './scripts/quest-chains-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
+import { itemBrowsePaths, renderItemBrowsePage } from './scripts/item-browse-page.js';
+import { handleItemRecord } from './server/item-record.js';
 import { itemPaths, renderItemsPage } from './scripts/items-page.js';
 import { wowAchievementPaths, renderWowAchievementsPage } from './scripts/wow-achievements-page.js';
 import { itemLootShards, renderItemLootPage } from './scripts/item-loot-page.js';
@@ -57,7 +59,7 @@ import { renderItemComparePage } from './scripts/item-compare-page.js';
 import { newsPaths, renderAtlasNewsPage } from './scripts/atlas-news-page.js';
 import { videoById } from './src/lore-videos.js';
 import {
-  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, libraryPath, merchandisePath,
+  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemBrowsePath, itemComparePath, itemLootPath, itemRecordRoot, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   toursPath, triviaPath, videosPath,
@@ -202,6 +204,14 @@ async function handleRequest(request, response) {
     : `http://127.0.0.1:${request.socket.localPort}`;
   const url = new URL(request.url, localOrigin);
   const path = url.pathname;
+  if (path.startsWith(itemRecordRoot)) {
+    const item = await handleItemRecord(url, request.method, process.env.SITE_ORIGIN || localOrigin, shardPath => {
+      lootShards ??= itemLootShards();
+      return JSON.parse(lootShards.get(shardPath));
+    });
+    response.writeHead(item.status, Object.fromEntries(item.headers)).end(item.body ? await item.text() : undefined);
+    return;
+  }
   if (/^\/search-thumbnails\/[a-f0-9]{24}\.webp$/.test(path)) {
     try {
       const image = await readFile(new URL(`dist${path}`, root));
@@ -468,6 +478,12 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
     } else if (path === basePath && itemPaths.includes(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemsPage(policyPath, origin));
+    } else if (path === basePath && policyPath.startsWith(itemBrowsePath) && itemBrowsePaths().includes(policyPath)) {
+      if (path !== policyPath) {
+        response.writeHead(308, { Location: policyPath + url.search }).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemBrowsePage(policyPath, origin));
     } else if (path === basePath && policyPath === itemComparePath) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemComparePage(origin));
     } else if (path === basePath && policyPath === itemLootPath) {

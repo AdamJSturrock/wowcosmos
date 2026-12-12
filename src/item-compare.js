@@ -1,8 +1,7 @@
 import { escape } from './cartography.js';
 import { compareGearPath, gearType, renderGearComparison, renderGearTooltip } from './item-gear.js';
 import { itemLootDataPath, itemLootNamesPath, matchingLootNames, normalizeLootName, parseLootItemId } from './item-loot.js';
-import { itemPageForId, items } from './items-data.js';
-import { itemLootPath } from './library-paths.js';
+import { itemRecordPath } from './library-paths.js';
 
 const root = document.querySelector('[data-gear-compare]');
 const params = new URLSearchParams(location.search);
@@ -39,15 +38,13 @@ async function loadItem(field, names) {
   }
   const shard = await loadShard(id);
   const entry = shard.items[id];
-  const guidePath = itemPageForId(id, 'retail');
-  const guide = guidePath && items.find(item => item.id === id);
-  if (!entry && !guide) {
+  if (!entry) {
     feedback.textContent = `No Retail encounter loot or guide found for item ${id}.`;
     return null;
   }
-  const [name, sourceIds, record] = entry ?? [guide.name, []];
-  feedback.textContent = name || guide?.name || `Item ${id}`;
-  return { id, name: feedback.textContent, href: guidePath || `${itemLootPath}?id=${id}`,
+  const [name, sourceIds, record] = entry;
+  feedback.textContent = name;
+  return { id, name: feedback.textContent, href: itemRecordPath(id),
     source: shard.encounters[sourceIds[0]], record };
 }
 
@@ -87,7 +84,7 @@ function enableSuggestions(form, names) {
 
 function renderSelected(item) {
   if (!item) return '';
-  const link = `<a href="${escape(item.href)}">View loot and item guide <span aria-hidden="true">→</span></a>`;
+  const link = `<a href="${escape(item.href)}">View item <span aria-hidden="true">→</span></a>`;
   const source = item.source
     ? `<p class="gear-drop">Drops from ${escape(item.source[1])} in <a href="${escape(item.source[3])}">${escape(item.source[0])}</a>.</p>`
     : '';

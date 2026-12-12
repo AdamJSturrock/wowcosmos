@@ -22,6 +22,7 @@ import { questChainPages } from './quest-chains.js';
 import { renderQuestChainsPage } from './quest-chains-page.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { renderGuidesPage } from './guides-page.js';
+import { itemBrowsePaths, renderItemBrowsePage } from './item-browse-page.js';
 import { itemPaths, renderItemsPage } from './items-page.js';
 import { wowAchievementPaths, renderWowAchievementsPage } from './wow-achievements-page.js';
 import { itemLootShards, renderItemLootPage } from './item-loot-page.js';
@@ -216,6 +217,7 @@ await Promise.all([...itemLootShards()].map(async ([path, body]) => {
 
 for (const [paths, render] of [
   [itemPaths, renderItemsPage],
+  [itemBrowsePaths(), renderItemBrowsePage],
   [[itemComparePath], (_path, origin) => renderItemComparePage(origin)],
   [wowAchievementPaths, renderWowAchievementsPage],
   [newsPaths, renderAtlasNewsPage],

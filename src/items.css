@@ -165,6 +165,12 @@
 .items-search-controls input:focus { outline: 0; }
 .items-search-controls input::placeholder { color: #bfb2c1; opacity: 1; }
 .items-search-controls button { min-height: 44px; padding: 0 15px; cursor: pointer; }
+.items-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
 .items-hero-jump {
   display: inline-flex;
   min-height: 44px;

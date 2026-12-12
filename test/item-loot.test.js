@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { gearComparison } from '../src/item-gear.js';
 import { renderItemComparePage } from '../scripts/item-compare-page.js';
-import { itemLootShards, renderItemLootPage } from '../scripts/item-loot-page.js';
+import { itemLootNames, itemLootShards, renderItemLootPage } from '../scripts/item-loot-page.js';
 import { itemPaths, renderItemsPage } from '../scripts/items-page.js';
 import { itemLootDataPath, itemLootNamesPath, matchingLootNames } from '../src/item-loot.js';
 import { itemPageForId } from '../src/items-data.js';
+import { itemBrowsePaths, renderItemBrowsePage } from '../scripts/item-browse-page.js';
+import { siteDiscovery } from '../scripts/site-discovery.js';
+import worker from '../server/worker.js';
+import { itemRecordPath } from '../src/library-paths.js';
 
 test('Arachnofrost Vest lookup leads to its encounter, map, and dedicated item guide', () => {
   const id = 221176;
@@ -24,7 +28,7 @@ test('Arachnofrost Vest lookup leads to its encounter, map, and dedicated item g
   assert.ok(detail.includes('Twins Nx and Vx'));
   assert.ok(detail.includes('/models/embed/?model=fangs-of-the-queen&amp;controls=minimal'));
   assert.ok(detail.includes(`rel="canonical" href="${origin}${path}"`));
-  assert.ok(renderItemLootPage(origin).includes('data-loot-guide'));
+  assert.ok(renderItemLootPage(origin).includes('href="/items/browse/"'));
 });
 
 test('loot search includes curated guides with no indexed encounter and normalizes apostrophes', () => {
@@ -34,7 +38,7 @@ test('loot search includes curated guides with no indexed encounter and normaliz
   assert.deepEqual(matchingLootNames(names, 'Thunderfury')[0], [19019, 'Thunderfury, Blessed Blade of the Windseeker']);
   assert.deepEqual(matchingLootNames(names, 'Time-Lost Proto-Drake')[0], [44168, 'Reins of the Time-Lost Proto-Drake']);
   for (const id of [19019, 44168]) {
-    assert.equal(JSON.parse(shards.get(itemLootDataPath(id))).items[id], undefined);
+    assert.deepEqual(JSON.parse(shards.get(itemLootDataPath(id))).items[id], [names.find(([key]) => key === id)[1], []]);
     assert.ok(itemPageForId(id, 'retail'));
   }
 });
@@ -99,4 +103,75 @@ test('comparison route exposes shareable, accessible item selection', () => {
   assert.match(html, /<label for="gear-compare-b">Second item/);
   assert.match(html, /src="\/src\/item-compare.js"/);
   assert.match(html, /href="\/items\/compare\/\?a=221176"/);
+});
+
+test('every searchable ID has its own catalogue link, item record and sitemap URL', () => {
+  const names = itemLootNames();
+  assert.ok(names.length >= 18101);
+  const shards = new Map([...itemLootShards()].map(([path, body]) => [path, JSON.parse(body)]));
+  for (const [id, name] of names) {
+    const shard = shards.get(itemLootDataPath(id));
+    const [recordName, encounters] = shard.items[id];
+    assert.equal(recordName, name);
+    assert.ok(encounters.every(index => shard.encounters[index]));
+  }
+
+  const origin = 'https://atlas.example';
+  const expected = names.map(([id]) => itemRecordPath(id));
+  const browseLinks = itemBrowsePaths().flatMap(path => [...renderItemBrowsePage(path, origin).matchAll(/href="(\/items\/id\/\d+\/)"/g)]
+    .map(([, href]) => href));
+  assert.deepEqual(browseLinks, expected);
+  assert.equal(new Set(browseLinks).size, names.length);
+  const sitemap = siteDiscovery.get('/sitemap-items.xml').render(origin);
+  const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) => location);
+  assert.deepEqual(locations, expected.map(path => origin + path));
+  assert.ok(renderItemsPage('/items/', origin).includes('href="/items/browse/"'));
+});
+
+test('the Worker serves full Retail item documents and preserves the acquisition guides', async () => {
+  const origin = 'https://wowcosmos.com';
+  const shards = itemLootShards();
+  const fetches = [];
+  const env = {
+    ASSETS: {
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        fetches.push(path);
+        return shards.has(path) ? new Response(shards.get(path)) : new Response(null, { status: 404 });
+      },
+    },
+  };
+  const path = itemRecordPath(221176);
+  const response = await worker.fetch(new Request(origin + path), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(fetches, [itemLootDataPath(221176)]);
+  const html = await response.text();
+  assert.match(html, /<h1 id="item-record-title">Arachnofrost Vest<\/h1>/);
+  assert.ok(html.includes('Fangs of the Queen'));
+  assert.match(html, /href="[^"]*city-of-threads[^"]*">Open City of Threads map/);
+  assert.ok(html.includes('/models/embed/?model=fangs-of-the-queen&amp;controls=minimal'));
+  assert.ok(html.includes('href="/items/arachnofrost-vest/"'));
+  assert.ok(html.includes('Item Level 74'));
+  assert.ok(html.includes('href="/items/compare/?a=221176"'));
+  assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '">'));
+
+  const older = await worker.fetch(new Request(origin + itemRecordPath(19019)), env);
+  assert.equal(older.status, 200);
+  const olderHtml = await older.text();
+  assert.ok(olderHtml.includes('Thunderfury, Blessed Blade of the Windseeker'));
+  assert.ok(olderHtml.includes('href="/items/thunderfury/"'));
+
+  const head = await worker.fetch(new Request(origin + path, { method: 'HEAD' }), env);
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  const redirect = await worker.fetch(new Request(origin + path.slice(0, -1) + '?ref=atlas'), env);
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.get('Location'), origin + path + '?ref=atlas');
+  for (const unavailable of [itemRecordPath(9999999999), '/items/id/invalid/']) {
+    const missing = await worker.fetch(new Request(origin + unavailable), env);
+    assert.equal(missing.status, 404);
+    assert.match(await missing.text(), /<h1>Item not found<\/h1>/);
+  }
+  const offline = await worker.fetch(new Request(origin + path), { ASSETS: { fetch: async () => new Response(null, { status: 404 }) } });
+  assert.equal(offline.status, 503);
 });
