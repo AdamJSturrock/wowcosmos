@@ -11,6 +11,7 @@ import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
 import { siteDiscovery, modelDetailPaths } from '../scripts/site-discovery.js';
 import { itemPaths } from '../scripts/items-page.js';
+import { wowAchievementPaths } from '../scripts/wow-achievements-page.js';
 import { newsPaths } from '../scripts/atlas-news-page.js';
 import { renderSpacePage, spaceSocialImagePath } from '../scripts/space-page.js';
 import { productionOrigin } from '../scripts/social-pages.js';
@@ -56,7 +57,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
     if (locale === 'en') {
-      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
+      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
     }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);

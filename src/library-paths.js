@@ -7,6 +7,7 @@ export const dataAtlasPath = '/data/';
 export const questHelpPath = '/quests/';
 export const questChainsPath = '/quest-chains/';
 export const guidesPath = '/guides/';
+export const wowAchievementsPath = '/wow-achievements/';
 export const fieldGuidePath = `${guidesPath}field-guide/`;
 export const itemsPath = '/items/';
 export const itemComparePath = `${itemsPath}compare/`;

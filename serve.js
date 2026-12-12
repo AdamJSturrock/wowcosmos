@@ -51,6 +51,7 @@ import { renderQuestChainsPage } from './scripts/quest-chains-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
 import { itemPaths, renderItemsPage } from './scripts/items-page.js';
+import { wowAchievementPaths, renderWowAchievementsPage } from './scripts/wow-achievements-page.js';
 import { itemLootShards, renderItemLootPage } from './scripts/item-loot-page.js';
 import { renderItemComparePage } from './scripts/item-compare-page.js';
 import { newsPaths, renderAtlasNewsPage } from './scripts/atlas-news-page.js';
@@ -458,6 +459,13 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderSearchPage(locale));
     } else if (path === faqPath || path === faqPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
+    } else if (path === basePath && wowAchievementPaths.includes(policyPath)) {
+      if (path !== policyPath) {
+        response.writeHead(308, { Location: policyPath + url.search }).end();
+        return;
+      }
+      const body = renderWowAchievementsPage(policyPath, origin);
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
     } else if (path === basePath && itemPaths.includes(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemsPage(policyPath, origin));
     } else if (path === basePath && policyPath === itemComparePath) {

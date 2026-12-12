@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LOCALES, localizePath } from '../src/i18n.js';
 import { buildSearchIndexes, indexSearchPage } from '../scripts/build-search-index.js';
+import { renderWowAchievementsPage } from '../scripts/wow-achievements-page.js';
 
 const origin = 'https://example.test';
 
@@ -68,4 +69,12 @@ test('generates localized indexes with canonical model pages and a labelled Engl
   assert.ok(french.some(hit => hit.url === '/fr/' && !hit.lang));
   assert.ok(french.some(hit => hit.url === '/fr/models/arthas-lich-king/' && hit.type === 'model'));
   assert.equal(new Set(french.map(hit => hit.url)).size, french.length);
+});
+
+test('finds WoW achievement guides by reward or game ID in site search', () => {
+  const url = '/wow-achievements/glory-of-the-venomous-raider/';
+  const [record] = indexSearchPage(url, renderWowAchievementsPage(url, origin), origin);
+  assert.equal(record.type, 'guide');
+  assert.equal(record.title, 'Glory of the Venomous Raider');
+  assert.match(record.keywords, /^\d+, Crimson Venomfang$/);
 });

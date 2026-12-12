@@ -246,11 +246,14 @@
 .archive-catalogue .archive-result-count { margin: 0; color: #e0cfdd; }
 .archive-catalogue .archive-work-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr)); }
 
+.archive-work-card-illustrated { --archive-work-media: clamp(60px, 6.75vw, 98px); }
+
 .archive-work-thumb {
   position: relative;
   isolation: isolate;
   display: block;
-  width: clamp(66px, 6.75vw, 103px);
+  width: 100%;
+  min-width: 0;
   aspect-ratio: 1;
   overflow: hidden;
   border: 1px solid #846874;

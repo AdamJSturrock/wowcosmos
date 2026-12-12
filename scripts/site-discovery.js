@@ -11,6 +11,7 @@ import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { questChainPaths } from './quest-chains.js';
 import { itemPaths } from './items-page.js';
+import { wowAchievementPaths } from './wow-achievements-page.js';
 import { newsPaths } from './atlas-news-page.js';
 import { policyPages } from './policy-pages.js';
 import { questHelpPath, questHelpPaths } from './quest-help-content.js';
@@ -38,6 +39,7 @@ import {
   triviaPath,
   videosPath,
   videoWatchPath,
+  wowAchievementsPath,
 } from '../src/library-paths.js';
 import { loreVideos, youtubePlayerUrl, youtubeThumbUrl } from '../src/lore-videos.js';
 import { tourPaths } from './tours-page.js';
@@ -124,7 +126,7 @@ function renderSitemapIndex(origin) {
 
 function renderLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, canonicalPaths(),
-    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
+    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
@@ -242,6 +244,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [Quest help](${new URL(questHelpPath, origin).href}): Find quest objectives, map waypoints, and answers for missing NPCs or blocked steps.
 - [Quest Chains](${new URL(questChainPaths[0], origin).href}): Follow the Defias Brotherhood in Classic Era or WoW: Forever with coordinate maps and in-game waypoints.
 - [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
+- [WoW Achievements](${new URL(wowAchievementsPath, origin).href}): Browse Retail achievement guides with objectives, points, rewards and related routes.
 - [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.
 - [Warcraft News](${new URL(newsPath, origin).href}): Read player-facing game updates with links to affected atlas locations.
 - [WoWCosmos Trivia](${new URL(triviaPath, origin).href}): Play a free World of Warcraft quiz across six categories and three difficulties, with explanations and links to the atlas, lore and models.

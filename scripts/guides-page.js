@@ -1,5 +1,5 @@
 import { escape } from '../src/cartography.js';
-import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, questHelpPath, toursPath } from '../src/library-paths.js';
+import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, questHelpPath, toursPath, wowAchievementsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { guideEditions, guideRoutes } from './guide-catalogue.js';
 import { renderGuideClassChooser } from './guide-class-chooser.js';
@@ -8,7 +8,9 @@ import { renderRogueTalentPlanner } from './rogue-talent-planner-page.js';
 const siteName = 'WoWCosmos';
 const hubTitle = 'World of Warcraft Guides';
 const hubDescription = 'Find guides for Retail Midnight, WoW Forever, Burning Crusade Classic and Mists of Pandaria Classic.';
+const achievementResource = ['WoW Achievements', wowAchievementsPath, 'Find points, rewards and objectives for Retail achievements.'];
 const atlasResources = [
+  achievementResource,
   ['Interactive Atlas', atlasRootPath, 'See zones, cities and dungeon entrances in their game era.'],
   ['Warcraft Lore Library', libraryPath, 'Find novels and sourcebooks by story, era or location.'],
   ['Audio Tours', toursPath, 'Follow Warcraft’s stories through the places where they happened.'],
@@ -118,7 +120,7 @@ function renderEdition(edition, crumbs) {
     ${renderGuideIndex([edition])}
     <section class="guide-wrap guide-section guide-connected" aria-labelledby="guide-more">
       <h2 id="guide-more">Explore ${escape(edition.short)}</h2>
-      ${renderLinks([edition.atlas, edition.cinematic, ...guideEditions.filter(other => other !== edition)
+      ${renderLinks([edition.atlas, edition.cinematic, ...(edition.id === 'retail' ? [achievementResource] : []), ...guideEditions.filter(other => other !== edition)
         .map(other => [`${other.title} guides`, other.path])])}
     </section>`;
 }
