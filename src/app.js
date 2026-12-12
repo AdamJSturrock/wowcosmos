@@ -2715,6 +2715,7 @@ function renderPage(reset = false, cinematicCut = false) {
   if (!state.worlds && !marker) worldsScene.closeInspector?.();
   globeElement.hidden = state.worlds;
   if (earthControlsHost) earthControlsHost.hidden = Boolean(state.worlds);
+  syncInstanceEarthControls();
   if (marker) {
     prepareWorldHandoff(atlasRoute());
     globeElement.dataset.handoff = 'preparing';
@@ -3030,6 +3031,7 @@ async function openCurrentInstanceStack() {
     } : null,
     instanceId: stack.instance?.id,
     edition: state.edition,
+    expansionId: state.expansion?.id,
     retailJournalInstanceId: retailJournalForStack(stack),
     runScope: runScopeForStack(stack),
     onRunChange: () => {
@@ -4169,6 +4171,26 @@ function ensureStreetViewCatalog() {
   return streetViewCatalogPromise;
 }
 
+function instanceMapChart() {
+  return activeInstanceChart(state, { includeOverview: true });
+}
+
+function openCurrentInstanceStreetView() {
+  const entry = resolveInstanceStreetViewEntry(instanceMapChart(), state);
+  if (entry) return openInstanceStreetView(entry);
+}
+
+function syncInstanceEarthControls() {
+  const chart = instanceMapChart();
+  const hasStreetView = Boolean(resolveInstanceStreetViewEntry(chart, state));
+  if (chart || state.worlds) pegmanController?.exitAllModes();
+  earthControls?.update({
+    flightSimHidden: Boolean(chart),
+    pegmanHidden: Boolean(chart) && !hasStreetView,
+    pegmanOpensDialog: hasStreetView,
+  });
+}
+
 async function openInstanceStreetView(entry) {
   const route = atlasRoute();
   const request = ++streetViewRequest;
@@ -4362,6 +4384,7 @@ const earthControls = earthControlsHost ? createEarthControls({
     ensureStreetViewCatalog().then(() => pegmanController?.renderCoverage?.());
     pegmanController?.toggleCoverageMode();
   },
+  onPegmanOpen: openCurrentInstanceStreetView,
   onRecenter: () => updateMap(true),
   onToggle3D: () => {
     const active = globe.toggle3D();
@@ -4414,9 +4437,9 @@ pegmanController = createPegmanController({
   getProjector: () => (u, v, node) => globe.projectWorldUv(u, v, node),
   getViewport: () => globe.getEarthPose(),
   getActiveEra: () => state.expansion?.id || 'midnight',
-  resolveAnywhereDrop: (clientX, clientY) => globe.resolveCascDropAtScreen(clientX, clientY),
+  resolveAnywhereDrop: (clientX, clientY) => instanceMapChart() ? null : globe.resolveCascDropAtScreen(clientX, clientY),
   onEnterStreetView: (node, { dive = false } = {}) => {
-    if (!node) return;
+    if (!node || instanceMapChart()) return;
     const origin = atlasRoute();
     const request = ++streetViewRequest;
     const current = () => request === streetViewRequest && atlasRoute() === origin;
@@ -4465,7 +4488,17 @@ function restoreStreetView() {
   const params = new URLSearchParams(location.search);
   const initialSvId = params.get('sv');
   const initialSv3d = params.get('sv3d');
-  if (initialSv3d) {
+  const chart = instanceMapChart();
+  if (chart && (params.has('sv') || params.has('sv3d'))) {
+    const entrance = resolveInstanceStreetViewEntry(chart, state);
+    if (!entrance || entrance.id !== initialSvId) {
+      streetViewViewer.close();
+      syncStreetViewUrl();
+      return;
+    }
+    if (params.has('sv3d')) syncStreetViewUrl(entrance);
+  }
+  if (!chart && initialSv3d) {
     const parsed = decodeStreetView3DParam(initialSv3d);
     if (parsed) {
       const { regionId, reg, worldX, worldY, yawDeg, pitchDeg, worldZ, fov, navMode } = parsed;
@@ -4507,9 +4540,11 @@ function restoreStreetView() {
 
   const openPano = () => {
     const current = new URLSearchParams(location.search);
-    if (request !== streetViewRequest || current.get('sv') !== initialSvId || current.get('sv3d') !== initialSv3d) return;
+    if (request !== streetViewRequest || current.get('sv') !== initialSvId || (!chart && current.get('sv3d') !== initialSv3d)) return;
     const node = resolveAnyStreetViewEntry(initialSvId, streetViewCatalog);
-    if (node) streetViewViewer.open(node, streetViewPanoOptions(current));
+    const options = streetViewPanoOptions(current);
+    if (chart) options.navMode = 'walk';
+    if (node) streetViewViewer.open(node, options);
     else streetViewViewer.close();
   };
 
@@ -4538,6 +4573,7 @@ window.addEventListener('keydown', event => {
   if (document.querySelector('dialog[open]') || state.worlds || state.cinematic || state.audioTour?.tour || state.flightSim) return;
   const step = event.shiftKey ? 0.26 : 0.09;
   if (event.key === 'f' || event.key === 'F') {
+    if (instanceMapChart()) return;
     event.preventDefault();
     openFlightSimulator().catch(() => {});
   } else if (event.key === 'n' || event.key === 'N') {
@@ -4555,7 +4591,12 @@ window.addEventListener('keydown', event => {
   } else if (event.key === '3') {
     globe.toggle3D();
   } else if (event.key === 'v' || event.key === 'V') {
-    ensureStreetViewCatalog().then(() => pegmanController?.toggleCoverageMode());
+    if (instanceMapChart()) {
+      openCurrentInstanceStreetView();
+    } else {
+      ensureStreetViewCatalog().then(() => pegmanController?.renderCoverage());
+      pegmanController?.toggleCoverageMode();
+    }
   }
 });
 indexOpen.addEventListener('click', () => setIndex(true, true));
