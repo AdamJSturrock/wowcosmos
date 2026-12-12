@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { getInstanceFloorMask, isNativeInstanceFloorMask } from '../src/instance-floor-mask.js';
+import { instanceById, instanceCatalog } from '../src/instances.js';
+
+function contains(point, rings) {
+  const [x, y] = point;
+  let inside = false;
+  for (const ring of rings) {
+    for (const [index, [ax, ay]] of ring.entries()) {
+      const [bx, by] = ring.at(index - 1);
+      if ((ay > y) !== (by > y) && x < ax + ((bx - ax) * (y - ay)) / (by - ay)) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+test('cutaway outlines resolve only for their original published chart artwork', () => {
+  const floors = instanceCatalog.flatMap(instance => [...instance.floors, { image: instance.classicImage }]);
+  const covered = new Set(floors.filter(getInstanceFloorMask).map(floor => floor.image));
+  const native = new Set(floors.filter(isNativeInstanceFloorMask).map(floor => floor.image));
+  assert.ok(covered.size >= 37);
+  assert.ok(native.size >= 21);
+  for (const image of covered) {
+    const rings = getInstanceFloorMask({ image });
+    assert.ok(rings.length);
+    for (const ring of rings) {
+      assert.ok(ring.length >= 3);
+      assert.ok(ring.every(point => point.length === 2 && point.every(n => Number.isFinite(n) && n >= 0 && n <= 1)));
+    }
+  }
+
+  const image = instanceById.get('lower-blackrock-spire').floors[0].image;
+  assert.ok(getInstanceFloorMask({ image }));
+  assert.equal(isNativeInstanceFloorMask({ image }), false);
+  for (const alternate of [image.replace('https:', 'http:'), image.replace('wow.zamimg.com', 'other.example'), image.replace('1583-1', '1583-999')]) {
+    assert.equal(getInstanceFloorMask({ image: alternate }), null);
+    assert.equal(isNativeInstanceFloorMask({ image: alternate }), false);
+  }
+});
+
+test('Blackrock Spire and Classic minimap cutaways align with calibrated encounter pins', () => {
+  const blackrockSpire = instanceById.get('lower-blackrock-spire');
+  for (const floor of blackrockSpire.floors) {
+    const rings = getInstanceFloorMask(floor);
+    assert.ok(rings?.length, floor.name);
+    for (const boss of blackrockSpire.bosses.filter(boss => boss.floor === floor.floor && boss.pos)) {
+      assert.ok(contains(boss.pos, rings), boss.name);
+    }
+  }
+
+  for (const instance of instanceCatalog) {
+    const floor = { image: instance.classicImage };
+    if (!isNativeInstanceFloorMask(floor)) continue;
+    for (const boss of instance.bosses.filter(boss => boss.classicPos)) {
+      assert.ok(contains(boss.classicPos, getInstanceFloorMask(floor)), boss.name);
+    }
+  }
+});
