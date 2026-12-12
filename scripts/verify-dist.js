@@ -3,8 +3,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { archivePaths } from '../src/archives-catalog.js';
+import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
-import { faqPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
+import { faqPath, galleryPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
@@ -77,6 +78,10 @@ export function expectedDistPaths() {
     '/src/gathering/quests-tbc-wrath.json',
     '/src/gathering/quests-retail.json',
     ...siteDiscovery.keys(),
+    ...LOCALES.map(locale => `${localizePath(galleryPath, locale)}index.html`),
+    ...getArtworkGalleryCatalog().map(item => item.src),
+    '/src/gallery-page.js',
+    '/src/gallery.css',
     ...LOCALES.flatMap(locale => archivePaths.map(path => `${localizePath(path, locale)}index.html`)),
     '/src/archives.css',
     '/src/archives-page.js',

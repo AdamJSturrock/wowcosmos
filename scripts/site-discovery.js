@@ -1,5 +1,6 @@
 import { archivePaths, archivesPath, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { audioTours } from '../src/audio-tours-data.js';
+import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { escape as escapeXml } from '../src/cartography.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
@@ -40,6 +41,7 @@ import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
 const videoSitemapPath = '/sitemap-videos.xml';
+const gallerySitemapPath = '/sitemap-gallery.xml';
 
 const totalUnique3DModels = new Set([
   ...Object.values(boss3DManifest).map(entry => entry.file),
@@ -100,6 +102,7 @@ function renderSitemapIndex(origin) {
     ...LOCALES.map(locale => `/sitemap-${locale}.xml`),
     ...LOCALES.map(locale => `/sitemap-models-${locale}.xml`),
     videoSitemapPath,
+    gallerySitemapPath,
   ];
   const sitemaps = paths.map(path => {
     const loc = escapeXml(new URL(path, origin).href);
@@ -121,6 +124,21 @@ function renderLocaleSitemap(origin, locale) {
 
 function renderModelsLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, modelDetailPaths);
+}
+
+function renderGallerySitemap(origin) {
+  const images = getArtworkGalleryCatalog().map(({ src }) =>
+    `    <image:image><image:loc>${escapeXml(new URL(src, origin).href)}</image:loc></image:image>`);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    '  <url>',
+    `    <loc>${escapeXml(new URL(galleryPath, origin).href)}</loc>`,
+    ...images,
+    '  </url>',
+    '</urlset>',
+    '',
+  ].join('\n');
 }
 
 function renderVideoSitemap(origin) {
@@ -251,6 +269,7 @@ export const siteDiscovery = new Map([
     { contentType: 'application/xml; charset=utf-8', render: origin => renderModelsLocaleSitemap(origin, locale) },
   ]),
   [videoSitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderVideoSitemap }],
+  [gallerySitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderGallerySitemap }],
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
     render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\nDisallow: /models-dossier.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,

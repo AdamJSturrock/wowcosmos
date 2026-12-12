@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import opentype from 'opentype.js';
 import { libraryCoverLayer } from './library-card-cover.js';
+import { gallerySocialCard } from './gallery-page.js';
 import { audioTours, voiceForTour } from '../src/audio-tours-data.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
@@ -796,6 +797,7 @@ export async function renderTourCard(tour, projectRoot) {
 }
 
 export const sectionSocialCards = [
+  gallerySocialCard,
   {
     path: '/social/models.png',
     kicker: 'INTERACTIVE 3D STUDIO',
