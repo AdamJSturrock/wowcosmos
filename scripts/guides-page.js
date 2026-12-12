@@ -1,5 +1,5 @@
 import { escape } from '../src/cartography.js';
-import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, toursPath } from '../src/library-paths.js';
+import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, questHelpPath, toursPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { guideEditions, guideRoutes } from './guide-catalogue.js';
 import { renderGuideClassChooser } from './guide-class-chooser.js';
@@ -12,6 +12,7 @@ const atlasResources = [
   ['Interactive Atlas', atlasRootPath, 'See zones, cities and dungeon entrances in their game era.'],
   ['Warcraft Lore Library', libraryPath, 'Find novels and sourcebooks by story, era or location.'],
   ['Audio Tours', toursPath, 'Follow Warcraft’s stories through the places where they happened.'],
+  ['Quest help', questHelpPath, 'Find objectives, missing NPCs, and help with quests that get stuck.'],
   ['World of Warcraft FAQ', faqPath, 'Look up answers about editions, travel and questing.'],
 ];
 

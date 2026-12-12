@@ -6,6 +6,7 @@ import { renderGuidesPage } from '../scripts/guides-page.js';
 import { renderSocialPage, productionOrigin } from '../scripts/social-pages.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { guideLinkForAtlas } from '../src/guide-links.js';
+import { questHelpPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { rogueTalentTiers } from '../src/rogue-talent-data.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
@@ -14,7 +15,7 @@ import { canonicalSocialEntries, socialDestinationForPath, socialPath } from '..
 const root = new URL('../', import.meta.url);
 const atlasPaths = canonicalSocialEntries().map(socialPath);
 const knownPaths = new Set([
-  '/', '/atlas/', '/faq/', '/items/', '/library/', '/models/', '/news/', '/tours/',
+  '/', '/atlas/', '/faq/', questHelpPath, '/items/', '/library/', '/models/', '/news/', '/tours/',
   ...atlasPaths,
   ...audioTours.map(tour => `/tours/${tour.id}/`),
   ...loreVideos.map(video => `/videos/${video.id}/`),

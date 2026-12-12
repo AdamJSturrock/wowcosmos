@@ -36,12 +36,18 @@ import { renderPlayPage } from './scripts/play-page.js';
 import { renderSpacePage } from './scripts/space-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
-import { renderGalleryPage } from './scripts/gallery-page.js';
+import { gallerySocialCard, renderGalleryPage } from './scripts/gallery-page.js';
 import { renderTriviaPage } from './scripts/trivia-page.js';
 import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import { expansionReleasePaths, renderExpansionReleasePage } from './scripts/expansion-pages.js';
 import { renderFaqPage } from './scripts/faq-page.js';
+import { renderDataAtlasPage } from './scripts/data-atlas-page.js';
+import { buildDataAtlasReports } from './scripts/data-atlas-reports.js';
+import { questHelpPaths } from './scripts/quest-help-content.js';
+import { renderQuestHelpPage } from './scripts/quest-help-page.js';
+import { questChainPages } from './scripts/quest-chains.js';
+import { renderQuestChainsPage } from './scripts/quest-chains-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
 import { itemPaths, renderItemsPage } from './scripts/items-page.js';
@@ -49,7 +55,7 @@ import { itemLootShards, renderItemLootPage } from './scripts/item-loot-page.js'
 import { newsPaths, renderAtlasNewsPage } from './scripts/atlas-news-page.js';
 import { videoById } from './src/lore-videos.js';
 import {
-  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
+  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   toursPath, triviaPath, videosPath,
@@ -410,6 +416,17 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
     } else if (basePath === '/' || basePath === '/index.html') {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderHomePage(origin, locale));
+    } else if (path === dataAtlasPath.slice(0, -1)) {
+      response.writeHead(308, { Location: dataAtlasPath + url.search }).end();
+    } else if (path === dataAtlasPath) {
+      const body = renderDataAtlasPage(origin, await buildDataAtlasReports());
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
+    } else if (questHelpPaths.includes(policyPath)) {
+      if (!basePath.endsWith('/')) {
+        response.writeHead(308, { Location: path + '/' + url.search }).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestHelpPage(policyPath, origin, locale));
     } else if (path === faqPath || path === faqPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
     } else if (path === basePath && itemPaths.includes(policyPath)) {
@@ -424,6 +441,8 @@ async function handleRequest(request, response) {
         return;
       }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderExpansionReleasePage(policyPath, origin));
+    } else if (path === basePath && questChainPages.has(policyPath)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestChainsPage(origin, questChainPages.get(policyPath)));
     } else if (path === basePath && guideRoutes.has(policyPath)) {
       if (path !== policyPath) {
         response.writeHead(308, { Location: policyPath + url.search }).end();
@@ -435,6 +454,10 @@ async function handleRequest(request, response) {
     } else if (path === homeSocialImagePath) {
       const { renderLandingCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderLandingCard(root);
+      response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
+    } else if (path === gallerySocialCard.path) {
+      const { renderSectionCard } = await import('./scripts/render-social-card.js');
+      const buffer = await renderSectionCard(gallerySocialCard, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
     } else if (policyPages.has(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin, locale));

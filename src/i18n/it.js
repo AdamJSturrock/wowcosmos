@@ -108,6 +108,7 @@ export default {
     "videos.playAria": "Riproduci {title}"
   },
   "strings": {
+    "Quest Help": "Aiuto per le missioni",
     "Close video player": "Chiudi il lettore video",
     "No community artworks yet.": "Non ci sono ancora opere della community.",
     "Artwork failed to load.": "Impossibile caricare l’opera.",
@@ -1343,6 +1344,13 @@ export default {
     "3D Model Embeds": "Incorpora modelli 3D",
     "Draenei Ship Hunt": "Caccia alle navi draenei",
     "Analytics settings": "Impostazioni di analisi",
+    "Guides & Tools": "Guide e strumenti",
+    "Games & Experiences": "Giochi ed esperienze",
+    "Midnight Atlas": "Atlante Midnight",
+    "360° Street View": "Vista stradale a 360°",
+    "Great Dark Beyond Space Sim": "Simulatore spaziale di Warcraft",
+    "3D Model Viewer": "Visualizzatore di modelli 3D",
+    "WoW Addons": "Addon di WoW",
     "Site information": "Informazioni sul sito",
     "Site policies": "Politiche del sito",
     "Merchandise categories": "Categorie di merchandising",

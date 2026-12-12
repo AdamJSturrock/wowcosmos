@@ -26,6 +26,11 @@
   text-transform: uppercase;
 }
 
+.gallery-kicker a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 .gallery-hero h1 {
   margin: 0 0 10px;
   font: 700 clamp(28px, 4vw, 44px)/1.12 var(--title, 'Cinzel', Georgia, serif);

@@ -1,7 +1,8 @@
 import { atlasTravelAnswers } from '../src/atlas-travel-answers.js';
 import { itemPath, items } from '../src/items-data.js';
-import { bookPath, storePath } from '../src/library-paths.js';
+import { bookPath, questChainsPath, storePath } from '../src/library-paths.js';
 import { worldSizeAnswer, worldSizeDetails } from './faq-world-size.js';
+import { questCopy, questGuides } from './quest-help-content.js';
 
 export const faqCategories = [
   { id: 'getting-started', name: 'Start playing & subscriptions' },
@@ -36,7 +37,17 @@ const itemFaqs = items.map(item => ({
   explore: [['Open item guide', itemPath(item)]],
 }));
 
+const lostInBattle = questGuides.find(guide => guide.id === 4921);
+
 export const faqAnswers = [
+  {
+    id: 'where-is-mankriks-wife',
+    category: 'quests-and-leveling',
+    question: questCopy.en.lostTitle,
+    answer: 'In Classic Era and WoW Forever, look beside the huts just west of the Gold Road at 49.3, 50.3 in the Barrens. Inspect the Beaten Corpse for Lost in Battle.',
+    terms: lostInBattle.terms,
+    explore: [['Lost in Battle quest help', lostInBattle.path]],
+  },
   {
     id: 'can-you-play-wow-for-free',
     category: 'getting-started',
@@ -148,6 +159,7 @@ export const faqAnswers = [
     answer: 'The entrance is in Moonbrook in southwestern Westfall. Enter the mine tunnels in town and follow them to the instance portal.',
     terms: 'dungeon location classic retail alliance cave',
     explore: [
+      ['Follow the Defias Brotherhood quest chain', questChainsPath],
       ['Westfall in Classic', '/classic/eastern-kingdoms/westfall/'],
       ['Westfall in Retail', '/midnight/eastern-kingdoms/westfall/'],
     ],

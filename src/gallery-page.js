@@ -4,6 +4,7 @@ const searchInput = document.querySelector('[data-gallery-search]');
 const sourceButtons = Array.from(document.querySelectorAll('[data-gallery-source]'));
 const categoryButtons = Array.from(document.querySelectorAll('[data-gallery-category]'));
 const cards = Array.from(document.querySelectorAll('[data-gallery-card]'));
+const toursById = new Map(JSON.parse(document.getElementById('gallery-tours-data')?.textContent || '[]'));
 const countEl = document.querySelector('[data-gallery-count]');
 const emptyEl = document.querySelector('[data-gallery-empty]');
 const emptyCopyEl = document.querySelector('[data-gallery-empty-copy]');
@@ -31,7 +32,7 @@ const MAX_IMG_RETRIES = 2;
 
 function retryCardImage(card, img, immediate = false) {
   if (!card || !img) return;
-  const baseSrc = card.dataset.src || img.getAttribute('src') || '';
+  const baseSrc = img.getAttribute('src');
   if (!baseSrc) return;
   const attempt = Number(img.dataset.retryCount || 0) + 1;
   if (attempt > MAX_IMG_RETRIES) {
@@ -85,9 +86,6 @@ function applyFilters(query) {
       card.classList.toggle('gallery-card-deferred', visible >= 12);
       const img = card.querySelector('.gallery-card-img');
       if (img) {
-        if (visible < 8 && img.loading === 'lazy') {
-          img.loading = 'eager';
-        }
         if (img.complete && img.naturalWidth === 0 && Number(img.dataset.retryCount || 0) < MAX_IMG_RETRIES) {
           retryCardImage(card, img, true);
         }
@@ -159,25 +157,24 @@ function syncLightboxButtons() {
 function loadLightboxImage(card, retry = false) {
   if (!dialogImg || !card) return;
   const preview = card.querySelector('.gallery-card-img');
-  const base = card.dataset.src;
-  const url = new URL(preview?.naturalWidth ? preview.currentSrc || base : base, location.href);
+  const url = new URL(preview.currentSrc || preview.src);
   if (retry) url.searchParams.set('retry', Date.now());
   if (dialogRetry === document.activeElement) dialog.querySelector('.gallery-lightbox-close')?.focus();
   dialogImg.hidden = false;
   dialogError.hidden = true;
-  dialogImg.alt = card.dataset.title;
+  dialogImg.alt = preview.alt;
   dialogImg.src = url.href;
 }
 
 function populateLightbox(card) {
   if (!dialog || !card) return;
   activeCard = card;
-  const title = card.dataset.title || '';
+  const title = card.querySelector('.gallery-card-title').textContent;
   const sourceType = card.dataset.source || 'official';
-  const sourceLabel = card.dataset.sourceLabel || '';
-  const credit = card.dataset.credit || '';
-  const sourceUrl = card.dataset.sourceUrl || '';
-  const toursJson = card.dataset.tours || '[]';
+  const sourceLabel = card.querySelector('.gallery-badge[data-source]').textContent;
+  const creditElement = card.querySelector('.gallery-card-credit-row').firstElementChild;
+  const credit = creditElement.firstChild.textContent.trim();
+  const sourceUrl = creditElement.getAttribute('href');
 
   if (dialogTitle) dialogTitle.textContent = title;
   loadLightboxImage(card);
@@ -199,12 +196,7 @@ function populateLightbox(card) {
   }
   if (dialogTours) {
     dialogTours.innerHTML = '';
-    let tours = [];
-    try {
-      tours = JSON.parse(toursJson);
-    } catch {
-      tours = [];
-    }
+    const tours = card.dataset.tours.split(' ').map(id => toursById.get(id)).filter(Boolean);
     if (tours.length) {
       const label = document.createElement('span');
       label.className = 'gallery-lightbox-tours-label';

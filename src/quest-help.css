@@ -1,0 +1,294 @@
+.quest-help {
+  width: min(100% - 2 * clamp(16px, 5vw, 56px), 1100px);
+  padding-bottom: clamp(28px, 5vw, 64px);
+}
+
+.quest-help [hidden] { display: none !important; }
+
+.quest-help-breadcrumbs ol,
+.quest-help-grid,
+.quest-help-tags,
+.quest-help-related ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quest-help-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  color: var(--quiet);
+  font-size: .9rem;
+}
+
+.quest-help-breadcrumbs li {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.quest-help-breadcrumbs li + li {
+  margin-inline-start: .65rem;
+}
+
+.quest-help-breadcrumbs li + li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-block-start: 1px solid currentColor;
+  border-inline-end: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.quest-help-breadcrumbs a,
+.quest-help-breadcrumbs [aria-current] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: .24em;
+}
+
+.quest-help-hero {
+  margin-bottom: clamp(14px, 3vw, 24px);
+  padding: clamp(19px, 5.5vw, 52px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 86% 0%, #68433275, transparent 65%), var(--panel);
+}
+
+.quest-help-hero h1 {
+  max-width: 25ch;
+  margin: 0;
+  color: var(--paper);
+  font: 700 clamp(1.85rem, 5.8vw, 3.8rem)/1.09 var(--heading);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.quest-help-hero > p {
+  max-width: 66ch;
+  margin: 13px 0 0;
+  color: var(--quiet);
+  font-size: clamp(1rem, 2.3vw, 1.25rem);
+  line-height: 1.5;
+}
+
+.quest-help-hero .quest-help-answer {
+  margin-top: clamp(14px, 3vw, 24px);
+  padding-inline-start: .8rem;
+  border-inline-start: 2px solid var(--gold);
+  color: var(--paper);
+}
+
+.quest-help-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  max-width: 650px;
+  margin-top: clamp(18px, 4vw, 32px);
+}
+
+.quest-help-filters label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 700;
+}
+
+.quest-help :is(input, select) {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--night);
+  color: var(--paper);
+  font: inherit;
+}
+
+.quest-help-search { position: relative; }
+.quest-help-search input { padding-inline-start: 38px; }
+.quest-help-search svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--gold);
+  pointer-events: none;
+}
+
+.quest-help-grid,
+.quest-help-details {
+  display: grid;
+  gap: clamp(12px, 2vw, 20px);
+}
+
+.quest-help-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.quest-help-card,
+.quest-help-panel {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 25px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.quest-help-card:focus-within,
+.quest-help-card:hover { border-color: var(--gold); }
+
+.quest-help-card h2,
+.quest-help-panel h2 {
+  margin: 0;
+  font: 650 clamp(1.2rem, 2.3vw, 1.48rem)/1.28 var(--heading);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.quest-help-card h2 a,
+.quest-help-related a,
+.quest-help-faq {
+  text-underline-offset: .22em;
+  text-decoration-thickness: 1px;
+}
+
+.quest-help-card h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.quest-help :is(.quest-help-card, .quest-help-related) a:hover,
+.quest-help-faq:hover {
+  color: var(--gold);
+}
+
+.quest-help-card p,
+.quest-help-panel p {
+  margin: .75em 0 0;
+  color: var(--quiet);
+  line-height: 1.55;
+}
+
+.quest-help p.quest-help-game-name {
+  margin-top: .55em;
+  color: var(--quiet);
+  font-size: .92rem;
+}
+
+.quest-help ul.quest-help-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+  margin-bottom: 8px;
+}
+
+.quest-help-tags li {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--gold);
+  font-size: .81rem;
+  font-weight: 700;
+}
+
+.quest-help-maps,
+.quest-help-waypoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.quest-help-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  max-width: 100%;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--night);
+  color: var(--paper);
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.quest-help-map:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.quest-help-map svg { flex: none; color: var(--gold); }
+
+.quest-help-map small {
+  display: block;
+  margin-top: 3px;
+  color: var(--quiet);
+  font-weight: 500;
+}
+
+.quest-help-waypoint code {
+  max-width: 100%;
+  padding: 6px 9px;
+  border-radius: 4px;
+  background: var(--night);
+  color: var(--paper);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.quest-help-waypoint button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.quest-help-waypoint button:hover { border-color: var(--gold); }
+
+.quest-help-waypoint [role='status'] {
+  color: var(--quiet);
+  font-size: .9rem;
+}
+
+.quest-help-related ul { margin-top: 8px; }
+
+.quest-help-related li + li {
+  border-top: 1px solid var(--line);
+}
+
+.quest-help-related li a,
+.quest-help-faq {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding-block: 4px;
+}
+
+.quest-help-faq { margin-top: 8px; }
+.quest-help-faq span { color: var(--quiet); font-size: .72em; }
+.quest-help-empty:empty { margin: 0; }
+
+.quest-help :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (min-width: 580px) {
+  .quest-help-filters { grid-template-columns: minmax(0, 1fr) minmax(148px, auto); }
+}
+
+@media (min-width: 760px) {
+  .quest-help-details { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+}
