@@ -95,7 +95,7 @@
 
 .faq-answer + .faq-answer { margin-top: .45rem; }
 .faq-answer[open], .faq-answer:target { border-color: var(--faq-edge); }
-.faq-answer summary {
+.faq-answer > summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -108,9 +108,9 @@
   cursor: pointer;
 }
 
-.faq-answer summary::-webkit-details-marker { display: none; }
-.faq-answer summary:hover { background: var(--faq-raised); }
-.faq-answer summary::after {
+.faq-answer > summary::-webkit-details-marker { display: none; }
+.faq-answer > summary:hover { background: var(--faq-raised); }
+.faq-answer > summary::after {
   content: '';
   flex: none;
   width: .55rem;
@@ -121,12 +121,20 @@
   transform: translateY(-2px) rotate(45deg);
 }
 
-.faq-answer[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.faq-answer[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .faq-answer-copy { margin-inline: 1rem; padding-bottom: 1rem; }
 .faq-answer-copy p { max-width: 73ch; margin: .35rem 0 .8rem; }
 .faq-answer-copy a { color: var(--faq-link); text-underline-offset: .2em; }
 .faq-answer-copy a:hover { color: #ffe5b8; }
 .faq-answer-copy ul { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin: 0 0 .4rem; padding: 0; list-style: none; }
+.faq-answer-depth { margin: .8rem 0 1rem; }
+.faq-answer-depth > summary { cursor: pointer; color: var(--faq-link); font-weight: 700; }
+.faq-answer-depth[open] > summary { margin-bottom: .75rem; }
+.faq-table-wrap { overflow-x: auto; margin: .75rem 0; }
+.faq-table-wrap table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+.faq-table-wrap caption { text-align: left; margin-bottom: .35rem; color: var(--faq-muted); }
+.faq-table-wrap th, .faq-table-wrap td { padding: .5rem .65rem; border-bottom: 1px solid var(--faq-edge); }
+.faq-table-wrap td:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .faq-explore { font-weight: 700; }
 .faq-sources, .faq-permalink { font-size: .86rem; }
 .faq-sources a, .faq-answer-copy .faq-permalink { color: var(--faq-muted); }
