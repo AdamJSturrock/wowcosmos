@@ -43,7 +43,7 @@ function replaceStopOptions(select, stops, selected, placeholder) {
 function routeLeg(doc, arc, stops) {
   const leg = doc.createElement('li');
   const service = doc.createElement('strong');
-  service.textContent = `${transitModeLabels[arc.mode]} · ${arc.name}`;
+  service.textContent = transitModeLabels[arc.mode];
   const stopLink = stop => {
     const link = doc.createElement('a');
     link.href = stop.href;

@@ -736,6 +736,6 @@ html:has(.data-atlas) { scroll-padding-block-start: calc(var(--nav-height, 68px)
   .data-atlas-transit form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .data-atlas-transit label:nth-child(n+3) { grid-column: 1 / -1; }
 }
