@@ -1,6 +1,7 @@
 import { escape } from '../src/cartography.js';
 import { newsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderTaleboundNews, taleboundStory } from './talebound-news.js';
 
 export { newsPath };
 
@@ -21,11 +22,12 @@ const story = {
   ],
 };
 
-const headline = `${story.title} ${story.subtitle}`;
 const mobileStoryImage = '/src/news-forever-raids-mobile.webp';
+const stories = [taleboundStory, story];
+const headlineFor = entry => `${entry.title} ${entry.subtitle}`;
 
-export const newsPaths = [newsPath, story.path];
-export const newsImagePaths = [...story.images.map(({ path }) => path), mobileStoryImage];
+export const newsPaths = [newsPath, ...stories.map(({ path }) => path)];
+export const newsImagePaths = [...stories.flatMap(entry => entry.images.map(({ path }) => path)), mobileStoryImage];
 
 const sections = [
   ['raid-entrances', 'Raid entrances'],
@@ -95,14 +97,14 @@ const related = [
   ['Forever professions guide', 'Brush up on Alchemy and gathering.', professionsGuide],
 ];
 
-function publicationDate() {
+function publicationDate(entry) {
   const date = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(new Date(story.published));
-  return `<time datetime="${story.published}">${date}</time>`;
+  }).format(new Date(entry.published));
+  return `<time datetime="${entry.published}">${date}</time>`;
 }
 
 function storyImage(image, attributes = '', alt = story.imageAlt) {
@@ -144,7 +146,7 @@ function articleBody() {
             </nav>
             <h1>${escape(story.title)} <span>${escape(story.subtitle)}</span></h1>
             <p class="atlas-news-lead">${escape(story.description)}</p>
-            <p class="atlas-news-meta">${publicationDate()} <span aria-hidden="true">·</span> By ${escape(story.byline)}</p>
+            <p class="atlas-news-meta">${publicationDate(story)} <span aria-hidden="true">·</span> By ${escape(story.byline)}</p>
           </div>
           <figure class="atlas-news-art">
             <picture>
@@ -222,41 +224,49 @@ function hubBody() {
         </div>
       </header>
       <section class="atlas-news-width atlas-news-index" aria-label="Latest stories">
-        <article>
-          <a class="atlas-news-feature" href="${story.path}">
-            ${storyImage(story.images[1], '', '')}
+        ${stories.map(entry => `<article>
+          <a class="atlas-news-feature" href="${entry.path}">
+            ${storyImage(entry.images[1] ?? entry.images[0], '', '')}
             <div>
-              <p class="atlas-news-label">${publicationDate()}</p>
-              <h2>${escape(headline)}</h2>
-              <p>${escape(story.description)}</p>
+              <p class="atlas-news-label">${publicationDate(entry)}</p>
+              <h2>${escape(headlineFor(entry))}</h2>
+              <p>${escape(entry.description)}</p>
               <span class="atlas-news-feature-action">Read the article <span aria-hidden="true">→</span></span>
             </div>
           </a>
-        </article>
+        </article>`).join('')}
       </section>
     </div>`;
 }
 
-function newsSchema(isArticle, origin, canonical, description) {
+function articleSummary(entry, origin) {
+  const url = new URL(entry.path, origin).href;
+  return { '@type': 'NewsArticle', '@id': `${url}#article`, headline: headlineFor(entry), url };
+}
+
+function newsSchema(entry, origin, canonical, description) {
   const homeUrl = new URL('/', origin).href;
   const newsUrl = new URL(newsPath, origin).href;
-  const articleUrl = new URL(story.path, origin).href;
   const organizationId = `${homeUrl}#organization`;
   const collectionId = `${newsUrl}#webpage`;
-  const articleId = `${articleUrl}#article`;
   const collection = { '@type': 'CollectionPage', '@id': collectionId, name: newsTitle, url: newsUrl };
+  if (!entry) {
+    const articles = stories.map(item => articleSummary(item, origin));
+    const graph = [
+      { ...collection, description, inLanguage: 'en', hasPart: articles.map(item => ({ '@id': item['@id'] })) },
+      ...articles,
+    ];
+    return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
+  }
+
+  const headline = headlineFor(entry);
   const organization = { '@id': organizationId };
-  const article = {
-    '@type': 'NewsArticle',
-    '@id': articleId,
-    headline,
-    url: articleUrl,
-  };
-  const graph = isArticle ? [
+  const article = articleSummary(entry, origin);
+  const graph = [
     {
       '@type': 'Organization',
       ...organization,
-      name: story.byline,
+      name: entry.byline,
       url: homeUrl,
       logo: new URL('/brand/icon-512.png', origin).href,
     },
@@ -268,18 +278,18 @@ function newsSchema(isArticle, origin, canonical, description) {
       url: canonical,
       inLanguage: 'en',
       isPartOf: { '@id': collectionId },
-      mainEntity: { '@id': articleId },
+      mainEntity: { '@id': article['@id'] },
       breadcrumb: { '@id': `${canonical}#breadcrumb` },
     },
     {
       ...article,
       description,
       inLanguage: 'en',
-      datePublished: story.published,
+      datePublished: entry.published,
       author: organization,
       publisher: organization,
       mainEntityOfPage: { '@id': `${canonical}#webpage` },
-      image: story.images.map(({ path, width, height }) => ({
+      image: entry.images.map(({ path, width, height }) => ({
         '@type': 'ImageObject', url: new URL(path, origin).href, width, height,
       })),
     },
@@ -288,25 +298,23 @@ function newsSchema(isArticle, origin, canonical, description) {
       '@id': `${canonical}#breadcrumb`,
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: newsTitle, item: newsUrl },
-        { '@type': 'ListItem', position: 2, name: story.shortTitle, item: canonical },
+        { '@type': 'ListItem', position: 2, name: entry.shortTitle, item: canonical },
       ],
     },
-  ] : [
-    { ...collection, description, inLanguage: 'en', hasPart: { '@id': articleId } },
-    article,
   ];
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
 }
 
 export function renderAtlasNewsPage(path, origin) {
-  const isArticle = path === story.path;
-  if (!isArticle && path !== newsPath) return null;
+  const entry = stories.find(item => item.path === path);
+  if (!entry && path !== newsPath) return null;
 
   const canonical = new URL(path, origin).href;
-  const { width, height } = story.images[0];
-  const image = new URL(story.images[0].path, origin).href;
-  const pageTitle = isArticle ? headline : newsTitle;
-  const description = isArticle ? story.description : 'World of Warcraft raid updates, hotfixes and atlas routes for your next run.';
+  const { images, imageAlt } = entry ?? stories[0];
+  const { path: imagePath, width, height } = images[0];
+  const image = new URL(imagePath, origin).href;
+  const pageTitle = entry ? headlineFor(entry) : newsTitle;
+  const description = entry?.description ?? 'World of Warcraft raid updates, hotfixes and atlas routes for your next run.';
   const title = `${pageTitle} · WoWCosmos`;
 
   return renderCataloguePage({
@@ -318,20 +326,20 @@ export function renderAtlasNewsPage(path, origin) {
       <meta name="description" content="${escape(description)}">
       <link rel="canonical" href="${escape(canonical)}">
       <meta property="og:site_name" content="WoWCosmos">
-      <meta property="og:type" content="${isArticle ? 'article' : 'website'}">
+      <meta property="og:type" content="${entry ? 'article' : 'website'}">
       <meta property="og:title" content="${escape(pageTitle)}">
       <meta property="og:description" content="${escape(description)}">
       <meta property="og:url" content="${escape(canonical)}">
       <meta property="og:image" content="${escape(image)}">
       <meta property="og:image:width" content="${width}">
       <meta property="og:image:height" content="${height}">
-      <meta property="og:image:alt" content="${escape(story.imageAlt)}">
-      ${isArticle ? `<meta property="article:published_time" content="${story.published}">` : ''}
+      <meta property="og:image:alt" content="${escape(imageAlt)}">
+      ${entry ? `<meta property="article:published_time" content="${entry.published}">` : ''}
       <meta name="twitter:card" content="summary_large_image">
       <meta name="twitter:image" content="${escape(image)}">
-      <meta name="twitter:image:alt" content="${escape(story.imageAlt)}">
-      <script type="application/ld+json">${newsSchema(isArticle, origin, canonical, description)}</script>`,
+      <meta name="twitter:image:alt" content="${escape(imageAlt)}">
+      <script type="application/ld+json">${newsSchema(entry, origin, canonical, description)}</script>`,
     assets: '<link rel="stylesheet" href="/src/atlas-news.css">',
-    body: isArticle ? articleBody() : hubBody(),
+    body: entry === taleboundStory ? renderTaleboundNews(publicationDate(entry)) : entry ? articleBody() : hubBody(),
   });
 }

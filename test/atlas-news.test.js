@@ -5,7 +5,8 @@ import sharp from 'sharp';
 import { newsImagePaths, newsPath, newsPaths, renderAtlasNewsPage } from '../scripts/atlas-news-page.js';
 
 const origin = 'https://example.com';
-const articlePath = newsPaths.find(path => path !== newsPath);
+const articlePath = '/news/wow-forever-raid-entrances-hotfixes/';
+const taleboundPath = '/news/talebound-december-11-hotfix/';
 
 function linkedData(html) {
   return JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])['@graph'];
@@ -47,10 +48,31 @@ test('news hub links to the article as part of its collection', () => {
   const html = renderAtlasNewsPage(newsPath, origin);
   const graph = linkedData(html);
   const collection = graph.find(entry => entry['@type'] === 'CollectionPage');
-  const article = graph.find(entry => entry['@id'] === collection.hasPart['@id']);
 
   assert.equal(collection.url, origin + newsPath);
-  assert.equal(article.url, origin + articlePath);
-  assert.ok(html.includes('href="' + articlePath + '"'));
+  const links = collection.hasPart.map(part => graph.find(entry => entry['@id'] === part['@id']).url);
+  assert.deepEqual(links, [origin + taleboundPath, origin + articlePath]);
+  for (const path of [taleboundPath, articlePath]) {
+    assert.ok(newsPaths.includes(path));
+    assert.ok(html.includes('href="' + path + '"'));
+  }
   assert.equal(renderAtlasNewsPage('/news/missing/', origin), null);
+});
+
+test('Talebound briefing links each route stop and the canonical Silvermoon map', () => {
+  const html = renderAtlasNewsPage(taleboundPath, origin);
+  const article = linkedData(html).find(entry => entry['@type'] === 'NewsArticle');
+
+  assert.equal(article.url, origin + taleboundPath);
+  assert.ok(html.includes('<link rel="canonical" href="' + article.url + '">'));
+  for (const fragment of ['start-a-tale', 'tale-changes', 'traveling-raven']) {
+    assert.ok(html.includes('href="#' + fragment + '"'));
+    assert.equal(html.match(new RegExp(' id="' + fragment + '"', 'g')).length, 1);
+  }
+  for (const tale of ['Darkhaven', 'Greenthistle Wood', 'Greywake’s Expedition', 'Grove of the Night Court']) {
+    assert.ok(html.includes('<h3>' + tale + '</h3>'));
+  }
+  assert.ok(html.includes('href="/midnight/quelthalas/eversong-woods/silvermoon-city/"'));
+  assert.ok(html.includes('<code>/way #2393 49.5 65.5 Traveling Raven</code>'));
+  assert.ok(newsImagePaths.includes(new URL(article.image[0].url).pathname));
 });
