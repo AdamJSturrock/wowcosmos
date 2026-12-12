@@ -28,6 +28,7 @@ import {
   toursPath,
   triviaPath,
   videosPath,
+  wowAchievementsPath,
 } from '../src/library-paths.js';
 import { CHANNEL_URL } from './youtube/lib/paths.mjs';
 
@@ -49,6 +50,7 @@ const footerGroups = [
     heading: 'Guides & Tools',
     links: [
       ['WoW Guides', guidesPath, { englishOnly: true }],
+      ['WoW Achievements', wowAchievementsPath, { englishOnly: true }],
       ['Expansions & Patch History', expansionsPath, { englishOnly: true }],
       ['Azeroth by the Numbers', dataAtlasPath, { englishOnly: true }],
       ['Warcraft Field Guide', fieldGuidePath, { englishOnly: true }],

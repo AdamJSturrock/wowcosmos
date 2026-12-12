@@ -26,10 +26,12 @@ import {
   toursPath,
   triviaPath,
   videosPath,
+  wowAchievementsPath,
 } from '../src/library-paths.js';
 
 const NAV_DROPDOWN_ICONS = {
   headphones: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11a6.5 6.5 0 0 1 13 0"/><rect x="2.5" y="11" width="3.2" height="5.5" rx="1.2"/><rect x="14.3" y="11" width="3.2" height="5.5" rx="1.2"/></svg>',
+  trophy: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8V8a4 4 0 0 1-8 0V3.5ZM6 5H3.5v1.5a3 3 0 0 0 3 3M14 5h2.5v1.5a3 3 0 0 1-3 3M10 12v4m-3 0h6"/></svg>',
   book: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h5.2A2.8 2.8 0 0 1 10 5.3v11a2.4 2.4 0 0 0-1.8-.8H3V4.5Z"/><path d="M17 4.5h-5.2A2.8 2.8 0 0 0 10 5.3v11a2.4 2.4 0 0 1 1.8-.8H17V4.5Z"/></svg>',
   video: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.25" width="15" height="11.5" rx="2.2"/><path d="m8.25 7.4 4.75 2.6-4.75 2.6V7.4Z" fill="currentColor" stroke="none"/></svg>',
   gallery: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2"/><circle cx="7.2" cy="7.8" r="1.35"/><path d="m3.5 14 3.8-3.6 2.9 2.7 2.4-2.2 3.9 3.6"/></svg>',
@@ -164,6 +166,15 @@ export const SITE_TOOLS_ITEMS = [
     path: itemsPath,
     englishOnly: true,
     icon: 'cube',
+    accent: 'gold',
+  },
+  {
+    key: 'WoW Achievements',
+    label: 'WoW Achievements',
+    desc: 'Look up in-game objectives, points and rewards',
+    path: wowAchievementsPath,
+    englishOnly: true,
+    icon: 'trophy',
     accent: 'gold',
   },
   {

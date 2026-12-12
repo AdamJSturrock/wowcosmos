@@ -13,6 +13,7 @@ import { guideRoutes } from './guide-catalogue.js';
 import { questChainPaths } from './quest-chains.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemPaths } from './items-page.js';
+import { wowAchievementPaths } from './wow-achievements-page.js';
 import { itemLootShards } from './item-loot-page.js';
 import { newsImagePaths, newsPaths } from './atlas-news-page.js';
 import { questHelpPaths } from './quest-help-content.js';
@@ -73,6 +74,10 @@ export function expectedDistPaths() {
     '/src/item-loot.js',
     '/src/item-loot.css',
     ...itemLootShards().keys(),
+    ...wowAchievementPaths.map(path => `${path}index.html`),
+    '/src/wow-achievements-hero.webp',
+    '/src/wow-achievements.css',
+    '/src/wow-achievements.js',
     '/src/items.css',
     '/src/atlas-news.css',
     '/src/atlas-news.js',

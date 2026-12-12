@@ -10,7 +10,7 @@ import { resolveModelOgMeta } from '../server/model-og.js';
 
 const sectionTypes = new Map([
   ['atlas', 'atlas'], ['faq', 'guide'], ['guides', 'guide'], ['expansions', 'guide'],
-  ['quest-chains', 'guide'], ['quest-help', 'guide'], ['gallery', 'gallery'],
+  ['quest-chains', 'guide'], ['quest-help', 'guide'], ['wow-achievements', 'guide'], ['gallery', 'gallery'],
   ['models', 'model'], ['videos', 'video'], ['tours', 'tour'], ['library', 'library'],
   ['archives', 'archive'], ['items', 'item'], ['news', 'news'],
 ]);
