@@ -1,3 +1,4 @@
+import { archivesPath } from '../src/archives-catalog.js';
 import { atlasNavigationUrl } from '../src/atlas-url.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localizePath, tr } from '../src/i18n.js';
@@ -45,6 +46,7 @@ const footerGroups = [
       ['Warcraft Field Guide', fieldGuidePath, { englishOnly: true }],
       ['Audio Tours', toursPath],
       ['The Story of Arthas', tourPath('arthas-menethil')],
+      ['Azeroth Archives', archivesPath],
       ['Library', libraryPath],
       ['Videos', videosPath],
       ['Gallery', galleryPath],

@@ -1,3 +1,4 @@
+import { archivesPath } from '../src/archives-catalog.js';
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import {
@@ -172,6 +173,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
   const locShipHunt = localizePath(shipHuntPath, locale);
   const locLibrary = localizePath(libraryPath, locale);
   const locVideos = localizePath(videosPath, locale);
+  const locArchives = localizePath(archivesPath, locale);
   const locStore = localizePath(storePath, locale);
   const locDigital = localizePath(storeDigitalPath, locale);
   const locMerch = localizePath(merchandisePath, locale);
@@ -921,7 +923,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
                 <li><span class="bullet" aria-hidden="true"></span><span>${escape(tr('Includes the Warcraft lore podcast spotlight and direct links to matching Library volumes.', locale))}</span></li>
               </ul>
               <div class="spotlight-actions">
-                <a class="btn-secondary" href="${escape(localizePath('/archives/', locale))}">Azeroth Archives <span aria-hidden="true">→</span></a>
+                <a class="btn-secondary" href="${escape(locArchives)}">${escape(tr('Azeroth Archives', locale))} <span aria-hidden="true">→</span></a>
                 <a class="btn-primary" href="${escape(locVideos)}">${escape(tr('Watch Lore Videos', locale))} <span aria-hidden="true">→</span></a>
               </div>
             </div>

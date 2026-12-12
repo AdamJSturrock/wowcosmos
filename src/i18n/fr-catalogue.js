@@ -919,4 +919,6 @@ export default {
     <p>WoWCosmos utilise les données du site sur la base de ses intérêts légitimes à exploiter, sécuriser et améliorer l’atlas. Si vous contactez Adam, les informations partagées sont utilisées pour vous répondre et conservées le temps nécessaire au traitement de la demande. Selon votre lieu de résidence, vous pouvez demander l’accès, la rectification, l’effacement ou la limitation du traitement de vos données personnelles, ou vous opposer à leur utilisation. Au Royaume-Uni, vous pouvez également <a href="" target="_blank" rel="noopener noreferrer">déposer une réclamation auprès de l’Information Commissioner’s Office</a>.</p>`,
     },
   },
+  'Azeroth Archives': 'Archives d’Azeroth',
+  'Comics, machinima, audio stories & player culture': 'BD, machinimas, fictions audio et culture des joueurs',
 };

@@ -919,4 +919,6 @@ export default {
     <p>WoWCosmos utilizza i dati del sito in base al proprio legittimo interesse a gestire, proteggere e migliorare l’atlante. Se contatti Adam, le informazioni condivise vengono utilizzate per rispondere e conservate per il tempo necessario a gestire la richiesta. A seconda del luogo in cui risiedi, puoi chiedere l’accesso, la rettifica, la cancellazione o la limitazione d’uso dei tuoi dati personali, oppure opporti al loro trattamento. Nel Regno Unito puoi anche <a href="" target="_blank" rel="noopener noreferrer">presentare un reclamo all’Information Commissioner’s Office</a>.</p>`,
     },
   },
+  'Azeroth Archives': 'Archivi di Azeroth',
+  'Comics, machinima, audio stories & player culture': 'Fumetti, machinima, storie audio e cultura dei giocatori',
 };

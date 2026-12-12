@@ -923,4 +923,6 @@ export default {
     <p>WoWCosmos nutzt Website-Daten auf Grundlage seines berechtigten Interesses am Betrieb, der Sicherheit und der Verbesserung des Atlas. Wenn du Adam kontaktierst, werden die von dir übermittelten Informationen zur Beantwortung verwendet und so lange aufbewahrt, wie es zur Bearbeitung der Anfrage erforderlich ist. Je nach deinem Wohnort kannst du Auskunft über deine personenbezogenen Daten sowie deren Berichtigung, Löschung oder Einschränkung der Verarbeitung verlangen oder der Nutzung widersprechen. Im Vereinigten Königreich kannst du dich außerdem <a href="" target="_blank" rel="noopener noreferrer">beim Information Commissioner’s Office beschweren</a>.</p>`,
     },
   },
+  'Azeroth Archives': 'Archive von Azeroth',
+  'Comics, machinima, audio stories & player culture': 'Comics, Machinima, Hörspiele und Spielerkultur',
 };
