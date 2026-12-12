@@ -763,43 +763,6 @@ body.embed-docs-body {
   background: #efc98e33;
 }
 
-.docs-footer {
-  border-block-start: 1px solid var(--docs-border);
-  background: #0d0a16;
-  padding: 24px 16px;
-}
-
-.docs-footer-inner {
-  inline-size: min(1180px, 100%);
-  margin-inline: auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-  color: var(--docs-muted);
-}
-
-.docs-footer-inner p {
-  margin: 0;
-}
-
-.docs-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.docs-footer-links a {
-  color: var(--docs-gold);
-  text-decoration: none;
-}
-
-.docs-footer-links a:hover {
-  text-decoration: underline;
-}
-
 @media (max-width: 960px) {
   .docs-quickstart-grid,
   .docs-info-grid,

@@ -1018,35 +1018,6 @@
   cursor: pointer;
 }
 
-.home-footer nav .footer-report-issue {
-  color: var(--accent, #ddd0ff);
-  font-weight: 500;
-}
-
-.home-footer nav .footer-report-issue:is(:hover, :focus-visible) {
-  color: var(--gold-bright, #ffe5b8);
-  text-decoration: underline;
-}
-
-.library-footer nav .footer-report-issue,
-.policy-footer nav .footer-report-issue {
-  color: inherit;
-}
-
-.library-footer nav .footer-report-issue:is(:hover, :focus-visible),
-.policy-footer nav .footer-report-issue:is(:hover, :focus-visible) {
-  color: var(--gold, #efc98e);
-  text-decoration: underline;
-}
-
-.docs-footer-links .footer-report-issue {
-  color: var(--docs-gold, #efc98e);
-}
-
-.docs-footer-links .footer-report-issue:is(:hover, :focus-visible) {
-  text-decoration: underline;
-}
-
 /* ── High-Contrast / Forced Colors ─────────────────────────────────────── */
 @media (forced-colors: active) {
   .site-masthead {

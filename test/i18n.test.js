@@ -89,7 +89,22 @@ test('atlas, addon and directory links reach the intended page in every language
     const community = renderCommunityPage(productionOrigin, locale);
     const path = localizePath('/atlas/', locale);
     assert.ok(community.includes(`class="card-link" href="${path}"`));
-    assert.ok(community.split('<footer class="library-footer">')[1].includes(`href="${path}"`));
+    const footer = community.split('<footer class="site-footer">')[1];
+    assert.ok(footer.includes(`href="${path}"`));
+    assert.ok(footer.includes('href="/faq/" lang="en" hreflang="en"'));
+    assert.ok(footer.includes(`href="${localizePath('/tours/arthas-menethil/', locale)}"`));
+    assert.ok(footer.includes(`href="${localizePath('/privacy/', locale)}#analytics"`));
+
+    for (const [destination, hash] of [
+      ['/midnight/quelthalas/eversong-woods/silvermoon-city/', '#retail/quelthalas/eversong-woods/silvermoon-city'],
+      ['/atlas/retail/icecrown-citadel/', '#retail/icecrown-citadel'],
+      ['/classic/eastern-kingdoms/elwynn-forest/stormwind-city/', '#classic/eastern-kingdoms/elwynn-forest/stormwind-city'],
+      ['/forever/zephras-isle/', '#zephras-isle'],
+    ]) {
+      const href = localizePath(destination, locale);
+      assert.ok(footer.includes(`href="${href}"`));
+      assert.equal(atlasRoute(href, '', null), hash);
+    }
   }
 });
 

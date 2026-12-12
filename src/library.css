@@ -247,9 +247,6 @@ button, input { font: inherit; }
 .book-places a { color: var(--gold); font-weight: 700; text-underline-offset: 3px; }
 .book-places p { margin: 4px 0 0; color: var(--quiet); font-size: 14px; }
 
-.library-footer { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; padding: 18px clamp(20px, 5vw, 72px); border-top: 1px solid #584257; color: var(--quiet); font-size: 13px; }
-.library-footer p { margin: 0; }
-
 @media (max-width: 700px) {
   .library-hero { grid-template-columns: 1fr; min-height: 0; gap: 21px; }
   .library-featured { width: min(95%, 460px); justify-self: center; }

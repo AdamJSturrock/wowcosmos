@@ -9,6 +9,7 @@ import {
   tr,
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
+import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 
 const contact = '<a href="https://www.linkedin.com/in/adamsturrock/" target="_blank" rel="noopener noreferrer">message Adam Sturrock on LinkedIn</a>';
@@ -150,6 +151,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/src/policy.css">
   <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/site-footer.css">
   <script type="module" src="/src/site-nav.js"></script>
   ${privacyPage ? '<script type="module" src="/src/analytics.js"></script>' : ''}
 </head>
@@ -160,13 +162,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     <p class="policy-date">${updatedHtml}</p>
     ${content}
   </main>
-  <footer class="policy-footer">
-    <nav aria-label="${escape(tr('Site policies', locale))}">
-      <a href="${escape(localizePath('/terms/', locale))}"${privacyPage ? '' : ' aria-current="page"'}>${escape(tr('T&Cs', locale))}</a>
-      <a href="${escape(localizePath('/privacy/', locale))}"${privacyPage ? ' aria-current="page"' : ''}>${escape(tr('Privacy', locale))}</a>
-      <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${escape(tr('Report an issue', locale))}</button>
-    </nav>
-  </footer>
+  ${renderSiteFooter({ locale, basePath: path })}
 </body>
 </html>\n`;
 }

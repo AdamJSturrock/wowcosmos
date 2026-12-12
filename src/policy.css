@@ -14,7 +14,7 @@ body { margin: 0; background: var(--background); color: var(--text); font: 16px/
 a { color: var(--accent); text-underline-offset: .18em; }
 :focus-visible { outline: 2px solid #c9a6ff; outline-offset: 4px; }
 
-main, .policy-footer { width: min(720px, calc(100% - 36px)); margin: auto; }
+main { width: min(720px, calc(100% - 36px)); margin: auto; }
 main { padding-block: clamp(30px, 6vw, 64px); }
 h1 { margin: 0; font: 600 clamp(30px, 6vw, 46px)/1.15 Cinzel, Georgia, serif; font-size-adjust: from-font; }
 h2 { margin: 32px 0 6px; font-size: 20px; line-height: 1.35; font-size-adjust: from-font; }
@@ -24,6 +24,3 @@ p { margin: 0 0 12px; color: var(--muted); }
 .policy-preference label { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
 .policy-preference input { width: 20px; height: 20px; margin: 0; accent-color: #a787d9; }
 .policy-preference p { margin: 0; font-size: 14px; }
-.policy-footer { border-top: 1px solid var(--edge); }
-.policy-footer nav { display: flex; gap: 18px; padding-block: 14px 24px; }
-.policy-footer [aria-current="page"] { font-weight: 700; }

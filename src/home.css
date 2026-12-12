@@ -55,12 +55,6 @@ img { max-width: 100%; }
   outline-offset: 4px;
 }
 
-.home-footer-controls {
-  display: flex;
-  justify-content: center;
-  margin: 14px 0 12px;
-}
-
 .motion-toggle {
   display: inline-flex;
   align-items: center;
@@ -1359,41 +1353,6 @@ img { max-width: 100%; }
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-}
-
-.home-footer {
-  padding: 32px 0 42px;
-  border-top: 1px solid #79678f2e;
-  background: #0a0812;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13.5px;
-}
-.home-footer-inner {
-  width: var(--container);
-  margin: auto;
-}
-.home-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 18px;
-  margin-bottom: 14px;
-}
-.home-footer nav a {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 500;
-}
-.home-footer nav a:is(:hover, :focus-visible) {
-  color: var(--gold-bright);
-  text-decoration: underline;
-}
-.home-footer p {
-  margin: 6px auto 0;
-  max-width: 68ch;
-  font-size: 12.5px;
-  color: #9b8fae;
 }
 
 /* ── Responsive Breakpoints (320 / 390 / 768 / 1440) ───────────────────── */

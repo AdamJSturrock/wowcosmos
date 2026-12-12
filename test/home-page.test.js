@@ -76,7 +76,12 @@ test('the homepage lander links to Forever, Retail Midnight (/atlas/), Classic, 
   );
   assert.doesNotMatch(html, /Hunt 8 Hidden Starships|Earn 57 Achievements|800 Achievement Points|174 Zones/);
   assert.match(html, /fetchpriority="high"/);
-  assert.match(html, /data-motion-toggle/);
+  const footer = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(footer);
+  assert.match(footer, /data-motion-toggle/);
+  assert.match(footer, /aria-label="YouTube"/);
+  assert.match(footer, /aria-label="Adam Sturrock on LinkedIn"/);
+  assert.match(footer, /aria-label="GitHub"/);
   assert.match(html, /data-lang-switcher/);
   assert.match(html, /popovertarget="site-nav-menu"/);
   assert.match(html, /id="site-nav-menu"/);

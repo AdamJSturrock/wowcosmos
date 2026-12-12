@@ -16,6 +16,7 @@ import { bossRowKey, visibleShardCount } from '../src/model-catalog-counts.js';
 import { getShowcaseLore } from '../src/model-lore.js';
 import { dungeonInstances, instanceCatalog, raidInstances } from '../src/instances-data.js';
 import { formatTemplate } from './catalogue-page.js';
+import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from './render-social-card.js';
 
@@ -405,6 +406,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
   <meta name="twitter:image:alt" content="${escape(imageAlt)}">
   <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>
   <link rel="stylesheet" href="/src/site-nav.css">
+  <link rel="stylesheet" href="/src/site-footer.css">
   <link rel="stylesheet" href="/src/brand-icons.css">
   <link rel="stylesheet" href="/src/models.css">
   <script type="module" src="/src/analytics.js"></script>
@@ -1407,6 +1409,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </div>
     </dialog>
   </main>
+  ${renderSiteFooter({ locale, basePath: modelsPath })}
 
   ${renderDefaultModelDossier(locale, locModels)}
 </body>
