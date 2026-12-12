@@ -31,6 +31,8 @@ const questChain = '/quests/chains/defias-brotherhood/classic/';
 const westfall = '/classic/eastern-kingdoms/westfall/';
 const item = '/items/id/221095/';
 const stonevault = '/atlas/retail/the-stonevault/';
+const stonevaultBoss = 2582;
+const stonevaultEncounter = `${stonevault}?boss=${stonevaultBoss}`;
 const stormwind = '/midnight/eastern-kingdoms/elwynn-forest/stormwind-city/';
 const silvermoon = '/midnight/quelthalas/eversong-woods/silvermoon-city/';
 const achievement = '/wow-achievements/whelp-im-lost/';
@@ -66,14 +68,17 @@ const journeys = [
   ['Retail item → exact encounter → comparison', async ({ page, asset, socialImage }) => {
     const itemPage = await page(item);
     requireThat(/Shadowed Orator(?:’|'|&#39;|&apos;)s Tunic/.test(itemPage), 'Item 221095 has the wrong name');
-    requireThat(hasLink(itemPage, stonevault), 'Item 221095 lacks its Stonevault map link');
+    requireThat(hasLink(itemPage, stonevaultEncounter), 'Item 221095 lacks its exact Stonevault encounter link');
     requireThat(hasLink(itemPage, '/items/compare/?a=221095'), 'Item 221095 lacks its comparison link');
 
     const data = JSON.parse(await asset('/src/item-loot/7.json', /^application\/json\b/i));
     const [, encounters, gear] = data.items?.[221095] ?? [];
-    requireThat(encounters?.some(index => data.encounters?.[index]?.[3] === stonevault) && gear,
+    requireThat(encounters?.some(index => {
+      const encounter = data.encounters?.[index];
+      return encounter?.[3] === stonevault && encounter[6] === stonevaultBoss;
+    }) && gear,
       'Loot data is missing the Stonevault relationship or base stats');
-    await page(stonevault);
+    await page(stonevaultEncounter, stonevault);
 
     const compare = await page('/items/compare/?a=221176&b=221095', '/items/compare/');
     requireThat(attributes(compare, 'meta').some(({ name, content }) =>
