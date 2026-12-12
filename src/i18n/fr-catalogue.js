@@ -1,5 +1,6 @@
 export default {
   strings: {
+    "Find quest objectives and get past stuck steps": "Localisez les objectifs et débloquez les étapes de quête",
     "Works in the Archives": "Œuvres dans les Archives",
     "Digital comics": "Bandes dessinées numériques",
     "Read Warcraft issues online and find the places and characters behind each story.": "Lisez les bandes dessinées Warcraft en ligne et découvrez les lieux et les personnages de chaque histoire.",

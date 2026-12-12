@@ -26,8 +26,22 @@ function renderCategory({ id, label, icon }) {
 export function renderTriviaPage(origin) {
   const canonical = new URL(triviaPath, origin).href;
   const image = new URL('/social/trivia.png', origin).href;
+  const linkedData = {
+    '@context': 'https://schema.org',
+    '@type': ['WebApplication', 'VideoGame'],
+    name: 'WoWCosmos Trivia',
+    description,
+    url: canonical,
+    image,
+    applicationCategory: 'GameApplication',
+    genre: 'Trivia',
+    inLanguage: 'en',
+    isAccessibleForFree: true,
+  };
   return renderCataloguePage({
     page: 'WoWCosmos Trivia',
+    basePath: triviaPath,
+    localized: false,
     head: `
       <title>${escape(title)}</title>
       <meta name="description" content="${escape(description)}">
@@ -39,7 +53,8 @@ export function renderTriviaPage(origin) {
       <meta property="og:image" content="${escape(image)}">
       <meta property="og:image:alt" content="WoWCosmos Trivia with a celestial crest set with six jewels">
       <meta name="twitter:card" content="summary_large_image">
-      <meta name="twitter:image" content="${escape(image)}">`,
+      <meta name="twitter:image" content="${escape(image)}">
+      <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>`,
     assets: `
       <link rel="stylesheet" href="/src/trivia.css">
       <script type="module" src="/src/trivia.js"></script>`,

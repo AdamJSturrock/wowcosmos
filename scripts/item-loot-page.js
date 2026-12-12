@@ -65,6 +65,8 @@ export function itemLootShards() {
 export function renderItemLootPage(origin) {
   return renderCataloguePage({
     page: 'Items',
+    basePath: itemLootPath,
+    localized: false,
     head: `<title>Retail loot lookup · WoWCosmos</title>
   <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="${escape(new URL(itemLootPath, origin).href)}">`,

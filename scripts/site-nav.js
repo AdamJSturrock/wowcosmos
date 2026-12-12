@@ -15,6 +15,7 @@ import {
   modelsPath,
   newsPath,
   playPath,
+  questHelpPath,
   shipHuntPath,
   spacePath,
   storePath,
@@ -135,6 +136,14 @@ export const SITE_GAMES_ITEMS = [
 ];
 
 export const SITE_TOOLS_ITEMS = [
+  {
+    key: 'Quest Help',
+    label: 'Quest Help',
+    desc: 'Find quest objectives and get past stuck steps',
+    path: questHelpPath,
+    icon: 'book',
+    accent: 'gold',
+  },
   {
     key: 'Items',
     label: 'Items & Mounts',
@@ -286,7 +295,7 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
             <path d="M8 4.4 6.5 2.75M12 4.4l1.5-1.65M3 9.25h3.5M13.5 9.25H17M3.75 13l2.75-1.25M16.25 13l-2.75-1.25M3.75 5.75 6.5 7M16.25 5.75 13.5 7"/>
           </svg>
         </button>
-        ${renderLanguageSwitcher({ basePath: localized ? basePath : '/', locale, variant: 'catalogue' })}
+        ${localized ? renderLanguageSwitcher({ basePath, locale, variant: 'catalogue' }) : ''}
       </nav>
     </div>
   </header>`;

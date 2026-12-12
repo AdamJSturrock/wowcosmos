@@ -2,6 +2,7 @@ const contact = '<a href="" target="_blank" rel="noopener noreferrer">Adam Sturr
 
 export default {
   strings: {
+    "Find quest objectives and get past stuck steps": "Finde Questziele und löse Probleme bei einzelnen Schritten",
     "Works in the Archives": "Werke im Archiv",
     "Digital comics": "Digitale Comics",
     "Read Warcraft issues online and find the places and characters behind each story.": "Lies Warcraft-Comics online und entdecke die Schauplätze und Figuren ihrer Geschichten.",

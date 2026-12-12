@@ -42,6 +42,8 @@ import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import { expansionReleasePaths, renderExpansionReleasePage } from './scripts/expansion-pages.js';
 import { renderFaqPage } from './scripts/faq-page.js';
+import { questHelpPaths } from './scripts/quest-help-content.js';
+import { renderQuestHelpPage } from './scripts/quest-help-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
 import { itemPaths, renderItemsPage } from './scripts/items-page.js';
@@ -410,6 +412,12 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
     } else if (basePath === '/' || basePath === '/index.html') {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderHomePage(origin, locale));
+    } else if (questHelpPaths.includes(policyPath)) {
+      if (!basePath.endsWith('/')) {
+        response.writeHead(308, { Location: path + '/' + url.search }).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestHelpPage(policyPath, origin, locale));
     } else if (path === faqPath || path === faqPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
     } else if (path === basePath && itemPaths.includes(policyPath)) {

@@ -137,6 +137,8 @@ export function renderItemsPage(path, origin) {
   const image = new URL(visual ? `/og/model/${visual}.jpg` : '/social/home.png', origin).href;
   return renderCataloguePage({
     page: 'Items',
+    basePath: path,
+    localized: false,
     head: `
       <title>${escape(title)}</title>
       <meta name="description" content="${escape(description)}">

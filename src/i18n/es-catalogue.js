@@ -2,6 +2,7 @@ const contact = '<a href="" target="_blank" rel="noopener noreferrer">envía un 
 
 export default {
   strings: {
+    "Find quest objectives and get past stuck steps": "Encuentra los objetivos y resuelve los pasos atascados",
     "Works in the Archives": "Obras en el Archivo",
     "Digital comics": "Cómics digitales",
     "Read Warcraft issues online and find the places and characters behind each story.": "Lee cómics de Warcraft en línea y descubre los lugares y personajes de cada historia.",

@@ -4,6 +4,8 @@
 
 import { escape } from './cartography.js';
 import { itemPageForId } from './items-data.js';
+import { tr } from './i18n.js';
+import { questGuidePathFor } from './quest-help-links.js';
 import {
   GATHERING_CATEGORIES,
   GATHERING_CAT_BY_ID,
@@ -595,6 +597,7 @@ export function createGatheringController({
   let iconsLoading = false;
   let activeHit = null;
   let questRequest = 0;
+  let linkedQuestId = null;
   let lastEra = null;
   let lastPlace = null;
 
@@ -1211,7 +1214,9 @@ export function createGatheringController({
       </div>
     ` : '';
 
+    const guidePath = questGuidePathFor(questId, info.id);
     const qdActions = [
+      guidePath ? `<a class="gath-card-btn is-primary" href="${escape(guidePath)}">${escape(tr('Quest Help'))}</a>` : '',
       wayScript ? `<button type="button" class="gath-card-btn is-primary" data-gath-copy-quest-ways>Copy Quest /way</button>` : '',
       questWhUrl ? `<a class="gath-card-btn is-wh" href="${escape(questWhUrl)}" target="_blank" rel="noopener noreferrer">Wowhead ↗</a>` : '',
       `<button type="button" class="gath-card-btn" data-gath-clear-quest>Clear Quest</button>`,
@@ -1958,6 +1963,27 @@ export function createGatheringController({
     if (discovery.zoneId) onNavigateZone?.(discovery.zoneId);
   }
 
+  async function restoreLinkedQuest(questId, isCurrent) {
+    if (linkedQuestId != null && linkedQuestId !== questId) {
+      if (state.gathering.activeQuestId === linkedQuestId) {
+        state.gathering.activeQuestId = null;
+        if (activeHit?.kind === 'quest-dossier') closeNodeCard();
+        commit();
+      }
+      linkedQuestId = null;
+    }
+    if (questId == null) return;
+
+    const request = ++questRequest;
+    const { id } = shardForState(state.edition, state.expansion);
+    const quests = getCachedQuestShard(id) || await loadQuestShard(id).catch(() => null);
+    if (request !== questRequest || !isCurrent() || shardForState(state.edition, state.expansion).id !== id) return;
+    if (!getQuestById(quests, questId)) return;
+
+    linkedQuestId = questId;
+    applyFinderSelection({ kind: 'quest', questId });
+  }
+
   function sync() {
     const gs = state.gathering;
     const info = shardForState(state.edition, state.expansion);
@@ -1966,6 +1992,7 @@ export function createGatheringController({
     let needsRefresh = false;
     const place = currentPlace || state.region;
     if (lastEra !== null && era !== lastEra) {
+      linkedQuestId = null;
       isolateNode(null);
       gs.hoveredNodeId = null;
       gs.activeQuestId = null;
@@ -2039,5 +2066,6 @@ export function createGatheringController({
     getSelectedNodeKey,
     buildLoreResourcesHtml,
     applyFinderSelection,
+    restoreLinkedQuest,
   };
 }

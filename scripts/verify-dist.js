@@ -13,6 +13,7 @@ import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemPaths } from './items-page.js';
 import { itemLootShards } from './item-loot-page.js';
 import { newsPaths } from './atlas-news-page.js';
+import { questHelpPaths } from './quest-help-content.js';
 import { sectionSocialCards } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { socialCards } from './social-pages.js';
@@ -32,6 +33,10 @@ export function expectedDistPaths() {
     `${faqPath}index.html`,
     '/src/faq.css',
     '/src/faq.js',
+    '/src/quest-help.css',
+    '/src/quest-help.js',
+    '/src/quest-help-links.js',
+    ...LOCALES.flatMap(locale => questHelpPaths.map(path => `${localizePath(path, locale)}index.html`)),
     '/src/guides.css',
     '/src/guides.js',
     '/src/guide-class-chooser.css',

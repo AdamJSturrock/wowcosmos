@@ -42,6 +42,19 @@ export function instanceFloorSearch(search, floor) {
   return query ? `?${query}` : '';
 }
 
+export function questIdFromSearch(search) {
+  const [value, duplicate] = new URLSearchParams(search).getAll('quest');
+  return duplicate === undefined && /^[1-9]\d{0,8}$/.test(value ?? '') ? Number(value) : null;
+}
+
+export function clearQuestSearch(search) {
+  const params = new URLSearchParams(search);
+  if (!params.has('quest')) return search;
+  params.delete('quest');
+  const query = params.toString();
+  return query ? '?' + query : '';
+}
+
 export function tourSearch(search = '', tourId = null, stopId = null) {
   const params = new URLSearchParams(search);
   if (tourId) {

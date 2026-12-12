@@ -108,6 +108,7 @@ export default {
     "videos.playAria": "Reproducir {title}"
   },
   "strings": {
+    "Quest Help": "Ayuda con las misiones",
     "Close video player": "Cerrar el reproductor de vídeo",
     "No community artworks yet.": "Aún no hay obras de la comunidad.",
     "Artwork failed to load.": "No se pudo cargar la obra.",

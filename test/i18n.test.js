@@ -21,6 +21,7 @@ import { amazonListing, amazonStoreLink, bookPath } from '../src/library-paths.j
 import { booksById } from '../scripts/library-catalog.js';
 import { renderLibraryPage } from '../scripts/library-pages.js';
 import { renderHomePage } from '../scripts/home-page.js';
+import { renderSiteHeader } from '../scripts/site-nav.js';
 import { renderDigitalStorePage, renderStoreHubPage } from '../scripts/digital-store-page.js';
 import { merchandise, renderMerchandisePage } from '../scripts/merchandise-page.js';
 import { renderNotFoundPage } from '../scripts/not-found-page.js';
@@ -77,6 +78,14 @@ test('language changes preserve public filters, invitations, model choices and s
   for (const [base, source, expected] of cases) {
     assert.equal(languagePagePath(base, 'de', new URL(source, productionOrigin)), expected, source);
   }
+});
+
+test('the shared header shows the language switcher only when the page has translations', () => {
+  const englishOnlyHeader = renderSiteHeader({ page: 'WoW Guides', basePath: '/guides/', localized: false });
+  assert.doesNotMatch(englishOnlyHeader, /data-lang-switcher/);
+
+  const localizedHeader = renderSiteHeader({ page: 'Videos', basePath: '/videos/', locale: 'fr' });
+  assert.match(localizedHeader, /href="\/de\/videos\/"[^>]+data-locale-link="de"/);
 });
 
 test('atlas, addon and directory links reach the intended page in every language', () => {

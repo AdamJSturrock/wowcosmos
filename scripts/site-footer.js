@@ -16,6 +16,7 @@ import {
   modelsEmbedDocsPath,
   modelsPath,
   playPath,
+  questHelpPath,
   shipHuntPath,
   spacePath,
   storePath,
@@ -68,6 +69,7 @@ const footerGroups = [
     reportIssue: true,
     links: [
       ['Community', communityPath],
+      ['Quest Help', questHelpPath],
       ['WoW FAQ', faqPath, { englishOnly: true }],
       ['3D Model Embeds', modelsEmbedDocsPath],
       ['Store', storePath],

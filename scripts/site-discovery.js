@@ -11,6 +11,7 @@ import { guideRoutes } from './guide-catalogue.js';
 import { itemPaths } from './items-page.js';
 import { newsPaths } from './atlas-news-page.js';
 import { policyPages } from './policy-pages.js';
+import { questHelpPath, questHelpPaths } from './quest-help-content.js';
 import {
   addonPath,
   bossQuizPath,
@@ -67,6 +68,7 @@ function canonicalPaths() {
     storeDigitalPath,
     communityPath,
     ...archivePaths,
+    ...questHelpPaths,
     ...policyPages.keys(),
   ];
 }
@@ -214,6 +216,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 - [World of Warcraft Guides](${new URL(guidesPath, origin).href}): Browse game-edition guides and the illustrated Warcraft Field Guide to factions and notable characters.
 - [World of Warcraft expansion and patch history](${new URL(expansionsPath, origin).href}): Browse the launch timeline and content patches, with playable atlas destinations and additions by release.
+- [Quest help](${new URL(questHelpPath, origin).href}): Find quest objectives, map waypoints, and answers for missing NPCs or blocked steps.
 - [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
 - [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.
 - [Warcraft News](${new URL(newsPath, origin).href}): Read player-facing game updates with links to affected atlas locations.

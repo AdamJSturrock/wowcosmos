@@ -108,6 +108,7 @@ export default {
     "videos.playAria": "Riproduci {title}"
   },
   "strings": {
+    "Quest Help": "Aiuto per le missioni",
     "Close video player": "Chiudi il lettore video",
     "No community artworks yet.": "Non ci sono ancora opere della community.",
     "Artwork failed to load.": "Impossibile caricare l’opera.",

@@ -1,7 +1,7 @@
 import './about.js';
 import './report-issue.js';
 import { recordAtlasView, recordAudioTourEvent } from './analytics.js';
-import { atlasNavigationUrl, atlasRoute, atlasUrl, instanceFloorFromSearch, instanceFloorSearch, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from './atlas-url.js';
+import { atlasNavigationUrl, atlasRoute, atlasUrl, clearQuestSearch, instanceFloorFromSearch, instanceFloorSearch, questIdFromSearch, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from './atlas-url.js';
 import { waitForAtlasArtwork } from './atlas-loading.js';
 import { createFinder } from './finder.js';
 import { createMobileUx } from './mobile-ux.js';
@@ -1982,6 +1982,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   currentDetail = null;
   setMapStatus();
   const ready = renderPage(true, cinematicCut);
+  if (updateBrowserUrl && !state.cinematic) restoreQuestLink();
   if (!hash && !state.cinematic) worldsScene.showMap();
   return ready;
 }
@@ -2005,7 +2006,7 @@ function followPath(path, immediate = false, { tourNavigation = false, initialFl
   if (atlasRoute() !== path) {
     if (!lorePanel.hidden) setPlaceLore(false, false);
     ++streetViewRequest;
-    const search = instanceFloorSearch(streetViewSearch(tourSearch(location.search)), initialFloor);
+    const search = instanceFloorSearch(streetViewSearch(tourSearch(clearQuestSearch(location.search))), initialFloor);
     history.pushState({ atlasRoute: path }, '', atlasNavigationUrl(path, search));
     if (!keepIndexOpen) directory.scrollTop = 0;
     if (immediate && worldHandoff) clearWorldHandoff();
@@ -4625,6 +4626,15 @@ window.addEventListener('keydown', event => {
   }
   if (event.key === 'Escape' && !document.querySelector('dialog[open]') && indexOverlay.matches && !index.hidden) setIndex(false, index.contains(document.activeElement));
 });
+function restoreQuestLink() {
+  const params = new URLSearchParams(location.search);
+  const url = location.href;
+  const mapIsAvailable = state.region && !state.audioTour?.tour && !activeInstanceChart(state);
+  const otherOverlay = params.has('sv') || params.has('sv3d') || params.get('flight') === '1' || params.get('hunt') === '1';
+  const questId = mapIsAvailable && !otherOverlay ? questIdFromSearch(params) : null;
+  gatheringUI?.restoreLinkedQuest(questId, () => location.href === url && !state.cinematic && !state.audioTour?.tour);
+}
+
 function clearInvalidTourUrl() {
   if (!new URLSearchParams(location.search).has('tour')) return;
   const search = tourSearch(location.search);
