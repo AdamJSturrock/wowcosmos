@@ -28,6 +28,14 @@ test('search ranks exact titles first and folds accents, punctuation, aliases an
   assert.deepEqual(titles('zqxkj'), []);
 });
 
+test('the English route name helps find the corresponding translated atlas page', () => {
+  const french = prepareSearchIndex([
+    { url: '/fr/wrath/icecrown/', title: 'La Couronne de glace', type: 'atlas' },
+    { url: '/fr/gallery/?q=Icecrown+Gunship', title: 'Icecrown Gunship', type: 'gallery' },
+  ]);
+  assert.equal(searchIndex(french, 'Icecrown').results[0].title, 'La Couronne de glace');
+});
+
 test('search state validates parameters, generates share links and sorts stably', () => {
   assert.deepEqual(readSearchState(new URLSearchParams('q=%20test++name&type=bad&sort=bad&page=-1')), {
     query: 'test name', type: '', sort: 'relevance', page: 1,

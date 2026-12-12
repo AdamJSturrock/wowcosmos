@@ -78,8 +78,10 @@ function resultRow(entry) {
 
   const detail = element('span', 'search-result-detail');
   const meta = element('span', 'search-result-meta');
-  meta.append(element('span', 'search-result-type', searchTypeLabel(entry.type, locale)));
-  if (entry.context && entry.context !== entry.title) {
+  const typeLabel = searchTypeLabel(entry.type, locale);
+  meta.append(element('span', 'search-result-type', typeLabel));
+  if (entry.context && entry.context !== entry.title &&
+      entry.context.toLocaleLowerCase(locale) !== typeLabel.toLocaleLowerCase(locale)) {
     const context = element('span', 'search-result-context', entry.context);
     if (entry.lang) context.lang = entry.lang;
     meta.append(context);
@@ -115,7 +117,7 @@ for (const type of ['', ...searchTypes]) {
   const count = element('span', 'search-facet-count');
   button.replaceChildren(name, count);
   button.addEventListener('click', () => navigate({ type, page: 1 }));
-  filterButtons.set(type, { button, count, label });
+  filterButtons.set(type, { button, count });
   facetOptions.append(button);
 
   if (type) {
@@ -158,7 +160,7 @@ function renderMessage(body, actionLabel, action) {
 function renderFilters(results) {
   const counts = new Map();
   for (const record of results) counts.set(record.type, (counts.get(record.type) ?? 0) + 1);
-  for (const [type, { button, count, label }] of filterButtons) {
+  for (const [type, { button, count }] of filterButtons) {
     const quantity = type ? counts.get(type) ?? 0 : results.length;
     const visible = !type || quantity > 0 || type === state.type;
     count.textContent = formatNumber.format(quantity);
@@ -166,7 +168,6 @@ function renderFilters(results) {
     button.setAttribute('aria-pressed', String(type === state.type));
     const option = filterOptions.get(type);
     option.hidden = !visible;
-    option.textContent = `${label} (${formatNumber.format(quantity)})`;
   }
   typeSelect.value = state.type;
   sortSelect.value = state.sort;

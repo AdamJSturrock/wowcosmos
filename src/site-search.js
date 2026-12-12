@@ -49,9 +49,12 @@ export function prepareSearchIndex(records) {
       const folded = foldSearchText(word);
       if (folded.length >= 5 && !wordsByTitle.has(folded)) wordsByTitle.set(folded, word);
     }
+    const hasEntityPath = entry.type === 'atlas' || entry.type === 'guide';
+    const segment = entry.url.split(/[?#]/u)[0].split('/').filter(Boolean).at(-1);
     entries.push({
       entry,
       title,
+      routeName: hasEntityPath ? foldSearchText(segment) : '',
       titleWords: new Set(title.split(' ')),
       context: foldSearchText(entry.context),
       keywords: foldSearchText(Array.isArray(entry.keywords) ? entry.keywords.join(' ') : entry.keywords),
@@ -147,11 +150,15 @@ function rankedResults(entries, phrases) {
   const queries = phrases.map(phrase => [phrase, [...new Set(phrase.split(' '))]]);
   return entries.flatMap(record => {
     let score = 0;
-    for (const [phrase, words] of queries) score = Math.max(score, matchScore(record, phrase, words));
+    for (const [phrase, words] of queries) {
+      const titleScore = matchScore(record, phrase, words);
+      const routeScore = record.routeName === phrase ? 410 : record.routeName.startsWith(`${phrase} `) ? 120 : 0;
+      score = Math.max(score, titleScore, routeScore);
+    }
     const { entry } = record;
     if (!score) return [];
-    // Prefer editorial and atlas destinations to a model, all else being equal.
-    return [{ entry, score: score + (entry.type === 'model' ? 0 : 3) }];
+    const editorial = entry.type === 'atlas' || entry.type === 'guide';
+    return [{ entry, score: score + (editorial ? 12 : 0) }];
   })
     .sort((left, right) => right.score - left.score || left.entry.title.length - right.entry.title.length ||
       (left.entry.url < right.entry.url ? -1 : 1))

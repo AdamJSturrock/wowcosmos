@@ -331,7 +331,19 @@
   .search-page-count { display: inline; }
 }
 
+@media (max-width: 680px) {
+  .search-hero--submitted p { display: none; }
+  .search-hero--submitted .search-hero-inner { padding-block: 23px; }
+  .search-hero--submitted .search-form { margin-block-start: 17px; }
+}
+
 @media (max-width: 360px) {
+  .search-controls { grid-template-columns: minmax(0, 1fr); }
+  .search-controls label,
+  .search-controls label.search-mobile-type {
+    align-items: center;
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
   .search-form > svg { display: none; }
   .search-form { grid-template-columns: 0 minmax(0, 1fr) auto auto; }
   .search-submit { display: grid; min-inline-size: 48px; place-items: center; padding-inline: 10px; }

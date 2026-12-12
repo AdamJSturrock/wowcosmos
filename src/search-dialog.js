@@ -73,8 +73,9 @@ function suggestionLink(result, index, query, locale) {
   if (result.lang) title.lang = result.lang;
   appendHighlightedTitle(title, result.title, query, locale);
   const metadata = element('span', 'site-search-suggestion-meta');
-  metadata.textContent = searchTypeLabel(result.type, locale);
-  if (result.context) {
+  const typeLabel = searchTypeLabel(result.type, locale);
+  metadata.textContent = typeLabel;
+  if (result.context && result.context.toLocaleLowerCase(locale) !== typeLabel.toLocaleLowerCase(locale)) {
     const context = document.createElement('span');
     context.textContent = result.context;
     if (result.lang) context.lang = result.lang;
