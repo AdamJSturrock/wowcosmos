@@ -234,7 +234,20 @@
 .guide-gear-table tbody th { color: var(--guide-accent); }
 .guide-prose .guide-class-resource { display: inline-block; margin-top: .55rem; font-size: .9rem; font-weight: 700; text-underline-offset: .18em; }
 
-@media (max-width: 540px) {
-  .guide-gear-table { font-size: .84rem; }
-  .guide-gear-table :is(th, td) { padding: .44rem; }
+.guide-gear-label { display: none; }
+
+@media (max-width: 620px) {
+  .guide-gear-table { display: block; }
+  .guide-gear-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .guide-gear-table tbody { display: grid; gap: .7rem; }
+  .guide-gear-table tbody tr { display: grid; gap: .35rem; padding: .82rem; background: var(--guide-panel); border: 1px solid var(--guide-border); border-radius: 8px; }
+  .guide-gear-table :is(th, td) { display: block; padding: 0; border: 0; }
+  .guide-gear-table tbody th { font-size: 1rem; }
+  .guide-gear-label { display: inline; margin-inline-end: .5em; font-size: .82em; font-weight: 700; color: var(--guide-muted); }
 }

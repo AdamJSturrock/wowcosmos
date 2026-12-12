@@ -111,7 +111,7 @@ test('class guides link to new specialization and gear articles, and Mythic+ lin
   }
   const gearPath = '/guides/tbc-classic/beast-mastery-hunter-gearing/';
   const gear = renderGuidesPage(gearPath, productionOrigin);
-  assert.match(gear, /<table class="guide-gear-table">/);
+  assert.match(gear, /<table class="guide-gear-table" role="table"/);
   assert.ok(renderGuidesPage('/guides/tbc-classic/classes/', productionOrigin).includes(gearPath));
   assert.ok(renderGuidesPage('/guides/tbc-classic/gearing/', productionOrigin).includes(gearPath));
   const toolPath = '/guides/retail/mythic-plus-spec-usage/';

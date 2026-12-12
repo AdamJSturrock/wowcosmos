@@ -227,10 +227,13 @@ function articleTool(guide) {
     heading: 'Gear targets by source',
     markup: `<section id="guide-gear-targets" aria-labelledby="guide-gear-heading">
       <h2 id="guide-gear-heading">Gear targets by source</h2>
-      <table class="guide-gear-table">
-        <thead><tr><th scope="col">Item</th><th scope="col">Where to get it</th><th scope="col">When to use it</th></tr></thead>
-        <tbody>${guide.comparisons.map(({ item, source, why }) =>
-          `<tr><th scope="row">${escape(item)}</th><td>${escape(source)}</td><td>${escape(why)}</td></tr>`).join('')}</tbody>
+      <table class="guide-gear-table" role="table" aria-labelledby="guide-gear-heading">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Item</th><th scope="col" role="columnheader">Where to get it</th><th scope="col" role="columnheader">When to use it</th></tr></thead>
+        <tbody role="rowgroup">${guide.comparisons.map(({ item, source, why }) => `<tr role="row">
+          <th scope="row" role="rowheader">${escape(item)}</th>
+          <td role="cell"><span class="guide-gear-label" aria-hidden="true">Source</span>${escape(source)}</td>
+          <td role="cell"><span class="guide-gear-label" aria-hidden="true">When to use it</span>${escape(why)}</td>
+        </tr>`).join('')}</tbody>
       </table>
     </section>`,
   };
@@ -256,7 +259,7 @@ function renderGuide(edition, guide, crumbs, fieldGuide, tool) {
     ? ['Browse Mists Classic talent planners', talentDirectory.path]
     : featuredGuide;
   const featuredLink = feature
-    ? `<p class="guide-feature"><a href="${escape(feature[1])}">${escape(feature[0])} <span aria-hidden="true">→</span></a></p>`
+    ? `<p class="guide-feature"><a href="${escape(feature[1])}">${escape(feature[0])}</a></p>`
     : '';
   const classChooser = guide.slug === 'classes' ? renderGuideClassChooser(edition.id, edition.guides) : '';
   return renderArticle({ ...guide, crumbs, edition, quickLink, tool, beforeSections: featuredLink + classChooser, afterSections: `
