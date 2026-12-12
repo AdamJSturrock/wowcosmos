@@ -203,7 +203,7 @@ function filmSpotlight(work, locale) {
     ${image ? `<span class="archive-spotlight-media">${art(image, { eager: true })}</span>` : ''}
     <span class="archive-spotlight-copy">
       <span class="archive-spotlight-kicker">${escape(archiveText('Featured film', locale))}${duration ? ` <span>${escape(duration)}</span>` : ''}</span>
-      <strong>${escape(tr(work.title, locale))}</strong>
+      <strong>${escape(archiveText(work.title, locale))}</strong>
       ${work.credit ? `<span class="archive-spotlight-credit">${escape(work.credit)}</span>` : ''}
       <span class="archive-spotlight-cta">${brandIcon('play', { size: 17 })} ${escape(archiveText('Watch film', locale))} <span aria-hidden="true">→</span></span>
     </span>
@@ -426,7 +426,7 @@ function seriesNavigation(work, locale) {
   if (!previous && !next) return '';
   return `<nav class="archive-issue-nav" id="archive-issues" aria-label="${escape(archiveText('Issue navigation', locale))}">
     ${[[previous, 'Previous issue'], [next, 'Next issue']].map(([item, label]) => item
-      ? `<a href="${escape(archiveWorkPath(item.id, locale))}"><span>${escape(archiveText(label, locale))}</span><strong>${escape(tr(item.title, locale))}</strong></a>`
+      ? `<a href="${escape(archiveWorkPath(item.id, locale))}"><span>${escape(archiveText(label, locale))}</span><strong>${escape(archiveText(item.title, locale))}</strong></a>`
       : '').join('')}
   </nav>`;
 }

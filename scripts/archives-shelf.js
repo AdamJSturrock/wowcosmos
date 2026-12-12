@@ -56,7 +56,7 @@ function renderShelfWork(work, locale) {
     <a class="archives-shelf-work" href="${escape(archiveWorkPath(work.id, locale))}">
       <span class="archives-shelf-art" aria-hidden="true">${visual}</span>
       <span class="archives-shelf-work-copy">
-        <strong>${escape(tr(work.title, locale))}</strong>
+        <strong>${escape(archiveText(work.title, locale))}</strong>
         ${detail ? `<small>${escape(detail)}</small>` : ''}
       </span>
       <span class="archives-shelf-arrow" aria-hidden="true">↗</span>

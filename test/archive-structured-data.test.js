@@ -31,7 +31,7 @@ test('the Archives hub links ordered, localized collections and works to its Col
   assert.deepEqual(page.mainEntity.map(ref => ref['@id']), lists.map(list => list['@id']));
   assert.deepEqual(lists[0].itemListElement.map(({ position, item }) => [position, item.name, item.url]), [
     [1, film.title, `${origin}${archiveWorkPath(film.id, 'fr')}`],
-    [2, comic.title, `${origin}${archiveWorkPath(comic.id, 'fr')}`],
+    [2, 'Retrouvailles', `${origin}${archiveWorkPath(comic.id, 'fr')}`],
   ]);
   assert.equal(lists[1].itemListElement[0].item.url, `${origin}/fr/archives/collections/comics/`);
 });

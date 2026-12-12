@@ -26,6 +26,7 @@ test('Archives offers search, real collection links and a watchable feature befo
 test('comic notes, issue navigation and localized reader are connected in the same work page', () => {
   const html = renderArchiveRoute('/archives/three-sisters/', origin, 'fr');
   const record = html.slice(html.indexOf('<article class="archive-detail-record"'));
+  assert.match(record, /<h1>Retrouvailles<\/h1>/);
   assert.match(record, /href="https:\/\/worldofwarcraft\.blizzard\.com\/fr-fr\/media\/comic\/three-sisters"/);
   assert.ok(record.indexOf('/fr-fr/media/comic/three-sisters') < record.indexOf('class="archive-detail-figure"'));
   assert.ok(graphFor(html).some(node => node['@type'] === 'ComicIssue'));
