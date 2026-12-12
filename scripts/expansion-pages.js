@@ -1,7 +1,9 @@
 import { escape } from '../src/cartography.js';
 import { booksById } from './library-catalog.js';
-import { bookPath, expansionsPath } from '../src/library-paths.js';
+import { bookPath, dataAtlasPath, expansionsPath, guidesPath, newsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 import { expansionReleases } from './expansion-release-data.js';
 
 const directoryTitle = 'World of Warcraft expansions and patches';
@@ -68,30 +70,47 @@ function renderActions({ atlasHref, replayHref }) {
 }
 
 function renderDirectory() {
+  const launches = [...expansionReleases].reverse();
   return `<div class="release-pages">
     <header class="release-hero release-hero--directory">
       <img class="release-hero-art" src="${catalogueArt}" width="1920" height="1080" alt="">
       <div class="release-width release-hero-inner">
         <h1>${directoryTitle}</h1>
         <p class="release-lead">${directoryDescription}</p>
+        <div class="release-actions">
+          <a class="library-button" href="#expansion-timeline">Browse releases <span aria-hidden="true">↓</span></a>
+          <a class="release-replay" href="${newsPath}">Latest Warcraft news <span aria-hidden="true">→</span></a>
+        </div>
       </div>
     </header>
     <div class="release-width release-body">
-      <ul class="release-directory" aria-label="Expansion and game launches">
-        ${[...expansionReleases].reverse().map(expansion => {
+      <section class="release-directory-section" id="expansion-timeline" aria-labelledby="release-timeline-title">
+        <div class="release-timeline-heading">
+          <h2 id="release-timeline-title">Launch timeline</h2>
+          <span>Newest first</span>
+        </div>
+        <ul class="release-directory">
+        ${launches.map(expansion => {
     const url = pathFor(expansion);
     const patches = expansion.patches.length;
     return `<li class="release-card">
           <img src="${artFor(expansion)}" width="1280" height="720" loading="lazy" decoding="async" alt="">
           <div class="release-card-copy">
             <p class="release-meta">${when(expansion)} <span aria-hidden="true">·</span> ${releaseKind(expansion)}</p>
-            <h2><a href="${escape(url)}">${escape(expansion.name)}</a></h2>
+            <h3><a href="${escape(url)}">${escape(expansion.name)}</a></h3>
             <p>${escape(expansion.summary)}</p>
             ${patches ? `<a class="release-secondary-link" href="${escape(url)}#patches">${patches} ${patches === 1 ? 'patch' : 'patches'} <span aria-hidden="true">→</span></a>` : ''}
           </div>
         </li>`;
   }).join('')}
-      </ul>
+        </ul>
+      </section>
+      <nav class="release-pager" aria-label="More Warcraft history">
+        <ul>
+          <li><a href="${dataAtlasPath}"><span>Quests, encounters and maps</span><strong>Azeroth by the Numbers</strong></a></li>
+          <li><a href="${guidesPath}"><span>What to play</span><strong>World of Warcraft Guides</strong></a></li>
+        </ul>
+      </nav>
     </div>
   </div>`;
 }
@@ -106,7 +125,7 @@ function renderStats(stats, preview = false) {
     return `<div><dt>${escape(label)}</dt><dd>${escape(count)}</dd></div>`;
   }).join('');
   if (preview) return `<dl class="release-patch-stats">${terms}</dl>`;
-  return `<section class="release-section" aria-labelledby="release-stats-title">
+  return `<section class="release-section" id="content-added" aria-labelledby="release-stats-title">
     <h2 id="release-stats-title">Content added</h2>
     <dl class="release-stats">${terms}</dl>
     <p class="release-stat-note">Counts cover the additions confirmed for this release.</p>
@@ -115,7 +134,7 @@ function renderStats(stats, preview = false) {
 
 function renderHighlights(highlights, patch) {
   if (!highlights?.length) return '';
-  return `<section class="release-section" aria-labelledby="release-highlights-title">
+  return `<section class="release-section" id="highlights" aria-labelledby="release-highlights-title">
     <h2 id="release-highlights-title">${patch ? 'What changed' : 'Launch highlights'}</h2>
     <ul class="release-highlights">${highlights.map(highlight => `<li>${escape(highlight)}</li>`).join('')}</ul>
   </section>`;
@@ -130,7 +149,7 @@ function renderDestinations({ locations, characters, instances, bookId }) {
     ['Related reading', book && [{ label: book.title, href: bookPath(book.id) }]],
   ].filter(([, entries]) => entries?.length);
   if (!groups.length) return '';
-  return `<section class="release-section" aria-labelledby="release-explore-title">
+  return `<section class="release-section" id="release-explore" aria-labelledby="release-explore-title">
     <h2 id="release-explore-title">Explore this release</h2>
     <div class="release-destinations">
       ${groups.map(([title, entries]) => `<div class="release-destination">
@@ -188,6 +207,16 @@ function renderPager(neighbors, overviewPath) {
 function renderDetail({ expansion, patch, heading, crumbs, imagePath }) {
   const release = patch ?? expansion;
   const atlasHref = release.atlasHref || release.locations?.[0]?.href || release.instances?.[0]?.href;
+  const stats = renderStats(release.stats);
+  const highlights = renderHighlights(release.highlights, patch);
+  const destinations = renderDestinations(release);
+  const history = patch ? '' : renderPatchHistory(expansion);
+  const jumps = [
+    [stats, 'content-added', 'Content added'],
+    [highlights, 'highlights', patch ? 'What changed' : 'Launch highlights'],
+    [destinations, 'release-explore', 'Explore this release'],
+    [history, 'patches', 'Patch history'],
+  ].filter(([section]) => section);
   return `<article class="release-pages" aria-labelledby="release-title">
     <header class="release-hero">
       <img class="release-hero-art" src="${escape(imagePath)}" width="1280" height="720" alt="">
@@ -200,10 +229,13 @@ function renderDetail({ expansion, patch, heading, crumbs, imagePath }) {
       </div>
     </header>
     <div class="release-width release-body">
-      ${renderStats(release.stats)}
-      ${renderHighlights(release.highlights, patch)}
-      ${renderDestinations(release)}
-      ${patch ? '' : renderPatchHistory(expansion)}
+      ${jumps.length > 1 ? `<nav class="release-jumps" aria-label="On this page">
+        ${jumps.map(([, id, label]) => `<a href="#${id}">${label}</a>`).join('')}
+      </nav>` : ''}
+      ${stats}
+      ${highlights}
+      ${destinations}
+      ${history}
       ${renderRelated(expansion, patch)}
     </div>
   </article>`;
@@ -215,11 +247,13 @@ export function renderExpansionReleasePage(path, origin) {
   if (!isIndex && !expansion) return null;
 
   const heading = patch ? patchName(patch) : expansion?.name ?? directoryTitle;
-  const title = patch ? `WoW ${heading}` : expansion ? `${heading} launch and patch history` : heading;
-  const description = patch?.summary ?? expansion?.summary ?? directoryDescription;
+  const title = patch ? `${expansion.name} ${heading}` : expansion ? `${heading} launch and patch history` : heading;
+  const description = patch?.metaDescription ?? expansion?.metaDescription ?? directoryDescription;
   const canonical = new URL(path, origin).href;
-  const imagePath = expansion ? artFor(expansion) : catalogueArt;
-  const image = new URL(expansion ? imagePath : '/social/home.png', origin).href;
+  const imagePath = expansion?.id === 'the-war-within' && patch?.version === '11.2'
+    ? '/src/lore-karesh.webp'
+    : expansion ? artFor(expansion) : catalogueArt;
+  const image = new URL(imagePath, origin).href;
   const crumbs = [
     { name: 'Home', path: '/' },
     { name: 'Expansions and patches', path: expansionsPath },
@@ -227,6 +261,9 @@ export function renderExpansionReleasePage(path, origin) {
   if (expansion) crumbs.push({ name: expansion.name, path: pathFor(expansion) });
   if (patch) crumbs.push({ name: `Patch ${patch.version}`, path });
 
+  const keywords = patch ? [expansion.name, 'Patch ' + patch.version, patch.name]
+    : expansion ? [expansion.name, 'WoW expansion release date', 'WoW patch history']
+    : ['World of Warcraft expansions', 'WoW patch history', 'World of Warcraft release dates'];
   const linkedData = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -237,6 +274,7 @@ export function renderExpansionReleasePage(path, origin) {
         url: canonical,
         description,
         inLanguage: 'en',
+        keywords: keywords.join(', '),
         image,
         breadcrumb: { '@id': canonical + '#breadcrumb' },
         isPartOf: expansion ? { '@id': new URL(patch ? pathFor(expansion) : expansionsPath, origin).href } : undefined,
@@ -267,18 +305,10 @@ export function renderExpansionReleasePage(path, origin) {
     page: 'WoW Expansions',
     basePath: path,
     localized: false,
-    head: `
-      <title>${escape(title)} · WoWCosmos</title>
-      <meta name="description" content="${escape(description)}">
-      <link rel="canonical" href="${escape(canonical)}">
-      <meta property="og:site_name" content="WoWCosmos">
-      <meta property="og:type" content="website">
-      <meta property="og:title" content="${escape(title)}">
-      <meta property="og:description" content="${escape(description)}">
-      <meta property="og:url" content="${escape(canonical)}">
-      <meta property="og:image" content="${escape(image)}">
-      <meta name="twitter:card" content="summary_large_image">
-      <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>`,
+    head: renderEditorialHead({
+      origin, path, title: title + ' · WoWCosmos', socialTitle: title, description,
+      image: pageSocialCard(path), keywords, schema: linkedData,
+    }),
     assets: '<link rel="stylesheet" href="/src/expansion-pages.css">',
     body: isIndex ? renderDirectory() : renderDetail({ expansion, patch, heading, crumbs, imagePath }),
   });

@@ -3,8 +3,10 @@ import { escape } from '../src/cartography.js';
 import { faqPath, triviaPath } from '../src/library-paths.js';
 import { triviaCategories, triviaDifficulties } from '../src/trivia-game.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 
-const title = 'WoWCosmos Trivia · World of Warcraft Quiz';
+const title = 'World of Warcraft Trivia Quiz · WoWCosmos';
 const description = 'Earn six seals in a World of Warcraft quiz covering lore, maps, bosses, abilities, characters, and the cosmos. Play on Tavern Regular, Lorekeeper, or Loremaster.';
 
 function renderDifficulty({ id, title, label }) {
@@ -36,14 +38,14 @@ function renderSeal({ id, label, icon }, earned = false) {
 
 export function renderTriviaPage(origin) {
   const canonical = new URL(triviaPath, origin).href;
-  const image = new URL('/social/trivia.png', origin).href;
+  const image = pageSocialCard(triviaPath);
   const linkedData = {
-    '@context': 'https://schema.org',
+    '@id': `${canonical}#game`,
     '@type': ['WebApplication', 'VideoGame'],
     name: 'WoWCosmos Trivia',
     description,
     url: canonical,
-    image,
+    image: new URL(image.path, origin).href,
     applicationCategory: 'GameApplication',
     genre: 'Trivia',
     inLanguage: 'en',
@@ -53,19 +55,14 @@ export function renderTriviaPage(origin) {
     page: 'WoWCosmos Trivia',
     basePath: triviaPath,
     localized: false,
-    head: `
-      <title>${escape(title)}</title>
-      <meta name="description" content="${escape(description)}">
-      <link rel="canonical" href="${escape(canonical)}">
-      <meta property="og:type" content="website">
-      <meta property="og:title" content="${escape(title)}">
-      <meta property="og:description" content="${escape(description)}">
-      <meta property="og:url" content="${escape(canonical)}">
-      <meta property="og:image" content="${escape(image)}">
-      <meta property="og:image:alt" content="WoWCosmos Trivia with a celestial crest set with six jewels">
-      <meta name="twitter:card" content="summary_large_image">
-      <meta name="twitter:image" content="${escape(image)}">
-      <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>`,
+    head: renderEditorialHead({
+      origin, path: triviaPath, title, description, image,
+      schemaName: linkedData.name,
+      keywords: ['Warcraft trivia', 'World of Warcraft quiz', 'Warcraft lore quiz'],
+      mainEntity: { '@id': linkedData['@id'] },
+      breadcrumbs: [{ name: 'WoWCosmos', path: '/' }, { name: linkedData.name, path: triviaPath }],
+      schema: [linkedData],
+    }),
     assets: `
       <link rel="stylesheet" href="/src/trivia.css">
       <script type="module" src="/src/trivia.js"></script>`,

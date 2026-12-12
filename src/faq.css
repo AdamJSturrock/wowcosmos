@@ -62,7 +62,16 @@
 .faq-search-field input::placeholder { color: var(--faq-muted); opacity: 1; }
 .faq-content { padding-block: 1.5rem 4.5rem; }
 .faq-categories { display: flex; flex-wrap: wrap; gap: .55rem; }
-.faq-database-links { margin-bottom: 1.2rem; }
+.faq-next {
+  margin-block-start: clamp(2rem, 5vw, 3.5rem);
+  padding-block-start: 1.3rem;
+  border-top: 1px solid #79678f63;
+}
+.faq-next h2 {
+  margin: 0 0 .75rem;
+  color: var(--gold);
+  font: 700 1.3rem / 1.35 var(--heading);
+}
 .faq-categories a, .faq-empty button {
   display: inline-flex;
   align-items: center;
@@ -144,8 +153,22 @@
 
 @media (max-width: 640px) {
   .faq-hero {
+    padding-block: 1.75rem;
     background:
       linear-gradient(90deg, #10101aed 0%, #151222c4 64%, #1512228c),
       #181524 url('/src/home-hero-cosmos.webp') 65% center / cover no-repeat;
   }
+  .faq-hero p { margin-top: .6rem; }
+  .faq-search { margin-top: 1rem; }
+  .faq-content { padding-top: .85rem; }
+  .faq-categories[data-faq-categories] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px;
+    margin-inline: -4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--faq-edge) transparent;
+  }
+  .faq-categories[data-faq-categories] a { flex: none; }
+  .faq-group { margin-top: 1.15rem; }
 }

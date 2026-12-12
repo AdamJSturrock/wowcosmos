@@ -2,6 +2,8 @@ import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { dataAtlasPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 
 const pageTitle = 'Azeroth by the Numbers';
 const pageDescription = 'Explore World of Warcraft through its quests, raids, city population estimates, expansion history, and the maps that tie them together.';
@@ -229,7 +231,6 @@ function renderGroup(group, reports) {
 
 export function renderDataAtlasPage(origin, reports) {
   const canonical = new URL(dataAtlasPath, origin).href;
-  const shareImage = new URL(heroImage, origin).href;
   const availableGroups = groups.filter(group => group.id === 'signals' || reports.some(report => report.group === group.id));
   const quests = reports.find(report => report.id === 'quests-by-expansion');
   const instances = reports.find(report => report.id === 'how-wow-grew');
@@ -238,24 +239,40 @@ export function renderDataAtlasPage(origin, reports) {
     page: pageTitle,
     basePath: dataAtlasPath,
     localized: false,
-    head: `<title>${pageTitle} · WoWCosmos</title>
-      <meta name="description" content="${escape(pageDescription)}">
-      <link rel="canonical" href="${escape(canonical)}">
-      <meta property="og:type" content="website">
-      <meta property="og:title" content="${pageTitle} · WoWCosmos">
-      <meta property="og:description" content="${escape(pageDescription)}">
-      <meta property="og:url" content="${escape(canonical)}">
-      <meta property="og:image" content="${escape(shareImage)}">
-      <meta property="og:image:alt" content="A silver astronomical instrument above a starlit map table">
-      <meta name="twitter:card" content="summary_large_image">
-      <meta name="twitter:image" content="${escape(shareImage)}">`,
+    head: renderEditorialHead({
+      origin,
+      path: dataAtlasPath,
+      title: `${pageTitle} · World of Warcraft Data Atlas`,
+      description: pageDescription,
+      image: pageSocialCard(dataAtlasPath),
+      schemaName: pageTitle,
+      breadcrumbs: [{ name: 'Home', path: '/' }, { name: pageTitle, path: dataAtlasPath }],
+      keywords: ['World of Warcraft data atlas', 'Azeroth population estimates', 'WoW quest and raid counts', 'Warcraft expansion history'],
+      schema: [{
+        '@type': 'CollectionPage',
+        '@id': canonical + '#webpage',
+        name: pageTitle,
+        url: canonical,
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: reports.map(({ id, title }, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: title,
+            url: new URL('#' + id, canonical).href,
+          })),
+        },
+      }],
+    }),
     assets: `<link rel="stylesheet" href="/src/data-atlas.css">
       <script type="module" src="/src/data-atlas.js"></script>`,
     body: `<div class="data-atlas">
       <header class="data-atlas-hero">
         <img class="data-atlas-hero-art" src="${heroImage}" width="1536" height="1024" alt="" decoding="async" fetchpriority="high">
         <div class="data-atlas-width data-atlas-hero-copy">
-          <p class="data-atlas-kicker">WoWCosmos Data Atlas</p>
+          <nav class="data-atlas-kicker" aria-label="Breadcrumb">
+            <a href="/">Home</a> <span aria-hidden="true">›</span> <span aria-current="page">Data Atlas</span>
+          </nav>
           <h1>Azeroth <span>by the Numbers</span></h1>
           <p>Count the quests, trace the cities, and see what each expansion changed.</p>
           <div class="data-atlas-hero-actions">

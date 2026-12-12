@@ -36,7 +36,8 @@ import { renderPlayPage } from './scripts/play-page.js';
 import { renderSpacePage } from './scripts/space-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
-import { gallerySocialCard, renderGalleryPage } from './scripts/gallery-page.js';
+import { renderGalleryPage } from './scripts/gallery-page.js';
+import { pageSocialCards } from './scripts/page-social-cards.js';
 import { renderTriviaPage } from './scripts/trivia-page.js';
 import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
@@ -91,6 +92,7 @@ let lootShards;
 const coverVariants = new Map();
 const publishedMaps = new Map();
 const staticFiles = new Map();
+const pageSocialCardByImage = new Map(pageSocialCards.map(card => [card.path, card]));
 const devLeaderboardKv = createMemoryKv();
 const localPartyShardCache = new Map();
 async function localPartyShardLoader(shardId) {
@@ -439,6 +441,7 @@ async function handleRequest(request, response) {
   const cover = /^\/covers\/([a-z0-9-]+)-(256|512)\.webp$/.exec(path);
   const entry = socialPageForPath(basePath);
   const card = socialCardForPath(path);
+  const pageCard = pageSocialCardByImage.get(path);
   const origin = process.env.SITE_ORIGIN || localOrigin;
   try {
     const archive = renderArchiveRoute(policyPath, origin, locale);
@@ -510,9 +513,9 @@ async function handleRequest(request, response) {
       const { renderLandingCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderLandingCard(root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
-    } else if (path === gallerySocialCard.path) {
+    } else if (pageCard) {
       const { renderSectionCard } = await import('./scripts/render-social-card.js');
-      const buffer = await renderSectionCard(gallerySocialCard, root);
+      const buffer = await renderSectionCard(pageCard, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
     } else if (policyPages.has(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin, locale));

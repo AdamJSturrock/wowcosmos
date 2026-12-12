@@ -400,6 +400,9 @@ function destinationIndex() {
       entry.description = summary(inst.summary);
     }
     entries.push(entry);
+    if (region.id === 'deadmines') {
+      instanceEraHashes.push(['#classic/deadmines', entry], ['#deadmines', entry]);
+    }
     for (const exp of expansions) {
       if (exp.regions && availableAtExpansion(exp, region.id)) {
         instanceEraHashes.push([`#retail/era/${exp.id}/${region.id}`, entry]);

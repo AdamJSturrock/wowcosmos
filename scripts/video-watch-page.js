@@ -1,10 +1,11 @@
 import { archiveWorkPath } from '../src/archives-catalog.js';
 import { escape } from '../src/cartography.js';
-import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
+import { DEFAULT_LOCALE, localizePath, tr } from '../src/i18n.js';
 import { videosPath, videoWatchPath } from '../src/library-paths.js';
 import { creatorById, youtubePlayerUrl, youtubeThumbUrl, youtubeWatchUrl } from '../src/lore-videos.js';
 import { archiveContextForPath, renderArchiveExhibitLink } from './archive-destination-context.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
 import { watchDetails, watchText } from './video-watch-details.js';
 import { transcriptFor } from './video-watch-transcripts.js';
 import { renderWatchAtlas, renderWatchBooks, renderWatchCharacters, renderWatchNext, renderWatchTours } from './video-watch-resources.js';
@@ -96,7 +97,6 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, opt
 
 
   const data = {
-    '@context': 'https://schema.org',
     '@type': 'VideoObject',
     '@id': `${url}#video`,
     name,
@@ -121,20 +121,19 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, opt
     },
   };
 
-  const head = `<title>${escape(title)}</title>
-  <meta name="description" content="${escape(description)}">
-  <link rel="canonical" href="${escape(url)}">
-${alternateLinksHtml(basePath, origin).join('\n')}
-  <meta property="og:type" content="video.other">
-  <meta property="og:site_name" content="WoWCosmos">
-${ogLocaleMetaHtml(locale).join('\n')}
-  <meta property="og:title" content="${escape(title)}">
-  <meta property="og:description" content="${escape(description)}">
-  <meta property="og:url" content="${escape(url)}">
-  <meta property="og:image" content="${escape(thumbnailUrl)}">
-  <meta property="og:image:alt" content="${escape(name)}">
-  <meta name="twitter:card" content="summary_large_image">
-  ${video.uploadDate ? `<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>` : ''}`;
+  const videoDirectory = tr('Warcraft lore videos', locale);
+  const head = renderEditorialHead({
+    origin, path: basePath, locale, localized: true, title, description,
+    image: { path: thumbnailUrl, type: 'image/jpeg', alt: name },
+    ogType: 'video.other', schemaName: name,
+    keywords: [...new Set([name, videoDirectory, ...(video.series ? [tr(video.series, locale)] : [])])],
+    breadcrumbs: [
+      { name: videoDirectory, path: localizePath(videosPath, locale) },
+      { name, path: url },
+    ],
+    mainEntity: video.uploadDate ? { '@id': data['@id'] } : undefined,
+    schema: video.uploadDate ? [data] : [],
+  });
 
   return renderCataloguePage({
     page: 'Videos',
@@ -149,7 +148,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
       </header>
       <div class="video-watch-layout${hasChapters ? ' video-watch-layout--chapters' : ''}">
         <div class="video-watch-main">
-          <iframe src="${escape(embedUrl)}" class="video-watch-player" title="${escape(name)}" width="960" height="540" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+          <iframe src="${escape(embedUrl)}" class="video-watch-player" style="background-image:url('${escape(thumbnailUrl)}')" title="${escape(name)}" width="960" height="540" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
           <div class="video-watch-meta">
             ${creator ? `<a class="video-creator-link" href="${escape(creator.channelUrl)}" target="_blank" rel="noopener noreferrer">${escape(creatorName)}</a>` : `<span>${escape(creatorName)}</span>`}
             ${duration ? `<time datetime="PT${duration}S" aria-label="${escape(`${watchText('durationLabel', locale)} ${playbackTime(duration)}`)}">${playbackTime(duration)}</time>` : ''}

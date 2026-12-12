@@ -1,6 +1,8 @@
 import { escape } from '../src/cartography.js';
 import { newsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 import { renderTaleboundNews, taleboundStory } from './talebound-news.js';
 
 export { newsPath };
@@ -282,7 +284,7 @@ function newsSchema(entry, origin, canonical, description) {
       { ...collection, description, inLanguage: 'en', hasPart: articles.map(item => ({ '@id': item['@id'] })) },
       ...articles,
     ];
-    return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
+    return graph;
   }
 
   const headline = headlineFor(entry);
@@ -331,7 +333,7 @@ function newsSchema(entry, origin, canonical, description) {
       ],
     },
   ];
-  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
+  return graph;
 }
 
 export function renderAtlasNewsPage(path, origin) {
@@ -339,36 +341,28 @@ export function renderAtlasNewsPage(path, origin) {
   if (!entry && path !== newsPath) return null;
 
   const canonical = new URL(path, origin).href;
-  const { images, imageAlt } = entry ?? stories[0];
-  const { path: imagePath, width, height } = images[0];
-  const image = new URL(imagePath, origin).href;
+  const image = entry === story
+    ? { ...entry.images[0], alt: entry.imageAlt, type: 'image/webp' }
+    : pageSocialCard(path);
   const pageTitle = entry ? headlineFor(entry) : newsTitle;
-  const description = entry?.description ?? 'World of Warcraft raid updates, hotfixes and atlas routes for your next run.';
+  const description = entry?.description ?? 'Get World of Warcraft hotfixes, raid entrance maps and event reward routes for Retail and WoW: Forever.';
   const title = `${pageTitle} · WoWCosmos`;
 
   return renderCataloguePage({
     page: 'Warcraft News',
     basePath: path,
     localized: false,
-    head: `
-      <title>${escape(title)}</title>
-      <meta name="description" content="${escape(description)}">
-      <meta name="robots" content="max-image-preview:large">
-      <link rel="canonical" href="${escape(canonical)}">
-      <meta property="og:site_name" content="WoWCosmos">
-      <meta property="og:type" content="${entry ? 'article' : 'website'}">
-      <meta property="og:title" content="${escape(pageTitle)}">
-      <meta property="og:description" content="${escape(description)}">
-      <meta property="og:url" content="${escape(canonical)}">
-      <meta property="og:image" content="${escape(image)}">
-      <meta property="og:image:width" content="${width}">
-      <meta property="og:image:height" content="${height}">
-      <meta property="og:image:alt" content="${escape(imageAlt)}">
-      ${entry ? `<meta property="article:published_time" content="${entry.published}">` : ''}
-      <meta name="twitter:card" content="summary_large_image">
-      <meta name="twitter:image" content="${escape(image)}">
-      <meta name="twitter:image:alt" content="${escape(imageAlt)}">
-      <script type="application/ld+json">${newsSchema(entry, origin, canonical, description)}</script>`,
+    head: renderEditorialHead({
+      origin, path, title, socialTitle: pageTitle, description, image,
+      ogType: entry ? 'article' : 'website',
+      keywords: entry === story
+        ? ['WoW Forever hotfixes', 'Barrow Deeps', 'Hyjal Summit', 'Onyxia’s Lair']
+        : entry === taleboundStory
+          ? ['WoW Talebound hotfix', 'Traveling Raven', 'Silvermoon City rewards', 'Normal tales']
+          : ['World of Warcraft news', 'WoW hotfixes', 'raid entrances'],
+      breadcrumbs: [{ name: 'WoWCosmos', path: '/' }, { name: newsTitle, path: newsPath }],
+      schema: newsSchema(entry, origin, canonical, description),
+    }) + (entry ? '<meta property="article:published_time" content="' + entry.published + '">' : ''),
     assets: `<link rel="stylesheet" href="/src/atlas-news.css">
       ${entry ? '<script type="module" src="/src/atlas-news.js"></script>' : ''}`,
     body: entry === taleboundStory ? renderTaleboundNews(formatDate(entry.published)) : entry ? articleBody() : hubBody(),

@@ -141,7 +141,7 @@
   aspect-ratio: 16 / 9;
   border: 1px solid #745763;
   border-radius: 12px;
-  background: #0f0b16;
+  background: #0f0b16 center / cover no-repeat;
   box-shadow: 0 18px 40px #07050b70;
 }
 
@@ -163,6 +163,9 @@
 
 .video-watch-meta .video-youtube-link {
   margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .video-watch-description {

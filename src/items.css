@@ -519,6 +519,7 @@
   .items-search { margin-top: 18px; }
   .items-hero-jump { margin-top: 2px; }
   .items-feature, .item-detail-art { height: clamp(130px, 30vw, 195px); border-radius: 0 0 9px 9px; }
+  .items-feature { height: clamp(84px, 22vw, 135px); }
   .items-feature img { padding: 4px 0 7px; object-position: 34% center; }
   .items-feature-link { inset: auto 8px 8px auto; min-width: 0; padding: 6px 8px; }
   .items-feature-link span:nth-child(2) { display: none; }
@@ -533,7 +534,7 @@
   .items-card-tag { inset: 5px auto auto 5px; }
   .items-art-caption { inset: auto 4px 4px auto; font-size: .62rem; }
   .items-card-links { gap: 0 6px; }
-  .items-card-links a { justify-content: center; min-width: 37px; font-size: .74rem; }
+  .items-card-links a { justify-content: center; min-width: 44px; font-size: .74rem; }
   .items-card-links a svg { display: none; }
   .items-more, .item-guide { grid-template-columns: 1fr; }
   .item-guide-main, .item-guide-side { gap: 15px; }

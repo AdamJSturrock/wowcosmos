@@ -22,6 +22,7 @@ import { sectionSocialCards } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
 import { searchPath } from './search-page.js';
 import { socialCards } from './social-pages.js';
+import { verifyEditorialDist } from './verify-editorial-seo.js';
 import { tourCards, tourSocialImagePath } from './tours-page.js';
 
 const STAGING_DIR_RE = /^\.dist-(?:staging|backup)-(\d+)-/;
@@ -308,10 +309,13 @@ if (isMain) {
   const distDir = targetArg ? pathToFileURL(targetArg.endsWith('/') ? targetArg : `${targetArg}/`) : new URL('dist/', project);
   try {
     const summary = await verifyDist(distDir);
+    const origin = process.env.SITE_ORIGIN ? new URL(process.env.SITE_ORIGIN).origin : undefined;
+    const editorial = await verifyEditorialDist(distDir, origin);
     console.log(
       `Verified ${fileURLToPath(distDir)}: ${summary.checkedCount} required files present ` +
       `(${summary.socialCount} social cards: ${summary.socialToursCount} tours, ${summary.socialLibraryCount} library, ${summary.socialAtlasAndSectionsCount} atlas/section; ` +
-      `${summary.tourPagesCount} tour pages; ${summary.tourArtCount} tour art assets).`
+      `${summary.tourPagesCount} tour pages; ${summary.tourArtCount} tour art assets).` +
+      ` Verified search and social metadata for ${editorial.pageCount} editorial pages and ${editorial.localImageCount} local preview images.`
     );
   } catch (err) {
     console.error(err.message);

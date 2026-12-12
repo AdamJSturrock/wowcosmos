@@ -6,6 +6,7 @@ import { expansionReleasePaths } from '../scripts/expansion-pages.js';
 import { guideRoutes } from '../scripts/guide-catalogue.js';
 import { questChainPaths } from '../scripts/quest-chains.js';
 import { bossQuizSocialImagePath, renderBossQuizPage } from '../scripts/boss-quiz-page.js';
+import { pageSocialCard } from '../scripts/page-social-cards.js';
 import { playSocialImagePath, renderPlayPage } from '../scripts/play-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
 import { renderSectionCard, sectionSocialCards, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '../scripts/render-social-card.js';
@@ -22,7 +23,8 @@ import { archiveDestinationPath, archiveWorkById, archivePaths, archiveWorkPath,
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import { questHelpPaths } from '../src/quest-help-links.js';
 import {
-  addonPath, bossQuizPath, bossQuizPartyPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemBrowsePath, merchandisePath, modelsEmbedDocsPath, modelsPath,
+  addonPath, bossQuizPath, bossQuizPartyPath, communityPath, dataAtlasPath, faqPath, galleryPath,
+  itemBrowsePath, itemLootPath, itemsPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
   playPath, spacePath, storeDigitalPath, storePath, triviaPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
@@ -230,25 +232,45 @@ test('the Worker 301-redirects www, workers.dev, and duplicate store alias paths
   assert.equal(digitalStore.status, 200);
 });
 
-test('section social cards render valid 1200x630 PNG images for all hub sections including game pages and 3D Embed Docs', async () => {
-  assert.deepEqual(
-    sectionSocialCards.map(card => card.path),
-    [
-      '/social/gallery.png',
-      '/social/models.png',
-      '/social/models-embed-docs.png',
-      '/social/videos.png',
-      '/social/community.png',
-      '/social/store.png',
-      '/social/digital-store.png',
-      '/social/boss-quiz.png',
-      '/social/trivia.png',
-      '/social/wowguesser.png',
-      '/social/space.png',
-      '/social/merchandise.png',
-    ],
-  );
-  for (const section of sectionSocialCards) {
+test('section social cards cover new routes and render valid 1200x630 PNG previews', async () => {
+  const cards = new Map(sectionSocialCards.map(card => [card.path, card]));
+  assert.equal(cards.size, sectionSocialCards.length, 'social image paths must be unique');
+  const publishedRoutes = [
+    ...archivePaths,
+    ...expansionReleasePaths,
+    ...guideRoutes.keys(),
+    ...questChainPaths,
+    ...questHelpPaths,
+    dataAtlasPath, faqPath, galleryPath, itemLootPath, itemsPath, newsPaths[0], triviaPath,
+  ];
+  for (const route of publishedRoutes) {
+    const card = pageSocialCard(route);
+    assert.ok(card, `social card for ${route}`);
+    assert.equal(cards.get(card.path), card, `build generates ${card.path}`);
+  }
+  const previewPaths = [
+    '/social/gallery.png',
+    '/social/models.png',
+    '/social/models-embed-docs.png',
+    '/social/videos.png',
+    '/social/community.png',
+    '/social/store.png',
+    '/social/digital-store.png',
+    '/social/boss-quiz.png',
+    '/social/trivia.png',
+    '/social/wowguesser.png',
+    '/social/space.png',
+    '/social/merchandise.png',
+    '/social/archives.png',
+    '/social/data-atlas.png',
+    '/social/expansions-wrath-patch-3-3.png',
+    '/social/guides-mop-classic-scenarios.png',
+    '/social/items.png',
+    '/social/quest-chains-defias-brotherhood-classic.png',
+  ];
+  for (const path of previewPaths) {
+    const section = cards.get(path);
+    assert.ok(section, path);
     const buffer = await renderSectionCard(section, projectRoot);
     assert.ok(Buffer.isBuffer(buffer) && buffer.length > 10_000, section.path);
     const meta = await sharp(buffer).metadata();

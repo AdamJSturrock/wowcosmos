@@ -33,6 +33,7 @@ function patch(version, details, replayId = `patch-${version.replaceAll('.', '-'
 export const patchesByExpansion = {
   classic: [
     patch('1.6', {
+      metaDescription: 'WoW Patch 1.6 opened Blackwing Lair as a 40-player raid and brought the Darkmoon Faire to Azeroth. Find Nefarian’s lair on the atlas.',
       summary: 'The fight on Blackrock Mountain reached the halls of Blackwing Lair, where Nefarian and his servants were experimenting with the dragonflights. The update also introduced the original Darkmoon Faire, a travelling attraction that alternated between Mulgore and Elwynn Forest.',
       highlights: ['Blackwing Lair opened as a 40-player raid.', 'The Darkmoon Faire brought travelling vendors, games and card-deck rewards to Azeroth.'],
       locations: placeLinks(['Burning Steppes', '/classic/eastern-kingdoms/burning-steppes/']),
@@ -41,6 +42,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'Raid encounters': 8 }),
     }),
     patch('1.7', {
+      metaDescription: 'WoW Patch 1.7 introduced the 20-player Zul’Gurub raid and Arathi Basin. Explore where Hakkar was summoned and see what the update added.',
       summary: 'The Atal’ai summoned Hakkar to Zul’Gurub, giving 20-player groups a raid tier of their own. Arathi Basin added a separate contest for control of five resource points.',
       highlights: ['Zul’Gurub opened as a 20-player raid.', 'Arathi Basin introduced a new 15-player battleground.'],
       locations: placeLinks(['Stranglethorn Vale', '/classic/eastern-kingdoms/stranglethorn-vale/']),
@@ -49,6 +51,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'New battlegrounds': 1 }),
     }),
     patch('1.9', {
+      metaDescription: 'WoW Patch 1.9 opened the Gates of Ahn’Qiraj after a realm-wide war effort. Explore Silithus and the two raids behind the Scarab Wall.',
       summary: 'A realm-wide war effort asked both factions to gather supplies before the Scarab Gong could be rung in Silithus. Opening the gates led into the Ten-Hour War and unlocked two Ahn’Qiraj raids, one in the outer ruins and the other in the Qiraji temple.',
       highlights: ['Players across both factions contributed to each realm’s war effort.', 'The Ruins and Temple opened for 20- and 40-player raids respectively.'],
       locations: placeLinks(['Silithus', '/classic/kalimdor/silithus/']),
@@ -56,6 +59,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 2, 'Raid encounters': 15 }),
     }, 'launch-classic-aq'),
     patch('1.11', {
+      metaDescription: 'WoW Patch 1.11 introduced the original 40-player Naxxramas and a Scourge invasion. Explore the necropolis and the route to Kel’Thuzad.',
       name: 'Shadow of the Necropolis',
       year: 2006,
       summary: 'Naxxramas brought the Scourge’s military, plague, spider and construct wings together in a 40-player raid. A Scourge invasion spread to areas across Azeroth while raiders worked through the quarters toward Kel’Thuzad.',
@@ -67,6 +71,7 @@ export const patchesByExpansion = {
   ],
   'burning-crusade': [
     patch('2.1', {
+      metaDescription: 'Burning Crusade Patch 2.1 opened Illidan’s Black Temple and added daily quests for the Netherwing, Ogri’la and Sha’tari Skyguard factions.',
       summary: 'Illidan’s headquarters in Shadowmoon Valley became the centrepiece of Burning Crusade’s first major content update. Beyond the temple, daily quests opened paths through the Netherwing, Ogri’la and Sha’tari Skyguard factions.',
       highlights: ['The Black Temple introduced Illidan’s nine-encounter raid.', 'Players could work toward Netherwing drake mounts through a new reputation progression.'],
       locations: placeLinks(['Shadowmoon Valley', '/burning-crusade/outland/shadowmoon-valley/']),
@@ -75,6 +80,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'Raid encounters': 9 }),
     }),
     patch('2.3', {
+      metaDescription: 'Burning Crusade Patch 2.3 opened the ten-player Zul’Aman raid. Explore Zul’jin’s stronghold and the timed rescues that set it apart.',
       name: 'The Gods of Zul’Aman',
       year: 2007,
       summary: 'The Amani stronghold opened as a ten-player raid. Zul’jin drew on the powers of the Amani loa, while groups that moved quickly through the dungeon could rescue captives before they were sacrificed.',
@@ -84,6 +90,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'Raid encounters': 6 }),
     }),
     patch('2.4', {
+      metaDescription: 'Burning Crusade Patch 2.4 took players to the Isle of Quel’Danas, Magisters’ Terrace and Sunwell Plateau with the Shattered Sun Offensive.',
       summary: 'The Shattered Sun Offensive landed on the Isle of Quel’Danas to secure the Sunwell and stop Kael’thas’s pact with the Burning Legion. Players took the fight to both Magisters’ Terrace and the Sunwell Plateau.',
       highlights: ['The island offered a shared campaign and daily quests.', 'Magisters’ Terrace revisited Kael’thas before the Sunwell Plateau raid culminated in a fight with Kil’jaeden.'],
       locations: placeLinks(['Isle of Quel’Danas', '/burning-crusade/eastern-kingdoms/isle-of-queldanas/']),
@@ -93,6 +100,7 @@ export const patchesByExpansion = {
   ],
   wrath: [
     patch('3.1', {
+      metaDescription: 'Wrath of the Lich King Patch 3.1 opened Ulduar. Find the titan raid in the Storm Peaks and see how hard modes led to Algalon the Observer.',
       summary: 'The expedition into Ulduar uncovered what had happened to the titan keepers and what they had been guarding beneath the Storm Peaks. The raid rewarded groups that found harder ways to fight, from leaving keepers out of the final battle to unlocking Algalon.',
       highlights: ['Ulduar introduced 14 encounters, including the optional Algalon encounter.', 'The Argent Tournament opened in Icecrown, and dual talent specialization gave players a second build.'],
       locations: placeLinks(['The Storm Peaks', '/wrath-of-the-lich-king/northrend/the-storm-peaks/'], ['Icecrown', '/wrath-of-the-lich-king/northrend/icecrown/']),
@@ -101,6 +109,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'Raid encounters': 14 }),
     }),
     patch('3.2', {
+      metaDescription: 'Wrath of the Lich King Patch 3.2 expanded the Argent Tournament in Icecrown with Trial of the Champion and the Trial of the Crusader raid.',
       summary: 'The Argent Crusade staged a contest in Icecrown to prepare fighters for the campaign against the Lich King. The tournament’s coliseum housed both the five-player Trial of the Champion and the Trial of the Crusader raid.',
       highlights: ['The Argent Tournament expanded with new daily activities.', 'Isle of Conquest joined the battleground rotation.'],
       locations: placeLinks(['Icecrown', '/wrath-of-the-lich-king/northrend/icecrown/']),
@@ -108,6 +117,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'New dungeons': 1, 'Raid encounters': 5, 'New battlegrounds': 1 }),
     }),
     patch('3.3', {
+      metaDescription: 'Wrath of the Lich King Patch 3.3 added Icecrown Citadel, three companion dungeons and cross-realm Dungeon Finder. Explore the Frozen Throne.',
       summary: 'The assault on the Lich King moved into Icecrown Citadel. Three dungeons told the story of an expedition through the citadel’s lower chambers before the raid carried players to the Frozen Throne. The cross-realm Dungeon Finder also arrived in this update.',
       highlights: ['The Forge of Souls, Pit of Saron and Halls of Reflection formed the Frozen Halls trilogy.', 'Icecrown Citadel had 12 encounters, released in stages.'],
       locations: placeLinks(['Icecrown', '/wrath-of-the-lich-king/northrend/icecrown/']),
@@ -118,6 +128,7 @@ export const patchesByExpansion = {
   ],
   cataclysm: [
     patch('4.1', {
+      metaDescription: 'Cataclysm Patch 4.1 brought Zul’Gurub and Zul’Aman back as five-player Heroic dungeons. Explore the returning troll strongholds on the atlas.',
       name: 'Rise of the Zandalari',
       year: 2011,
       summary: 'The Zandalari sought to unite the troll empires after the Cataclysm. Zul’Gurub and Zul’Aman returned as five-player heroic dungeons, reusing the settings of the earlier raids with new challenges and rewards.',
@@ -127,6 +138,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New dungeon versions': 2 }),
     }),
     patch('4.2', {
+      metaDescription: 'Cataclysm Patch 4.2 introduced the Molten Front and Firelands raid. Follow the war from Mount Hyjal to Ragnaros’s home.',
       summary: 'The defenders of Mount Hyjal took the war to Ragnaros’s home. Players advanced through daily quests on the Molten Front, while raiders fought through the Firelands to reach the Firelord.',
       highlights: ['The Molten Front opened a multi-stage outdoor campaign.', 'Firelands introduced seven raid encounters and a legendary staff questline.'],
       locations: placeLinks(['Mount Hyjal', '/midnight/kalimdor/mount-hyjal/'], ['Molten Front', '/cataclysm/firelands/molten-front/']),
@@ -135,6 +147,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'Raid encounters': 7 }),
     }),
     patch('4.3', {
+      metaDescription: 'Cataclysm Patch 4.3 concluded the fight against Deathwing with the Dragon Soul raid and three Caverns of Time dungeons.',
       summary: 'The final Cataclysm update sent players through three Caverns of Time dungeons to retrieve the Dragon Soul. The raid followed the Aspects’ attempt to use it against Deathwing, first at Wyrmrest Temple and then in the Maelstrom.',
       highlights: ['End Time, Well of Eternity and Hour of Twilight introduced three five-player dungeons.', 'Raid Finder and transmogrification arrived with the update.'],
       locations: placeLinks(['Tanaris', '/midnight/kalimdor/tanaris/'], ['Dragonblight', '/wrath-of-the-lich-king/northrend/dragonblight/']),
@@ -145,12 +158,14 @@ export const patchesByExpansion = {
   ],
   mists: [
     patch('5.1', {
+      metaDescription: 'Mists of Pandaria Patch 5.1 sent Alliance and Horde fleets to Krasarang Wilds. Explore Lion’s Landing, Domination Point and their faction campaigns.',
       summary: 'Alliance and Horde fleets made landfall in Krasarang Wilds. Lion’s Landing and Domination Point became rival footholds, and a reputation-driven campaign followed the two factions’ struggle for Pandaria.',
       highlights: ['The landing sites gave each faction its own campaign hub.', 'The Brawler’s Guild introduced invitation-based solo encounters.'],
       locations: placeLinks(['Krasarang Wilds', '/mists-of-pandaria/pandaria/krasarang-wilds/']),
       characters: characters(['Garrosh Hellscream', 'garrosh-hellscream'], ['Jaina Proudmoore', 'jaina-proudmoore']),
     }),
     patch('5.2', {
+      metaDescription: 'Mists of Pandaria Patch 5.2 opened the Isle of Thunder, Throne of Thunder and Isle of Giants. Follow the campaign against Lei Shen.',
       summary: 'The Shado-Pan and faction forces pushed onto the Isle of Thunder to bring down the resurrected Lei Shen. The update also opened the Isle of Giants, where Zandalari beasts roamed beyond the main campaign.',
       highlights: ['A realm-wide island campaign unlocked stages of the advance toward Lei Shen.', 'Throne of Thunder introduced 12 regular raid encounters and the Heroic-only Ra-den.'],
       locations: placeLinks(['Isle of Thunder', '/mists-of-pandaria/pandaria/isle-of-thunder/'], ['Isle of Giants', '/mists-of-pandaria/pandaria/isle-of-giants/']),
@@ -159,6 +174,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New zones': 2, 'New raids': 1, 'Raid encounters': 13 }),
     }),
     patch('5.3', {
+      metaDescription: 'Mists of Pandaria Patch 5.3 took Vol’jin’s rebellion to the Barrens, with outdoor objectives and new three-player scenarios.',
       summary: 'Opposition to Garrosh gathered in the Barrens as Vol’jin’s rebellion sought supplies and allies. The update extended the faction story through outdoor objectives and a set of new three-player scenarios.',
       highlights: ['Battlefield: Barrens followed the Darkspear rebellion.', 'The update introduced Heroic scenarios and the Deepwind Gorge battleground.'],
       locations: placeLinks(['Northern Barrens', '/midnight/kalimdor/northern-barrens/']),
@@ -166,6 +182,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New battlegrounds': 1 }),
     }),
     patch('5.4', {
+      metaDescription: 'Mists of Pandaria Patch 5.4 opened Siege of Orgrimmar and the Timeless Isle. Trace the strike against Garrosh from the Vale into Orgrimmar.',
       summary: 'A strike against Garrosh began in the damaged Vale of Eternal Blossoms and continued into Orgrimmar. Away from the siege, the Timeless Isle encouraged players to explore without following a route set by daily quests.',
       highlights: ['Siege of Orgrimmar introduced 14 encounters.', 'The Timeless Isle added rare enemies, world bosses and exploration rewards.'],
       locations: placeLinks(['Vale of Eternal Blossoms', '/mists-of-pandaria/pandaria/vale-of-eternal-blossoms/'], ['Timeless Isle', '/mists-of-pandaria/pandaria/timeless-isle/']),
@@ -176,6 +193,7 @@ export const patchesByExpansion = {
   ],
   warlords: [
     patch('6.2', {
+      metaDescription: 'Warlords of Draenor Patch 6.2 opened Tanaan Jungle and Hellfire Citadel. Explore the shipyard, the faction bases and the raid route to Archimonde.',
       summary: 'The Draenor campaign opened up Tanaan Jungle and moved against the remnant of the Iron Horde. Players built a shipyard, entered Tanaan from their own forward base and fought past the fel corruption of Hellfire Citadel toward Archimonde.',
       highlights: ['Tanaan Jungle opened as an endgame zone.', 'Hellfire Citadel introduced 13 raid encounters.'],
       locations: placeLinks(['Tanaan Jungle', '/warlords-of-draenor/draenor/tanaan-jungle/']),
@@ -186,6 +204,7 @@ export const patchesByExpansion = {
   ],
   legion: [
     patch('7.1', {
+      metaDescription: 'Legion Patch 7.1 reopened Karazhan as a Mythic mega-dungeon, extended Suramar’s story and added the Trial of Valor raid.',
       summary: 'Medivh’s tower reopened in Deadwind Pass as a five-player Mythic mega-dungeon. The same update continued the Suramar campaign and brought raiders back to Stormheim for Odyn’s trial and the confrontation with Helya.',
       highlights: ['Return to Karazhan reimagined the former raid as a five-player adventure.', 'Trial of Valor added three raid encounters during the patch cycle.'],
       locations: placeLinks(['Deadwind Pass', '/midnight/eastern-kingdoms/deadwind-pass/'], ['Stormheim', '/legion/broken-isles/stormheim/']),
@@ -194,6 +213,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'New dungeons': 1, 'Raid encounters': 3 }),
     }),
     patch('7.2', {
+      metaDescription: 'Legion Patch 7.2 returned to the Broken Shore with the Cathedral of Eternal Night dungeon and Tomb of Sargeras raid.',
       summary: 'The armies of the class orders returned to the Broken Shore to establish a foothold against the Legion. The Cathedral of Eternal Night climbed the upper reaches of the Tomb, while the later raid descended toward Kil’jaeden.',
       highlights: ['The Broken Shore campaign brought players back to the site of Legion’s opening battle.', 'Cathedral of Eternal Night introduced four dungeon encounters, and the Tomb of Sargeras added nine raid encounters.'],
       locations: placeLinks(['Broken Shore', '/legion/broken-isles/broken-shore/']),
@@ -202,6 +222,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'New dungeons': 1, 'Raid encounters': 9 }),
     }),
     patch('7.3', {
+      metaDescription: 'Legion Patch 7.3 took players to Argus aboard the Vindicaar. Explore its three zones and the Seat of the Triumvirate.',
       summary: 'The Vindicaar carried the campaign to Argus. Players crossed Krokuun, Mac’Aree and the Antoran Wastes before assaulting the Seat of the Triumvirate. The journey continued when Antorus opened during 7.3.2.',
       highlights: ['Three regions of Argus became playable.', 'The Seat of the Triumvirate added a new five-player dungeon.', 'Antorus followed during 7.3.2 and brought Legion’s raid story to its conclusion.'],
       locations: placeLinks(['Krokuun', '/legion/argus/krokuun/'], ['Mac’Aree', '/legion/argus/eredath-macaree/'], ['Antoran Wastes', '/legion/argus/antoran-wastes/']),
@@ -212,6 +233,7 @@ export const patchesByExpansion = {
   ],
   'battle-for-azeroth': [
     patch('8.1', {
+      metaDescription: 'Battle for Azeroth Patch 8.1 added a Darkshore warfront and set up Battle of Dazar’alor. Explore both sides of the faction war.',
       summary: 'Tides of Vengeance moved the faction war to the capitals and coastlines of Kul Tiras and Zandalar. The Battle of Dazar’alor played out from both factions’ perspectives, while Darkshore became the setting of a new warfront.',
       highlights: ['The new raid followed the Alliance assault on Dazar’alor and the Horde response.', 'Faction assaults brought the war back to outdoor zones in Kul Tiras and Zandalar.'],
       locations: placeLinks(['Zuldazar', '/battle-for-azeroth/zandalar/zuldazar/'], ['Tiragarde Sound', '/battle-for-azeroth/kul-tiras/tiragarde-sound/']),
@@ -220,6 +242,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'Raid encounters': 9 }),
     }),
     patch('8.2', {
+      metaDescription: 'Battle for Azeroth Patch 8.2 opened Nazjatar, the Eternal Palace and Mechagon. Follow the campaigns against Azshara and King Mechagon.',
       summary: 'The fleets were drawn into Nazjatar, where both factions confronted Azshara and entered the Eternal Palace. Mechagon offered a separate island campaign about King Mechagon, his resistance and the machinery beneath the island.',
       highlights: ['Nazjatar and Mechagon introduced separate outdoor campaigns.', 'The Eternal Palace and Operation: Mechagon each introduced eight encounters.'],
       locations: placeLinks(['Nazjatar', '/battle-for-azeroth/nazjatar/'], ['Mechagon Island', '/battle-for-azeroth/kul-tiras/mechagon-island/']),
@@ -228,6 +251,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New zones': 2, 'New raids': 1, 'New dungeons': 1, 'Raid encounters': 8 }),
     }),
     patch('8.3', {
+      metaDescription: 'Battle for Azeroth Patch 8.3 brought N’Zoth’s assaults, Horrific Visions and Ny’alotha. Explore corrupted Stormwind, Orgrimmar and the Old God’s realm.',
       summary: 'N’Zoth’s forces assaulted Uldum and the Vale of Eternal Blossoms. Horrific Visions presented corrupted versions of Stormwind and Orgrimmar, and Ny’alotha took the fight into N’Zoth’s own realm.',
       highlights: ['Horrific Visions brought a separate progression path tied to a legendary cloak.', 'Ny’alotha introduced 12 raid encounters.'],
       locations: placeLinks(['Uldum', '/midnight/kalimdor/uldum/'], ['Vale of Eternal Blossoms', '/midnight/pandaria/vale-of-eternal-blossoms/']),
@@ -238,6 +262,7 @@ export const patchesByExpansion = {
   ],
   shadowlands: [
     patch('9.1', {
+      metaDescription: 'Shadowlands Patch 9.1 opened Korthia, Sanctum of Domination and Tazavesh. Follow Sylvanas into Torghast or explore the brokers’ market.',
       summary: 'The Jailer pulled Korthia into the Maw as the covenants sought to bring their forces together. The Sanctum of Domination followed Sylvanas into Torghast, while the brokers opened Tazavesh as a separate five-player mega-dungeon.',
       highlights: ['Korthia introduced the Archivists’ Codex and Death’s Advance.', 'Sanctum of Domination introduced 10 raid encounters.'],
       locations: placeLinks(['Korthia', '/shadowlands/shadowlands/korthia/'], ['The Maw', '/shadowlands/shadowlands/the-maw/']),
@@ -246,6 +271,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New zones': 1, 'New raids': 1, 'New dungeons': 1, 'Raid encounters': 10 }),
     }),
     patch('9.2', {
+      metaDescription: 'Shadowlands Patch 9.2 opened Zereth Mortis and Sepulcher of the First Ones. Follow the Enlightened and see where the fight against the Jailer ended.',
       summary: 'The final Shadowlands story led to Zereth Mortis, where players worked with the Enlightened to uncover the First Ones’ workshop. The raid pushed through the Sepulcher to confront the Jailer.',
       highlights: ['Zereth Mortis introduced exploration, the Cypher of the First Ones and companion crafting.', 'Sepulcher of the First Ones introduced 11 raid encounters.'],
       locations: placeLinks(['Zereth Mortis', '/shadowlands/shadowlands/zereth-mortis/']),
@@ -256,6 +282,7 @@ export const patchesByExpansion = {
   ],
   dragonflight: [
     patch('10.1', {
+      metaDescription: 'Dragonflight Patch 10.1 opened Zaralek Cavern and Aberrus. Meet the Loamm niffen and follow Sarkareth into Neltharion’s hidden laboratory.',
       summary: 'The search for the remaining Incarnates opened a passage into Zaralek Cavern. Players joined the niffen of Loamm and followed Scalecommander Sarkareth into Aberrus, Neltharion’s hidden laboratory.',
       highlights: ['Zaralek Cavern opened beneath the Dragon Isles.', 'Aberrus introduced nine raid encounters, and the unified gear-upgrade system arrived.'],
       locations: placeLinks(['Zaralek Cavern', '/dragonflight/dragon-isles/zaralek-cavern/']),
@@ -264,6 +291,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New zones': 1, 'New raids': 1, 'Raid encounters': 9 }),
     }),
     patch('10.1.5', {
+      metaDescription: 'Dragonflight Patch 10.1.5 added Dawn of the Infinite, Time Rifts and Augmentation Evoker. Explore the campaign to protect Nozdormu’s timeline.',
       name: 'Fractures in Time',
       year: 2023,
       summary: 'The Infinite dragonflight tried to alter Nozdormu’s fate. Dawn of the Infinite sent players through altered timelines, Time Rifts brought those timelines into Thaldraszus, and the Evoker gained its Augmentation specialization.',
@@ -273,6 +301,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New dungeons': 1, 'Dungeon encounters': 8 }),
     }),
     patch('10.2', {
+      metaDescription: 'Dragonflight Patch 10.2 opened the Emerald Dream and the Amirdrassil raid. Follow the defence of the new World Tree and the fight against Fyrakk.',
       summary: 'The Emerald Dream opened around Amirdrassil as Fyrakk sought to claim the new World Tree. The outdoor campaign brought players into the defence of the Dream, and the raid led through the tree’s guardians to Fyrakk himself.',
       highlights: ['The Emerald Dream brought a new zone and the Superbloom public event.', 'Amirdrassil, the Dream’s Hope introduced nine raid encounters.'],
       locations: placeLinks(['Emerald Dream', '/dragonflight/emerald-dream-echo/emerald-dream/'], ['Amirdrassil', '/dragonflight/dragon-isles/amirdrassil/']),
@@ -283,6 +312,7 @@ export const patchesByExpansion = {
   ],
   'the-war-within': [
     patch('11.0.7', {
+      metaDescription: 'The War Within Patch 11.0.7 opened Siren Isle. Explore the storm, Cyrce’s Circlet, the storm crow mount and the Kirin Tor’s epilogue.',
       name: 'Siren Isle',
       year: 2024,
       date: '2024-12-17',
@@ -292,6 +322,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New zones': 1, 'Island event bosses': 3 }),
     }),
     patch('11.1', {
+      metaDescription: 'The War Within Patch 11.1 opened Undermine and Liberation of Undermine. Explore the goblin cartels, street racing and the raid into the Gallagio.',
       name: 'Undermine(d)',
       date: '2025-02-25',
       summary: 'The campaign moved into Undermine, where goblin cartels were vying to control the city under Gallywix. Players could learn to drift through the streets, stop a sabotage operation in the Ringing Deeps and lead the raid into the Gallagio.',
@@ -302,6 +333,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New zones': 1, 'New raids': 1, 'New dungeons': 1, 'Raid encounters': 8, 'Dungeon encounters': 4, 'New delves': 2 }),
     }),
     patch('11.2', {
+      metaDescription: 'The War Within Patch 11.2 opened K’aresh and Manaforge Omega. Learn what Phase Diving revealed and where players confronted Dimensius.',
       date: '2025-08-05',
       summary: 'The War Within campaign took players to K’aresh, the shattered homeworld of the ethereals. Phase Diving revealed a parallel view of the zone, while players worked to restore life in its eco-domes and confronted Dimensius in Manaforge Omega.',
       highlights: ['Eco-Dome Al’dani introduced three dungeon encounters.', 'Manaforge Omega introduced eight raid encounters.', 'The Archival Assault opened as a new delve.'],
@@ -313,6 +345,7 @@ export const patchesByExpansion = {
   ],
   midnight: [
     patch('12.0.5', {
+      metaDescription: 'Midnight Patch 12.0.5 added outdoor Void Assaults, Ritual Sites and Voidforge progression. Find their locations in Eversong Woods and Zul’Aman.',
       name: 'Void Assaults and Ritual Sites',
       year: 2026,
       date: '2026-04-21',
@@ -322,6 +355,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New assault types': 2 }),
     }),
     patch('12.0.7', {
+      metaDescription: 'Midnight Patch 12.0.7 opened routes to Val and Naigtal, added the Sporefall raid in Harandar and introduced the Omnium Folio.',
       name: 'Revelations',
       year: 2026,
       date: '2026-06-16',
@@ -333,6 +367,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New outdoor areas': 2, 'New raids': 1, 'Raid encounters': 1 }),
     }),
     patch('12.1', {
+      metaDescription: 'Midnight Patch 12.1 opened the Coiled Isle with Altar of Fangs, Venomous Abyss and three delves. Follow the Amani story with the atlas.',
       name: 'Curse of Ula’tek',
       year: 2026,
       date: '2026-08-11',
@@ -344,6 +379,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New zones': 1, 'New raids': 1, 'New dungeons': 1, 'Raid encounters': 8, 'Dungeon encounters': 3, 'New delves': 3 }),
     }),
     patch('12.1.5', {
+      metaDescription: 'Midnight Patch 12.1.5 freed Kith’ix in Zul’Aman and opened the Labyrinth of Kindo’jan. See where the campaign leads with Liadrin and Valeera.',
       name: 'The Unbinding of Kith’ix',
       year: 2026,
       date: '2026-10-13',
@@ -355,6 +391,7 @@ export const patchesByExpansion = {
       stats: stats({ 'New raids': 1, 'Raid encounters': 1, 'New labyrinths': 1, 'Labyrinth chambers': 9 }),
     }),
     patch('12.1.7', {
+      metaDescription: 'Midnight Patch 12.1.7 returned to Dornogal after Xal’atath breached the Worldcore. Follow the Coreway story, Talebound and the new Lorewalking stories.',
       name: 'Echoes of the Worldcore',
       year: 2026,
       date: '2026-12-01',

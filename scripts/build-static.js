@@ -60,6 +60,7 @@ import { renderSearchPage, searchPath } from './search-page.js';
 import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { atlasRedirectManifest } from '../server/atlas-redirect.js';
+import { verifyEditorialDist } from './verify-editorial-seo.js';
 import { atomicPublishDist, cleanupStaleStagingDirs, verifyDist } from './verify-dist.js';
 
 await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio', 'instances']);
@@ -435,10 +436,11 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 const searchCounts = await buildSearchIndexes(output, origin);
 console.log(`Built search indexes (${Object.entries(searchCounts).map(([locale, count]) => `${locale}: ${count}`).join(', ')}).`);
 const verified = await verifyDist(output);
+const editorial = await verifyEditorialDist(output, origin);
 await atomicPublishDist(output, finalOutput);
 published = true;
 const totalPages = (entries.length + libraryCards.length + tourCards.length + policyPages.size + 1) * LOCALES.length;
-console.log(`Built ${totalPages} HTML pages across ${LOCALES.length} locales (${entries.length} atlas, ${tourCards.length} tours, ${libraryCards.length} library, ${policyPages.size} policy, 1 merchandise per locale), ${verified.socialCount} verified social preview images, and ${optimizedCovers.size} responsive book covers.`);
+console.log(`Built ${totalPages} HTML pages across ${LOCALES.length} locales (${entries.length} atlas, ${tourCards.length} tours, ${libraryCards.length} library, ${policyPages.size} policy, 1 merchandise per locale), ${verified.socialCount} verified social preview images, ${optimizedCovers.size} responsive book covers, and ${editorial.pageCount} editorial pages verified for search and social.`);
 } catch (err) {
   await rm(output, { recursive: true, force: true }).catch(() => {});
   throw err;

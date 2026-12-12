@@ -83,3 +83,27 @@
   .qc-layout { grid-template-columns: 1fr; }
   .qc-pin-list a { min-width: 35px; min-height: 36px; }
 }
+
+.qc-hero--defias {
+  background:
+    linear-gradient(90deg, #161324fa 5%, #161324e8 37%, #16132450 78%),
+    linear-gradient(0deg, #161324c9, transparent 70%),
+    #181524 url('/src/audio-tours/art/stormwind-city.webp') right 45% / cover;
+}
+.qc-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem 1.15rem;
+  margin-top: .6rem;
+}
+.qc-jumps a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: .25em;
+}
+.qc h2[id] { scroll-margin-top: 5rem; }
+.qc-help { color: var(--qc-muted); margin: 1rem 0 0; }
+@media (max-width: 730px) {
+  .qc-hero--defias { background-position: 61% 50%; }
+}

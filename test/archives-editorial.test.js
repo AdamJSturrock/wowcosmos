@@ -31,7 +31,7 @@ test('archive hub links directly to canonical works in HTML and structured data'
   assert.match(html, /id="archive-browse-title"/);
   assert.match(html, /href="\/fr\/videos\/mUfOIvlC6Eo\/"/);
   assert.doesNotMatch(html, /href="\/fr\/archives\/harbingers-illidan\/"/);
-  assert.match(html, /property="og:image" content="https:\/\/wowcosmos\.com\/src\/archives-cover\.webp"/);
+  assert.match(html, /property="og:image" content="https:\/\/wowcosmos\.com\/social\/archives\.png"/);
   const graph = schema(html);
   const page = graph.find(node => node['@type'] === 'CollectionPage');
   assert.equal(page['@type'], 'CollectionPage');

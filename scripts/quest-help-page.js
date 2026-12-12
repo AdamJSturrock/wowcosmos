@@ -1,8 +1,11 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
-import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml } from '../src/i18n.js';
-import { faqPath, questChainsPath } from '../src/library-paths.js';
+import { DEFAULT_LOCALE, localizePath } from '../src/i18n.js';
+import { faqPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
+import { chainPath, editions as defiasEditions } from './quest-chains.js';
 import { questHelpPath, questHelpPaths, questGuides, questCopy } from './quest-help-content.js';
 
 const publishedPaths = new Set(questHelpPaths);
@@ -93,6 +96,8 @@ function renderWaypoint({ waypoint, waypointMap }, copy) {
 function renderDetail(guide, copy, locale, crumbs) {
   const related = questGuides.filter(other => other !== guide).map(other =>
     `<li><a href="${escape(localizePath(other.path, locale))}">${escape(questText(other, copy, 'Title'))}</a></li>`).join('');
+  const defiasChains = guide.id === 155 ? defiasEditions.map(edition =>
+    `<li><a href="${escape(chainPath(edition))}#step-6" lang="en" hreflang="en">The Defias Brotherhood · ${escape(edition.title)}</a></li>`).join('') : '';
   return `<article class="quest-help library-content">
     ${renderBreadcrumbs(crumbs, copy)}
     <header class="quest-help-hero">
@@ -110,7 +115,7 @@ function renderDetail(guide, copy, locale, crumbs) {
       </section>
       <nav class="quest-help-panel quest-help-related" aria-labelledby="quest-help-related">
         <h2 id="quest-help-related">${escape(copy.related)}</h2>
-        <ul>${related}${guide.id === 155 ? `<li><a href="${questChainsPath}" lang="en" hreflang="en">The Defias Brotherhood Quest Chain</a></li>` : ''}</ul>
+        <ul>${related}${defiasChains}</ul>
         ${faqLink(copy, locale)}
       </nav>
     </div>
@@ -118,7 +123,8 @@ function renderDetail(guide, copy, locale, crumbs) {
 }
 
 function makeHead({ guide, headline, description, path, url, origin, locale, crumbs, copy }) {
-  const image = new URL('/social/home.png', origin).href;
+  const card = pageSocialCard(path);
+  const image = new URL(card.path, origin).href;
   const crumbId = url + '#breadcrumbs';
   const name = headline + ' · WoWCosmos';
   const data = {
@@ -161,21 +167,13 @@ function makeHead({ guide, headline, description, path, url, origin, locale, cru
       }] : []),
     ],
   };
-  return [
-    '<title>' + escape(name) + '</title>',
-    '<meta name="description" content="' + escape(description) + '">',
-    '<link rel="canonical" href="' + escape(url) + '">',
-    ...alternateLinksHtml(path, origin),
-    ...ogLocaleMetaHtml(locale),
-    '<meta property="og:type" content="' + (guide ? 'article' : 'website') + '">',
-    '<meta property="og:site_name" content="WoWCosmos">',
-    '<meta property="og:title" content="' + escape(name) + '">',
-    '<meta property="og:description" content="' + escape(description) + '">',
-    '<meta property="og:url" content="' + escape(url) + '">',
-    '<meta property="og:image" content="' + escape(image) + '">',
-    '<meta name="twitter:card" content="summary_large_image">',
-    '<script type="application/ld+json">' + JSON.stringify(data).replaceAll('<', '\\u003c') + '</script>',
-  ].join('\n  ');
+  return renderEditorialHead({
+    origin, path, locale, localized: true, title: name, description,
+    image: { ...card, alt: headline + ' · ' + (guide ? copy.hub + ' · ' : '') + 'WoWCosmos' },
+    ogType: guide ? 'article' : 'website',
+    keywords: guide ? [guide.name, copy.hub, String(guide.id)] : [copy.hub, 'World of Warcraft'],
+    schema: data,
+  });
 }
 
 export function renderQuestHelpPage(path, origin, locale = DEFAULT_LOCALE) {

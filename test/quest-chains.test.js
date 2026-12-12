@@ -40,6 +40,8 @@ test('each edition is crawlable and every map pin points to a step on the page',
       assert.ok(html.includes(`id="step-${step}"`));
     }
     assert.match(html, /<textarea[^>]*data-waypoints readonly/);
+    const deadminesHash = edition.id === 'classic' ? '#classic/deadmines' : '#deadmines';
+    assert.ok(html.includes(`href="/atlas/retail/deadmines/${deadminesHash}"`), edition.id);
   }
   const index = renderQuestChainsPage(origin);
   for (const edition of editions) assert.ok(index.includes(`href="${chainPath(edition)}"`));

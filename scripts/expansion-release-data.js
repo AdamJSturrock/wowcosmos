@@ -8,6 +8,7 @@ import { patchesByExpansion } from './expansion-patch-data.js';
 
 const launchDetails = {
   classic: {
+    metaDescription: 'World of Warcraft launched on 23 November 2004. Explore the original continents, level-60 dungeons and first raids, then follow the vanilla patch timeline.',
     name: 'World of Warcraft (2004)',
     date: '2004-11-23',
     edition: true,
@@ -23,6 +24,7 @@ const launchDetails = {
   },
   'burning-crusade': {
     bookId: 'illidan',
+    metaDescription: 'The Burning Crusade launched on 16 January 2007, opening Outland and introducing blood elves, draenei, flying and Karazhan. Explore the launch and patches.',
     date: '2007-01-16',
     summary: 'The Burning Crusade reopened the Dark Portal and sent players to Outland, the remnants of Draenor. Blood elves and draenei joined the playable roster, the level cap rose to 70, and flying opened new routes across Outland.',
     highlights: [
@@ -36,6 +38,7 @@ const launchDetails = {
   },
   wrath: {
     bookId: 'arthas-rise-of-the-lich-king',
+    metaDescription: 'Wrath of the Lich King launched on 13 November 2008. Follow the Northrend campaign, death knight debut and patches from Ulduar to Icecrown Citadel.',
     date: '2008-11-13',
     summary: 'Wrath of the Lich King took the war against the Scourge to Northrend. Players sailed to Borean Tundra or Howling Fjord, unlocked the death knight hero class, and reached level 80 before tackling the launch raid tier.',
     highlights: [
@@ -48,6 +51,7 @@ const launchDetails = {
     instances: [['naxxramas', 'Naxxramas'], ['the-eye-of-eternity', 'The Eye of Eternity']],
   },
   cataclysm: {
+    metaDescription: 'Cataclysm launched on 7 December 2010. See how Deathwing reshaped Azeroth, where goblins and worgen started, and what each major patch added.',
     date: '2010-12-07',
     summary: 'Cataclysm reshaped Kalimdor and the Eastern Kingdoms when Deathwing broke out of Deepholm. The launch added playable goblins and worgen, raised the cap to 85, and opened new high-level paths through Mount Hyjal, Vashj’ir, and beyond.',
     highlights: [
@@ -61,6 +65,7 @@ const launchDetails = {
   },
   mists: {
     bookId: 'pearl-of-pandaria',
+    metaDescription: 'Mists of Pandaria launched on 25 September 2012 with pandaren monks, pet battles and Challenge Modes. Explore its launch zones and major patches.',
     date: '2012-09-25',
     summary: 'Mists of Pandaria brought the Alliance and Horde to Pandaria, where their war fed the Sha. The expansion introduced the pandaren and monk class, with new ways to play through scenarios, pet battles, and Challenge Mode dungeons.',
     highlights: [
@@ -74,6 +79,7 @@ const launchDetails = {
   },
   warlords: {
     bookId: 'war-crimes',
+    metaDescription: 'Warlords of Draenor launched on 13 November 2014. Visit its garrisons, dungeons and raids, and follow the Iron Horde campaign to Hellfire Citadel.',
     date: '2014-11-13',
     summary: 'Warlords of Draenor sent players to an alternate Draenor before it became Outland. After the fight at the Dark Portal, each faction established a garrison and pushed back against the Iron Horde on the road to level 100.',
     highlights: [
@@ -86,6 +92,7 @@ const launchDetails = {
     instances: [['auchindoun', 'Auchindoun'], ['highmaul', 'Highmaul']],
   },
   legion: {
+    metaDescription: 'Legion launched on 30 August 2016. See how demon hunters, artifact weapons and class halls arrived, then trace the patch story from Karazhan to Argus.',
     date: '2016-08-30',
     summary: 'Legion began with the Burning Legion’s assault on the Broken Shore. From Dalaran, adventurers recruited allies in the Broken Isles, claimed artifact weapons through their class halls, and took the fight to Gul’dan’s forces.',
     highlights: [
@@ -99,6 +106,7 @@ const launchDetails = {
   },
   'battle-for-azeroth': {
     bookId: 'before-the-storm',
+    metaDescription: 'Battle for Azeroth launched on 14 August 2018. Explore Kul Tiras and Zandalar, the Heart of Azeroth and patches from Dazar’alor to Ny’alotha.',
     date: '2018-08-14',
     summary: 'Battle for Azeroth renewed the Alliance–Horde war. Alliance players looked for allies in Kul Tiras while Horde players sought a fleet in Zandalar. Both sides carried the Heart of Azeroth and fought over the resources of a wounded world.',
     highlights: [
@@ -113,6 +121,7 @@ const launchDetails = {
   },
   shadowlands: {
     bookId: 'shadows-rising',
+    metaDescription: 'Shadowlands launched on 23 November 2020. Explore the four Covenant realms and Torghast, then follow the patches into Korthia and Zereth Mortis.',
     date: '2020-11-23',
     summary: 'Shadowlands sent players through the shattered veil into Warcraft’s afterlife. A campaign through four Covenant realms led to level 60, then to a Covenant choice, Torghast, and the first raid in Revendreth.',
     highlights: [
@@ -127,6 +136,7 @@ const launchDetails = {
   },
   dragonflight: {
     bookId: 'war-of-the-scaleborn',
+    metaDescription: 'Dragonflight launched on 28 November 2022 with the Dragon Isles, dracthyr Evokers and dragonriding. Explore the launch and patches through Amirdrassil.',
     date: '2022-11-28',
     summary: 'Dragonflight returned the dragonflights and players to the Dragon Isles. Dragonriding changed how the new continent was explored, while dracthyr Evokers and rebuilt talent and profession systems reshaped how players advanced.',
     highlights: [
@@ -140,6 +150,7 @@ const launchDetails = {
     stats: [{ label: 'Launch dungeons', value: 8 }],
   },
   'the-war-within': {
+    metaDescription: 'The War Within launched on 26 August 2024 with Khaz Algar, Delves, Warbands and Hero Talents. Follow its patches from Siren Isle to K’aresh.',
     date: '2024-08-26',
     summary: 'The War Within began the Worldsoul Saga in Khaz Algar. The story led from the shores of Dorn into underground Earthen settlements, Hallowfall, and the nerubian kingdom of Azj-Kahet as Xal’atath drew nearer to Azeroth’s Worldsoul.',
     highlights: [
@@ -154,6 +165,7 @@ const launchDetails = {
   },
   midnight: {
     bookId: 'blood-ties',
+    metaDescription: 'Midnight launched on 2 March 2026. Explore Silvermoon, Harandar and the Voidstorm, and follow major updates from Void Assaults to Echoes of the Worldcore.',
     date: '2026-03-02',
     summary: 'Midnight brought the Worldsoul Saga to Quel’Thalas as Xal’atath’s Void forces threatened the Sunwell. The campaign moves from Silvermoon and Eversong Woods into Amani territory, Harandar, and the Voidstorm.',
     highlights: [
@@ -167,6 +179,7 @@ const launchDetails = {
     stats: [{ label: 'New and reimagined zones', value: 4 }, { label: 'Launch dungeons', value: 8 }],
   },
   forever: {
+    metaDescription: 'World of Warcraft: Forever launched on 4 November 2026. Explore the reimagined leveling journey, Skyborne on Zephras Isle and the world map.',
     name: 'World of Warcraft: Forever',
     date: '2026-11-04',
     edition: true,

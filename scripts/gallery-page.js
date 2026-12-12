@@ -4,24 +4,18 @@ import {
   getArtworkGalleryCatalog,
 } from '../src/artwork-gallery-data.js';
 import { escape } from '../src/cartography.js';
-import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
+import { DEFAULT_LOCALE, localizePath, tr } from '../src/i18n.js';
 import { galleryPath, tourPath, toursPath } from '../src/library-paths.js';
 import { archiveSubmitPath } from '../src/archives-catalog.js';
 import { archiveSubmitCopy } from './archive-submit-copy.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 import { catalogueSearchText } from '../src/catalogue-filters.js';
 
 const featuredArtwork = {
   src: '/src/audio-tours/art/jaina-lord-admiral.webp',
   alt: 'Jaina Proudmoore raises an icy staff amid crashing waves.',
-};
-
-export const gallerySocialCard = {
-  path: '/social/gallery.png',
-  kicker: 'World of Warcraft',
-  title: 'Art Gallery',
-  subtitle: 'Concept art, portraits & scenes from Azeroth',
-  backdrop: featuredArtwork.src.slice(1),
 };
 
 const SOURCE_BADGE_LABELS = {
@@ -99,7 +93,6 @@ export function renderGalleryPage(origin, locale = DEFAULT_LOCALE) {
   const items = getArtworkGalleryCatalog();
   const url = new URL(localizePath(galleryPath, locale), origin).href;
   const homeUrl = new URL(localizePath('/', locale), origin).href;
-  const image = new URL(gallerySocialCard.path, origin).href;
   const primaryImage = new URL(featuredArtwork.src, origin).href;
   const imageDescription = tr(featuredArtwork.alt, locale);
   const socialImageDescription = tr('World of Warcraft Art Gallery with an illustration of Jaina Proudmoore.', locale);
@@ -184,29 +177,12 @@ export function renderGalleryPage(origin, locale = DEFAULT_LOCALE) {
     ],
   };
 
-  const head = `
-  <title>${escape(title)}</title>
-  <meta name="description" content="${escape(description)}">
-  <meta name="robots" content="max-image-preview:large">
-  <link rel="canonical" href="${escape(url)}">
-${alternateLinksHtml(galleryPath, origin).join('\n')}
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="WoWCosmos">
-${ogLocaleMetaHtml(locale).join('\n')}
-  <meta property="og:title" content="${escape(title)}">
-  <meta property="og:description" content="${escape(description)}">
-  <meta property="og:url" content="${escape(url)}">
-  <meta property="og:image" content="${escape(image)}">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="${escape(socialImageDescription)}">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${escape(title)}">
-  <meta name="twitter:description" content="${escape(description)}">
-  <meta name="twitter:image" content="${escape(image)}">
-  <meta name="twitter:image:alt" content="${escape(socialImageDescription)}">
-  <script type="application/ld+json">${JSON.stringify(schemaData).replaceAll('<', '\\u003c')}</script>`;
+  const head = renderEditorialHead({
+    origin, path: galleryPath, locale, localized: true, title, description,
+    image: { ...pageSocialCard(galleryPath), schemaPath: featuredArtwork.src, alt: socialImageDescription },
+    keywords: [heading, tr('Concept art', locale), tr('Fan art', locale)],
+    schema: schemaData,
+  });
 
   const assets = `
   <link rel="stylesheet" href="/src/gallery.css">

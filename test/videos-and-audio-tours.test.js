@@ -100,7 +100,11 @@ test('watch pages publish one prominent player with matching video metadata in e
       assert.ok(html.includes(`hreflang="x-default" href="${origin}${videoWatchPath(video.id)}"`), canonical);
       const blocks = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)];
       assert.equal(blocks.length, 1, canonical);
-      const metadata = JSON.parse(blocks[0][1]);
+      const { '@graph': graph } = JSON.parse(blocks[0][1]);
+      const metadata = graph.find(node => node['@type'] === 'VideoObject');
+      const page = graph.find(node => node['@type'] === 'WebPage');
+      assert.equal(page.url, canonical);
+      assert.equal(page.mainEntity['@id'], metadata['@id']);
       assert.equal(metadata['@type'], 'VideoObject');
       assert.equal(metadata.mainEntityOfPage, canonical);
       assert.equal(metadata.embedUrl, players[0][1]);

@@ -4,6 +4,8 @@ const timestampLinks = [...document.querySelectorAll('a[data-video-start]')];
 if (player && timestampLinks.length) {
   const embedUrl = new URL(player.src);
   const starts = new Set(timestampLinks.map(link => link.dataset.videoStart));
+  const youtubeLink = document.querySelector('.video-watch-main .video-youtube-link');
+  const youtubeUrl = youtubeLink?.href;
 
   function updatePlayer(pageUrl, autoplay = false) {
     const start = pageUrl.searchParams.get('t');
@@ -17,6 +19,11 @@ if (player && timestampLinks.length) {
       nextPlayer.src = url.href;
       player.replaceWith(nextPlayer);
       player = nextPlayer;
+    }
+    if (youtubeUrl) {
+      const fallback = new URL(youtubeUrl);
+      if (chapter !== null) fallback.searchParams.set('t', chapter + 's');
+      youtubeLink.href = fallback.href;
     }
     for (const link of timestampLinks) {
       if (link.dataset.videoStart === chapter) link.setAttribute('aria-current', 'true');

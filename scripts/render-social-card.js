@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import opentype from 'opentype.js';
 import { libraryCoverLayer } from './library-card-cover.js';
-import { gallerySocialCard } from './gallery-page.js';
+import { pageSocialCards } from './page-social-cards.js';
 import { audioTours, voiceForTour } from '../src/audio-tours-data.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
@@ -53,6 +53,7 @@ function cacheFor(root) {
       artwork: new Map(),
       expansionLogos: new Map(),
       backdrops: new Map(),
+      editorialArt: new Map(),
       libraryCovers: new Map(),
       logo: sharp(join(root, 'src/brand-lockup.webp')).resize(415, 139, { fit: 'inside' }).png().toBuffer(),
       panoramaLogo: sharp(join(root, 'src/brand-lockup.webp')).resize(252, 84, { fit: 'inside' }).png().toBuffer(),
@@ -797,7 +798,7 @@ export async function renderTourCard(tour, projectRoot) {
 }
 
 export const sectionSocialCards = [
-  gallerySocialCard,
+  ...pageSocialCards,
   {
     path: '/social/models.png',
     kicker: 'INTERACTIVE 3D STUDIO',
@@ -847,14 +848,6 @@ export const sectionSocialCards = [
     title: "Who's That Raid Boss?!",
     subtitle: '3D Silhouette Quiz · 439+ Raid Bosses · 2,982 Pets · Daily & Ranked',
     backdrop: 'src/audio-tours/art/raid-icecrown-frozen-throne.webp',
-  },
-  {
-    path: '/social/trivia.png',
-    kicker: 'WORLD OF WARCRAFT QUIZ',
-    title: 'WoWCosmos Trivia',
-    subtitle: 'Six categories. Three difficulties.',
-    backdrop: 'src/home-hero-cosmos.webp',
-    hero: 'src/trivia-crest.webp',
   },
   {
     path: '/social/wowguesser.png',
@@ -1240,9 +1233,67 @@ async function renderSpaceSimCard(section, root, cache) {
     .toBuffer();
 }
 
+async function renderEditorialCard(card, root, cache) {
+  const landscapeWidth = 850;
+  if (!cache.editorialArt.has(card.backdrop)) {
+    cache.editorialArt.set(card.backdrop, sharp(join(root, card.backdrop))
+      .resize(landscapeWidth, SOCIAL_CARD_HEIGHT, { fit: 'cover' })
+      .modulate({ brightness: .94, saturation: .89 }).toBuffer());
+  }
+  const [logo, font, landscape] = await Promise.all([
+    cache.panoramaLogo,
+    cache.font,
+    cache.editorialArt.get(card.backdrop),
+  ]);
+  const theme = themes[card.theme] ?? themeFor(card);
+  const title = layoutType(font, card.title, { size: 70, width: 645, height: 186 });
+  const kicker = layoutType(font, card.kicker.toUpperCase(), { size: 22, width: 615, height: 40, tracking: 1.8 });
+  const subtitle = card.subtitle
+    ? layoutType(font, card.subtitle, { size: 27, width: 595, height: 66, tracking: .4 })
+    : null;
+  const titleY = Math.round(323 - title.height / 2 - (subtitle?.height ?? 0) / 2);
+  const kickerY = Math.round(titleY - kicker.height - 26);
+  const subtitleY = Math.round(titleY + title.height + 24);
+  const overlay = svgCard(`
+    <defs>
+      <linearGradient id="editorial-ink" x1="0" x2="1" y1="0" y2="0">
+        <stop stop-color="#0c0c17"/>
+        <stop offset=".30" stop-color="#0c0c17"/>
+        <stop offset=".52" stop-color="#0c0c17" stop-opacity=".91"/>
+        <stop offset=".65" stop-color="#0c0c17" stop-opacity=".48"/>
+        <stop offset=".86" stop-color="#0c0c17" stop-opacity=".06"/>
+        <stop offset="1" stop-color="#0c0c17" stop-opacity=".18"/>
+      </linearGradient>
+      <linearGradient id="editorial-light" x1="0" x2="0" y1="0" y2="1">
+        <stop stop-color="#090610" stop-opacity=".30"/>
+        <stop offset=".50" stop-color="#090610" stop-opacity="0"/>
+        <stop offset="1" stop-color="#090610" stop-opacity=".56"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="630" fill="url(#editorial-ink)"/>
+    <rect width="1200" height="630" fill="url(#editorial-light)"/>
+    <rect x="25.5" y="25.5" width="1149" height="579" rx="2" fill="none" stroke="${theme.light}" stroke-opacity=".30"/>
+    <path d="M26 94V26H94m1012 0h68v68M26 536v68h68m1012 0h68v-68" fill="none" stroke="${theme.light}" stroke-opacity=".76"/>
+    ${typeLayer(kicker, 78, kickerY, theme.light, .40)}
+    ${typeLayer(title, 78, titleY, '#fff8eb', .90)}
+    ${subtitle ? typeLayer(subtitle, 78, subtitleY, '#e3d3f0', .28) : ''}
+    <path d="M78 541h85" stroke="${theme.line}" stroke-width="2"/>
+    ${star(175, 541, 6, theme.light, .9)}
+  `);
+
+  return sharp({ create: {
+    width: SOCIAL_CARD_WIDTH, height: SOCIAL_CARD_HEIGHT, channels: 3, background: '#0c0c17',
+  } }).composite([
+    { input: landscape, left: SOCIAL_CARD_WIDTH - landscapeWidth, top: 0 },
+    { input: overlay, left: 0, top: 0 },
+    { input: logo, left: 78, top: 63 },
+  ]).png(pngOptions).toBuffer();
+}
+
 export async function renderSectionCard(section, projectRoot) {
   const root = projectRoot instanceof URL ? fileURLToPath(projectRoot) : projectRoot;
   const cache = cacheFor(root);
+  if (section.layout === 'editorial') return renderEditorialCard(section, root, cache);
   if (section.layout === 'boss-quiz') return renderBossQuizCard(section, root, cache);
   if (section.layout === 'wowguesser') return renderWowGuesserCard(section, root, cache);
   if (section.layout === 'space-sim') return renderSpaceSimCard(section, root, cache);

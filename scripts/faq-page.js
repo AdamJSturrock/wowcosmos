@@ -1,9 +1,10 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
-import { atlasRootPath, faqPath, itemLootPath, itemsPath, questHelpPath } from '../src/library-paths.js';
+import { atlasRootPath, dataAtlasPath, faqPath, itemLootPath, itemsPath, questHelpPath, triviaPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 import { faqAnswers, faqCategories } from './faq-data.js';
-import { homeSocialImagePath } from './home-page.js';
 
 const title = 'World of Warcraft FAQ · WoWCosmos';
 const description = 'Find answers about World of Warcraft editions, map coordinates, questing, characters and the size of Azeroth.';
@@ -42,9 +43,8 @@ function renderAnswer({ id, question, answer, terms, explore, actions, details }
 
 export function renderFaqPage(origin) {
   const canonical = new URL(faqPath, origin).href;
-  const image = new URL(homeSocialImagePath, origin).href;
   const linkedData = {
-    '@context': 'https://schema.org',
+    '@id': `${canonical}#webpage`,
     '@type': 'FAQPage',
     name: 'World of Warcraft FAQ',
     description,
@@ -61,17 +61,12 @@ export function renderFaqPage(origin) {
     page: 'WoW FAQ',
     basePath: faqPath,
     localized: false,
-    head: `
-      <title>${escape(title)}</title>
-      <meta name="description" content="${escape(description)}">
-      <link rel="canonical" href="${escape(canonical)}">
-      <meta property="og:type" content="website">
-      <meta property="og:title" content="${escape(title)}">
-      <meta property="og:description" content="${escape(description)}">
-      <meta property="og:url" content="${escape(canonical)}">
-      <meta property="og:image" content="${escape(image)}">
-      <meta name="twitter:card" content="summary_large_image">
-      <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>`,
+    head: renderEditorialHead({
+      origin, path: faqPath, title, description, image: pageSocialCard(faqPath),
+      keywords: ['World of Warcraft FAQ', 'WoW subscriptions', 'WoW coordinates', 'Azeroth world size'],
+      breadcrumbs: [{ name: 'WoWCosmos', path: '/' }, { name: linkedData.name, path: faqPath }],
+      schema: [linkedData],
+    }),
     assets: `
       <link rel="stylesheet" href="/src/faq.css">
       <script type="module" src="/src/faq.js"></script>`,
@@ -80,7 +75,7 @@ export function renderFaqPage(origin) {
       <header class="faq-hero">
         <div class="faq-width">
           <h1>World of Warcraft FAQ</h1>
-          <p>Find your next quest, look up an NPC, or see how many football pitches fit on Westfall’s map.</p>
+          <p>Find answers about WoW editions, quests, waypoints, and the size of Azeroth.</p>
           <div class="faq-search" role="search" data-faq-search hidden>
             <label for="faq-query">Search questions</label>
             <div class="faq-search-field">
@@ -91,12 +86,6 @@ export function renderFaqPage(origin) {
         </div>
       </header>
       <div class="faq-content faq-width">
-        <nav class="faq-categories faq-database-links" aria-label="Explore the Warcraft database">
-          <a href="${questHelpPath}">Quest help</a>
-          <a href="${itemsPath}">Item and mount guides</a>
-          <a href="${itemLootPath}">Retail loot lookup</a>
-          <a href="${atlasRootPath}">Find a place in the Atlas</a>
-        </nav>
         <nav class="faq-categories" aria-label="FAQ categories" data-faq-categories>
           <a href="#faq-questions" data-faq-category="" aria-current="true">All questions</a>
           ${faqCategories.map(({ id, name }) => `<a href="#${id}" data-faq-category="${id}">${escape(name)}</a>`).join('')}
@@ -112,6 +101,17 @@ export function renderFaqPage(origin) {
             <button type="button" data-faq-reset>Clear search and filters</button>
           </div>
         </div>
+        <section class="faq-next" aria-labelledby="faq-next-title">
+          <h2 id="faq-next-title">Keep exploring</h2>
+          <nav class="faq-categories" aria-label="More WoWCosmos tools">
+            <a href="${questHelpPath}">Quest help</a>
+            <a href="${itemsPath}">Item and mount guides</a>
+            <a href="${itemLootPath}">Retail loot lookup</a>
+            <a href="${atlasRootPath}">Find a place in the atlas</a>
+            <a href="${dataAtlasPath}">Azeroth by the Numbers</a>
+            <a href="${triviaPath}">Test your Warcraft knowledge</a>
+          </nav>
+        </section>
       </div>
     </div>`,
   });

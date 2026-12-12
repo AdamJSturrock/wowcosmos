@@ -1,6 +1,8 @@
 import { escape } from '../src/cartography.js';
 import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, questHelpPath, toursPath, wowAchievementsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 import { guideEditions, guideRoutes } from './guide-catalogue.js';
 import { renderGuideClassChooser } from './guide-class-chooser.js';
 import { renderMopTalentPlanner, talentPlannerId } from './mop-talent-planner-page.js';
@@ -320,11 +322,17 @@ export function renderGuidesPage(path, origin) {
   const image = new URL(entry?.art.src ?? edition?.art ?? (fieldGuide ? '/src/social-azeroth-forever.webp' : '/src/social-galaxy-midnight.webp'), origin).href;
   const pageType = (guide && guide.type !== 'talent-directory') || entry ? 'Article' : 'CollectionPage';
   const tool = articleTool(guide);
+  const keywords = [
+    edition?.title || 'World of Warcraft',
+    guide?.topic || (entry ? entry.title : fieldGuide ? 'Warcraft Field Guide' : 'WoW guides'),
+    ...(guide ? ['WoW ' + guide.topic.toLowerCase() + ' guide'] : []),
+  ];
   const structured = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': pageType,
+        '@id': canonical + (pageType === 'Article' ? '#article' : '#webpage'),
         ...(pageType === 'Article' ? {
           headline: title, image,
           author: { '@type': 'Organization', name: siteName, url: new URL('/', origin).href },
@@ -334,9 +342,11 @@ export function renderGuidesPage(path, origin) {
         url: canonical,
         description,
         inLanguage: 'en',
+        keywords: [...new Set(keywords)].join(', '),
       },
       {
         '@type': 'BreadcrumbList',
+        '@id': canonical + '#breadcrumbs',
         itemListElement: crumbs.map(([name, href], i) => ({ '@type': 'ListItem', position: i + 1, name, item: new URL(href, origin).href })),
       },
     ],
@@ -353,18 +363,13 @@ export function renderGuidesPage(path, origin) {
     page: 'WoW Guides',
     basePath: path,
     localized: false,
-    head: `
-      <title>${escape(socialTitle)}</title>
-      <meta name="description" content="${escape(description)}">
-      <link rel="canonical" href="${escape(canonical)}">
-      <meta property="og:type" content="${pageType === 'Article' ? 'article' : 'website'}">
-      <meta property="og:site_name" content="${siteName}">
-      <meta property="og:title" content="${escape(socialTitle)}">
-      <meta property="og:description" content="${escape(description)}">
-      <meta property="og:url" content="${escape(canonical)}">
-      <meta property="og:image" content="${escape(image)}">
-      <meta name="twitter:card" content="summary_large_image">
-      <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`,
+    head: renderEditorialHead({
+      origin, path, title: socialTitle, description, image: pageSocialCard(path),
+      ogType: pageType === 'Article' ? 'article' : 'website',
+      schemaName: title, keywords, schema: structured,
+      breadcrumbs: crumbs.map(([name, path]) => ({ name, path })),
+      mainEntity: pageType === 'Article' ? { '@id': canonical + '#article' } : undefined,
+    }),
     assets: `<link rel="stylesheet" href="/src/guides.css">
       <script type="module" src="/src/guides.js"></script>
       ${guide?.slug === 'classes' ? '<link rel="stylesheet" href="/src/guide-class-chooser.css"><script type="module" src="/src/guide-class-chooser.js"></script>' : ''}

@@ -1,15 +1,15 @@
-import { archiveSubmitPath } from '../src/archives-catalog.js';
+import { archivesPath, archiveSubmitPath } from '../src/archives-catalog.js';
 import { escape } from '../src/cartography.js';
-import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml } from '../src/i18n.js';
+import { DEFAULT_LOCALE, localizePath } from '../src/i18n.js';
 import { GITHUB_NEW_ISSUE_URL } from '../src/report-issue.js';
 import { archiveSubmitCopy } from './archive-submit-copy.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 
 export function renderArchiveSubmitPage(origin, locale = DEFAULT_LOCALE) {
   const copy = archiveSubmitCopy(locale);
   const title = `${copy.title} · Azeroth Archives · WoWCosmos`;
-  const url = new URL(localizePath(archiveSubmitPath, locale), origin).href;
-  const image = new URL('/src/store-library-banner.webp', origin).href;
   const formatOptions = copy.formats.map((label, index) =>
     `<option value="${index + 1}">${escape(label)}</option>`
   ).join('');
@@ -18,17 +18,15 @@ export function renderArchiveSubmitPage(origin, locale = DEFAULT_LOCALE) {
     page: 'Archives',
     basePath: archiveSubmitPath,
     locale,
-    head: `
-      <title>${escape(title)}</title>
-      <meta name="description" content="${escape(copy.description)}">
-      <link rel="canonical" href="${escape(url)}">
-      ${alternateLinksHtml(archiveSubmitPath, origin).join('\n')}
-      <meta property="og:type" content="website">
-      <meta property="og:title" content="${escape(title)}">
-      <meta property="og:description" content="${escape(copy.description)}">
-      <meta property="og:url" content="${escape(url)}">
-      <meta property="og:image" content="${escape(image)}">
-      ${ogLocaleMetaHtml(locale).join('\n')}`,
+    head: renderEditorialHead({
+      origin, path: archiveSubmitPath, locale, localized: true, title, description: copy.description,
+      image: { ...pageSocialCard(archiveSubmitPath), alt: copy.title + ' · Azeroth Archives · WoWCosmos' },
+      schemaName: copy.title, keywords: [copy.title, 'Azeroth Archives'],
+      breadcrumbs: [
+        { name: 'Azeroth Archives', path: localizePath(archivesPath, locale) },
+        { name: copy.title, path: localizePath(archiveSubmitPath, locale) },
+      ],
+    }),
     assets: `
       <link rel="stylesheet" href="/src/archive-submit.css">
       <script type="module" src="/src/archive-submit.js"></script>`,

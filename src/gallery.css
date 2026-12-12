@@ -593,8 +593,43 @@ dialog::backdrop {
 }
 
 @media (max-width: 640px) {
+  .gallery-page {
+    padding-top: 16px;
+  }
+
+  .gallery-hero {
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .gallery-stat-pill {
+    display: none;
+  }
+
+  .gallery-stats {
+    margin-top: 8px;
+  }
+
   .gallery-controls {
-    padding: 14px;
+    padding: 10px;
+  }
+
+  .gallery-filter-group {
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px;
+    margin-inline: -4px;
+    scrollbar-width: thin;
+    scrollbar-color: #8874a5 transparent;
+  }
+
+  .gallery-filter-group > * {
+    flex: none;
+  }
+
+  .gallery-chip {
+    min-height: 44px;
   }
 
   .gallery-lightbox-head {

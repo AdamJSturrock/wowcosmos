@@ -11,6 +11,8 @@ import { itemBrowsePath, itemComparePath, itemLootPath, itemsPath } from '../src
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderItemSearchForm } from './item-search-form.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 
 let cachedShards;
 let cachedNames;
@@ -84,9 +86,17 @@ export function renderItemLootPage(origin) {
     page: 'Items',
     basePath: itemLootPath,
     localized: false,
-    head: `<title>Retail loot lookup · WoWCosmos</title>
-  <meta name="robots" content="noindex, follow">
-  <link rel="canonical" href="${escape(new URL(itemLootPath, origin).href)}">`,
+    head: renderEditorialHead({
+      origin, path: itemLootPath, title: 'Retail WoW Loot Lookup · WoWCosmos',
+      description: 'Look up World of Warcraft Retail loot by item name or ID and find the dungeons, raids and bosses that drop it.',
+      image: pageSocialCard(itemLootPath), noindex: true, pageType: 'SearchResultsPage',
+      keywords: ['Retail loot lookup', 'WoW raid drops', 'WoW item ID'],
+      breadcrumbs: [
+        { name: 'WoWCosmos', path: '/' },
+        { name: 'Items & mounts', path: itemsPath },
+        { name: 'Retail loot lookup', path: itemLootPath },
+      ],
+    }),
     assets: `<link rel="stylesheet" href="/src/items.css">
   <link rel="stylesheet" href="/src/item-loot.css">
   <link rel="stylesheet" href="/src/item-gear.css">

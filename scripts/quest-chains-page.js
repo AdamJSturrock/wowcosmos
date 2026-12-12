@@ -1,6 +1,9 @@
+import { atlasNavigationUrl } from '../src/atlas-url.js';
 import { escape } from '../src/cartography.js';
-import { questChainsPath } from '../src/library-paths.js';
+import { questChainsPath, questHelpPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 import { chainPath, defiasChain, editions } from './quest-chains.js';
 import { questGuidePathFor } from '../src/quest-help-links.js';
 
@@ -34,51 +37,79 @@ function renderMap(zoneId, zone, pins) {
 
 function renderStep(step, zones, edition) {
   const helpPath = questGuidePathFor(step.id, edition.id);
+  const deadmines = step.indoor && atlasNavigationUrl(edition.id === 'classic' ? '#classic/deadmines' : '#deadmines', '', 'en');
   return `<li class="qc-step" id="step-${step.number}" data-chain-step="${step.number}">
     <header><h3>${escape(step.title)}</h3><label data-chain-control hidden><input type="checkbox" data-chain-check="${step.number}"> Done<span class="qc-sr"> with step ${step.number}</span></label></header>
     <p>${escape(step.text)}</p>
     <ul class="qc-stops">${step.points.map(point => `<li><span>${point.role}</span> <strong>${escape(point.name)}</strong> <a href="${zones[point.zone].path}">${escape(zones[point.zone].title)}</a> <small>${formatCoord(point.x)}, ${formatCoord(point.y)}</small></li>`).join('')}</ul>
     ${helpPath ? `<a class="qc-link" href="${escape(helpPath)}">Help finding the Defias Traitor</a>` : ''}
-    ${step.indoor ? '<a class="qc-link" href="/atlas/retail/deadmines/">Open the Deadmines map</a>' : ''}
+    ${deadmines ? `<a class="qc-link" href="${escape(deadmines)}">Open the Deadmines map</a>` : ''}
   </li>`;
 }
 
 export function renderQuestChainsPage(origin, edition) {
   const path = edition ? chainPath(edition) : questChainsPath;
   const canonical = new URL(path, origin).href;
-  const pageTitle = edition ? `${questTitle} Quest Chain in ${edition.title}` : `World of Warcraft ${title}`;
+  const pageTitle = edition ? `${questTitle} Quest Chain in ${edition.title}` : 'World of Warcraft Quest Chains & Waypoints';
   const chain = edition ? defiasChain(edition) : null;
   const summary = edition ? `Follow all seven Alliance quests from Sentinel Hill to the Deadmines in ${edition.title}. Includes map coordinates and copyable /way commands.` : description;
-  const linkedData = {
-    '@context': 'https://schema.org',
-    '@type': edition ? 'Article' : 'CollectionPage',
-    name: pageTitle,
+  const image = pageSocialCard(path);
+  const list = {
+    '@type': 'ItemList',
+    '@id': canonical + '#route',
+    name: edition ? 'Quest order' : questTitle,
+    ...(edition ? { itemListOrder: 'https://schema.org/ItemListOrderAscending' } : {}),
+    itemListElement: edition ? chain.route.map(({ number, title, text }) => ({
+      '@type': 'ListItem', position: number, name: title, description: text, url: canonical + '#step-' + number,
+    })) : editions.map((item, index) => ({
+      '@type': 'ListItem', position: index + 1, name: item.title, url: new URL(chainPath(item), origin).href,
+    })),
+  };
+  const publication = edition ? {
+    '@type': 'Article',
+    '@id': canonical + '#guide',
+    headline: pageTitle,
     description: summary,
     url: canonical,
     inLanguage: 'en',
-    ...(edition ? { headline: pageTitle, mainEntityOfPage: canonical } : {}),
-  };
+    image: new URL(image.path, origin).href,
+    author: { '@type': 'Organization', name: 'WoWCosmos', url: new URL('/', origin).href },
+    mainEntityOfPage: canonical,
+    mainEntity: { '@id': list['@id'] },
+  } : null;
   return renderCataloguePage({
     page: 'Quest Chains',
     basePath: path,
     localized: false,
-    head: `<title>${escape(pageTitle)} · WoWCosmos</title>
-      <meta name="description" content="${escape(summary)}">
-      <link rel="canonical" href="${escape(canonical)}">
-      <meta property="og:type" content="website">
-      <meta property="og:title" content="${escape(pageTitle)}">
-      <meta property="og:description" content="${escape(summary)}">
-      <meta property="og:url" content="${escape(canonical)}">
-      <meta property="og:image" content="${escape(new URL('/social/home.png', origin).href)}">
-      <script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>`,
+    head: renderEditorialHead({
+      origin, path, title: pageTitle + ' · WoWCosmos', socialTitle: pageTitle, description: summary, image,
+      pageType: edition ? 'WebPage' : 'CollectionPage',
+      ogType: edition ? 'article' : 'website',
+      schemaName: edition ? questTitle : title,
+      breadcrumbs: [
+        { name: 'WoWCosmos', path: '/' },
+        { name: title, path: questChainsPath },
+        ...(edition ? [{ name: questTitle, path }] : []),
+      ],
+      keywords: edition
+        ? [questTitle, edition.title, 'Westfall', 'Deadmines', 'TomTom waypoints']
+        : ['WoW quest chains', questTitle, 'TomTom waypoints', 'quest coordinates'],
+      mainEntity: { '@id': (publication || list)['@id'] },
+      schema: publication ? [publication, list] : [list],
+    }),
     assets: `<link rel="stylesheet" href="/src/quest-chains.css">
       ${edition ? '<script type="module" src="/src/quest-chains.js"></script>' : ''}`,
     body: `<div class="qc">
-      <header class="qc-hero"><div class="qc-width">
+      <header class="qc-hero${edition ? ' qc-hero--defias' : ''}"><div class="qc-width">
         ${edition ? `<a class="qc-link" href="${questChainsPath}">Quest Chains</a>` : ''}
         <h1>${escape(edition ? questTitle : title)}</h1>
         <p>${escape(edition ? `${edition.title} · Alliance · Level ${chain.minimumLevel}+ · Seven quests` : description)}</p>
-        ${edition ? editionLinks(edition) + '<p><a class="qc-link" href="#qc-maps-title">See mapped stops</a></p>' : ''}
+        ${edition ? `${editionLinks(edition)}
+          <nav class="qc-jumps" aria-label="On this page">
+            <a href="#qc-steps-title">Quest order</a>
+            <a href="#qc-maps-title">Mapped stops</a>
+            <a href="#qc-waypoint-title">TomTom waypoints</a>
+          </nav>` : ''}
       </div></header>
       ${edition ? `<div class="qc-width qc-route" data-quest-chain="${edition.id}">
         <section class="qc-waypoints" aria-labelledby="qc-waypoint-title">
@@ -97,6 +128,7 @@ export function renderQuestChainsPage(origin, edition) {
         </div>
       </div>` : `<section class="qc-width qc-index" aria-labelledby="qc-index-title">
         <article class="qc-waypoints"><div><h2 id="qc-index-title">${questTitle}</h2><p>Track the Defias from Sentinel Hill through Lakeshire and Stormwind, then face Edwin VanCleef in the Deadmines.</p></div>${editionLinks()}</article>
+        <p class="qc-help">Stuck on a single quest? <a href="${questHelpPath}">Find quest help and map pins</a>.</p>
       </section>`}
     </div>`,
   });

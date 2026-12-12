@@ -6,6 +6,8 @@ import { itemPath, items } from '../src/items-data.js';
 import { itemBrowsePath, itemComparePath, itemRecordPath, itemsPath, modelsEmbedPath, modelsPath } from '../src/library-paths.js';
 import { renderItemSearchForm } from './item-search-form.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 
 export { itemsPath };
 
@@ -263,30 +265,21 @@ export function renderItemsPage(path, origin) {
   const url = new URL(path, origin).href;
   const title = item ? `How to get ${item.name} in WoW · WoWCosmos` : `${indexName} · WoWCosmos`;
   const description = item ? item.summary : indexDescription;
-  const visual = item || featured;
-  const image = new URL(`/src/item-share-${visual.slug}.webp`, origin).href;
+  const image = item ? {
+    path: `/src/item-share-${item.slug}.webp`,
+    width: 1200, height: 630, type: 'image/webp', alt: artAlt(item),
+  } : pageSocialCard(itemsPath);
   return renderCataloguePage({
     page: 'Items',
     basePath: path,
     localized: false,
-    head: `
-      <title>${escape(title)}</title>
-      <meta name="description" content="${escape(description)}">
-      <link rel="canonical" href="${escape(url)}">
-      <meta property="og:type" content="website">
-      <meta property="og:site_name" content="WoWCosmos">
-      <meta property="og:title" content="${escape(title)}">
-      <meta property="og:description" content="${escape(description)}">
-      <meta property="og:url" content="${escape(url)}">
-      <meta property="og:image" content="${escape(image)}">
-      <meta property="og:image:type" content="image/webp">
-      <meta property="og:image:width" content="1200">
-      <meta property="og:image:height" content="630">
-      <meta property="og:image:alt" content="${escape(artAlt(visual))}">
-      <meta name="twitter:card" content="summary_large_image">
-      <meta name="twitter:image" content="${escape(image)}">
-      <meta name="twitter:image:alt" content="${escape(artAlt(visual))}">
-      <script type="application/ld+json">${JSON.stringify(structuredData(item, url, origin)).replaceAll('<', '\\u003c')}</script>`,
+    head: renderEditorialHead({
+      origin, path, title, description, image: { ...image, schemaPath: art(item || featured) },
+      keywords: item
+        ? [...new Set([item.name, item.source, item.location, item.kind])]
+        : ['World of Warcraft items', 'WoW mount guides', 'Retail raid loot', 'WoW dungeon drops'],
+      schema: structuredData(item, url, origin),
+    }),
     assets: '<link rel="stylesheet" href="/src/items.css">' +
       (itemGear[item?.id] ? '<link rel="stylesheet" href="/src/item-gear.css">' : '') +
       (item ? '' : '<script type="module" src="/src/items.js"></script>'),

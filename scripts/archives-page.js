@@ -12,10 +12,12 @@ import { booksById } from './library-catalog.js';
 import { renderBookThumbnail } from './library-cover-sources.js';
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
-import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
+import { DEFAULT_LOCALE, localizePath, tr } from '../src/i18n.js';
 import { archiveKindIcon, archiveText, kindLabel, originLabel } from '../src/archives-copy.js';
 import { archiveBrowseData, archiveExhibitData, archiveWorkData } from './archive-structured-data.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 
 const archiveSocialArt = '/src/archives-cover.webp';
 
@@ -68,22 +70,19 @@ function art(image, { eager = false } = {}) {
 }
 
 function archiveHead(origin, locale, path, title, summary, image, linkedData) {
-  const url = new URL(localizePath(path, locale), origin).href;
-  const fullTitle = `${title} · WoWCosmos`;
-  const shareImage = new URL(artPath(image) || archiveSocialArt, origin).href;
-  return `<title>${escape(fullTitle)}</title>
-    <meta name="description" content="${escape(summary)}">
-    <link rel="canonical" href="${escape(url)}">
-    ${alternateLinksHtml(path, origin).join('\n    ')}
-    <meta property="og:type" content="${linkedData?.['@graph']?.some(node => node['@type'] === 'VideoObject') ? 'video.other' : 'website'}">
-    <meta property="og:site_name" content="WoWCosmos">
-    ${ogLocaleMetaHtml(locale).join('\n    ')}
-    <meta property="og:title" content="${escape(fullTitle)}">
-    <meta property="og:description" content="${escape(summary)}">
-    <meta property="og:url" content="${escape(url)}">
-    <meta property="og:image" content="${escape(shareImage)}">
-    <meta name="twitter:card" content="summary_large_image">
-    ${linkedData ? `<script type="application/ld+json">${JSON.stringify(linkedData).replaceAll('<', '\\u003c')}</script>` : ''}`;
+  const card = pageSocialCard(path);
+  return renderEditorialHead({
+    origin, locale, localized: true, path,
+    title: `${title} · WoWCosmos`, schemaName: title, description: summary,
+    image: { ...card, schemaPath: artPath(image) || archiveSocialArt, alt: `${title} · ${archiveText('Azeroth Archives', locale)} · WoWCosmos` },
+    ogType: linkedData?.['@graph']?.some(node => node['@type'] === 'VideoObject') ? 'video.other' : 'website',
+    keywords: [...new Set([title, archiveText('Azeroth Archives', locale), 'World of Warcraft'])],
+    breadcrumbs: [
+      { name: 'WoWCosmos', path: localizePath('/', locale) },
+      { name: title, path: localizePath(path, locale) },
+    ],
+    schema: linkedData,
+  });
 }
 
 function renderPage({ origin, locale, path, title, summary, image, linkedData, body }) {
