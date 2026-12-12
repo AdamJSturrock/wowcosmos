@@ -115,6 +115,7 @@ async function renderEvent(browser, job, work, output, thumbnail, origin, record
     await replay.waitFor({ timeout: 40000 });
     const play = replay.locator('.le-play-btn');
     if ((await play.getAttribute('aria-label')) === 'Pause') await play.evaluate(el => el.click());
+    await replay.evaluate(el => document.body.append(el));
     await page.addStyleTag({ content: `
       html,body,.workspace,.map-panel,.map-shell{width:100vw!important;height:100vh!important;
         margin:0!important;min-height:0!important;overflow:hidden!important}
@@ -122,12 +123,17 @@ async function renderEvent(browser, job, work, output, thumbnail, origin, record
       .launch-event-bar .le-head-controls,.le-transport,.le-phases,.le-quick-actions,
       .map-navigation,.map-title,.map-tools,.map-actions,.map-controls,.atlas-header-button,
       .era-timeline,.place-lore-dock,#index{display:none!important}
-      .launch-event-bar{position:absolute!important;left:50%!important;right:auto!important;
-        bottom:30px!important;transform:translateX(-50%)!important;width:min(960px,86vw)!important}
+      body>.launch-event-bar{position:fixed!important;inset:auto auto 32px 50%!important;z-index:100!important;
+        transform:translateX(-50%)!important;width:min(960px,86vw)!important}
       .launch-event-bar .le-caption{font-size:17px!important}
       *{cursor:none!important}
     ` });
     await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    const visible = await replay.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= window.innerHeight;
+    });
+    if (!visible) throw new Error('The Atlas event caption panel does not fit inside the capture viewport.');
     const seek = (progress) => page.locator('.le-scrubber').evaluate((el, position) => {
       el.value = String(Math.round(position * 1000));
       el.dispatchEvent(new Event('input', { bubbles: true }));

@@ -17,6 +17,18 @@ let queue = loadQueue();
 const allow = Number(flag('daily-limit') ?? 10);
 if (!Number.isInteger(allow) || allow < 1 || allow > 100) throw new Error('Daily limit must be an integer from 1 to 100.');
 
+function youtubeReader() {
+  const { access_token } = JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf8'));
+  return async (resource, params) => {
+    const url = new URL('https://www.googleapis.com/youtube/v3/' + resource);
+    url.search = new URLSearchParams(params);
+    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + access_token }, signal: AbortSignal.timeout(10000) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(resource + ' HTTP ' + response.status + ': ' + data.error?.message);
+    return data;
+  };
+}
+
 function aggregate(items) {
   const keys = {
     trailer: 'trailer', 'short-single': 'shortSingle', 'short-gauntlet': 'shortGauntlet',
@@ -74,19 +86,49 @@ if (args.includes('--prepare') || args.includes('--preview-season')) {
 }
 
 if (!queue?.season) throw new Error('Prepare the season before planning uploads.');
+if (flag('verify')) {
+  const report = JSON.parse(fs.readFileSync(flag('verify'), 'utf8'));
+  if (report.length > 100) throw new Error('Verify at most one daily batch at a time.');
+  const uploads = report.map(slot => ({ slot, item: queue.items.find(job => job.id === slot.id) }));
+  const youtube = youtubeReader();
+  const known = uploads.map(({ item }) => item?.youtubeVideoId).filter(Boolean);
+  const videos = [];
+  for (let i = 0; i < known.length; i += 50) {
+    const page = await youtube('videos', { part: 'snippet,status', id: known.slice(i, i + 50).join(',') });
+    videos.push(...page.items);
+  }
+  const playlists = await youtube('playlists', { part: 'snippet', mine: 'true', maxResults: '50' });
+  const results = [];
+  for (const { slot, item } of uploads) {
+    const video = videos.find(result => result.id === item?.youtubeVideoId);
+    if (!video) {
+      results.push({ id: slot.id, status: 'not verified' });
+      continue;
+    }
+    if (video.snippet.channelId !== EXPECTED_CHANNEL_ID) throw new Error('Unexpected video channel.');
+    const name = item.meta.playlist ?? (item.meta.isShort
+      ? "Who's That Raid Boss?! — YouTube Shorts" : "Who's That Raid Boss?! — Full Silhouette Challenges");
+    const playlist = playlists.items.find(entry => entry.snippet.title === name);
+    const membership = playlist && await youtube('playlistItems', { part: 'contentDetails', playlistId: playlist.id, videoId: video.id });
+    const correctTime = Date.parse(video.status.publishAt) === Date.parse(slot.publishAt)
+      || (video.status.privacyStatus === 'public' && Math.abs(Date.parse(video.snippet.publishedAt) - Date.parse(slot.publishAt)) < 600000);
+    results.push({
+      id: video.id, url: item.youtubeUrl, title: video.snippet.title, privacy: video.status.privacyStatus,
+      publishAt: video.status.publishAt ?? video.snippet.publishedAt, correctTime,
+      playlist: membership?.items.some(entry => entry.contentDetails.videoId === video.id) ?? false,
+      chapters: item.chapters?.length ?? 0,
+      chaptersPresent: (item.chapters ?? []).every(chapter => video.snippet.description.includes(chapter)),
+    });
+  }
+  console.log(JSON.stringify({ videos: results, remaining: queue.items.filter(item => item.status !== 'uploaded').length }, null, 2));
+  if (results.some(video => !video.correctTime || !video.playlist || !video.chaptersPresent)) process.exitCode = 1;
+  process.exit();
+}
 if (queue.season.inFlight) {
   const slot = queue.season.inFlight;
   if (!args.includes('--reconcile')) throw new Error(`Unconfirmed upload for ${slot.id}. Run --reconcile before starting another transfer.`);
   const item = queue.items.find(job => job.id === slot.id);
-  const { access_token } = JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf8'));
-  async function youtube(resource, params) {
-    const url = new URL('https://www.googleapis.com/youtube/v3/' + resource);
-    url.search = new URLSearchParams(params);
-    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + access_token }, signal: AbortSignal.timeout(10000) });
-    const data = await response.json();
-    if (!response.ok) throw new Error(resource + ' HTTP ' + response.status + ': ' + data.error?.message);
-    return data;
-  }
+  const youtube = youtubeReader();
   const { items: channels } = await youtube('channels', { part: 'contentDetails', mine: 'true' });
   if (channels[0]?.id !== EXPECTED_CHANNEL_ID) throw new Error('Unexpected YouTube channel.');
   const recent = await youtube('playlistItems', {
