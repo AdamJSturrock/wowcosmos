@@ -204,6 +204,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "fault-lines",
+    "cover": "/src/archive-cover-fault-lines.webp",
     "title": "Fault Lines",
     "kind": "comic",
     "origin": "official",
@@ -241,6 +242,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "twilight-of-suramar",
+    "cover": "/src/archive-cover-twilight-of-suramar.webp",
     "title": "Twilight of Suramar",
     "kind": "comic",
     "origin": "official",
@@ -271,6 +273,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "a-mountain-divided",
+    "cover": "/src/archive-cover-a-mountain-divided.webp",
     "title": "A Mountain Divided",
     "kind": "comic",
     "origin": "official",
@@ -301,6 +304,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "son-of-the-wolf",
+    "cover": "/src/archive-cover-son-of-the-wolf.webp",
     "title": "Son of the Wolf",
     "kind": "comic",
     "origin": "official",
@@ -338,6 +342,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "reunion",
+    "cover": "/src/archive-cover-reunion.webp",
     "title": "Reunion",
     "kind": "comic",
     "origin": "official",
@@ -375,6 +380,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "the-speaker",
+    "cover": "/src/archive-cover-the-speaker.webp",
     "title": "The Speaker",
     "kind": "comic",
     "origin": "official",
@@ -419,6 +425,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "three-sisters",
+    "cover": "/src/archive-cover-three-sisters.webp",
     "title": "Three Sisters",
     "kind": "comic",
     "origin": "official",
@@ -464,6 +471,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "mechagon",
+    "cover": "/src/archive-cover-mechagon.webp",
     "title": "Mechagon",
     "kind": "comic",
     "origin": "official",
@@ -505,6 +513,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "seasons",
+    "cover": "/src/archive-cover-seasons.webp",
     "title": "Seasons",
     "kind": "comic",
     "origin": "official",
@@ -540,6 +549,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "alaketh-rising",
+    "cover": "/src/archive-cover-alaketh-rising.webp",
     "title": "Al'Aketh Rising",
     "kind": "comic",
     "origin": "official",
@@ -568,6 +578,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "legacy-of-rage",
+    "cover": "/src/archive-cover-legacy-of-rage.webp",
     "title": "Legacy of Rage",
     "kind": "comic",
     "origin": "official",
@@ -596,6 +607,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "singularity",
+    "cover": "/src/archive-cover-singularity.webp",
     "title": "Singularity",
     "kind": "motion-comic",
     "origin": "official",
@@ -636,6 +648,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "blood-and-thunder",
+    "cover": "/src/archive-cover-blood-and-thunder.webp",
     "title": "Blood and Thunder",
     "kind": "comic",
     "origin": "official",
@@ -664,6 +677,7 @@ export const publishedArchiveWorks = [
   },
   {
     "id": "guldan-and-the-stranger",
+    "cover": "/src/archive-cover-guldan-and-the-stranger.webp",
     "title": "Gul'dan and the Stranger",
     "kind": "comic",
     "origin": "official",

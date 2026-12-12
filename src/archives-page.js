@@ -1,6 +1,11 @@
 import { compareMachinima, machinimaSortLabels } from './archives-machinima-order.js';
 import { catalogueSearchText, syncCatalogueFilters } from './catalogue-filters.js';
 
+for (const cover of document.querySelectorAll('.archive-comic-cover img')) {
+  if (cover.complete && !cover.naturalWidth) cover.remove();
+  else cover.addEventListener('error', () => cover.remove(), { once: true });
+}
+
 const catalogue = document.querySelector('[data-archive-catalogue]');
 const form = document.querySelector('[data-archive-search-form]') || catalogue?.querySelector('form');
 

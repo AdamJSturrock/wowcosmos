@@ -61,6 +61,7 @@ const archiveCompanions = [
   },
   {
     id: 'pearl-of-pandaria', title: 'World of Warcraft: Pearl of Pandaria', kind: 'manga', origin: 'official',
+    cover: '/src/archive-cover-pearl-of-pandaria.webp',
     description: 'Li Li Stormstout leaves the Wandering Isle to find her uncle Chen and a pearl said to reveal Pandaria.',
     credit: 'Micky Neilson, writer · Sean Galloway, artist', year: 2012, language: 'en',
     destinations: [{ type: 'details', url: archiveAliases.get('pearl-of-pandaria') }],

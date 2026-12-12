@@ -140,7 +140,7 @@ function workDuration(work) {
   return `${minutes}:${remainder}`;
 }
 
-function workCard(work, locale, filter = false) {
+function workCard(work, locale, { comics = false } = {}) {
   const { kind, origin, series, credit, year, issue, places = [] } = work;
   const title = archiveText(work.title, locale);
   const summary = tr(work.description, locale);
@@ -150,25 +150,32 @@ function workCard(work, locale, filter = false) {
   const detail = issue && series
     ? [`${tr(series, locale)} #${issue}`, year]
     : [credit || (series && tr(series, locale)), duration || year];
-  const image = artPath(archiveWorkThumbnail(work));
+  const image = artPath(comics ? work.cover : archiveWorkThumbnail(work));
+  const visual = comics
+    ? `<span class="archive-comic-cover" aria-hidden="true">
+        ${brandIcon(archiveKindIcon(kind), { size: 36 })}
+        ${art(image)}
+      </span>`
+    : image ? `<span class="archive-work-thumb">${art(image)}</span>`
+      : `<span class="archive-work-icon">${brandIcon(archiveKindIcon(kind), { size: 20 })}</span>`;
+  const format = comics ? displayKind : [displayKind, displayOrigin].filter(Boolean).join(' · ');
   const index = [title, work.title, displayKind, displayOrigin, series, credit, year, summary, ...places.map(place => place.label || place.id.replaceAll('-', ' '))]
     .filter(Boolean).join(' ');
   const metrics = kind === 'machinima' && machinimaMetrics(work, locale);
   const attributes = { kind, origin, search: index, title, creator: credit, published: work.published, views: work.viewCount };
   const filters = Object.entries(attributes).filter(([, value]) => value != null)
     .map(([key, value]) => ` data-${key}="${escape(value)}"`).join('');
-  return `<li${filter ? ` data-archive-item${filters}` : ''}>
-    <a class="archive-work-card${image ? ' archive-work-card-illustrated' : ''}" data-format="${escape(kind)}" href="${escape(archiveDestinationPath(work, locale))}">
-      ${image ? `<span class="archive-work-thumb">${art(image)}</span>`
-        : `<span class="archive-work-icon">${brandIcon(archiveKindIcon(kind), { size: 20 })}</span>`}
+  return `<li data-archive-item${filters}>
+    <a class="archive-work-card${image && !comics ? ' archive-work-card-illustrated' : ''}" data-format="${escape(kind)}" href="${escape(archiveDestinationPath(work, locale))}">
+      ${visual}
       <span class="archive-work-caption">
-        <span class="archive-work-kind">${[displayKind, displayOrigin].filter(Boolean).map(escape).join(' · ')}</span>
+        <span class="archive-work-kind">${escape(format)}</span>
         <span class="archive-work-title">${escape(title)}</span>
         ${detail.some(Boolean) ? `<span class="archive-work-meta">${detail.filter(Boolean).map(escape).join(' · ')}</span>` : ''}
         <span class="archive-work-summary">${escape(summary)}</span>
         ${metrics ? `<span class="archive-work-meta">${metrics}</span>` : ''}
       </span>
-      <span class="archive-arrow" aria-hidden="true">→</span>
+      ${comics ? '' : '<span class="archive-arrow" aria-hidden="true">→</span>'}
     </a>
   </li>`;
 }
@@ -211,16 +218,16 @@ function catalogueFilters(works, locale, { machinima = false } = {}) {
   </form>`;
 }
 
-function catalogue(works, locale, title = 'Browse the Archives') {
+function catalogue(works, locale, { title = 'Browse the Archives', comics = false } = {}) {
   if (!works.length) return '';
-  return `<section class="archive-section archive-catalogue" id="browse" aria-labelledby="archive-browse-title" data-archive-catalogue>
+  return `<section class="archive-section archive-catalogue${comics ? ' archive-catalogue-comics' : ''}" id="browse" aria-labelledby="archive-browse-title" data-archive-catalogue>
     <div class="archive-section-header">
       <h2 id="archive-browse-title" tabindex="-1">${escape(archiveText(title, locale))}</h2>
       <p class="archive-result-count" aria-live="polite" data-archive-status lang="${escape(locale)}" data-match-one="${escape(archiveText('{count} result', locale))}" data-match-many="${escape(archiveText('{count} results', locale))}" data-batch="${escape(archiveText('Showing {visible} of {count} results', locale))}" hidden></p>
     </div>
-    <ul class="archive-work-grid" data-archive-results>${works.map(work => workCard(work, locale, true)).join('')}</ul>
+    <ul class="archive-work-grid" role="list" data-archive-results>${works.map(work => workCard(work, locale, { comics })).join('')}</ul>
     <p class="archive-empty" data-archive-empty hidden>${escape(archiveText('No works match these filters.', locale))}</p>
-    <button type="button" class="archive-button archive-show-more" data-archive-more hidden>${escape(archiveText('Show more', locale))} <span aria-hidden="true">↓</span></button>
+    ${comics ? '' : `<button type="button" class="archive-button archive-show-more" data-archive-more hidden>${escape(archiveText('Show more', locale))} <span aria-hidden="true">↓</span></button>`}
   </section>`;
 }
 
@@ -295,6 +302,7 @@ export function renderArchivesPage(origin, locale = DEFAULT_LOCALE) {
 
 export function renderArchiveCollectionPage(collection, origin, locale = DEFAULT_LOCALE) {
   const machinima = collection.id === 'machinima';
+  const comics = collection.id === 'comics';
   const title = archiveText(machinima ? 'WoW Machinima Library' : collection.title, locale);
   const summary = archiveText(machinima
     ? 'Watch fan-made raid trailers, comedy, music videos, and long-form films from across the history of World of Warcraft.'
@@ -310,7 +318,7 @@ export function renderArchiveCollectionPage(collection, origin, locale = DEFAULT
     linkedData: archiveBrowseData({
       origin, locale, path: archiveCollectionPath(collection.id), title, description: summary, image: collection.image, works,
     }),
-    body: `<header class="archive-collection-head">
+    body: `<header class="archive-collection-head${comics ? ' archive-collection-head-comics' : ''}">
       <div class="archive-shell archive-collection-head-layout">
         <div>
           ${breadcrumbs([{ title }], locale)}
@@ -324,10 +332,10 @@ export function renderArchiveCollectionPage(collection, origin, locale = DEFAULT
             ${action(localizePath('/community/', locale), archiveText('Community directory', locale), { icon: 'globe' })}
           </div>` : ''}
         </div>
-        ${artPath(collection.image) ? `<div class="archive-collection-portrait">${art(collection.image, { eager: true })}</div>` : ''}
+        ${!comics && artPath(collection.image) ? `<div class="archive-collection-portrait">${art(collection.image, { eager: true })}</div>` : ''}
       </div>
     </header>
-    <div class="archive-shell">${catalogue(works, locale, machinima ? 'Browse films' : 'Browse the Archives')}</div>`,
+    <div class="archive-shell">${catalogue(works, locale, { title: machinima ? 'Browse films' : 'Browse the Archives', comics })}</div>`,
   });
 }
 

@@ -246,6 +246,59 @@
 .archive-catalogue .archive-result-count { margin: 0; color: #e0cfdd; }
 .archive-catalogue .archive-work-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr)); }
 
+.archive-collection-head-comics .archive-collection-head-layout {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: clamp(22px, 3vw, 38px);
+}
+
+.archive-collection-head-comics .archive-search-form { max-width: 640px; }
+.archive-catalogue-comics .archive-work-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+}
+
+.archive-catalogue-comics .archive-work-card {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.archive-catalogue-comics .archive-work-caption { padding: clamp(11px, 1.25vw, 17px); }
+.archive-catalogue-comics .archive-work-card:hover .archive-work-title { text-decoration: underline; }
+
+.archive-comic-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  aspect-ratio: 2 / 3;
+  place-items: center;
+  border-bottom: 1px solid var(--archive-line);
+  color: #d8ab84;
+  background: radial-gradient(ellipse at 50% 30%, #4a354d, #211a2b 76%);
+}
+
+.archive-comic-cover > .archive-art {
+  z-index: 0;
+  object-fit: contain;
+  background: #17121e;
+}
+
+.archive-comic-cover:has(img) > svg { visibility: hidden; }
+
+.archive-work-card[data-format="fan-comic"] .archive-comic-cover {
+  color: #e1b784;
+  background: radial-gradient(ellipse at 50% 30%, #594139, #211a2b 76%);
+}
+
+.archive-work-card[data-format="adjacent-webcomic"] .archive-comic-cover {
+  color: #a9d3c2;
+  background: radial-gradient(ellipse at 50% 30%, #2f514c, #1b2228 76%);
+}
+
+@media (max-width: 480px) {
+  .archive-catalogue-comics .archive-work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .archive-work-card-illustrated { --archive-work-media: clamp(60px, 6.75vw, 98px); }
 
 .archive-work-thumb {

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { renderArchiveRoute } from '../scripts/archive-routes.js';
-import { archiveExhibits, archivePaths, archiveWorkById } from '../src/archives-catalog.js';
+import { archiveDestinationPath, archiveExhibits, archivePaths, archiveWorkById, archiveWorksForCollection } from '../src/archives-catalog.js';
 import { languagePagePath, loadAllLocales } from '../src/i18n.js';
 
 const origin = 'https://wowcosmos.com';
@@ -21,6 +22,23 @@ test('Archives offers search, real collection links and a watchable feature befo
   assert.match(lead, /href="\/archives\/black-temple-2020\/"/);
   assert.match(html, /name="description"/);
   assert.equal(graphFor(html)[0]['@type'], 'CollectionPage');
+});
+
+test('the comics collection renders local covers and keeps every work searchable and linked', () => {
+  const html = renderArchiveRoute('/archives/collections/comics/', origin, 'fr');
+  const works = archiveWorksForCollection('comics');
+  const results = html.match(/<ul class="archive-work-grid"[^>]*>[\s\S]*?<\/ul>/)?.[0] || '';
+  const coverPaths = [...results.matchAll(/src="(\/src\/archive-cover-[^"]+)" alt="" loading="lazy"/g)].map(([, path]) => path);
+
+  assert.match(html, /archive-catalogue-comics/);
+  assert.doesNotMatch(html, /data-archive-more/);
+  assert.equal((results.match(/data-archive-item/g) || []).length, works.length);
+  assert.equal((results.match(/class="archive-comic-cover"/g) || []).length, works.length);
+  assert.ok(coverPaths.includes('/src/archive-cover-three-sisters.webp'));
+  assert.ok(coverPaths.includes('/src/archive-cover-pearl-of-pandaria.webp'));
+  assert.deepEqual(coverPaths, works.flatMap(work => work.cover ? [work.cover] : []));
+  assert.ok(coverPaths.every(path => existsSync(new URL('..' + path, import.meta.url))));
+  for (const work of works) assert.ok(results.includes(`href="${archiveDestinationPath(work, 'fr')}"`));
 });
 
 test('comic notes, issue navigation and localized reader are connected in the same work page', () => {
