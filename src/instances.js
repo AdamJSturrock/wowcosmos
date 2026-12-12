@@ -246,12 +246,12 @@ export function enrichInstanceZone(zone) {
   };
 }
 
-export function activeInstanceChart(state) {
+export function activeInstanceChart(state, { includeOverview = false } = {}) {
   if (!state?.catalog) return null;
   const zone = state.catalog.zoneById.get(state.city || state.zone);
   if (zone?.instanceFloors?.length) return zone;
   if (state.zone || state.city) return null;
-  if (state.region === 'firelands') return null;
+  if (!includeOverview && state.region === 'firelands') return null;
   const region = state.catalog.regionById.get(state.region);
   if (region?.instanceFloors?.length) return region;
   return null;
@@ -277,8 +277,7 @@ export function bossesForFloor(chart, floorNumber) {
 
 export function resolveInstanceFloorStack(state) {
   // Firelands' overview can open the raid stack while keeping its existing outdoor atlas rendering.
-  const overview = state?.region === 'firelands' && !state.zone && !state.city;
-  const chart = activeInstanceChart(state) || (overview ? state.catalog?.regionById.get('firelands') : null);
+  const chart = activeInstanceChart(state, { includeOverview: true });
   if (!chart) return null;
   const instance = resolveInstanceForPlace(chart.id);
   const chartById = id => state.catalog.zoneById.get(id) || state.catalog.regionById.get(id);

@@ -223,6 +223,7 @@ export function createEarthControls({
   onFlightSim,
   onPegmanToggle,
   onPegmanPointerDown,
+  onPegmanOpen,
   onRecenter,
   onToggle3D,
   onToggleBasemap,
@@ -238,6 +239,7 @@ export function createEarthControls({
   const announcer = createStatusAnnouncer(statusEl);
   const cleanups = [];
   const createdHints = [];
+  let pegmanHint = null;
 
   const listen = (target, type, handler, options) => {
     target.addEventListener(type, handler, options);
@@ -247,6 +249,7 @@ export function createEarthControls({
   const state = {
     flightSimActive: false,
     pegmanActive: false,
+    pegmanOpensDialog: false,
     is3D: false,
     basemap: 'artwork',
     bearingRad: 0,
@@ -292,13 +295,14 @@ export function createEarthControls({
   }
 
   // 1. Pegman Street View toggle circle.
+  const pegmanWorldTitle = 'Street View — click or drag onto map';
   const pegmanBtn = createEl(doc, 'button', {
     type: 'button',
     className: 'earth-btn earth-btn--circle earth-btn--pegman',
     'data-earth-control': 'pegman',
     'aria-label': 'Street View',
     'aria-pressed': 'false',
-    title: 'Street View — click or drag onto map',
+    title: pegmanWorldTitle,
   });
   pegmanBtn.appendChild(icons.pegman());
   toolbar.appendChild(pegmanBtn);
@@ -434,7 +438,7 @@ export function createEarthControls({
 
   if (flightSimBtn) {
     listen(flightSimBtn, 'click', () => {
-      if (isAriaDisabled(flightSimBtn)) return;
+      if (flightSimBtn.hidden || isAriaDisabled(flightSimBtn)) return;
       const next = !state.flightSimActive;
       state.flightSimActive = next;
       flightSimBtn.setAttribute('aria-pressed', String(next));
@@ -448,7 +452,7 @@ export function createEarthControls({
   let pegmanDownX = 0;
   let pegmanDownY = 0;
   listen(pegmanBtn, 'pointerdown', event => {
-    if (isAriaDisabled(pegmanBtn)) return;
+    if (pegmanBtn.hidden || isAriaDisabled(pegmanBtn) || state.pegmanOpensDialog) return;
     if (event.button !== undefined && event.button !== 0) return;
     pegmanDragged = false;
     pegmanDownX = event.clientX ?? 0;
@@ -456,12 +460,16 @@ export function createEarthControls({
     onPegmanPointerDown?.(event);
   });
   listen(pegmanBtn, 'pointermove', event => {
-    if (event.buttons === 0) return;
+    if (event.buttons === 0 || state.pegmanOpensDialog) return;
     const dist = Math.hypot((event.clientX ?? 0) - pegmanDownX, (event.clientY ?? 0) - pegmanDownY);
     if (dist >= 6) pegmanDragged = true;
   });
   listen(pegmanBtn, 'click', () => {
-    if (isAriaDisabled(pegmanBtn)) return;
+    if (pegmanBtn.hidden || isAriaDisabled(pegmanBtn)) return;
+    if (state.pegmanOpensDialog) {
+      onPegmanOpen?.();
+      return;
+    }
     if (pegmanDragged) {
       pegmanDragged = false;
       return;
@@ -677,6 +685,7 @@ export function createEarthControls({
       btn.removeAttribute('title');
       doc.body.appendChild(tip);
       createdHints.push(tip);
+      if (btn === pegmanBtn) pegmanHint = tip;
     }
   }
 
@@ -702,7 +711,23 @@ export function createEarthControls({
 
     if (typeof next.pegmanActive === 'boolean') {
       state.pegmanActive = next.pegmanActive;
-      pegmanBtn.setAttribute('aria-pressed', String(next.pegmanActive));
+      if (!state.pegmanOpensDialog) pegmanBtn.setAttribute('aria-pressed', String(next.pegmanActive));
+    }
+    if (typeof next.pegmanOpensDialog === 'boolean' && state.pegmanOpensDialog !== next.pegmanOpensDialog) {
+      state.pegmanOpensDialog = next.pegmanOpensDialog;
+      pegmanDragged = false;
+      if (state.pegmanOpensDialog) {
+        pegmanBtn.removeAttribute('aria-pressed');
+        pegmanBtn.setAttribute('aria-haspopup', 'dialog');
+        pegmanBtn.setAttribute('aria-controls', 'streetview-dialog');
+      } else {
+        pegmanBtn.setAttribute('aria-pressed', String(state.pegmanActive));
+        pegmanBtn.removeAttribute('aria-haspopup');
+        pegmanBtn.removeAttribute('aria-controls');
+      }
+      const title = state.pegmanOpensDialog ? 'Open instance Street View' : pegmanWorldTitle;
+      if (pegmanHint) pegmanHint.textContent = title;
+      else pegmanBtn.setAttribute('title', title);
     }
     if (typeof next.pegmanAvailable === 'boolean') {
       setAriaDisabled(pegmanBtn, !next.pegmanAvailable);
