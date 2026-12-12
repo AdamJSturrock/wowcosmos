@@ -92,6 +92,8 @@ test('atlas, addon and directory links reach the intended page in every language
     const footer = community.split('<footer class="site-footer">')[1];
     assert.ok(footer.includes(`href="${path}"`));
     assert.ok(footer.includes('href="/faq/" lang="en" hreflang="en"'));
+    assert.ok(footer.includes('href="/guides/" lang="en" hreflang="en"'));
+    assert.ok(footer.includes('href="/guides/field-guide/" lang="en" hreflang="en"'));
     assert.ok(footer.includes(`href="${localizePath('/tours/arthas-menethil/', locale)}"`));
     assert.ok(footer.includes(`href="${localizePath('/privacy/', locale)}#analytics"`));
 

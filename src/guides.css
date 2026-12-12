@@ -109,7 +109,7 @@
 .guide-prose h2 { margin: 0 0 .72rem; }
 .guide-prose p, .guide-prose li { font-size: 1.03rem; line-height: 1.68; }
 .guide-prose p + p { margin-top: .8rem; }
-.guide-prose :is(ol, ul):not(.guide-links) { padding-inline-start: 1.35rem; }
+.guide-prose :where(ol, ul):not(:where(.guide-links)) { padding-inline-start: 1.35rem; }
 .guide-prose li + li { margin-top: .32rem; }
 .guide-prose li::marker { color: var(--guide-accent); }
 .guide-connected { padding-top: 1.35rem; border-top: 1px solid var(--guide-border); }

@@ -1,6 +1,6 @@
 import { atlasNavigationUrl } from '../src/atlas-url.js';
 import { guidePath } from '../src/guide-links.js';
-import { guidesPath, itemsPath, newsPath, tourPath, videoWatchPath } from '../src/library-paths.js';
+import { fieldGuidePath, guidesPath, itemsPath, newsPath, tourPath, videoWatchPath } from '../src/library-paths.js';
 import { characterEntries } from './guides/characters.js';
 import { factionEntries } from './guides/factions.js';
 import { foreverGuides } from './guides/forever.js';
@@ -146,7 +146,6 @@ for (const edition of guideEditions) {
   for (const guide of edition.guides) guideRoutes.set(guide.path, { edition, guide });
 }
 
-const fieldGuidePath = `${guidesPath}field-guide/`;
 const atlasArt = {
   'silvermoon-blood-elves': ['lady-liadrin', 'Lady Liadrin, leader of the Blood Knights'],
   aldor: ['shattrath-city', 'Shattrath City'],

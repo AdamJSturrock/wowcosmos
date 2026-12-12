@@ -1,5 +1,5 @@
 import { escape } from '../src/cartography.js';
-import { atlasRootPath, faqPath, guidesPath, libraryPath, modelsPath, toursPath } from '../src/library-paths.js';
+import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, toursPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { guideEditions, guideRoutes } from './guide-catalogue.js';
 import { renderGuideClassChooser } from './guide-class-chooser.js';
@@ -33,7 +33,7 @@ function renderCard(edition) {
   return `<article class="guide-edition" data-edition="${edition.id}">
     <img src="${edition.art}" alt="" width="800" height="450" loading="lazy" decoding="async">
     <div class="guide-edition-copy">
-      <h3><a href="${edition.path}">${escape(edition.title)} <span aria-hidden="true">↗</span></a></h3>
+      <h3><a href="${edition.path}">${escape(edition.title)}</a></h3>
       <p>${escape(edition.description)}</p>
       <ul class="guide-quicklinks" aria-label="${escape(edition.title)} highlights">${links.map(([label, href]) =>
         `<li><a href="${href}">${escape(label)}</a></li>`).join('')}</ul>
@@ -74,7 +74,7 @@ function renderGuideIndex(editions, allEditions = false) {
 
 function renderHero({ title, description, crumbs, edition, field = false }) {
   return `<header class="guide-hero${edition ? ' guide-hero--edition' : ''}"${edition ? ` data-edition="${edition.id}"` : ''}>
-    <img class="guide-hero-image" src="${edition?.art ?? '/src/social-galaxy-midnight.webp'}" alt="" fetchpriority="high">
+    <img class="guide-hero-image" src="${edition?.art ?? (field ? '/src/social-azeroth-forever.webp' : '/src/social-galaxy-midnight.webp')}" alt="" fetchpriority="high">
     <div class="guide-wrap guide-hero-content">
       ${renderBreadcrumbs(crumbs)}
       <h1>${escape(title)}</h1>
@@ -82,7 +82,7 @@ function renderHero({ title, description, crumbs, edition, field = false }) {
       ${edition ? `<a class="guide-button" href="${edition.atlas[1]}">${escape(edition.atlas[0])} <span aria-hidden="true">↗</span></a>`
         : `<div class="guide-hero-actions">
           <a class="guide-button" href="#topics">${field ? 'Explore entries' : 'Find a guide'} <span aria-hidden="true">↓</span></a>
-          ${field ? '' : `<a class="guide-hero-secondary" href="${guidesPath}field-guide/">Warcraft Field Guide <span aria-hidden="true">→</span></a>`}
+          ${field ? '' : `<a class="guide-hero-secondary" href="${fieldGuidePath}">Warcraft Field Guide <span aria-hidden="true">→</span></a>`}
         </div>`}
     </div>
   </header>`;
@@ -190,7 +190,7 @@ function renderFieldGuide(crumbs, fieldGuide, entry) {
         <h2 id="field-guide-${collection.id}">${escape(collection.title)}</h2>
         <div class="guide-edition-grid">${collection.entries.map(item => `<article class="guide-edition">
           <img src="${escape(item.art.src)}" alt="" width="800" height="450" loading="lazy" decoding="async">
-          <div class="guide-edition-copy"><h3><a href="${item.path}">${escape(item.title)} <span aria-hidden="true">↗</span></a></h3>
+          <div class="guide-edition-copy"><h3><a href="${item.path}">${escape(item.title)}</a></h3>
           <p>${escape(item.summary)}</p><small class="guide-art-credit">${escape(item.art.credit)}</small></div>
         </article>`).join('')}</div>
       </section>`).join('')}
@@ -206,7 +206,7 @@ export function renderGuidesPage(path, origin) {
   if (!route) return null;
 
   const { edition, guide, fieldGuide, entry } = route;
-  const fieldGuideLink = ['Warcraft Field Guide', `${guidesPath}field-guide/`];
+  const fieldGuideLink = ['Warcraft Field Guide', fieldGuidePath];
   const title = guide?.title ?? entry?.title ?? fieldGuide?.title ?? (edition ? `${edition.title} Guides` : hubTitle);
   const description = guide?.summary ?? entry?.summary ?? fieldGuide?.description ?? edition?.description ?? hubDescription;
   const crumbs = [['Home', '/'], ['WoW Guides', guidesPath]];
@@ -217,7 +217,7 @@ export function renderGuidesPage(path, origin) {
 
   const canonical = new URL(path, origin).href;
   const socialTitle = `${title} · ${siteName}`;
-  const image = new URL(entry?.art.src ?? edition?.art ?? '/src/social-galaxy-midnight.webp', origin).href;
+  const image = new URL(entry?.art.src ?? edition?.art ?? (fieldGuide ? '/src/social-azeroth-forever.webp' : '/src/social-galaxy-midnight.webp'), origin).href;
   const pageType = guide || entry ? 'Article' : 'CollectionPage';
   const structured = {
     '@context': 'https://schema.org',

@@ -7,6 +7,8 @@ import {
   bossQuizPath,
   communityPath,
   faqPath,
+  fieldGuidePath,
+  guidesPath,
   galleryPath,
   libraryPath,
   modelsEmbedDocsPath,
@@ -37,6 +39,8 @@ const footerGroups = [
   {
     heading: 'Lore & Media',
     links: [
+      ['WoW Guides', guidesPath, { englishOnly: true }],
+      ['Warcraft Field Guide', fieldGuidePath, { englishOnly: true }],
       ['Audio Tours', toursPath],
       ['The Story of Arthas', tourPath('arthas-menethil')],
       ['Library', libraryPath],
