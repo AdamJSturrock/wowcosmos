@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { booksById } from '../scripts/library-catalog.js';
+import { renderLibraryPage } from '../scripts/library-pages.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
+import { watchDetails } from '../scripts/video-watch-details.js';
 import { renderVideoWatchPage } from '../scripts/video-watch-page.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTourCategoryLabel, audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
@@ -20,8 +22,8 @@ import {
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
 import { catalogForExpansion, editions } from '../src/editions.js';
 import { availableAtExpansion, expansionAt, expansionById, expansions } from '../src/expansion-timeline.js';
-import { LOCALES } from '../src/i18n.js';
-import { videoWatchPath } from '../src/library-paths.js';
+import { LOCALES, loadAllLocales } from '../src/i18n.js';
+import { bookPath, videoWatchPath } from '../src/library-paths.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
   videosForPlace, youtubeEmbedUrl, youtubePlayerUrl, youtubeThumbUrl,
@@ -82,7 +84,8 @@ test('videos page renders click-to-load facades, consistent site navigation, and
   assert.ok(videosForPlace('icecrown').length > 0);
 });
 
-test('watch pages publish one prominent player with matching video metadata in every locale', () => {
+test('watch pages publish one prominent player with matching video metadata in every locale', async () => {
+  await loadAllLocales(['core', 'catalogue', 'videos']);
   const origin = 'https://atlas.example';
   for (const locale of LOCALES) {
     for (const video of loreVideos) {
@@ -105,8 +108,42 @@ test('watch pages publish one prominent player with matching video metadata in e
       assert.match(metadata.author.url, /^https:\/\/www\.youtube\.com\/@/);
       assert.equal(metadata.author.url, creatorById.get(video.creator).channelUrl);
       assert.ok(!Object.hasOwn(metadata, 'contentUrl'));
+      const { durationSeconds, chapters, loreNotes, transcriptAvailable } = watchDetails(video, locale);
+      if (durationSeconds) assert.equal(metadata.duration, `PT${durationSeconds}S`);
+      if (chapters.length && durationSeconds >= 30) {
+        assert.equal(metadata.hasPart?.length, chapters.length, canonical);
+        for (const [index, chapter] of chapters.entries()) {
+          const clip = metadata.hasPart[index];
+          assert.equal(clip.startOffset, chapter.start);
+          assert.equal(clip.endOffset, chapters[index + 1]?.start ?? durationSeconds);
+          assert.equal(clip.url, `${canonical}?t=${chapter.start}`);
+          assert.ok(html.includes(`href="?t=${chapter.start}" data-video-start="${chapter.start}"`));
+        }
+      }
+      assert.equal(html.includes('id="watch-transcript-title"'), transcriptAvailable, canonical);
+      assert.equal(html.includes('id="watch-lore-notes-title"'), loreNotes.length > 0, canonical);
+      assert.equal(html.includes('id="watch-reading-title"'), Boolean(video.books?.length), canonical);
+      for (const id of video.books || []) {
+        assert.ok(html.includes(`class="watch-book-card" href="${bookPath(id, locale)}"`), id);
+      }
     }
   }
+});
+
+test('lore guides show illustrated reading, creator transcripts and reciprocal Library links', async () => {
+  await loadAllLocales(['core', 'catalogue', 'videos']);
+  const featuredVideo = loreVideos.find(video => video.featured);
+  const featured = renderVideoWatchPage(featuredVideo, 'https://atlas.example', 'fr', new Set(featuredVideo.books));
+  assert.match(featured, /href="\/fr\/library\/chronicle-volume-1\/"/);
+  assert.match(featured, /\/covers\/chronicle-volume-1-256\.webp/);
+  assert.match(featured, /Afficher la transcription/);
+  assert.match(featured, /data-video-start="4431"/);
+  assert.match(featured, /Repères sur l’histoire/);
+  assert.match(featured, /À lire ensuite/);
+
+  const reciprocal = renderLibraryPage('https://atlas.example', booksById.get('the-demon-soul'), new Set(), 'es');
+  assert.match(reciprocal, /Vídeos relacionados/);
+  assert.ok(reciprocal.includes(`href="${videoWatchPath('QHBwFlFPDDY', 'es')}"`));
 });
 
 test('official expansion trailers cover every WoW era on /videos/ and prioritize into relevant continent and zone lore modals', () => {

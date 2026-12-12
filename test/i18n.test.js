@@ -64,6 +64,8 @@ test('language changes preserve public filters, invitations, model choices and s
     ['/library/', '/it/library?group=author&shelf=Christie+Golden#bookshelves', '/de/library/?group=author&shelf=Christie+Golden#bookshelves'],
     ['/library', '/fr/library?group=era&shelf=War+of+the+Ancients', '/de/library/?group=era&shelf=War+of+the+Ancients'],
     ['/videos/', '/videos/?creator=nobbel87&group=creator', '/de/videos/?creator=nobbel87&group=creator'],
+    ['/videos/2gzICQiAVmY/', '/fr/videos/2gzICQiAVmY/?t=4431&utm_source=nav', '/de/videos/2gzICQiAVmY/?t=4431'],
+    ['/videos/2gzICQiAVmY/', '/fr/videos/2gzICQiAVmY/?t=invalid', '/de/videos/2gzICQiAVmY/'],
     ['/models/', '/fr/models/the-lich-king/?variant=2&compare=frostmourne', '/de/models/the-lich-king/?variant=2&compare=frostmourne'],
     ['/boss-quiz/party/', '/boss-quiz/party/?code=ABCDE&token=private&playerId=123', '/de/boss-quiz/party/?code=ABCDE'],
     ['/boss-quiz/party/', '/boss-quiz/party/?code=unexpected-long-token', '/de/boss-quiz/party/'],

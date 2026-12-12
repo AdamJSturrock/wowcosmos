@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { escape } from '../src/cartography.js';
 
 // These publisher catalogues supply downloadable cover art for book promotion.
 const publisherCoverHosts = new Set(['images.penguinrandomhouse.com', 'd28hgpri8am2if.cloudfront.net']);
@@ -13,4 +14,13 @@ export function downloadableCover(book) {
   if (/^\/src\/[a-z-]+\.webp$/.test(book.cover.url)) return book.cover.url;
   const url = new URL(book.cover.url);
   if (url.protocol === 'https:' && publisherCoverHosts.has(url.hostname)) return url.href;
+}
+
+export function renderBookThumbnail(book, optimizedCovers) {
+  const media = coverGeometry(book.id);
+  const [, , faceWidth, faceHeight] = media?.crop || [0, 0, media?.width || 256, media?.height || 384];
+  const optimized = optimizedCovers ? optimizedCovers.has(book.id) : Boolean(downloadableCover(book));
+  const src = optimized ? coverPath(book.id, coverWidths[0]) : (book.cover?.panels?.[0]?.thumbnail || book.cover?.url);
+  if (!src) return '';
+  return `<img src="${escape(src)}" alt="" width="${faceWidth || 256}" height="${faceHeight || 384}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
 }

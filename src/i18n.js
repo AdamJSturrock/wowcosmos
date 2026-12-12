@@ -108,10 +108,13 @@ export function languagePagePath(basePath, locale, current) {
   if (base !== path && !detail) return localizePath(base, locale);
   const query = new URLSearchParams();
   const source = new URLSearchParams(current.search);
-  for (const key of languagePageParams[base] || []) {
+  const videoWatch = /^\/videos\/[A-Za-z0-9_-]{11}\/$/.test(base);
+  const supportedParams = videoWatch ? ['t'] : languagePageParams[base] || [];
+  for (const key of supportedParams) {
     const value = source.get(key);
     if (!value) continue;
     if (base === '/boss-quiz/party/' && !/^[a-z0-9]{4,8}$/i.test(value)) continue;
+    if (videoWatch && !/^\d{1,6}$/.test(value)) continue;
     query.set(key, value);
   }
   const hash = /^#[a-zA-Z][\w-]*$/.test(current.hash) ? current.hash : '';

@@ -189,11 +189,7 @@ await Promise.all([
     const videosDir = new URL(localizePath(videosPath, locale).slice(1), output);
     await mkdir(videosDir, { recursive: true });
     await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
-    await Promise.all(loreVideos.map(async video => {
-      const watchDir = new URL(videoWatchPath(video.id, locale).slice(1), output);
-      await mkdir(watchDir, { recursive: true });
-      await writeFile(new URL('index.html', watchDir), renderVideoWatchPage(video, origin, locale));
-    }));
+
     const galleryDir = new URL(localizePath(galleryPath, locale).slice(1), output);
     await mkdir(galleryDir, { recursive: true });
     await writeFile(new URL('index.html', galleryDir), renderGalleryPage(origin, locale));
@@ -299,6 +295,12 @@ for (const locale of LOCALES) {
   const homeDir = new URL(localizePath('/', locale).slice(1), output);
   if (locale !== 'en') await mkdir(homeDir, { recursive: true });
   await writeFile(new URL('index.html', homeDir), renderHomePage(origin, locale, optimizedCovers));
+
+  await Promise.all(loreVideos.map(async video => {
+    const watchDir = new URL(videoWatchPath(video.id, locale).slice(1), output);
+    await mkdir(watchDir, { recursive: true });
+    await writeFile(new URL('index.html', watchDir), renderVideoWatchPage(video, origin, locale, optimizedCovers));
+  }));
   await writeFile(new URL('404.html', homeDir), renderNotFoundPage(origin, locale));
   const storeDir = new URL(localizePath(storePath, locale).slice(1), output);
   await mkdir(storeDir, { recursive: true });

@@ -3,9 +3,37 @@ import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr 
 import { videosPath, videoWatchPath } from '../src/library-paths.js';
 import { creatorById, youtubePlayerUrl, youtubeThumbUrl, youtubeWatchUrl } from '../src/lore-videos.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
-import { bookLinksMarkup, placeLinksMarkup } from './videos-page.js';
+import { watchDetails, watchText } from './video-watch-details.js';
+import { renderWatchAtlas, renderWatchBooks, renderWatchNext } from './video-watch-resources.js';
 
-export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE) {
+function playbackTime(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = String(seconds % 60).padStart(2, '0');
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${remainder}` : `${minutes}:${remainder}`;
+}
+
+function renderChapters(chapters, transcript, locale) {
+  return `<aside class="video-watch-guide" id="watch-chapters" aria-labelledby="watch-chapters-title">
+    <h2 id="watch-chapters-title">${escape(watchText('chapters', locale))}</h2>
+    <ol class="video-watch-chapters">
+      ${chapters.map(({ start, title }) => `<li><a href="?t=${start}" data-video-start="${start}">
+        <time datetime="PT${start}S">${playbackTime(start)}</time><span>${escape(title)}</span>
+      </a></li>`).join('')}
+    </ol>
+    ${transcript}
+  </aside>`;
+}
+
+function renderTranscript(youtubeUrl, heading, locale) {
+  return `<section class="video-watch-transcript" aria-labelledby="watch-transcript-title">
+    <${heading} id="watch-transcript-title">${escape(watchText('transcript', locale))}</${heading}>
+    <p>${escape(watchText('transcriptHelp', locale))}</p>
+    <a href="${escape(youtubeUrl)}" target="_blank" rel="noopener noreferrer">${escape(watchText('openYouTubeTranscript', locale))} <span aria-hidden="true">↗</span></a>
+  </section>`;
+}
+
+export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, optimizedCovers) {
   const basePath = videoWatchPath(video.id);
   const url = new URL(localizePath(basePath, locale), origin).href;
   const name = tr(video.title, locale);
@@ -13,9 +41,31 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE) {
   const description = tr(video.summary, locale);
   const thumbnailUrl = youtubeThumbUrl(video.id);
   const embedUrl = youtubePlayerUrl(video.id);
+  const youtubeUrl = youtubeWatchUrl(video.id);
   const creator = creatorById.get(video.creator);
   const creatorName = tr(creator?.name ?? video.creator, locale);
   const watchAria = formatTemplate('videos.watchYoutubeAria', 'Watch {title} on YouTube', { title: name }, locale);
+  const { durationSeconds, chapters = [], transcriptAvailable, loreNotes = [] } = watchDetails(video, locale);
+  const duration = Number.isInteger(durationSeconds) && durationSeconds > 0 ? durationSeconds : undefined;
+  const validChapters = chapters.filter(chapter => Number.isInteger(chapter.start) && chapter.start >= 0 && chapter.title);
+  const hasChapters = validChapters.length > 0;
+  const hasClips = duration >= 30 && validChapters.at(-1)?.start > 0 && validChapters.length === chapters.length
+    && validChapters.every(({ start }, index) => start < duration && (!index || start > validChapters[index - 1].start));
+  const transcript = transcriptAvailable ? renderTranscript(youtubeUrl, hasChapters ? 'h3' : 'h2', locale) : '';
+  const books = renderWatchBooks(video, locale, optimizedCovers);
+  const atlas = renderWatchAtlas(video, locale);
+  const watchNext = renderWatchNext(video, locale);
+  const sectionLinks = [
+    hasChapters && ['#watch-chapters', 'chapters'],
+    loreNotes.length && ['#watch-lore-notes', 'loreNotes'],
+    books && ['#watch-reading', 'readNext'],
+    atlas && ['#watch-atlas', 'atlasPlaces'],
+    watchNext && ['#watch-next', 'watchNext'],
+  ].filter(Boolean);
+  const sectionNav = sectionLinks.length > 1 ? `<nav class="video-watch-jump" aria-label="${escape(watchText('onThisPage', locale))}">
+    ${sectionLinks.map(([href, label]) => `<a href="${href}">${escape(watchText(label, locale))}</a>`).join('')}
+  </nav>` : '';
+
 
   const data = {
     '@context': 'https://schema.org',
@@ -25,8 +75,16 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE) {
     description,
     thumbnailUrl,
     uploadDate: video.uploadDate,
+    duration: duration ? `PT${duration}S` : undefined,
     embedUrl,
     mainEntityOfPage: url,
+    hasPart: hasClips ? validChapters.map(({ start, title }, index) => ({
+      '@type': 'Clip',
+      name: title,
+      startOffset: start,
+      endOffset: validChapters[index + 1]?.start ?? duration,
+      url: new URL(`?t=${start}`, url).href,
+    })) : undefined,
     author: creator && {
       '@type': creator.id === 'blizzard-official' ? 'Organization' : 'Person',
       name: creatorName,
@@ -54,18 +112,35 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     basePath,
     locale,
     head,
-    assets: '<link rel="stylesheet" href="/src/videos.css">',
+    assets: '<link rel="stylesheet" href="/src/videos.css"><script type="module" src="/src/video-watch.js"></script>',
     body: `<article class="library-content video-watch" aria-labelledby="video-title">
-      <a class="library-back" href="${escape(localizePath(videosPath, locale))}"><span aria-hidden="true">←</span> ${escape(tr('Warcraft lore videos', locale))}</a>
-      <h1 id="video-title">${escape(name)}</h1>
-      <iframe src="${escape(embedUrl)}" class="video-watch-player" title="${escape(name)}" width="960" height="540" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
-      <div class="video-card-meta video-watch-attribution">
-        ${creator ? `<a class="video-creator-link" href="${escape(creator.channelUrl)}" target="_blank" rel="noopener noreferrer">${escape(creatorName)}</a>` : `<span>${escape(creatorName)}</span>`}
-        <a class="video-youtube-link" href="${escape(youtubeWatchUrl(video.id))}" target="_blank" rel="noopener noreferrer" aria-label="${escape(watchAria)}">YouTube <span aria-hidden="true">↗</span></a>
+      <header class="video-watch-heading">
+        <a class="library-back" href="${escape(localizePath(videosPath, locale))}"><span aria-hidden="true">←</span> ${escape(tr('Warcraft lore videos', locale))}</a>
+        <h1 id="video-title">${escape(name)}</h1>
+      </header>
+      <div class="video-watch-layout${hasChapters ? ' video-watch-layout--chapters' : ''}">
+        <div class="video-watch-main">
+          <iframe src="${escape(embedUrl)}" class="video-watch-player" title="${escape(name)}" width="960" height="540" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+          <div class="video-watch-meta">
+            ${creator ? `<a class="video-creator-link" href="${escape(creator.channelUrl)}" target="_blank" rel="noopener noreferrer">${escape(creatorName)}</a>` : `<span>${escape(creatorName)}</span>`}
+            ${duration ? `<time datetime="PT${duration}S" aria-label="${escape(`${watchText('durationLabel', locale)} ${playbackTime(duration)}`)}">${playbackTime(duration)}</time>` : ''}
+            <a class="video-youtube-link" href="${escape(youtubeUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(watchAria)}">YouTube <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="video-watch-description">${escape(description)}</p>
+          ${hasChapters ? '' : transcript}
+          ${sectionNav}
+        </div>
+        ${hasChapters ? renderChapters(validChapters, transcript, locale) : ''}
       </div>
-      <p class="video-watch-description">${escape(description)}</p>
-      ${placeLinksMarkup(video.places, locale)}
-      ${bookLinksMarkup(video.books, locale, Boolean(video.places?.length))}
+      <div class="video-watch-resources">
+        ${loreNotes.length ? `<section class="video-watch-notes" id="watch-lore-notes" aria-labelledby="watch-lore-notes-title">
+          <h2 id="watch-lore-notes-title">${escape(watchText('loreNotes', locale))}</h2>
+          ${loreNotes.map(note => `<p>${escape(note)}</p>`).join('')}
+        </section>` : ''}
+        ${books}
+        ${atlas}
+        ${watchNext}
+      </div>
     </article>`,
   });
 }

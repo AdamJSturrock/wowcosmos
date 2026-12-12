@@ -1,6 +1,6 @@
 import { getLocale, localizePath, t, tr } from './i18n.js';
-import { creatorById, videosForPlace, youtubeEmbedUrl, youtubeThumbUrl, youtubeWatchUrl } from './lore-videos.js';
-import { videosPath } from './library-paths.js';
+import { creatorById, videosForPlace, youtubeEmbedUrl, youtubeThumbUrl } from './lore-videos.js';
+import { videosPath, videoWatchPath } from './library-paths.js';
 
 function formatTpl(key, fallback, vars, locale = getLocale()) {
   const result = locale && locale !== 'en' ? t(key, vars, locale) : key;
@@ -117,7 +117,7 @@ export function renderPlaceVideos(container, placeId, options) {
     const meta = document.createElement('div');
     meta.className = 'lore-video-meta';
     const title = document.createElement('a');
-    title.href = youtubeWatchUrl(video.id);
+    title.href = videoWatchPath(video.id, locale);
     title.target = '_blank';
     title.rel = 'noopener noreferrer';
     title.textContent = video.title;

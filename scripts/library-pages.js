@@ -10,7 +10,8 @@ import { tourFallbackArt, tourRecommendedBooks } from '../src/audio-tour-stage.j
 import { bookPreviews, bookTopics, booksById, libraryBooks, libraryCategories, libraryCategoryLabels, placesForBook } from './library-catalog.js';
 import { libraryHead, libraryTitle } from './library-metadata.js';
 import { readerRating } from './library-ratings.js';
-import { coverGeometry, coverPath, coverWidths, downloadableCover } from './library-cover-sources.js';
+import { coverGeometry, coverPath, coverWidths, downloadableCover, renderBookThumbnail } from './library-cover-sources.js';
+import { renderRelatedBookVideos } from './video-watch-resources.js';
 import { merchandise } from './merchandise-page.js';
 
 const audioToursById = new Map(audioTours.map(tour => [tour.id, tour]));
@@ -168,15 +169,6 @@ function bookTile(book, optimizedCovers, locale = DEFAULT_LOCALE) {
   </li>`;
 }
 
-function renderPathBookThumb(book, optimizedCovers, locale = DEFAULT_LOCALE) {
-  const media = coverGeometry(book.id);
-  const [, , faceWidth, faceHeight] = media?.crop || [0, 0, media?.width || 256, media?.height || 384];
-  const optimized = optimizedCovers ? optimizedCovers.has(book.id) : Boolean(downloadableCover(book));
-  const src = optimized ? coverPath(book.id, coverWidths[0]) : (book.cover?.panels?.[0]?.thumbnail || book.cover?.url);
-  if (!src) return '';
-  return `<img src="${escape(src)}" alt="" width="${faceWidth || 256}" height="${faceHeight || 384}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
-}
-
 function renderCuratedLorePaths(optimizedCovers, locale = DEFAULT_LOCALE) {
   return `<section class="library-paths" aria-labelledby="library-paths-title">
       <div class="library-paths-head">
@@ -207,7 +199,7 @@ function renderCuratedLorePaths(optimizedCovers, locale = DEFAULT_LOCALE) {
                 const listing = amazonListing(book, locale);
                 const audible = audibleListing(book, locale);
                 return `<li class="library-path-book">
-                  <a class="library-path-book-thumb" href="${escape(bookHref)}" aria-label="${escape(bookTitle)}">${renderPathBookThumb(book, optimizedCovers, locale)}</a>
+                  <a class="library-path-book-thumb" href="${escape(bookHref)}" aria-label="${escape(bookTitle)}">${renderBookThumbnail(book, optimizedCovers)}</a>
                   <div class="library-path-book-info">
                     <a class="library-path-book-title" href="${escape(bookHref)}">${escape(bookTitle)}</a>
                     <div class="library-path-book-links">
@@ -461,6 +453,7 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
         <p class="library-preview-status" role="status"></p>
         <a class="library-preview-source" href="${escape(preview.url)}" target="_blank" rel="noopener noreferrer">${escape(tr(preview.provider === 'google' ? 'Open in Google Books' : 'Open publisher preview', locale))} <span aria-hidden="true">↗</span></a>
       </dialog>` : ''}
+      ${renderRelatedBookVideos(book, locale)}
       ${renderBookCrossSell(book, locale)}
       ${topics.length ? `<section class="book-topics" aria-labelledby="book-topics-title">
         <h2 id="book-topics-title">${escape(tr('Explore related books', locale))}</h2>
