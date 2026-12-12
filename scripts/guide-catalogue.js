@@ -1,6 +1,6 @@
 import { atlasNavigationUrl } from '../src/atlas-url.js';
 import { guidePath } from '../src/guide-links.js';
-import { fieldGuidePath, guidesPath, itemsPath, newsPath, tourPath, videoWatchPath } from '../src/library-paths.js';
+import { fieldGuidePath, guidesPath, itemComparePath, itemsPath, newsPath, tourPath, videoWatchPath } from '../src/library-paths.js';
 import { characterEntries } from './guides/characters.js';
 import { factionEntries } from './guides/factions.js';
 import { foreverGuides } from './guides/forever.js';
@@ -123,6 +123,7 @@ const editions = [
       'beast-mastery-hunter-gearing': [
         ['Zul’Aman instance map', atlasNavigationUrl('#retail/era/burning-crusade/zulaman', '', 'en')],
         ['Browse items and loot sources', itemsPath],
+        ['Compare item stats', itemComparePath],
       ],
       leveling: [['Hellfire Peninsula map', '/burning-crusade/outland/hellfire-peninsula/'], ['Nagrand map', '/burning-crusade/outland/nagrand/']],
       quests: [['Hellfire Peninsula map', '/burning-crusade/outland/hellfire-peninsula/'], ['Nagrand map', '/burning-crusade/outland/nagrand/']],

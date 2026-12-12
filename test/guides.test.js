@@ -7,7 +7,7 @@ import { renderGuidesPage } from '../scripts/guides-page.js';
 import { renderSocialPage, productionOrigin } from '../scripts/social-pages.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { guideLinkForAtlas } from '../src/guide-links.js';
-import { questHelpPath, wowAchievementsPath } from '../src/library-paths.js';
+import { itemComparePath, questHelpPath, wowAchievementsPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { mopTalentGuides } from '../scripts/guides/mop-talent-planners.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
@@ -16,7 +16,7 @@ import { canonicalSocialEntries, socialDestinationForPath, socialPath } from '..
 const root = new URL('../', import.meta.url);
 const atlasPaths = canonicalSocialEntries().map(socialPath);
 const knownPaths = new Set([
-  '/', '/atlas/', '/faq/', questHelpPath, '/items/', wowAchievementsPath, ...libraryPaths, '/models/', '/news/', '/tours/',
+  '/', '/atlas/', '/faq/', questHelpPath, '/items/', itemComparePath, wowAchievementsPath, ...libraryPaths, '/models/', '/news/', '/tours/',
   ...atlasPaths,
   ...audioTours.map(tour => `/tours/${tour.id}/`),
   ...loreVideos.map(video => `/videos/${video.id}/`),
@@ -112,6 +112,7 @@ test('class guides link to new specialization and gear articles, and Mythic+ lin
   const gearPath = '/guides/tbc-classic/beast-mastery-hunter-gearing/';
   const gear = renderGuidesPage(gearPath, productionOrigin);
   assert.match(gear, /<table class="guide-gear-table" role="table"/);
+  assert.ok(gear.includes(`href="${itemComparePath}"`));
   assert.ok(renderGuidesPage('/guides/tbc-classic/classes/', productionOrigin).includes(gearPath));
   assert.ok(renderGuidesPage('/guides/tbc-classic/gearing/', productionOrigin).includes(gearPath));
   const toolPath = '/guides/retail/mythic-plus-spec-usage/';
