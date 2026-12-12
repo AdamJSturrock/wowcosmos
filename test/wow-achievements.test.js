@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { modelDetailPaths, siteDiscovery } from '../scripts/site-discovery.js';
 import { SITE_TOOLS_ITEMS } from '../scripts/site-nav.js';
+import { achievementRecords } from '../scripts/wow-achievements-data.js';
 import { renderWowAchievementsPage, wowAchievementPaths } from '../scripts/wow-achievements-page.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
@@ -132,4 +133,54 @@ test('every detail can be opened from crawlable browse pages and related links r
   }
   assert.ok(outgoingDetails.some(path => detailPaths.includes(path)), 'detail pages lead to other achievements');
   assert.ok(outgoingDetails.some(path => atlasPaths.has(path)), 'detail pages lead to a published Atlas destination');
+});
+
+test('each guide exposes preparation and a crawlable walkthrough with working jump links', () => {
+  for (const record of achievementRecords) {
+    const path = hubPath + record.slug + '/';
+    const html = renderWowAchievementsPage(path, origin);
+    const body = mainHtml(html);
+    assert.ok(record.requirements?.length, 'practical requirements for ' + path);
+    assert.ok(record.walkthrough?.length, 'walkthrough for ' + path);
+    assert.ok(record.walkthrough.every(section => section.steps.length > 0), 'each section gives actionable steps at ' + path);
+    assert.match(body, /aria-label="Before you start"/);
+    const ids = [...body.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id);
+    assert.equal(ids.length, new Set(ids).size, 'section IDs are unique at ' + path);
+    const idSet = new Set(ids);
+    for (const [, anchor] of body.matchAll(/<a\b[^>]*\bhref="#([^"]+)"/g)) {
+      assert.ok(idSet.has(anchor), 'local link resolves at ' + path + '#' + anchor);
+    }
+    const article = structuredData(html).find(node => node['@type'] === 'Article');
+    assert.equal(article.hasPart.length, record.walkthrough.length);
+    for (const part of article.hasPart) {
+      const target = new URL(part.url);
+      assert.equal(target.pathname, path);
+      assert.ok(idSet.has(target.hash.slice(1)), 'structured section points to visible content');
+    }
+  }
+});
+
+test('flagship raid, exploration and farming guides connect objectives to precise instructions', () => {
+  const raid = mainHtml(renderWowAchievementsPage(hubPath + 'glory-of-the-venomous-raider/', origin));
+  const raidObjectives = /<ul class="wa-objectives">([\s\S]*?)<\/ul>/.exec(raid)[1];
+  assert.equal([...raidObjectives.matchAll(/href="#guide-/g)].length, 8);
+  assert.match(raid, /Crunchy Appetizer[\s\S]*Sumptuous Soup[\s\S]*Tasty Blob[\s\S]*Jiggly Dessert/i);
+
+  const explorer = achievementRecords.find(record => record.slug === 'the-midnight-explorer');
+  const waypointGroups = explorer.walkthrough.filter(section => section.waypoints?.length);
+  assert.equal(waypointGroups.length, 4);
+  for (const group of waypointGroups) {
+    for (const { command } of group.waypoints) {
+      const coordinate = /^\/way #(\d+) (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)(?: .+)?$/.exec(command);
+      assert.ok(coordinate, 'a map ID and coordinates for ' + command);
+      assert.ok(Number(coordinate[2]) <= 100 && Number(coordinate[3]) <= 100, 'coordinates fit a zone map');
+    }
+  }
+  const explorationPage = mainHtml(renderWowAchievementsPage(hubPath + explorer.slug + '/', origin));
+  assert.equal([...explorationPage.matchAll(/class="wa-coordinate-plot"/g)].length, 4);
+
+  const drakes = mainHtml(renderWowAchievementsPage(hubPath + 'awake-the-drakes/', origin));
+  assert.equal([...drakes.matchAll(/<tr id="route-/g)].length, 9);
+  assert.match(drakes, /<th scope="col"/);
+  assert.equal([...drakes.matchAll(/href="#route-/g)].length, 9);
 });

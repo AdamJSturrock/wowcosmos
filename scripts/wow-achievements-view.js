@@ -4,7 +4,7 @@ import { wowAchievementsPath as indexPath } from '../src/library-paths.js';
 
 export const achievementHero = '/src/wow-achievements-hero.webp';
 export const achievementAssets = '<link rel="stylesheet" href="/src/wow-achievements.css">';
-export const achievementIndexAssets = `${achievementAssets}<script type="module" src="/src/wow-achievements.js"></script>`;
+export const achievementInteractiveAssets = `${achievementAssets}<script type="module" src="/src/wow-achievements.js"></script>`;
 
 const categoryMarks = {
   exploration: 'compass-needle',
@@ -164,7 +164,8 @@ export function renderAchievementIndex({ records, categories, featured = [], cat
 function renderJumpLinks(record) {
   const items = [
     ['#objectives', 'Objectives', record.objectives?.length],
-    ['#how-to-earn', 'How to earn', record.guide?.length],
+    ['#how-to-earn', 'Walkthrough', record.walkthrough?.length || record.guide?.length],
+    ['#farming-route', record.route?.title, record.route?.rows.length],
     ['#maps-and-links', 'Maps & links', record.links?.length],
   ].filter(([, , visible]) => visible);
   if (!items.length) return '';
@@ -186,11 +187,78 @@ function renderObjectives(record) {
   </section>`;
 }
 
+function renderRequirements(requirements) {
+  if (!requirements?.length) return '';
+  return `<dl class="wa-requirements" aria-label="Before you start">
+    ${requirements.map(({ label, value }) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}
+  </dl>`;
+}
+
+function renderLinkList(links) {
+  return `<ul class="wa-links">${links.map(({ url, label }) => `<li><a href="${escape(url)}">${brandIcon(/\bmap\b/i.test(label) ? 'pin' : 'compass-needle', { size: 20 })}<span>${escape(label)}</span>${arrow}</a></li>`).join('')}</ul>`;
+}
+
+function renderWaypoints({ waypoints, title }) {
+  if (!waypoints?.length) return '';
+  const maps = new Map();
+  waypoints.forEach(({ command }, index) => {
+    const match = /^\/way\s+#(\d+)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?:\s|$)/.exec(command);
+    if (!match) return;
+    const [, mapId, x, y] = match;
+    if (!maps.has(mapId)) maps.set(mapId, []);
+    maps.get(mapId).push({ x, y, number: index + 1 });
+  });
+  const pins = [...maps.values()].toSorted((a, b) => b.length - a.length)[0] ?? [];
+  return `<div class="wa-waypoints" data-wa-waypoints>
+    <div class="wa-waypoint-bar">
+      <h4>TomTom waypoints</h4>
+      <button class="wa-copy" type="button" data-wa-copy hidden aria-label="Copy waypoints for ${escape(title)}">${brandIcon('copy', { size: 16 })} Copy /way list</button>
+    </div>
+    <p class="wa-copy-status" role="status" data-wa-copy-status></p>
+    <details${waypoints.length <= 4 ? ' open' : ''}>
+      <summary>${waypoints.length} ${waypoints.length === 1 ? 'waypoint' : 'waypoints'}</summary>
+      <p class="wa-waypoint-help">Paste the list into TomTom with <kbd>/ttpaste</kbd>.</p>
+      ${pins.length > 1 ? `<figure class="wa-waypoint-map" aria-hidden="true">
+        ${maps.size > 1 ? '<figcaption>Primary map layer</figcaption>' : ''}
+        <div class="wa-coordinate-plot">${pins.map(({ x, y, number }) =>
+    `<span style="--x:${Number(x)}%;--y:${Number(y)}%">${number}</span>`).join('')}</div>
+      </figure>` : ''}
+      <ol>${waypoints.map((point, index) => `<li><span class="wa-coordinate-number">${index + 1}</span><span>${escape(point.label)}</span><code>${escape(point.command)}</code></li>`).join('')}</ol>
+    </details>
+  </div>`;
+}
+
 function renderGuide(record) {
-  if (!record.guide?.length) return '';
+  const { guide = [], walkthrough = [] } = record;
+  if (!guide.length && !walkthrough.length) return '';
   return `<section class="wa-panel wa-guide" id="how-to-earn" aria-labelledby="wa-guide-title">
     <h2 id="wa-guide-title">How to earn it</h2>
-    ${record.guide.map(paragraph => `<p>${escape(paragraph)}</p>`).join('')}
+    ${guide.map(paragraph => `<p class="wa-guide-intro">${escape(paragraph)}</p>`).join('')}
+    ${walkthrough.map(section => `<section class="wa-walkthrough" id="${section.id}" aria-labelledby="${section.id}-title">
+      <h3 id="${section.id}-title">${escape(section.title)}</h3>
+      ${section.objective && section.objective !== section.title ? `<p class="wa-walkthrough-objective">${escape(section.objective)}</p>` : ''}
+      <ol>${section.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
+      ${section.tip ? `<p class="wa-walkthrough-tip">${brandIcon('bullseye', { size: 17 })}<span>${escape(section.tip)}</span></p>` : ''}
+      ${section.links?.length ? renderLinkList(section.links) : ''}
+      ${renderWaypoints(section)}
+    </section>`).join('')}
+  </section>`;
+}
+
+function renderRoute(route) {
+  if (!route?.rows.length) return '';
+  const [name, source, notes] = route.columns;
+  return `<section class="wa-panel" id="farming-route" aria-labelledby="wa-route-title">
+    <h2 id="wa-route-title">${escape(route.title)}</h2>
+    <table class="wa-route" aria-labelledby="wa-route-title" role="table">
+      <thead role="rowgroup"><tr role="row">${route.columns.map(label => `<th scope="col" role="columnheader">${escape(label)}</th>`).join('')}</tr></thead>
+      <tbody role="rowgroup">${route.rows.map(row => `<tr id="${row.id}" role="row">
+        <th scope="row" role="rowheader"><span class="wa-route-key" aria-hidden="true">${escape(name)}</span>${escape(row.name)}</th>
+        <td role="cell"><span class="wa-route-key" aria-hidden="true">${escape(source)}</span>${escape(row.source)}
+          ${row.link ? `<a href="${escape(row.link.url)}">${escape(row.link.label)} ${arrow}</a>` : ''}</td>
+        <td role="cell"><span class="wa-route-key" aria-hidden="true">${escape(notes)}</span>${escape(row.notes)}</td>
+      </tr>`).join('')}</tbody>
+    </table>
   </section>`;
 }
 
@@ -198,7 +266,7 @@ function renderLinks(record) {
   if (!record.links?.length) return '';
   return `<section class="wa-panel" id="maps-and-links" aria-labelledby="wa-links-title">
     <h2 id="wa-links-title">Maps &amp; links</h2>
-    <ul class="wa-links">${record.links.map(({ url, label }) => `<li><a href="${escape(url)}">${brandIcon(/\bmap\b/i.test(label) ? 'pin' : 'compass-needle', { size: 20 })}<span>${escape(label)}</span>${arrow}</a></li>`).join('')}</ul>
+    ${renderLinkList(record.links)}
   </section>`;
 }
 
@@ -251,10 +319,12 @@ export function renderAchievementDetail({ record, category, related = [], parent
     </header>
     <div class="wa-width wa-detail-body">
       ${renderJumpLinks(record)}
+      ${renderRequirements(record.requirements)}
       <div class="wa-detail-grid">
         <div class="wa-detail-content">
           ${renderObjectives(record)}
           ${renderGuide(record)}
+          ${renderRoute(record.route)}
           ${renderLinks(record)}
         </div>
         <div class="wa-detail-aside">

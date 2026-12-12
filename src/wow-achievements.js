@@ -94,3 +94,21 @@ if (directory) {
     if (event.persisted) syncFromUrl();
   });
 }
+
+for (const waypoints of document.querySelectorAll('[data-wa-waypoints]')) {
+  if (!navigator.clipboard?.writeText) break;
+  const copy = waypoints.querySelector('[data-wa-copy]');
+  const status = waypoints.querySelector('[data-wa-copy-status]');
+  const commands = [...waypoints.querySelectorAll('code')].map(command => command.textContent).join('\n');
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    status.textContent = '';
+    try {
+      await navigator.clipboard.writeText(commands);
+      status.textContent = 'Waypoints copied.';
+    } catch {
+      waypoints.querySelector('details').open = true;
+      status.textContent = 'Select the commands below to copy them.';
+    }
+  });
+}

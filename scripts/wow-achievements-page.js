@@ -4,7 +4,7 @@ import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
 import { achievementCategories, achievementRecords } from './wow-achievements-data.js';
 import {
-  achievementAssets, achievementHero, achievementIndexAssets, renderAchievementDetail, renderAchievementIndex,
+  achievementAssets, achievementHero, achievementInteractiveAssets, renderAchievementDetail, renderAchievementIndex,
 } from './wow-achievements-view.js';
 
 const indexName = 'WoW Achievements';
@@ -14,9 +14,22 @@ const categories = achievementCategories.map(category => ({
   ...category,
   url: `${wowAchievementsPath}category/${category.id}/`,
 }));
+function sectionSlug(text) {
+  return text.toLowerCase().normalize('NFD').replace(/[\p{M}’']/gu, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
 const records = achievementRecords.map(record => ({
   ...record,
   url: `${wowAchievementsPath}${record.slug}/`,
+  walkthrough: record.walkthrough?.map(section => ({
+    ...section,
+    id: `guide-${sectionSlug(section.title)}`,
+  })),
+  route: record.route && {
+    ...record.route,
+    rows: record.route.rows.map(row => ({ ...row, id: `route-${sectionSlug(row.name)}` })),
+  },
 }));
 const categoriesById = new Map(categories.map(category => [category.id, category]));
 const categoriesByPath = new Map(categories.map(category => [category.url, category]));
@@ -29,10 +42,20 @@ export const wowAchievementPaths = [wowAchievementsPath, ...categoriesByPath.key
 function renderRecord(record, category) {
   const parents = records.filter(other => other.objectives.some(objective => objective.achievementId === record.id));
   const related = (record.relatedIds ?? []).map(id => recordsById.get(id)).filter(Boolean);
-  const objectives = record.objectives.map(objective => typeof objective === 'string' ? objective : ({
-    ...objective,
-    url: recordsById.get(objective.achievementId)?.url,
-  }));
+  const localAnchors = new Map();
+  for (const row of record.route?.rows ?? []) localAnchors.set(sectionSlug(row.name), row.id);
+  for (const section of record.walkthrough ?? []) {
+    localAnchors.set(sectionSlug(section.objective || section.title), section.id);
+  }
+  const objectives = record.objectives.map(raw => {
+    const objective = typeof raw === 'string' ? { text: raw } : raw;
+    const label = objective.text.split(/ [—–] /, 1)[0];
+    const sectionId = localAnchors.get(sectionSlug(label)) || localAnchors.get(sectionSlug(label.replace(/^Explore /i, '')));
+    return {
+      ...objective,
+      url: recordsById.get(objective.achievementId)?.url ?? (sectionId && `#${sectionId}`),
+    };
+  });
   return renderAchievementDetail({ record: { ...record, objectives }, category, related, parents });
 }
 
@@ -72,6 +95,9 @@ function structuredData({ url, origin, image, name, description, category, recor
         image,
         inLanguage: 'en',
         mainEntityOfPage: { '@id': url },
+        hasPart: (record.walkthrough ?? []).map(({ id, title }) => ({
+          '@type': 'WebPageElement', name: title, url: `${url}#${id}`,
+        })),
         author: { '@type': 'Organization', name: 'WoWCosmos', url: absolute('/') },
         about: {
           '@type': 'Thing',
@@ -116,7 +142,9 @@ export function renderWowAchievementsPage(path, origin) {
       ogType: record ? 'article' : 'website',
       image: { ...pageSocialCard(path), schemaPath: achievementHero },
     }),
-    assets: record ? achievementAssets : achievementIndexAssets,
+    assets: record && !record.walkthrough?.some(section => section.waypoints?.length)
+      ? achievementAssets
+      : achievementInteractiveAssets,
     body: record
       ? renderRecord(record, category)
       : renderAchievementIndex({ records: entries, categories, featured, category, path }),
