@@ -102,7 +102,9 @@ export function renderWowAchievementsPage(path, origin) {
   const description = record?.description || category?.description || indexDescription;
   const url = new URL(path, origin).href;
   const image = new URL(achievementHero, origin).href;
-  const keywords = [...new Set([name, category?.name, record?.reward, 'World of Warcraft achievements'].filter(Boolean))];
+  const keywords = record
+    ? [String(record.id), record.reward].filter(Boolean)
+    : [name, 'World of Warcraft achievements'];
   const schema = structuredData({ url, origin, image, name, description, category, record, entries });
 
   return renderCataloguePage({
