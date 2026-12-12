@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import sharp from 'sharp';
+import { newsImagePaths, newsPath, newsPaths, renderAtlasNewsPage } from '../scripts/atlas-news-page.js';
+
+const origin = 'https://example.com';
+const articlePath = newsPaths.find(path => path !== newsPath);
+
+function linkedData(html) {
+  return JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])['@graph'];
+}
+
+test('news article advertises real images and preserves the reading and navigation paths', async () => {
+  const html = renderAtlasNewsPage(articlePath, origin);
+  const graph = linkedData(html);
+  const article = graph.find(entry => entry['@type'] === 'NewsArticle');
+  const page = graph.find(entry => entry['@id'] === article.mainEntityOfPage['@id']);
+  const breadcrumb = graph.find(entry => entry['@id'] === page.breadcrumb['@id']);
+  const publisher = graph.find(entry => entry['@id'] === article.publisher['@id']);
+
+  assert.equal(article.url, origin + articlePath);
+  assert.deepEqual(page.mainEntity, { '@id': article['@id'] });
+  assert.equal(breadcrumb['@type'], 'BreadcrumbList');
+  assert.deepEqual(breadcrumb.itemListElement.map(entry => entry.item), [origin + newsPath, article.url]);
+  assert.equal(publisher['@type'], 'Organization');
+  assert.ok(html.includes('<link rel="canonical" href="' + article.url + '">'));
+  assert.ok(html.includes('<time datetime="' + article.datePublished + '">'));
+
+  for (const fragment of ['raid-entrances', 'encounter-changes', 'consumables']) {
+    assert.ok(html.includes('href="#' + fragment + '"'));
+    assert.equal(html.match(new RegExp(' id="' + fragment + '"', 'g')).length, 1);
+  }
+
+  assert.ok(html.includes('<meta property="og:image" content="' + article.image[0].url + '">'));
+  assert.deepEqual(article.image.map(({ width, height }) => width / height), [16 / 9, 4 / 3, 1]);
+  for (const image of article.image) {
+    const path = new URL(image.url).pathname;
+    assert.ok(newsImagePaths.includes(path));
+    const bytes = await readFile(new URL('..' + path, import.meta.url));
+    const { width, height, format } = await sharp(bytes).metadata();
+    assert.deepEqual({ width, height, format }, { width: image.width, height: image.height, format: 'webp' });
+  }
+});
+
+test('news hub links to the article as part of its collection', () => {
+  const html = renderAtlasNewsPage(newsPath, origin);
+  const graph = linkedData(html);
+  const collection = graph.find(entry => entry['@type'] === 'CollectionPage');
+  const article = graph.find(entry => entry['@id'] === collection.hasPart['@id']);
+
+  assert.equal(collection.url, origin + newsPath);
+  assert.equal(article.url, origin + articlePath);
+  assert.ok(html.includes('href="' + articlePath + '"'));
+  assert.equal(renderAtlasNewsPage('/news/missing/', origin), null);
+});

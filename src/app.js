@@ -4450,9 +4450,10 @@ pegmanController = createPegmanController({
     const current = () => request === streetViewRequest && atlasRoute() === origin;
     waitForAtlasArtwork(ensureStreetViewCatalog()).then(() => {
       if (!current()) return;
-      const openNow = () => {
+      // Let the release gesture finish before opening the light-dismissible dialog.
+      const openNow = () => requestAnimationFrame(() => {
         if (current()) streetViewViewer.open(streetViewCatalog.nodeById.get(node.id) || node);
-      };
+      });
       if (dive && Array.isArray(node.worldUv)) {
         globe.diveToWorldUv(node.worldUv[0], node.worldUv[1], openNow, node);
       } else {
