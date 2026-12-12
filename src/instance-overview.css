@@ -63,6 +63,23 @@
   line-height: 1.5;
 }
 
+.instance-guide-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.instance-guide-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: #ffe4b6;
+  font-size: .82rem;
+  font-weight: 650;
+}
+
 .instance-guide-open-map {
   display: inline-flex;
   align-items: center;

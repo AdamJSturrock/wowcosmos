@@ -7,7 +7,7 @@ import {
   tr,
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
-import { instanceOverview, renderInstanceOverview } from './instance-overview.js';
+import { instanceOverview, renderInstanceOverview } from '../src/instance-overview.js';
 import * as archiveCatalog from '../src/archives-catalog.js';
 import { archiveText } from '../src/archives-copy.js';
 import { atlasArchiveShelf } from '../src/atlas-archives.js';
@@ -233,7 +233,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
         ? formatTemplate('site.imageAlt.panorama', '{title} in {expansion} on WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
         : formatTemplate('site.imageAlt.default', '{title} on the WoWCosmos atlas', { title: cardTitle }, locale);
   const placeName = isHome ? lore.title : entryTitle;
-  const overview = instanceOverview(entry, lore, locale);
+  const overview = entry.instanceId ? instanceOverview(entry, lore, locale) : null;
   const instancePage = Boolean(overview);
 
   if (instancePage) {
@@ -364,7 +364,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
       page.image = [image, { '@id': artwork['@id'] }];
       linkedData['@graph'].push(artwork);
     }
-    const navigation = [overview.entrance?.href, ...overview.related.map(item => item.href)].filter(Boolean);
+    const navigation = [overview.entrance?.href, overview.tourHref, ...overview.related.map(item => item.href)].filter(Boolean);
     if (navigation.length) page.significantLink = navigation.map(href => new URL(href, origin).href);
     const sections = [
       ['instance-floors', 'Floors', overview.floors],

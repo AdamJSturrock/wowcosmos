@@ -1,31 +1,35 @@
-import { atlasNavigationUrl, instanceFloorSearch } from '../src/atlas-url.js';
-import { localizePath, tr } from '../src/i18n.js';
-import { instanceById } from '../src/instances-data.js';
-import { socialDestinationForPath, socialPath } from '../src/social-catalog.js';
+import { raidAudioTours } from './audio-tours-raid-data.js';
+import { tourPath } from './library-paths.js';
+import { atlasNavigationUrl, instanceFloorSearch } from './atlas-url.js';
+import { localizePath, tr } from './i18n.js';
+import { instanceById } from './instances-data.js';
+import { socialDestinationForPath, socialPath } from './social-catalog.js';
 
 const artwork = new Map([
   ['lower-blackrock-spire', ['/src/instances/lower-blackrock-spire-guide-art.webp', 'Illustration of a basalt fortress rising above a chasm']],
   ['deadmines-dungeon', ['/src/instances/deadmines-guide-art.webp', 'Illustration of a lantern-lit underground shipyard']],
   ['deadmines', ['/src/instances/deadmines-guide-art.webp', 'Illustration of a lantern-lit underground shipyard']],
-  ['molten-core', ['/src/audio-tours/titles/raid-molten-core.webp', 'Molten Core artwork']],
-  ['blackwing-lair', ['/src/audio-tours/titles/raid-blackwing-lair.webp', 'Blackwing Lair artwork']],
 ]);
+
+const raidTourByInstance = new Map(raidAudioTours.map(tour => [tour.raidId, tour]));
 
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
 
-export function instanceOverview(entry, lore, locale) {
-  const meta = entry.instanceId && lore.instanceMeta;
+export function instanceOverview(entry, lore, locale, mappedFloors = null) {
+  const meta = lore.instanceMeta;
   const instance = meta && instanceById.get(meta.id);
   if (!instance) return null;
 
   const path = socialPath(entry);
   const title = lore.title || tr(entry.title, locale);
   const summary = lore.lead || tr(entry.loreSummary || entry.description, locale);
-  const art = artwork.get(instance.id);
+  const raidTour = raidTourByInstance.get(instance.id);
+  const art = artwork.get(instance.id)
+    || (raidTour && [`/src/audio-tours/titles/${raidTour.id}.webp`, title]);
   const image = art ? { href: art[0], alt: tr(art[1], locale), width: 1280, height: 720 } : null;
   const floorHref = floor => atlasNavigationUrl(entry.hash, instanceFloorSearch('', floor), locale);
-  const floors = instance.floors.map(({ floor, name }) => ({
+  const floors = (mappedFloors ?? instance.floors).map(({ floor, name }) => ({
     floor,
     name: name && name !== instance.name ? tr(name, locale) : `${tr('Floor', locale)} ${floor}`,
     href: floorHref(floor),
@@ -48,7 +52,7 @@ export function instanceOverview(entry, lore, locale) {
     if (target === path || related.has(target) || href === entrance?.href) return;
     related.set(target, { href, name: tr(candidate.title, locale), route: candidate.hash });
   };
-  for (const candidate of instanceById.values()) {
+  for (const candidate of entry.edition === 'retail' ? instanceById.values() : []) {
     const sameHub = instance.hubId && instance.hubId === candidate.hubId;
     const sameZone = instance.parentZone && instance.parentZone === candidate.parentZone;
     if (candidate.id !== instance.id && (sameHub || sameZone)) {
@@ -61,12 +65,13 @@ export function instanceOverview(entry, lore, locale) {
     addRelated(candidate);
   }
   return {
-    title, summary, image, floors, encounters, entrance, route: entry.hash,
+    title, summary, image, floors, encounters, entrance, route: entry.hash, instanceId: instance.id,
+    tourHref: raidTour ? tourPath(raidTour.id, locale) : null,
     related: [...related.values()], kind: meta.kindLabel, expansion: meta.expansionName,
   };
 }
 
-export function renderInstanceOverview({ title, summary, image, floors, encounters, entrance, route, related, kind, expansion }, locale) {
+export function renderInstanceOverview({ title, summary, image, floors, encounters, entrance, route, related, kind, expansion, tourHref }, locale) {
   const label = text => escape(tr(text, locale));
   const anchor = ({ href, name, route: destination }) =>
     `<a href="${escape(href)}"${destination ? ` data-atlas-route="${escape(destination)}"` : ''}>${escape(name)}</a>`;
@@ -91,7 +96,10 @@ export function renderInstanceOverview({ title, summary, image, floors, encounte
         <p class="instance-guide-context">${escape(kind)} · ${escape(expansion)}</p>
         <h2 id="instance-overview-title">${escape(title)}</h2>
         ${summary ? `<p>${escape(summary)}</p>` : ''}
-        <button type="button" class="instance-guide-open-map" data-instance-open-floor-atlas>${label('3D floor view')} <span aria-hidden="true">↗</span></button>
+        <div class="instance-guide-actions">
+          <button type="button" class="instance-guide-open-map" data-instance-open-floor-atlas>${label('3D floor view')} <span aria-hidden="true">↗</span></button>
+          ${tourHref ? `<a href="${escape(tourHref)}">${label('Raid Lore Tour')} <span aria-hidden="true">↗</span></a>` : ''}
+        </div>
       </div>
     </header>
     <dl class="instance-guide-facts">

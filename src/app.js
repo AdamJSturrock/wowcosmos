@@ -35,7 +35,7 @@ import { renderAtlasArchiveShelf } from './atlas-archives.js';
 import { archiveText } from './archives-copy.js';
 import { renderPlaceMusic, resetZoneMusic, toggleZoneMusic } from './zone-music-player.js';
 import { createLoreGallery, placeMedia, renderLoreReferences } from './lore-media.js';
-import { atlasTravelAnswer, createLocationLoreDialog, locationMetaDescription, locationPageTitle } from './location-lore.js';
+import { atlasTravelAnswer, createLocationLoreDialog, locationLore, locationMetaDescription, locationPageTitle } from './location-lore.js';
 import { atlasTravelLabels } from './atlas-travel-locales.js';
 import { expansions, foreverExpansion, expansionById, expansionAt, availableAtExpansion, worldsForExpansion, worldsExploreNext } from './expansion-timeline.js';
 import { cosmicMapIds } from './cosmic-relations.js';
@@ -2962,8 +2962,6 @@ function renderInstanceFloorBar() {
   if (instanceGuideButton) {
     const guideKind = instance?.kind || chart.instanceKind || chart.instanceBossKind;
     instanceGuideButton.textContent = label(guideKind === 'raid' ? 'Raid guide' : 'Dungeon guide');
-    const hasPage = atlasLoreIndex?.querySelector('#instance-overview')?.dataset.instanceRoute === atlasRoute();
-    instanceGuideButton.setAttribute('aria-controls', hasPage ? 'atlas-lore-index' : 'location-lore');
   }
   const floors = activeInstanceChart(state)?.instanceFloors || [];
   const active = instanceFloorFor(chart, state.instanceFloor);
@@ -4147,14 +4145,43 @@ function closeAtlasLoreIndex(restoreFocus = true) {
   atlasLoreIndex.removeAttribute('aria-modal');
   atlasLoreIndex.removeAttribute('aria-labelledby');
   delete atlasLoreIndex.dataset.findRevealed;
+  const dynamicGuide = atlasLoreIndex.querySelector('[data-dynamic-instance-guide]');
+  if (dynamicGuide) {
+    dynamicGuide.remove();
+    const staticArticle = atlasLoreIndex.querySelector('.atlas-lore-index-article');
+    if (staticArticle) staticArticle.hidden = false;
+  }
   if (restoreFocus && wasGuide) instanceGuideButton?.focus({ preventScroll: true });
 }
 
-instanceGuideButton?.addEventListener('click', () => {
-  const overview = atlasLoreIndex?.querySelector('#instance-overview');
-  if (overview?.dataset.instanceRoute !== atlasRoute()) {
-    openLocationLore();
-    return;
+instanceGuideButton?.addEventListener('click', async () => {
+  if (!atlasLoreIndex || atlasLoreIndex.hasAttribute('data-instance-open')) return;
+  const route = atlasRoute();
+  const staticOverview = atlasLoreIndex.querySelector('#instance-overview');
+  if (staticOverview?.dataset.instanceRoute !== route) {
+    try {
+      const { instanceOverview, renderInstanceOverview } = await import('./instance-overview.js');
+      if (route !== atlasRoute() || atlasLoreIndex.hasAttribute('data-instance-open')) return;
+      const stack = currentInstanceStack();
+      if (!stack?.instance) return;
+      const entry = socialDestination(shareHash());
+      const overview = instanceOverview(entry, locationLore(entry, activeLocale), activeLocale, stack.floors);
+      if (!overview || overview.instanceId !== stack.instance.id) {
+        openLocationLore();
+        return;
+      }
+      const article = document.createElement('article');
+      article.className = 'atlas-lore-index-article';
+      article.dataset.dynamicInstanceGuide = '';
+      article.innerHTML = renderInstanceOverview(overview, activeLocale);
+      const content = atlasLoreIndex.querySelector('.atlas-lore-index-inner');
+      const staticArticle = content.querySelector('.atlas-lore-index-article');
+      if (staticArticle) staticArticle.hidden = true;
+      content.append(article);
+    } catch {
+      if (route === atlasRoute()) openLocationLore();
+      return;
+    }
   }
   atlasLoreIndex.dataset.instanceOpen = '';
   atlasLoreIndex.setAttribute('role', 'dialog');
