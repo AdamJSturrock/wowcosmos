@@ -253,6 +253,16 @@ test('multi-floor instances resolve distinct floor artwork and per-floor boss pi
   assert.equal(activeInstanceChart({ ...midnight, region: 'karesh', zone: 'tazavesh-the-veiled-market' })?.id, 'tazavesh-the-veiled-market');
 });
 
+test('instance map controls recognize the Firelands overview and raid floors', () => {
+  const state = { ...retailState('midnight'), region: 'firelands' };
+  const options = { includeOverview: true };
+  assert.equal(activeInstanceChart(state), null);
+  assert.equal(activeInstanceChart(state, options)?.id, 'firelands');
+  assert.equal(activeInstanceChart({ ...state, zone: 'sulfuron-keep' }, options)?.instanceParentId, 'firelands');
+  assert.equal(activeInstanceChart({ ...state, zone: 'molten-front' }, options), null);
+  assert.equal(activeInstanceChart({ ...state, region: 'icecrown-citadel' }, options)?.id, 'icecrown-citadel');
+});
+
 test('Finder indexes Dungeons & Raids category, hubs, and boss names accurately', () => {
   assert.ok(finderCategories.some(([id, name]) => id === 'instances' && name === 'Dungeons & Raids'));
   const index = createFinderIndex();
