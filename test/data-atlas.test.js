@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { buildDataAtlasReports } from '../scripts/data-atlas-reports.js';
 import { renderDataAtlasPage } from '../scripts/data-atlas-page.js';
@@ -33,6 +34,18 @@ test('report keys, column types and atlas links form a valid public catalog', ()
   }
   assert.ok(ids.has('city-populations'));
   assert.ok(ids.has('shattering-of-the-barrens'));
+});
+
+test('the quest giver census counts marked NPCs and excludes ambiguous object pins', async () => {
+  const catalogue = JSON.parse(await readFile(new URL('../src/gathering/pois-retail.json', import.meta.url), 'utf8'));
+  const questPins = Object.values(catalogue.zones).flatMap(zone => zone.pois)
+    .filter(pin => pin.t === 'quest' && Number.isInteger(pin.id) && pin.id > 0);
+  const npcPins = questPins.filter(pin => ['A', 'H', 'N'].includes(pin.f));
+  const roles = reports.find(report => report.id === 'npc-census').rows;
+  const retail = roles.find(row => row.edition === 'Retail' && row.role === 'Quest givers');
+  assert.ok(npcPins.length < questPins.length, 'the inputs include ambiguous quest pins');
+  assert.equal(retail.pins, npcPins.length);
+  assert.equal(retail.npcIds, new Set(npcPins.map(pin => pin.id)).size);
 });
 
 test('the city population atlas pairs every estimate with an ordered scenario range', () => {

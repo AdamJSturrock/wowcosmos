@@ -17,7 +17,7 @@ const catalogues = [
 ];
 
 const pointTypes = new Map([
-  ['quest', 'Quest givers'], ['rare', 'Rare elites'], ['vendor', 'Vendors'],
+  ['quest', 'Quest givers'], ['rare', 'Rares and outdoor bosses'], ['vendor', 'Vendors'],
   ['repair', 'Repair NPCs'], ['prof-trainer', 'Profession trainers'], ['class-trainer', 'Class trainers'],
   ['flightmaster', 'Flight masters'], ['spirit-healer', 'Spirit healers'], ['innkeeper', 'Innkeepers'],
   ['stablemaster', 'Stable masters'], ['banker', 'Bankers'], ['auctioneer', 'Auctioneers'],
@@ -60,6 +60,7 @@ function npcRoles(catalogue) {
     for (const point of pois) {
       const role = byRole.get(point.t);
       if (!role || !Number.isInteger(point.id) || point.id <= 0) continue;
+      if (point.t === 'quest' && !['A', 'H', 'N'].includes(point.f)) continue;
       npcIds.add(point.id);
       role.ids.add(point.id);
       role.pins += 1;
@@ -218,14 +219,14 @@ export async function buildCensusReports() {
     {
       id: 'azeroth-census', title: 'The Azeroth Census', group: 'census',
       description: `Compare atlas coverage across editions. The shared instance index covers ${formatted(dungeonCount)} dungeon entries and ${formatted(raidCount)} raid entries.`,
-      method: 'Each row counts distinct quest IDs and the zone labels recorded against them. Mapped NPC IDs cover quest givers, rare elites, and service roles with an identified NPC. IDs are deduplicated within each edition and may appear in more than one edition. The Burning Crusade and Wrath share one indexed catalog.',
+      method: 'Each row counts distinct quest IDs and the zone labels recorded against them. Mapped NPC IDs cover faction-tagged quest givers, rares, bosses, and service roles. IDs are deduplicated within each edition and may appear in more than one edition. The Burning Crusade and Wrath share one indexed catalog.',
       columns: [column('edition', 'Edition'), numberColumn('quests', 'Quest records'), numberColumn('zones', 'Quest zones'), numberColumn('npcs', 'Mapped NPC IDs')],
       rows: censusRows, chart: chart('edition', 'quests', 'quest records'),
     },
     {
       id: 'npc-census', title: 'Who Works in Azeroth?', group: 'census',
       description: 'Count the vendors, flight masters, quest givers, and other NPCs marked on the atlas. Compare distinct IDs with their mapped locations.',
-      method: 'Each role counts positive NPC IDs once per edition. Pin counts include every matching atlas entry and can include multiple locations for one NPC. An NPC can appear in several roles. The catalog focuses on marked roles and rare elites.',
+      method: 'Each role counts positive NPC IDs once per edition. Pin counts include every matching atlas entry and can include multiple locations for one NPC. An NPC can appear in several roles. Quest givers require an Alliance, Horde, or Neutral tag, which keeps quest objects and ambiguous pins out of the count.',
       columns: [column('role', 'Mapped role'), column('edition', 'Edition'), numberColumn('npcIds', 'NPC IDs'), numberColumn('pins', 'Map pins')],
       rows: roleRows, chart: chart('role', 'npcIds', 'NPC IDs'), filter: editionFilter,
     },
