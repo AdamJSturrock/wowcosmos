@@ -221,7 +221,7 @@
 .archive-hub-exhibits .archive-exhibit-copy { padding-inline-end: clamp(16px, 2vw, 26px); }
 .archive-hub-exhibits .archive-exhibit-copy p { font-size: 13px; line-height: 1.44; }
 .archive-hub-exhibits .archive-exhibit-card::before { background: linear-gradient(0deg, #17101efa, #1b1320d9 37%, #20132128 90%); }
-.archive-hub-exhibits .archive-section-header > a { min-height: 40px; }
+.archive-hub-suggest { padding: 0 0 clamp(36px, 6vw, 80px); }
 
 .archive-collection-head {
   background: radial-gradient(ellipse at 78% 12%, #392a3da8, transparent 58%), #17131f;

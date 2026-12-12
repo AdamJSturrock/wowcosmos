@@ -90,18 +90,6 @@ function action(href, label, { icon = '', primary = false } = {}) {
   return `<a class="archive-button${primary ? ' archive-button-primary' : ''}" href="${escape(href)}">${icon ? brandIcon(icon) : ''}${escape(label)}${href.startsWith('https:') ? brandIcon('external', { size: 14 }) : ''}</a>`;
 }
 
-function hero({ title, summary, image, locale, actions = '', breadcrumb = '', compact = false }) {
-  return `<header class="archive-hero${compact ? ' archive-hero-inner' : ''}${image ? ' archive-hero-illustrated' : ''}">
-    ${art(image, { eager: true })}
-    <div class="archive-shell archive-hero-content">
-      ${breadcrumb}
-      <h1>${escape(title)}</h1>
-      <p>${escape(summary)}</p>
-      ${actions ? `<div class="archive-actions">${actions}</div>` : ''}
-    </div>
-  </header>`;
-}
-
 function exhibitCard(exhibit, locale) {
   return `<li><a class="archive-exhibit-card" href="${escape(archiveExhibitPath(exhibit.id, locale))}">
     ${art(exhibit.image)}
@@ -134,7 +122,7 @@ function workDuration(work) {
 
 function workCard(work, locale, filter = false) {
   const { id, kind, origin, series, credit, year, issue, places = [] } = work;
-  const title = tr(work.title, locale);
+  const title = archiveText(work.title, locale);
   const summary = tr(work.description, locale);
   const displayKind = kindLabel(kind, locale);
   const displayOrigin = origin ? originLabel(origin, locale) : '';
@@ -143,7 +131,7 @@ function workCard(work, locale, filter = false) {
     ? [`${tr(series, locale)} #${issue}`, year]
     : [credit || (series && tr(series, locale)), duration || year];
   const image = artPath(work.image);
-  const index = [title, displayKind, displayOrigin, series, credit, year, summary, ...places.map(place => place.label || place.id.replaceAll('-', ' '))]
+  const index = [title, work.title, displayKind, displayOrigin, series, credit, year, summary, ...places.map(place => place.label || place.id.replaceAll('-', ' '))]
     .filter(Boolean).join(' ');
   return `<li${filter ? ` data-archive-item data-kind="${escape(kind)}" data-origin="${escape(origin || '')}" data-search="${escape(index)}"` : ''}>
     <a class="archive-work-card${image ? ' archive-work-card-illustrated' : ''}" data-format="${escape(kind)}" href="${escape(archiveWorkPath(id, locale))}">
@@ -184,7 +172,7 @@ function catalogueFilters(works, locale) {
   return `<form class="archive-filters archive-search-form" role="search" data-archive-search-form hidden>
     <div class="archive-search-main">
       <label for="archive-search">${escape(archiveText('Search the Archives', locale))}
-        <span class="archive-input">${brandIcon('search', { size: 18 })}<input type="search" id="archive-search" name="q" placeholder="${escape(archiveText('Title, creator, or place', locale))}"></span>
+        <span class="archive-input">${brandIcon('search', { size: 18 })}<input type="search" id="archive-search" name="q" enterkeyhint="search" placeholder="${escape(archiveText('Title, creator, or place', locale))}"></span>
       </label>
       ${filters ? `<details class="archive-search-options">
         <summary>${escape(archiveText('Filters', locale))}</summary>
@@ -209,7 +197,7 @@ function catalogue(works, locale) {
 }
 
 function filmSpotlight(work, locale) {
-  const image = artPath(work.image);
+  const image = artPath(work.editorial?.spotlightImage || work.image);
   const duration = workDuration(work);
   return `<a class="archive-spotlight" href="${escape(archiveWorkPath(work.id, locale))}">
     ${image ? `<span class="archive-spotlight-media">${art(image, { eager: true })}</span>` : ''}
@@ -238,7 +226,8 @@ export function renderArchivesPage(origin, locale = DEFAULT_LOCALE) {
   const title = archiveText('Azeroth Archives', locale);
   const summary = archiveText('Warcraft films, comics, and stories you can follow across Azeroth.', locale);
   const suggest = action(localizePath('/archives/submit/', locale), archiveText('Suggest a work', locale));
-  const exhibits = archiveExhibits.filter(exhibit => exhibit.steps.length);
+  const exhibits = ['windrunner-sisters', 'stories-of-pandaria', 'black-temple']
+    .map(id => archiveExhibits.find(exhibit => exhibit.id === id)).filter(exhibit => exhibit?.steps.length);
   const featuredFilm = archiveWorkById.get('black-temple-2020');
   const image = '/src/archives-cover.webp';
   return renderPage({
@@ -267,10 +256,11 @@ export function renderArchivesPage(origin, locale = DEFAULT_LOCALE) {
       </header>
       <div class="archive-shell">
         ${exhibits.length ? `<section class="archive-section archive-hub-exhibits" id="exhibits" aria-labelledby="archive-exhibits-title" data-archive-editorial>
-          <div class="archive-section-header"><h2 id="archive-exhibits-title">${escape(archiveText('Featured exhibits', locale))}</h2>${suggest}</div>
+          <h2 id="archive-exhibits-title">${escape(archiveText('Featured exhibits', locale))}</h2>
           <ul class="archive-exhibit-grid">${exhibits.map(exhibit => exhibitCard(exhibit, locale)).join('')}</ul>
         </section>` : ''}
         ${catalogue(hubWorks, locale)}
+        <div class="archive-hub-suggest">${suggest}</div>
       </div>`,
   });
 }
@@ -447,8 +437,10 @@ function workNotes(work) {
 }
 
 export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
-  const title = tr(work.title, locale);
+  const title = archiveText(work.title, locale);
   const summary = tr(work.description, locale);
+  const intro = work.editorial?.intro ? archiveText(work.editorial.intro, locale) : summary;
+  const introLanguage = locale !== 'en' && intro === (work.editorial?.intro || work.description) ? ' lang="en"' : '';
   const collection = archiveCollections.find(item => item.kinds.includes(work.kind));
   const breadcrumb = breadcrumbs([
     ...(collection ? [{ title: archiveText(collection.title, locale), href: archiveCollectionPath(collection.id, locale) }] : []),
@@ -476,23 +468,28 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
     ? action(localizePath('/community/#creator-' + work.creatorId, locale), archiveText('Creator profile', locale), { icon: 'globe' })
     : '';
   const issueLinks = seriesNavigation(work, locale);
-  const notes = workNotes(work);
-  const editorial = notes.map(section => `<section id="${escape(section.id)}" lang="en"><h3>${escape(section.title)}</h3><p>${escape(section.text)}</p></section>`).join('');
+  const notes = workNotes(work).map(note => {
+    const title = archiveText(note.title, locale);
+    const text = archiveText(note.text, locale);
+    const language = locale !== 'en' && title === note.title && text === note.text ? 'en' : locale;
+    return { ...note, title, text, language };
+  });
+  const editorial = notes.map(section => `<section id="${escape(section.id)}" lang="${escape(section.language)}"><h3>${escape(section.title)}</h3><p>${escape(section.text)}</p></section>`).join('');
   const image = detailImage(work.image, {
-    alt: work.imageAlt, position: work.imagePosition, caption: work.imageCaption, eager: true,
+    alt: work.imageAlt, position: work.imagePosition, caption: work.imageCaption && archiveText(work.imageCaption, locale), eager: true,
   });
   const contents = [
     !notes.length && metadata && { id: 'archive-overview', label: archiveText('About this work', locale) },
-    ...notes.map(note => ({ id: note.id, label: note.title, lang: 'en' })),
+    ...notes.map(note => ({ id: note.id, label: note.title, lang: note.language })),
     places && { id: 'archive-map', label: archiveText('On the map', locale) },
     issueLinks && { id: 'archive-issues', label: archiveText('Issue navigation', locale) },
     exhibits.length > 0 && { id: 'archive-in-exhibit', label: archiveText('Continue the exhibit', locale) },
     related.length > 0 && { id: 'archive-related-works', label: archiveText('Related works', locale) },
   ].filter(Boolean);
   return renderPage({
-    origin, locale, path: archiveWorkPath(work.id, DEFAULT_LOCALE), title, summary, image: work.image,
+    origin, locale, path: archiveWorkPath(work.id, DEFAULT_LOCALE), title, summary: intro, image: work.image,
     linkedData: archiveWorkData({
-      origin, locale, path: archiveWorkPath(work.id), title, description: work.editorial?.intro || summary,
+      origin, locale, path: archiveWorkPath(work.id), title, description: intro,
       work, collection, image: work.image,
     }),
     body: `<article class="archive-detail-record"${video ? ' data-archive-player' : ''}>
@@ -503,7 +500,7 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
             <div class="archive-record-heading">
               <p class="archive-work-kind">${[kindLabel(work.kind, locale), work.origin && originLabel(work.origin, locale), work.year].filter(Boolean).map(escape).join(' · ')}</p>
               <h1>${escape(title)}</h1>
-              <p class="archive-record-summary"${work.editorial?.intro && locale !== 'en' ? ' lang="en"' : ''}>${escape(work.editorial?.intro || summary)}</p>
+              <p class="archive-record-summary"${introLanguage}>${escape(intro)}</p>
               ${actions || video ? `<div class="archive-actions">${video ? playAction(video.videoId, title, locale) : ''}${actions}</div>` : ''}
             </div>
             ${image}

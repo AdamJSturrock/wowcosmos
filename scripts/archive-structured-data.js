@@ -1,6 +1,6 @@
 import { archiveCollectionPath, archivesPath, archiveWorkPath } from '../src/archives-catalog.js';
 import { archiveText } from '../src/archives-copy.js';
-import { DEFAULT_LOCALE, localizePath, tr } from '../src/i18n.js';
+import { DEFAULT_LOCALE, localizePath } from '../src/i18n.js';
 import { youtubePlayerUrl, youtubeThumbUrl } from '../src/lore-videos.js';
 
 const schemaContext = 'https://schema.org';
@@ -94,7 +94,7 @@ function finishGraph(page, mainEntities, trail) {
 
 export function archiveBrowseData({ origin, locale = DEFAULT_LOCALE, path, title, description, works = [], links = [], image }) {
   const page = pageData({ origin, locale, path, title, description, image }, 'CollectionPage');
-  const workEntries = works.map(work => ({ path: archiveWorkPath(work.id), title: tr(work.title, locale) }));
+  const workEntries = works.map(work => ({ path: archiveWorkPath(work.id), title: archiveText(work.title, locale) }));
   const lists = [
     itemList(page, workEntries, origin, locale, 'works'),
     itemList(page, links, origin, locale, 'browse-links'),

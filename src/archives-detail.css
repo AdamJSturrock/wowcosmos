@@ -240,6 +240,12 @@
 .archive-stop-editorial .archive-detail-figure > div { box-shadow: none; }
 .archive-stop-editorial .archive-stop-copy > p:last-child { margin-top: 7px; }
 
+@media (min-width: 761px) and (max-width: 1020px) {
+  .archive-exhibit-lead-grid:has(.archive-detail-figure) { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
+  .archive-exhibit-lead h1 { font-size: clamp(35px, 4.65vw, 46px); }
+  .archive-exhibit-body { grid-template-columns: minmax(140px, .34fr) minmax(0, 1fr); }
+}
+
 @media (max-width: 760px) {
   .archive-record-illustrated,
   .archive-exhibit-lead-grid:has(.archive-detail-figure),

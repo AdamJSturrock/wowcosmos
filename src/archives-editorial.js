@@ -15,6 +15,7 @@ export const archiveEditorial = {
     ],
     relatedIds: ['harbingers-illidan', 'black-temple-raid-tour', 'ulduar-2026'],
     exhibitIds: ['black-temple'],
+    spotlightImage: '/src/audio-tours/art/raid-black-temple-illidan.webp',
     imageAlt: 'Illidan stands in front of the Black Temple holding two luminous warglaives.',
     imagePosition: '72% 48%',
     imageCaption: 'Illidan at the Black Temple. Contextual illustration.',
@@ -60,6 +61,8 @@ export const archiveEditorial = {
       text: 'Use the Classic atlas when matching this film to the map. The later Wrath of the Lich King incarnation is in Dragonblight, in Northrend.',
     }],
     relatedIds: ['black-temple-2020', 'ulduar-2026', 'gates-of-ahnqiraj-war-effort'],
+    image: '/src/lore-eastern-plaguelands.webp',
+    imageCaption: 'Eastern Plaguelands, the Classic raid’s location. Contextual illustration.',
   },
   'ulduar-2026': {
     sections: [{
