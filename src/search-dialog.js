@@ -256,13 +256,17 @@ function installQuickSearch(dialog) {
     } else if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey && options[active]) {
       event.preventDefault();
       options[active].click();
-    } else if (event.key === 'Escape' && active !== -1) {
-      event.preventDefault();
-      resetSuggestions();
     }
   });
   input.addEventListener('blur', () => setActive(-1));
 
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
+    // A focused search input can otherwise consume Escape to clear its value.
+    event.preventDefault();
+    event.stopPropagation();
+    dialog.close();
+  });
   dialog.querySelector('[data-search-dismiss]').addEventListener('click', () => dialog.close());
   let outsidePointer = false;
   function isBackdropEvent(event) {
