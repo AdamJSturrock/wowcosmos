@@ -358,6 +358,9 @@ export async function loadQuestShard(shardId, baseUrl = '/src/gathering/') {
         return res.json();
       })
       .then(data => {
+        // Lost in Battle advances by inspecting the body at the objective pin.
+        const corpse = getQuestById(data, 4921)?.o?.find(obj => obj.k === 'kill' && obj.n === 'Beaten Corpse');
+        if (corpse) corpse.k = 'obj';
         questShardCache.set(shardId, data);
         pendingQuestFetches.delete(shardId);
         notifyAssetChange();
