@@ -28,6 +28,7 @@ if (form) {
     title: element.dataset.title,
     published: element.dataset.published,
     viewCount: element.dataset.views,
+    thumbnail: sort ? element.querySelector('img') : null,
   }));
 
   function restoreFilters() {
@@ -55,11 +56,17 @@ if (form) {
     }
     const words = query ? query.split(/\s+/) : [];
     let count = 0;
+    let thumbnailBudget = sort ? 3 : 0;
     for (const item of items) {
       const matches = (!format || item.kind === format) && (!type || item.origin === type)
         && (!author || item.creator === author) && words.every(word => item.text.includes(word));
       if (item.element.hidden === matches) item.element.hidden = !matches;
-      if (matches) count += 1;
+      if (!matches) continue;
+      count += 1;
+      if (thumbnailBudget && item.thumbnail) {
+        item.thumbnail.loading = 'eager';
+        thumbnailBudget -= 1;
+      }
     }
     const result = (count === 1 ? status.dataset.matchOne : status.dataset.matchMany)
       .replace('{count}', numberFormat.format(count));

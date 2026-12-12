@@ -904,10 +904,13 @@ p.archive-empty { padding: 16px 0 0; font-size: 16px; }
 
 .archive-page .archive-related-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  max-width: 1000px;
   gap: clamp(12px, 2vw, 24px);
   margin-top: 20px;
 }
+
+.archive-page .archive-related-grid:has(> li:only-child) { max-width: 430px; }
 
 .archive-related-card {
   display: grid;
@@ -1013,6 +1016,7 @@ p.archive-empty { padding: 16px 0 0; font-size: 16px; }
 }
 
 .archive-catalogue-machinima .archive-related-grid {
+  max-width: none;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
