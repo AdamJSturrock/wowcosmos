@@ -495,12 +495,21 @@
 
 .trivia-option[data-result='correct'] .trivia-option-letter { border-color: #91c9a2; color: var(--trivia-correct); }
 .trivia-option:is([data-result='wrong'], [data-result='incorrect']) .trivia-option-letter { border-color: #e29890; color: var(--trivia-wrong); }
+.trivia-option-result {
+  display: inline-block;
+  margin-inline-start: .55em;
+  color: var(--trivia-wrong);
+  font-size: .76em;
+  font-weight: 700;
+}
+.trivia-option[data-result='correct'] .trivia-option-result { color: var(--trivia-correct); }
 
 .trivia-hint {
   display: inline-flex;
   align-items: center;
   gap: .42rem;
   min-block-size: 44px;
+  margin-block-start: .7rem;
   padding: .35rem .7rem;
   border: 1px solid var(--trivia-edge);
   border-radius: 7px;

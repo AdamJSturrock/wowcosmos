@@ -73,7 +73,17 @@ test('difficulty progress survives reload and replay resets only the selected di
   assert.deepEqual(restored, progress);
   resetTriviaRun(restored);
   assert.deepEqual(restored.runs.easy.seals, ['lore']);
-  assert.deepEqual(restored.runs.hard, { seals: [], answered: [], attempts: 0, hints: 0 });
+  assert.deepEqual(restored.runs.hard, { seals: [], answered: [], pending: {}, attempts: 0, hints: 0 });
+});
+
+test('switching categories or reloading preserves any unanswered question', () => {
+  const progress = restoreTriviaProgress(null, questions);
+  const initial = drawTriviaQuestion(questions, progress.runs.easy, 'easy', 'lore', first);
+  drawTriviaQuestion(questions, progress.runs.easy, 'easy', 'bosses', first);
+  const restored = restoreTriviaProgress(JSON.parse(JSON.stringify(progress)), questions);
+  const reopened = drawTriviaQuestion(questions, restored.runs.easy, 'easy', 'lore', () => .9);
+  assert.equal(reopened.id, initial.id);
+  assert.equal(restored.runs.easy.attempts, 0);
 });
 
 test('the static landing explains the game and names all three difficulty controls', () => {

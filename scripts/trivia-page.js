@@ -87,9 +87,9 @@ export function renderTriviaPage(origin) {
             <div data-trivia-question hidden>
               <p class="trivia-kicker" data-trivia-question-meta></p>
               <h2 class="trivia-question-heading" data-trivia-question-title tabindex="-1"></h2>
-              <div class="trivia-options" data-trivia-options aria-label="Answer choices" role="group"></div>
               <button class="trivia-hint" type="button" data-trivia-hint aria-controls="trivia-clue" aria-expanded="false">${brandIcon('sparkle', { size: 17 })} <span data-trivia-hint-label>Show hint</span></button>
               <p class="trivia-clue" id="trivia-clue" data-trivia-clue hidden></p>
+              <div class="trivia-options" data-trivia-options aria-label="Answer choices" role="group"></div>
               <div class="trivia-reveal" data-trivia-reveal hidden>
                 <h3 class="trivia-reveal-title" data-trivia-result-title tabindex="-1"></h3>
                 <p data-trivia-explanation></p>
@@ -97,6 +97,7 @@ export function renderTriviaPage(origin) {
                   <a data-trivia-explore></a>
                 </div>
                 <div class="trivia-actions">
+                  <button class="trivia-primary" type="button" data-trivia-retry hidden>Try another question</button>
                   <button class="trivia-primary" type="button" data-trivia-continue>Choose another category</button>
                 </div>
               </div>

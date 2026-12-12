@@ -43,6 +43,7 @@ if (root) {
   const clue = find('clue');
   const reveal = find('reveal');
   const continueButton = find('continue');
+  const retryButton = find('retry');
   let activeQuestion = null;
   let revealed = false;
   let usedHint = false;
@@ -102,6 +103,7 @@ if (root) {
     letter.setAttribute('aria-hidden', 'true');
     letter.textContent = 'ABCD'[position];
     const label = document.createElement('span');
+    label.className = 'trivia-option-label';
     label.textContent = question.options[index];
     button.append(letter, label);
     return button;
@@ -115,6 +117,7 @@ if (root) {
     const question = drawTriviaQuestion(questions, activeRun(), progress.difficulty, category);
     if (!question) return;
     activeQuestion = question;
+    saveProgress(progress);
     usedHint = false;
     stage.dataset.category = category;
     const categoryName = triviaCategories.find(({ id }) => id === category).label;
@@ -148,19 +151,30 @@ if (root) {
     saveProgress(progress);
     for (const button of options.querySelectorAll('button')) {
       const index = Number(button.dataset.answer);
-      if (index === question.answer) button.dataset.result = 'correct';
-      else if (index === chosen) button.dataset.result = 'wrong';
+      if (index === question.answer || index === chosen) {
+        const actual = index === question.answer;
+        button.dataset.result = actual ? 'correct' : 'wrong';
+        const note = document.createElement('span');
+        note.className = 'trivia-option-result';
+        note.textContent = actual ? 'Correct answer' : 'Your answer';
+        button.querySelector('.trivia-option-label').append(note);
+      }
       button.disabled = true;
     }
     reveal.dataset.result = correct ? 'correct' : 'wrong';
     const title = find('result-title');
     title.textContent = correct ? 'Seal earned' : `The answer was ${question.options[question.answer]}`;
+    if (correct) title.setAttribute('aria-label', `Seal earned. ${question.options[question.answer]} is correct.`);
+    else title.removeAttribute('aria-label');
     find('explanation').textContent = question.explanation;
     const explore = find('explore');
     explore.textContent = question.explore.label;
     explore.href = question.explore.path;
     const complete = activeRun().seals.length === triviaCategories.length;
     continueButton.textContent = complete ? 'See your results' : 'Back to categories';
+    continueButton.classList.toggle('trivia-primary', correct);
+    continueButton.classList.toggle('trivia-secondary', !correct);
+    retryButton.hidden = correct;
     hint.hidden = true;
     clue.hidden = true;
     reveal.hidden = false;
@@ -187,6 +201,12 @@ if (root) {
   options.addEventListener('click', event => {
     const option = event.target.closest('button[data-answer]');
     if (option && activeQuestion && !revealed) revealAnswer(Number(option.dataset.answer));
+  });
+  retryButton.addEventListener('click', () => {
+    const category = activeQuestion.category;
+    activeQuestion = null;
+    revealed = false;
+    showQuestion(category);
   });
   continueButton.addEventListener('click', () => {
     const category = activeQuestion?.category;

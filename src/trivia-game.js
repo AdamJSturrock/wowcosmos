@@ -14,17 +14,17 @@ export const triviaDifficulties = [
 ];
 
 function newRun() {
-  return { seals: [], answered: [], attempts: 0, hints: 0 };
+  return { seals: [], answered: [], pending: {}, attempts: 0, hints: 0 };
 }
 
 export function restoreTriviaProgress(saved, questions) {
-  const validCategory = category => triviaCategories.some(({ id }) => id === category);
+  const categories = new Set(triviaCategories.map(({ id }) => id));
   const difficulty = triviaDifficulties.some(({ id }) => id === saved?.difficulty) ? saved.difficulty : 'easy';
   const runs = Object.fromEntries(triviaDifficulties.map(({ id }) => {
     const oldRun = saved?.runs?.[id];
     const run = newRun();
     if (Array.isArray(oldRun?.seals)) {
-      run.seals = [...new Set(oldRun.seals.filter(validCategory))];
+      run.seals = [...new Set(oldRun.seals.filter(category => categories.has(category)))];
     }
     if (Array.isArray(oldRun?.answered)) {
       const ids = new Set(questions.filter(question => question.difficulty === id).map(question => question.id));
@@ -33,6 +33,13 @@ export function restoreTriviaProgress(saved, questions) {
     if (Number.isSafeInteger(oldRun?.attempts)) run.attempts = Math.max(run.seals.length, oldRun.attempts);
     else run.attempts = run.seals.length;
     if (Number.isSafeInteger(oldRun?.hints)) run.hints = Math.min(run.attempts, Math.max(0, oldRun.hints));
+    for (const category of categories) {
+      const pending = oldRun?.pending?.[category];
+      if (pending && !run.seals.includes(category) &&
+          questions.some(question => question.id === pending && question.category === category && question.difficulty === id)) {
+        run.pending[category] = pending;
+      }
+    }
     return [id, run];
   }));
   return { difficulty, runs };
@@ -44,15 +51,19 @@ export function resetTriviaRun(progress) {
 
 export function drawTriviaQuestion(questions, run, difficulty, category, random = Math.random) {
   const deck = questions.filter(question => question.category === category && question.difficulty === difficulty);
+  const pending = deck.find(question => question.id === run.pending[category]);
+  if (pending) return pending;
   const seen = new Set(run.answered);
-  const unused = deck.filter(question => !seen.has(question.id));
-  if (unused.length) return unused[Math.floor(random() * unused.length)];
-  if (deck.length < 2) return deck[0];
+  let choices = deck.filter(question => !seen.has(question.id));
+  if (!choices.length && deck.length > 1) {
+    const ids = new Set(deck.map(question => question.id));
+    const last = run.answered.findLast(id => ids.has(id));
+    choices = deck.filter(question => question.id !== last);
+  }
 
-  const ids = new Set(deck.map(question => question.id));
-  const last = run.answered.findLast(id => ids.has(id));
-  const next = deck.filter(question => question.id !== last);
-  return next[Math.floor(random() * next.length)];
+  const question = choices[Math.floor(random() * choices.length)] || deck[0];
+  if (question) run.pending[category] = question.id;
+  return question;
 }
 
 export function shuffledOptionOrder(length, random = Math.random) {
@@ -71,6 +82,7 @@ export function recordTriviaAnswer(questions, run, question, option, usedHint) {
     run.answered = run.answered.filter(id => !deckIds.includes(id));
   }
   run.answered.push(question.id);
+  delete run.pending[question.category];
   run.attempts += 1;
   if (usedHint) run.hints += 1;
 

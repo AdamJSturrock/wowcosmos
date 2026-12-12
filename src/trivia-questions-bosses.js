@@ -36,7 +36,7 @@ export const bossQuestions = [
     id: 'ulduar-prisoner',
     category: 'bosses',
     difficulty: 'medium',
-    question: 'Which Old God is the final encounter in Ulduar?',
+    question: 'Which Old God waits at the end of Ulduar’s main raid path?',
     options: ['C’Thun', 'N’Zoth', 'Y’Shaarj', 'Yogg-Saron'],
     answer: 3,
     clue: 'The raid can ask four defeated Keepers to help.',
