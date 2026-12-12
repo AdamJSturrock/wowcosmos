@@ -2,6 +2,8 @@ import { escape } from '../src/cartography.js';
 import { compareGearPath } from '../src/item-gear.js';
 import { itemComparePath, itemLootPath, itemsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 
 export function renderItemComparePage(origin) {
   const field = (key, title) => `<div>
@@ -15,10 +17,20 @@ export function renderItemComparePage(origin) {
     page: 'Items',
     basePath: itemComparePath,
     localized: false,
-    head: `<title>Compare World of Warcraft gear · WoWCosmos</title>
-      <meta name="description" content="Compare Retail WoW armor, item levels and stat changes side by side. Find where each item drops.">
-      <meta name="robots" content="noindex, follow">
-      <link rel="canonical" href="${escape(new URL(itemComparePath, origin).href)}">`,
+    head: renderEditorialHead({
+      origin, path: itemComparePath,
+      title: 'Compare World of Warcraft gear · WoWCosmos',
+      schemaName: 'Compare gear',
+      description: 'Compare Retail WoW armor, item levels and stat changes side by side. Find where each item drops.',
+      noindex: true,
+      image: pageSocialCard(itemComparePath),
+      keywords: ['WoW gear comparison', 'Retail armor stats', 'World of Warcraft item levels'],
+      breadcrumbs: [
+        { name: 'WoWCosmos', path: '/' },
+        { name: 'Items & mounts', path: itemsPath },
+        { name: 'Compare gear', path: itemComparePath },
+      ],
+    }),
     assets: `<link rel="stylesheet" href="/src/items.css">
       <link rel="stylesheet" href="/src/item-gear.css">
       <script type="module" src="/src/item-compare.js"></script>`,

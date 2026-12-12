@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { archivePaths } from '../src/archives-catalog.js';
 import { DEFAULT_LOCALE, LOCALES, localizePath } from '../src/i18n.js';
-import { dataAtlasPath, faqPath, galleryPath, itemLootPath, searchPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
+import { dataAtlasPath, faqPath, galleryPath, itemComparePath, itemLootPath, searchPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { newsPaths } from './atlas-news-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
@@ -132,7 +132,7 @@ export async function verifyEditorialDist(dist, origin) {
   }
   const pages = [
     ...editorialPaths.map(basePath => ({ basePath, locale: DEFAULT_LOCALE })),
-    { basePath: itemLootPath, locale: DEFAULT_LOCALE, noindex: true },
+    ...[itemLootPath, itemComparePath].map(basePath => ({ basePath, locale: DEFAULT_LOCALE, noindex: true })),
     ...LOCALES.flatMap(locale => [
       ...localizedPaths.map(basePath => ({ basePath, locale, localized: true })),
       { basePath: searchPath, locale, localized: true, noindex: true },

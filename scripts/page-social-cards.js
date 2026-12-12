@@ -3,7 +3,7 @@ import {
   archivesPath, archiveSubmitPath, archiveWorkPath, archiveWorks,
 } from '../src/archives-catalog.js';
 import {
-  dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, itemLootPath, itemsPath,
+  dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, itemComparePath, itemLootPath, itemsPath,
   newsPath, questChainsPath, questHelpPath, searchPath, triviaPath,
 } from '../src/library-paths.js';
 import { questGuides } from '../src/quest-help-links.js';
@@ -180,6 +180,10 @@ addCard(newsPath, 'World of Warcraft News', 'Raid updates & hotfixes', 'src/news
 });
 addCard(itemsPath, 'WoW Items & Mounts', 'World of Warcraft acquisition guides', 'src/item-art-ashes-of-alar.webp', {
   theme: 'ember',
+});
+addCard(itemComparePath, 'Compare WoW gear', 'Items & Mounts', 'src/item-art-arachnofrost-vest.webp', {
+  subtitle: 'Armor, item levels and stat changes',
+  theme: 'gilded',
 });
 addCard(itemLootPath, 'Retail Loot Lookup', 'World of Warcraft item drops', artwork('blackrock-mountain'), {
   theme: 'gilded',
