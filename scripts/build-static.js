@@ -9,6 +9,7 @@ import { renderCoverVariants } from './library-cover-images.js';
 import { renderAddonPage } from './addon-page.js';
 import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
+import { expansionReleasePaths, renderExpansionReleasePage } from './expansion-pages.js';
 import { renderFaqPage } from './faq-page.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { renderGuidesPage } from './guides-page.js';
@@ -190,7 +191,11 @@ await Promise.all([...itemLootShards()].map(async ([path, body]) => {
   await writeFile(file, body);
 }));
 
-for (const [paths, render] of [[itemPaths, renderItemsPage], [newsPaths, renderAtlasNewsPage]]) {
+for (const [paths, render] of [
+  [itemPaths, renderItemsPage],
+  [newsPaths, renderAtlasNewsPage],
+  [expansionReleasePaths, renderExpansionReleasePage],
+]) {
   for (const path of paths) {
     const directory = new URL(path.slice(1), output);
     await mkdir(directory, { recursive: true });

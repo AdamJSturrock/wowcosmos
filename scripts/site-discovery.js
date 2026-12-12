@@ -5,6 +5,7 @@ import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { DEFAULT_LOCALE, LOCALES, localizePath, tr } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
+import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { itemPaths } from './items-page.js';
 import { newsPaths } from './atlas-news-page.js';
@@ -13,6 +14,7 @@ import {
   addonPath,
   bossQuizPath,
   communityPath,
+  expansionsPath,
   faqPath,
   guidesPath,
   galleryPath,
@@ -111,7 +113,7 @@ function renderSitemapIndex(origin) {
 
 function renderLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, canonicalPaths(),
-    locale === DEFAULT_LOCALE ? [faqPath, triviaPath, ...itemPaths, ...newsPaths, ...guideRoutes.keys()] : []);
+    locale === DEFAULT_LOCALE ? [faqPath, triviaPath, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
@@ -189,6 +191,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 ## Games, guides and tools
 
 - [World of Warcraft Guides](${new URL(guidesPath, origin).href}): Browse game-edition guides and the illustrated Warcraft Field Guide to factions and notable characters.
+- [World of Warcraft expansion and patch history](${new URL(expansionsPath, origin).href}): Browse the launch timeline and content patches, with playable atlas destinations and additions by release.
 - [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
 - [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.
 - [Warcraft News](${new URL(newsPath, origin).href}): Read player-facing game updates with links to affected atlas locations.

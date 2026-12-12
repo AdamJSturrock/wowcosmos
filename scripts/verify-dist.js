@@ -6,6 +6,7 @@ import { LOCALES } from '../src/i18n.js';
 import { faqPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
+import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemPaths } from './items-page.js';
@@ -36,13 +37,14 @@ export function expectedDistPaths() {
     '/src/guide-class-chooser.js',
     '/src/guide-links.js',
     ...[...guideRoutes.keys()].map(path => `${path}index.html`),
-    ...[...itemPaths, ...newsPaths].map(path => `${path}index.html`),
+    ...[...itemPaths, ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),
     `${itemLootPath}index.html`,
     '/src/item-loot.js',
     '/src/item-loot.css',
     ...itemLootShards().keys(),
     '/src/items.css',
     '/src/atlas-news.css',
+    '/src/expansion-pages.css',
     `${triviaPath}index.html`,
     '/src/trivia.css',
     '/src/trivia.js',

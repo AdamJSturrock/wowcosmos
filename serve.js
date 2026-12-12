@@ -39,6 +39,7 @@ import { renderGalleryPage } from './scripts/gallery-page.js';
 import { renderTriviaPage } from './scripts/trivia-page.js';
 import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
+import { expansionReleasePaths, renderExpansionReleasePage } from './scripts/expansion-pages.js';
 import { renderFaqPage } from './scripts/faq-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
@@ -413,6 +414,12 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderItemLootPage(origin));
     } else if (path === basePath && newsPaths.includes(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderAtlasNewsPage(policyPath, origin));
+    } else if (path === basePath && expansionReleasePaths.includes(policyPath)) {
+      if (path !== policyPath) {
+        response.writeHead(308, { Location: policyPath + url.search }).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderExpansionReleasePage(policyPath, origin));
     } else if (path === basePath && guideRoutes.has(policyPath)) {
       if (path !== policyPath) {
         response.writeHead(308, { Location: policyPath + url.search }).end();

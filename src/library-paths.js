@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, localeMeta, localizePath, t } from './i18n.js';
 
 export const atlasRootPath = '/atlas/';
+export const expansionsPath = '/expansions/';
 export const faqPath = '/faq/';
 export const guidesPath = '/guides/';
 export const fieldGuidePath = `${guidesPath}field-guide/`;
