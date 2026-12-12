@@ -1,6 +1,7 @@
-import { escape } from '../src/cartography.js';
 import { wowAchievementsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 import { achievementCategories, achievementRecords } from './wow-achievements-data.js';
 import {
   achievementAssets, achievementHero, achievementIndexAssets, renderAchievementDetail, renderAchievementIndex,
@@ -8,7 +9,6 @@ import {
 
 const indexName = 'WoW Achievements';
 const indexDescription = 'Browse World of Warcraft Retail achievement guides. Find objectives, points, rewards and where to go in Azeroth.';
-const heroAlt = 'A brass armillary monument overlooking a mountain valley at dusk';
 
 const categories = achievementCategories.map(category => ({
   ...category,
@@ -102,32 +102,18 @@ export function renderWowAchievementsPage(path, origin) {
   const description = record?.description || category?.description || indexDescription;
   const url = new URL(path, origin).href;
   const image = new URL(achievementHero, origin).href;
-  const keywords = record ? [record.id, record.reward].filter(Boolean).join(', ') : '';
+  const keywords = [...new Set([name, category?.name, record?.reward, 'World of Warcraft achievements'].filter(Boolean))];
   const schema = structuredData({ url, origin, image, name, description, category, record, entries });
 
   return renderCataloguePage({
     page: indexName,
     basePath: path,
     localized: false,
-    head: `
-      <title>${escape(title)}</title>
-      <meta name="description" content="${escape(description)}">
-      <link rel="canonical" href="${escape(url)}">
-      ${keywords ? `<meta name="keywords" content="${escape(keywords)}">` : ''}
-      <meta property="og:type" content="${record ? 'article' : 'website'}">
-      <meta property="og:site_name" content="WoWCosmos">
-      <meta property="og:title" content="${escape(title)}">
-      <meta property="og:description" content="${escape(description)}">
-      <meta property="og:url" content="${escape(url)}">
-      <meta property="og:image" content="${escape(image)}">
-      <meta property="og:image:type" content="image/webp">
-      <meta property="og:image:width" content="1536">
-      <meta property="og:image:height" content="1024">
-      <meta property="og:image:alt" content="${escape(heroAlt)}">
-      <meta name="twitter:card" content="summary_large_image">
-      <meta name="twitter:image" content="${escape(image)}">
-      <meta name="twitter:image:alt" content="${escape(heroAlt)}">
-      <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<', '\\u003c')}</script>`,
+    head: renderEditorialHead({
+      origin, path, title, schemaName: name, description, keywords, schema,
+      ogType: record ? 'article' : 'website',
+      image: { ...pageSocialCard(path), schemaPath: achievementHero },
+    }),
     assets: record ? achievementAssets : achievementIndexAssets,
     body: record
       ? renderRecord(record, category)

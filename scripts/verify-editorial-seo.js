@@ -11,10 +11,11 @@ import { guideRoutes } from './guide-catalogue.js';
 import { itemPaths } from './items-page.js';
 import { questChainPaths } from './quest-chains.js';
 import { questHelpPaths } from './quest-help-content.js';
+import { wowAchievementPaths } from './wow-achievements-page.js';
 
 const editorialPaths = [
   dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...guideRoutes.keys(),
-  ...itemPaths, ...newsPaths, ...expansionReleasePaths,
+  ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...wowAchievementPaths,
 ];
 const localizedPaths = [
   ...archivePaths, galleryPath, ...questHelpPaths,

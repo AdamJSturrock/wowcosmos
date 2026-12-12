@@ -4,12 +4,13 @@ import {
 } from '../src/archives-catalog.js';
 import {
   dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, itemComparePath, itemLootPath, itemsPath,
-  newsPath, questChainsPath, questHelpPath, searchPath, triviaPath,
+  newsPath, questChainsPath, questHelpPath, searchPath, triviaPath, wowAchievementsPath,
 } from '../src/library-paths.js';
 import { questGuides } from '../src/quest-help-links.js';
 import { expansionReleases } from './expansion-release-data.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { chainPath, editions } from './quest-chains.js';
+import { achievementCategories, achievementRecords } from './wow-achievements-data.js';
 
 const artwork = id => `src/audio-tours/art/${id}.webp`;
 const archiveArt = 'brand/social/library-archive.jpg';
@@ -171,6 +172,16 @@ addCard(`${newsPath}talebound-december-11-hotfix/`, 'Talebound hotfixes', 'World
   subtitle: 'The Silvermoon reward route',
   theme: 'gilded',
 });
+const achievementArt = 'src/wow-achievements-hero.webp';
+addCard(wowAchievementsPath, 'WoW Achievements', 'World of Warcraft guides', achievementArt);
+for (const { id, name } of achievementCategories) {
+  addCard(`${wowAchievementsPath}category/${id}/`, `${name} Achievements`, 'World of Warcraft', achievementArt);
+}
+for (const { slug, name, categoryId, icon } of achievementRecords) {
+  const category = achievementCategories.find(({ id }) => id === categoryId);
+  const backdrop = icon?.startsWith('/src/') ? icon.slice(1) : achievementArt;
+  addCard(`${wowAchievementsPath}${slug}/`, name, 'WoW Achievement Guide', backdrop, { subtitle: category?.name });
+}
 addCard(searchPath, 'Search WoWCosmos', 'Explore the Warcraft atlas', 'src/home-hero-cosmos.webp', {
   subtitle: 'Places, guides, lore and more',
   theme: 'astral',
