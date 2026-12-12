@@ -36,7 +36,9 @@ import { renderSpacePage } from './scripts/space-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
 import { renderGalleryPage } from './scripts/gallery-page.js';
+import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
+import { videoById } from './src/lore-videos.js';
 import {
   addonPath, bossQuizPartyPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
@@ -375,6 +377,8 @@ async function handleRequest(request, response) {
   const policyPath = basePath.endsWith('/') ? basePath : basePath + '/';
   const book = libraryBookForPath(basePath);
   const tour = tourForPath(basePath);
+  const videoId = /^\/videos\/([A-Za-z0-9_-]{11})\/?$/.exec(basePath)?.[1];
+  const video = videoById.get(videoId);
   const tourCard = tourCardForPath(path);
   const cover = /^\/covers\/([a-z0-9-]+)-(256|512)\.webp$/.exec(path);
   const entry = socialPageForPath(basePath);
@@ -400,6 +404,8 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderStoreHubPage(origin, locale));
     } else if (basePath === videosPath || basePath === videosPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideosPage(origin, locale));
+    } else if (video) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderVideoWatchPage(video, origin, locale));
     } else if (basePath === galleryPath || basePath === galleryPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderGalleryPage(origin, locale));
     } else if (basePath === modelsEmbedPath || basePath === modelsEmbedPath.slice(0, -1)) {

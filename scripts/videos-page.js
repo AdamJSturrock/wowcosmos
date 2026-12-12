@@ -1,7 +1,7 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
-import { AUDIBLE_TRIAL_URL, bookPath, communityPath, libraryPath, videosPath } from '../src/library-paths.js';
+import { AUDIBLE_TRIAL_URL, bookPath, communityPath, libraryPath, videosPath, videoWatchPath } from '../src/library-paths.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
   youtubeThumbUrl, youtubeWatchUrl,
@@ -26,14 +26,14 @@ for (const entry of canonicalSocialEntries()) {
   }
 }
 
-function placeLinksMarkup(placeIds = [], locale = DEFAULT_LOCALE) {
+export function placeLinksMarkup(placeIds = [], locale = DEFAULT_LOCALE) {
   const places = placeIds.map(id => atlasPlaceById.get(id)).filter(Boolean).slice(0, 3);
   if (!places.length) return '';
   return `<div class="video-books video-places"><span>${escape(tr('Explore on Atlas', locale))} →</span>${places.map(place =>
     `<a href="${escape(localizePath(place.path, locale))}">${escape(tr(place.title, locale))}</a>`).join('')}</div>`;
 }
 
-function bookLinksMarkup(bookIds = [], locale = DEFAULT_LOCALE, hasPlaces = false) {
+export function bookLinksMarkup(bookIds = [], locale = DEFAULT_LOCALE, hasPlaces = false) {
   const books = bookIds.map(id => booksById.get(id)).filter(Boolean);
   if (!books.length) return '';
   const styleAttr = hasPlaces ? ' style="margin-top: 6px; padding-top: 6px;"' : '';
@@ -78,7 +78,7 @@ function videoCard(video, locale = DEFAULT_LOCALE) {
         <a class="video-creator-link" href="${escape(creator?.channelUrl || youtubeWatchUrl(video.id))}" target="_blank" rel="noopener noreferrer">${escape(creatorName)}</a>
         <a class="video-youtube-link" href="${escape(youtubeWatchUrl(video.id))}" target="_blank" rel="noopener noreferrer" aria-label="${escape(watchAria)}">YouTube ↗</a>
       </div>
-      <h3>${escape(video.title)}</h3>
+      <h3><a href="${escape(videoWatchPath(video.id, locale))}">${escape(video.title)}</a></h3>
       <p class="video-summary">${escape(summaryText)}</p>
       ${placeLinksMarkup(video.places, locale)}
       ${bookLinksMarkup(video.books, locale, Boolean(video.places?.length))}
@@ -144,27 +144,12 @@ export function renderVideosPage(origin, locale = DEFAULT_LOCALE) {
         '@id': listId,
         name: tr('Warcraft lore videos', locale),
         numberOfItems: loreVideos.length,
-        itemListElement: loreVideos.map((video, index) => {
-          const creator = creatorById.get(video.creator);
-          const creatorName = creator ? tr(creator.name, locale) : video.creator;
-          return {
-            '@type': 'ListItem',
-            position: index + 1,
-            url: `${url}#video-${video.id}`,
-            item: {
-              '@type': 'VideoObject',
-              name: video.title,
-              description: tr(video.summary, locale),
-              thumbnailUrl: youtubeThumbUrl(video.id),
-              embedUrl: `https://www.youtube-nocookie.com/embed/${video.id}`,
-              contentUrl: youtubeWatchUrl(video.id),
-              author: {
-                '@type': creator?.id === 'blizzard-official' ? 'Organization' : 'Person',
-                name: creatorName,
-              },
-            },
-          };
-        }),
+        itemListElement: loreVideos.map((video, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: video.title,
+          url: new URL(videoWatchPath(video.id, locale), origin).href,
+        })),
       },
     ],
   };
@@ -244,7 +229,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
               <span class="yt-play-badge">${playSvg}</span>
             </button>
           </div>
-          <h2>${escape(featured.title)}</h2>
+          <h2><a href="${escape(videoWatchPath(featured.id, locale))}">${escape(featured.title)}</a></h2>
           <p>${escape(tr(featured.summary, locale))}</p>
         </div>
       </div>

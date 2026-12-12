@@ -22,6 +22,7 @@ export const storeMerchandisePath = '/store/merchandise/';
 export const storeDigitalPath = '/store/digital/';
 export const tourPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${toursPath}${id}/`, locale);
 export const bookPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${libraryPath}${id}/`, locale);
+export const videoWatchPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${videosPath}${id}/`, locale);
 
 export const AWIN_PUBLISHER_ID = '3173066';
 export const AWIN_MERCHANTS = {

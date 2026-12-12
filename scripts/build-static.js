@@ -22,12 +22,14 @@ import { renderSpacePage } from './space-page.js';
 import { renderNotFoundPage } from './not-found-page.js';
 import { renderToursPage, tourCards, tourSocialImagePath } from './tours-page.js';
 import { renderGalleryPage } from './gallery-page.js';
+import { renderVideoWatchPage } from './video-watch-page.js';
 import { renderVideosPage } from './videos-page.js';
+import { loreVideos } from '../src/lore-videos.js';
 import {
   addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, galleryPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
-  tourPath, toursPath, videosPath,
+  tourPath, toursPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLandingCard, renderLibraryCard, renderSectionCard, renderSocialCard, renderTourCard, sectionSocialCards } from './render-social-card.js';
@@ -182,6 +184,11 @@ await Promise.all([
     const videosDir = new URL(localizePath(videosPath, locale).slice(1), output);
     await mkdir(videosDir, { recursive: true });
     await writeFile(new URL('index.html', videosDir), renderVideosPage(origin, locale));
+    await Promise.all(loreVideos.map(async video => {
+      const watchDir = new URL(videoWatchPath(video.id, locale).slice(1), output);
+      await mkdir(watchDir, { recursive: true });
+      await writeFile(new URL('index.html', watchDir), renderVideoWatchPage(video, origin, locale));
+    }));
     const galleryDir = new URL(localizePath(galleryPath, locale).slice(1), output);
     await mkdir(galleryDir, { recursive: true });
     await writeFile(new URL('index.html', galleryDir), renderGalleryPage(origin, locale));

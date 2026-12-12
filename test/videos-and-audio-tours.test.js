@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { booksById } from '../scripts/library-catalog.js';
 import { applyPronunciationLexicon } from '../scripts/pronunciation-lexicon.js';
+import { renderVideoWatchPage } from '../scripts/video-watch-page.js';
 import { renderVideosPage } from '../scripts/videos-page.js';
 import { audioTourCategoryLabel, audioTours, audioTourVoice, audioTourVoices, voiceForTour } from '../src/audio-tours-data.js';
 import { audioTourPlacements, audioToursForView } from '../src/audio-tour-placements.js';
@@ -19,9 +20,11 @@ import {
 import { distantWorldCatalog } from '../src/distant-world-catalog.js';
 import { catalogForExpansion, editions } from '../src/editions.js';
 import { availableAtExpansion, expansionAt, expansionById, expansions } from '../src/expansion-timeline.js';
+import { LOCALES } from '../src/i18n.js';
+import { videoWatchPath } from '../src/library-paths.js';
 import {
   creatorById, loreVideos, podcastCallout, videoCollections, videoCreators, videoTopics,
-  videosForPlace, youtubeEmbedUrl, youtubeThumbUrl,
+  videosForPlace, youtubeEmbedUrl, youtubePlayerUrl, youtubeThumbUrl,
 } from '../src/lore-videos.js';
 import { socialDestination } from '../src/social-catalog.js';
 import { everdrifter } from '../src/worlds-everdrifter.js';
@@ -42,6 +45,8 @@ test('lore video catalog covers all required creators, verified IDs, and valid l
     assert.ok(collectionIds.has(video.collection), video.id);
     assert.ok(video.topics.length > 0 && video.topics.every(t => topicIds.has(t)), video.id);
     assert.ok(video.title && video.summary, video.id);
+    assert.match(video.uploadDate, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/, video.id);
+    assert.ok(Number.isFinite(Date.parse(video.uploadDate)), video.id);
     assert.match(youtubeEmbedUrl(video.id), /^https:\/\/www\.youtube\.com\/embed\//);
     assert.match(youtubeThumbUrl(video.id), /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/hqdefault\.jpg$/);
     for (const bookId of (video.books || [])) {
@@ -64,7 +69,10 @@ test('videos page renders click-to-load facades, consistent site navigation, and
   assert.doesNotMatch(navBlock, /\/merchandise\//);
   assert.doesNotMatch(navBlock, /\/store\/digital\//);
   assert.equal([...html.matchAll(/class="video-card"/g)].length, loreVideos.length);
-  assert.doesNotMatch(html, /<iframe\b/);
+  assert.doesNotMatch(html, /<iframe\b|"VideoObject"/);
+  for (const video of loreVideos) {
+    assert.ok(html.includes(`href="${videoWatchPath(video.id)}"`), video.id);
+  }
   assert.match(html, /i\.ytimg\.com\/vi\/2gzICQiAVmY\/hqdefault\.jpg/);
   assert.match(html, /Morally Grey: A Podcast on the Lore of Warcraft/);
   assert.match(html, /\/library\/the-demon-soul\//);
@@ -72,6 +80,33 @@ test('videos page renders click-to-load facades, consistent site navigation, and
   assert.ok(videosForPlace('stormwind-city').length > 0);
   assert.ok(videosForPlace('tirisfal-glades').length > 0);
   assert.ok(videosForPlace('icecrown').length > 0);
+});
+
+test('watch pages publish one prominent player with matching video metadata in every locale', () => {
+  const origin = 'https://atlas.example';
+  for (const locale of LOCALES) {
+    for (const video of loreVideos) {
+      const canonical = `${origin}${videoWatchPath(video.id, locale)}`;
+      const html = renderVideoWatchPage(video, origin, locale);
+      const players = [...html.matchAll(/<iframe src="([^"]+)"[^>]*>/g)];
+      assert.equal(players.length, 1, canonical);
+      assert.equal(players[0][1], youtubePlayerUrl(video.id));
+      assert.doesNotMatch(players[0][0], /(?:hidden|loading="lazy")/);
+      assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), canonical);
+      assert.ok(html.includes(`hreflang="x-default" href="${origin}${videoWatchPath(video.id)}"`), canonical);
+      const blocks = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)];
+      assert.equal(blocks.length, 1, canonical);
+      const metadata = JSON.parse(blocks[0][1]);
+      assert.equal(metadata['@type'], 'VideoObject');
+      assert.equal(metadata.mainEntityOfPage, canonical);
+      assert.equal(metadata.embedUrl, players[0][1]);
+      assert.equal(metadata.thumbnailUrl, youtubeThumbUrl(video.id));
+      assert.equal(metadata.uploadDate, video.uploadDate);
+      assert.match(metadata.author.url, /^https:\/\/www\.youtube\.com\/@/);
+      assert.equal(metadata.author.url, creatorById.get(video.creator).channelUrl);
+      assert.ok(!Object.hasOwn(metadata, 'contentUrl'));
+    }
+  }
 });
 
 test('official expansion trailers cover every WoW era on /videos/ and prioritize into relevant continent and zone lore modals', () => {
