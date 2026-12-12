@@ -21,7 +21,7 @@ function initPlanner(planner) {
     const saved = tiers.filter(({ row, choices }) => row.disabled && choices.some(choice => choice.checked)).length;
     const selection = `${selected.length} of ${unlocked.length} available choices selected.`;
     if (saved) return `${selection} ${saved} saved for higher levels.`;
-    return unlocked.length ? selection : 'The first talent opens at level 15.';
+    return unlocked.length ? selection : `The first talent opens at level ${tiers[0].minimum}.`;
   }
 
   function refreshTiers() {
@@ -30,16 +30,18 @@ function initPlanner(planner) {
       const picked = tier.choices.find(choice => choice.checked);
       tier.row.disabled = level < tier.minimum;
       tier.clear.disabled = !picked || tier.row.disabled;
-      tier.note.textContent = tier.row.disabled
-        ? picked ? 'Locked · Your choice is saved' : 'Locked'
-        : picked ? 'Selected' : 'Choose one';
+      if (tier.row.disabled) {
+        tier.note.textContent = picked ? 'Locked · Choice saved' : `Unlocks at level ${tier.minimum}`;
+      } else {
+        tier.note.textContent = picked ? 'Selected' : 'Choose one';
+      }
     }
   }
 
   function restoreFromLocation() {
     const params = new URLSearchParams(window.location.search);
     const level = params.get(levelKey);
-    levelInput.value = /^(?:[1-9]|[1-8][0-9]|90)$/.test(level ?? '') ? level : String(defaultLevel);
+    levelInput.value = [...levelInput.options].some(option => option.value === level) ? level : String(defaultLevel);
     const rawChoices = params.get(talentsKey) ?? '';
     const ids = new Set(rawChoices.length <= 180 ? rawChoices.split(',') : []);
     for (const tier of tiers) {

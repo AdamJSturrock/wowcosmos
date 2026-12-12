@@ -11,7 +11,9 @@ import { audioTours } from '../src/audio-tours-data.js';
 import { guideLinkForAtlas } from '../src/guide-links.js';
 import { itemComparePath, questHelpPath, wowAchievementsPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
+import { mopClassIconOrder, mopSpellIconOrder } from '../scripts/guides/mop-talent-icon-order.js';
 import { mopTalentGuides } from '../scripts/guides/mop-talent-planners.js';
+import { mopClassArt, mopClassKey, mopTalentArt, talentPlannerId } from '../scripts/mop-talent-planner-page.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { canonicalSocialEntries, socialDestinationForPath, socialPath } from '../src/social-catalog.js';
 
@@ -117,25 +119,37 @@ test('Atlas guide links resolve and stay in English on localized Atlas pages', (
   }
 });
 
-test('all five talent planners render playable tiers and are reachable from the directory and class chooser', () => {
+test('all eleven Mists talent planners render class art, spell icons and playable tiers', () => {
   const directory = renderGuidesPage('/guides/mop-classic/talent-planners/', productionOrigin);
   const classGuide = renderGuidesPage('/guides/mop-classic/classes/', productionOrigin);
-  assert.deepEqual(mopTalentGuides.map(guide => guide.className), ['Druid', 'Hunter', 'Mage', 'Monk', 'Rogue']);
+  const classes = ['Death Knight', 'Druid', 'Hunter', 'Mage', 'Monk', 'Paladin', 'Priest', 'Rogue', 'Shaman', 'Warlock', 'Warrior'];
+  assert.deepEqual(mopTalentGuides.map(guide => guide.className), classes);
+  assert.deepEqual(mopClassIconOrder, classes.map(mopClassKey));
+  assert.ok(existsSync(new URL(mopClassArt.slice(1), root)));
+  assert.match(directory, /href="\/src\/mop-talent-planner\.css"/);
   for (const guide of mopTalentGuides) {
     const path = `/guides/mop-classic/${guide.slug}/`;
     const html = renderGuidesPage(path, productionOrigin);
     assert.ok(directory.includes(`href="${path}"`), path);
     assert.ok(classGuide.includes(`href="${path}"`), path);
     const tiers = [...html.matchAll(/data-talent-tier="(\d+)"/g)].map(([, level]) => Number(level));
-    assert.deepEqual(tiers, [15, 30, 45, 60, 75, 90], path);
+    const deathKnight = guide.className === 'Death Knight';
+    assert.deepEqual(tiers, deathKnight ? [56, 57, 58, 60, 75, 90] : [15, 30, 45, 60, 75, 90], path);
+    assert.equal(guide.talentPlanner.startLevel ?? 1, deathKnight ? 55 : 1, path);
     assert.ok(guide.talentPlanner.tiers.every(tier => tier.talents.length === 3), path);
     const ids = guide.talentPlanner.tiers.flatMap(tier => tier.talents.map(talent => talent.id));
     assert.equal(new Set(ids).size, 18, path);
+    assert.deepEqual(ids, mopSpellIconOrder[mopClassKey(guide.className)], path);
+    const spellArt = mopTalentArt(guide.className);
+    assert.ok(existsSync(new URL(spellArt.slice(1), root)), spellArt);
+    assert.ok(html.includes(spellArt), path);
+    assert.equal([...html.matchAll(/class="mop-spell-icon"/g)].length, 18, path);
+    assert.equal([...html.matchAll(/class="mop-class-card"/g)].length, classes.length, path);
     assert.equal([...html.matchAll(/name="talent-tier-\d+"/g)].length, 18, path);
     assert.match(html, /src="\/src\/mop-talent-planner\.js"/);
     assert.ok(html.includes('data-level-param="' + (guide.className === 'Rogue' ? 'rogue-level' : 'level') + '"'));
     assert.ok(html.includes('data-selection-param="' + (guide.className === 'Rogue' ? 'rogue-talents' : 'talents') + '"'));
-    assert.ok(html.includes(`href="#${guide.className.toLowerCase()}-talent-planner"`));
+    assert.ok(html.includes(`href="#${talentPlannerId(guide.className)}"`));
   }
 });
 

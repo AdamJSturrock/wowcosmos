@@ -6,7 +6,7 @@ import { pageSocialCard } from './page-social-cards.js';
 import { guideEditions, guideRoutes } from './guide-catalogue.js';
 import { guideLegacyAnchors } from './guide-legacy-anchors.js';
 import { renderGuideClassChooser } from './guide-class-chooser.js';
-import { renderMopTalentPlanner, talentPlannerId } from './mop-talent-planner-page.js';
+import { renderMopTalentPlanner, renderTalentClassLinks, talentPlannerId } from './mop-talent-planner-page.js';
 import { renderRunAnalysis } from './run-analysis-page.js';
 
 const siteName = 'WoWCosmos';
@@ -276,11 +276,11 @@ function renderArticle({ title, summary, sections, checklist, crumbs, path, edit
   </article>`;
 }
 
-function articleTool(guide) {
+function articleTool(guide, edition) {
   if (guide?.talentPlanner) return {
     id: talentPlannerId(guide.className),
     heading: 'Plan your talents',
-    markup: renderMopTalentPlanner(guide.talentPlanner),
+    markup: renderMopTalentPlanner(guide.talentPlanner, edition.guides.filter(item => item.talentPlanner)),
     assets: '<link rel="stylesheet" href="/src/mop-talent-planner.css"><script type="module" src="/src/mop-talent-planner.js"></script>',
   };
 
@@ -313,7 +313,7 @@ function renderTalentDirectory(edition, directory, crumbs) {
   return `${renderHero({ title: directory.title, description: directory.summary, crumbs, edition })}
     <section class="guide-wrap guide-section" id="topics" data-edition="${edition.id}" aria-labelledby="talent-directory-heading">
       <h2 id="talent-directory-heading">Choose your class</h2>
-      ${renderLinks(planners.map(guide => [guide.className, guide.path, guide.summary]))}
+      ${renderTalentClassLinks(planners)}
       <p class="guide-directory-related"><a href="${edition.guides.find(guide => guide.slug === 'classes').path}">Compare classes and roles</a></p>
     </section>`;
 }
@@ -423,7 +423,7 @@ export function renderGuidesPage(path, origin) {
   const { edition, guide, fieldGuide, entry, collection } = route;
   const directory = guide?.type === 'talent-directory' ? guide : null;
   const article = directory ? null : guide ?? entry;
-  const tool = articleTool(guide);
+  const tool = articleTool(guide, edition);
   const title = directory?.title ?? article?.title ?? fieldGuide?.title ?? (edition ? `${edition.title} Guides` : hubTitle);
   const description = directory?.summary ?? article?.summary ?? fieldGuide?.description ?? edition?.description ?? hubDescription;
   const arts = article?.art ?? { src: edition?.art ?? (fieldGuide ? fieldArt : hubArt) };
@@ -457,6 +457,7 @@ export function renderGuidesPage(path, origin) {
     assets: `<link rel="stylesheet" href="/src/guides.css">
       <script type="module" src="/src/guides.js"></script>
       ${guide?.slug === 'classes' ? '<link rel="stylesheet" href="/src/guide-class-chooser.css"><script type="module" src="/src/guide-class-chooser.js"></script>' : ''}
+      ${directory ? '<link rel="stylesheet" href="/src/mop-talent-planner.css">' : ''}
       ${tool?.assets ?? ''}`,
     body: `<div class="guide-page">${body}</div>`,
   });
