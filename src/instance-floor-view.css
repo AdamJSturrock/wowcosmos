@@ -303,7 +303,7 @@
 .floor-atlas-layer[data-selected='true'] .floor-atlas-link:not(:disabled) { pointer-events: auto; }
 .floor-atlas-layer:not([data-selected='true']) .floor-atlas-link { opacity: .7; }
 
-.floor-atlas-link:is(:hover, [data-arrival]) {
+.floor-atlas-link:is(:hover, [data-arrival], [data-highlighted]) {
   z-index: 3;
   background: #377768;
   box-shadow: 0 0 0 3px #9cefd375, 0 0 14px #74ecd485;
@@ -715,8 +715,17 @@ button.floor-atlas-boss-choice:hover {
     border-radius: 12px;
   }
 
-  .floor-atlas-header { padding: 8px 10px 8px 13px; }
-  .floor-atlas-header-actions { gap: 3px; }
+  .floor-atlas-header {
+    display: grid;
+    grid-template-areas: 'title close' 'modes modes';
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 7px 10px 6px 13px;
+  }
+  .floor-atlas-title { grid-area: title; }
+  .floor-atlas-header-actions { display: contents; }
+  .floor-atlas-mode-group { grid-area: modes; justify-self: start; }
+  .floor-atlas-close { grid-area: close; }
   .floor-atlas-mode { padding-inline: 6px; font-size: 11px; min-block-size: 33px; }
 
   .floor-atlas-body {
@@ -734,10 +743,11 @@ button.floor-atlas-boss-choice:hover {
   .floor-atlas-boss-section,
   .floor-atlas-passages { padding-block: 10px 6px; }
 
-  .floor-atlas-floor-section { max-block-size: none; }
+  .floor-atlas-floor-section { flex: none; max-block-size: none; }
   .floor-atlas-boss-section { flex-shrink: 0; }
   .floor-atlas-list { max-block-size: 122px; }
   .floor-atlas-boss-list { max-block-size: 86px; }
+  .floor-atlas-passage-choice { min-block-size: 37px; }
   .floor-atlas-stage-caption { inset-block-start: 10px; inset-inline-start: 10px; }
   .floor-atlas-compass { inset-block-start: 10px; inset-inline-end: 10px; }
 

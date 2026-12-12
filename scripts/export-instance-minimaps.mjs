@@ -40,10 +40,14 @@ for (let floor = 1; ; floor++) {
 if (!list.length) throw new Error(`No registered minimap floors match ${values.instance}${values.floor ? ` floor ${values.floor}` : ''}`);
 
 const artifacts = [];
+const tiles = new Map();
 for (const source of list) {
   const { placements, file, floor, name, uiMapId } = source;
   console.log(`Reading ${placements.length} native minimap tiles for ${name}`);
-  const image = await renderInstanceMinimap(source, fileId => fetchTile(fileId, source.product));
+  const image = await renderInstanceMinimap(source, async fileId => {
+    if (!tiles.has(fileId)) tiles.set(fileId, await fetchTile(fileId, source.product));
+    return tiles.get(fileId);
+  });
   if (!image) throw new Error(`Minimap rendered an empty floor for ${name}`);
   const buffer = await sharp(image.rgba, { raw: { width: image.width, height: image.height, channels: 4 } })
     .webp({ quality: 94, alphaQuality: 100 }).toBuffer();

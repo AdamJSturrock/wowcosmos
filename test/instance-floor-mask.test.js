@@ -20,7 +20,7 @@ test('cutaway outlines resolve only for their original published chart artwork',
   const floors = instanceCatalog.flatMap(instance => [...instance.floors, { image: instance.classicImage }]);
   const covered = new Set(floors.filter(getInstanceFloorMask).map(floor => floor.image));
   const native = new Set(floors.filter(isNativeInstanceFloorMask).map(floor => floor.image));
-  assert.ok(covered.size >= 37);
+  assert.ok(covered.size >= 44);
   assert.ok(native.size >= 21);
   for (const image of covered) {
     const rings = getInstanceFloorMask({ image });
@@ -40,13 +40,15 @@ test('cutaway outlines resolve only for their original published chart artwork',
   }
 });
 
-test('Blackrock Spire and Classic minimap cutaways align with calibrated encounter pins', () => {
-  const blackrockSpire = instanceById.get('lower-blackrock-spire');
-  for (const floor of blackrockSpire.floors) {
-    const rings = getInstanceFloorMask(floor);
-    assert.ok(rings?.length, floor.name);
-    for (const boss of blackrockSpire.bosses.filter(boss => boss.floor === floor.floor && boss.pos)) {
-      assert.ok(contains(boss.pos, rings), boss.name);
+test('Blackrock cutaways and Classic minimaps align with calibrated encounter pins', () => {
+  for (const id of ['lower-blackrock-spire', 'upper-blackrock-spire', 'blackwing-lair']) {
+    const instance = instanceById.get(id);
+    for (const floor of instance.floors) {
+      const rings = getInstanceFloorMask(floor);
+      assert.ok(rings?.length, floor.name);
+      for (const boss of instance.bosses.filter(boss => boss.floor === floor.floor && boss.pos)) {
+        assert.ok(contains(boss.pos, rings), boss.name);
+      }
     }
   }
 

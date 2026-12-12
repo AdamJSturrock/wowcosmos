@@ -219,12 +219,12 @@ function paintConnections(context, connections) {
   if (!connections.length) return;
   context.save();
   context.setLineDash([3, 5]);
-  for (const { from, to, active } of connections) {
+  for (const { from, to, highlighted } of connections) {
     context.beginPath();
     context.moveTo(...from);
     context.lineTo(...to);
-    context.strokeStyle = active ? '#edc483c2' : '#9fae9094';
-    context.lineWidth = active ? 1.8 : 1.2;
+    context.strokeStyle = highlighted ? '#adf9db' : '#8dccb1bd';
+    context.lineWidth = highlighted ? 2.35 : 1.5;
     context.stroke();
   }
   context.restore();
@@ -244,7 +244,7 @@ export function createInstanceCutawayScene(canvas) {
       if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
-      paintConnections(context, connections);
+      paintConnections(context, connections.filter(link => !link.highlighted));
 
       models = [];
       for (const floor of floors) {
@@ -253,6 +253,7 @@ export function createInstanceCutawayScene(canvas) {
         paintCutaway(context, floor, model, ratio);
         models.push({ id: floor.id, ...model });
       }
+      paintConnections(context, connections.filter(link => link.highlighted));
     },
 
     hitTest(x, y) {

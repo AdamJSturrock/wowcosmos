@@ -2,6 +2,7 @@ import { createInstanceCutawayScene, cutawayBounds } from './instance-cutaway-sc
 import { getInstanceFloorMask, isNativeInstanceFloorMask } from './instance-floor-mask.js';
 import { instanceFloorLinks } from './instance-floor-links.js';
 import { instanceMinimapFloor, loadLocalInstanceMinimap } from './instance-minimap.js';
+import { instanceMinimapContours } from './instance-minimap-contours.js';
 import { instanceRunDefeatedBossIds, renderInstanceBossJournal, renderInstanceBossPortrait, toggleInstanceRunBoss } from './instance-sidebar.js';
 import { getLocalCascStatus, pickAndConnectLocalCasc } from './streetview-local-casc.js';
 
@@ -53,6 +54,7 @@ export function openInstanceFloorView(dialog, {
   let isolated = false;
   let walls = true;
   let hoveredFloor = null;
+  let hoveredPassage = null;
   let selectedBoss = null;
   let arrival = null;
   let modelRequest = 0;
@@ -243,8 +245,9 @@ export function openInstanceFloorView(dialog, {
     const from = indexByFloor.get(link.from.floor);
     const to = indexByFloor.get(link.to.floor);
     if (from == null || to == null) continue;
-    const departure = addPassagePin(from, link.from.pos, to, link.to.pos, link, true);
-    const destination = addPassagePin(to, link.to.pos, from, link.from.pos, link, !link.oneWay);
+    const passage = passages.length;
+    const departure = addPassagePin(from, link.from.pos, to, link.to.pos, passage);
+    const destination = addPassagePin(to, link.to.pos, from, link.from.pos, passage);
     passages.push([departure, destination]);
   }
 
@@ -257,32 +260,52 @@ export function openInstanceFloorView(dialog, {
     onSelectBoss(boss, floor);
   }
 
-  function addPassagePin(index, pos, targetIndex, targetPos, link, canTravel) {
+  function addPassagePin(index, pos, targetIndex, targetPos, passage) {
     const targetName = views[targetIndex].floor.name;
-    const name = canTravel ? `${label('Passage to')} ${targetName}` : `${label('Arrival from')} ${targetName}`;
-    const pin = button('floor-atlas-link', canTravel ? '↗' : '↓', name);
+    const name = `${label('Passage to')} ${targetName}`;
+    const pin = button('floor-atlas-link', '↗', name);
     pin.tabIndex = -1;
-    pin.disabled = !canTravel;
-    const marker = { pin, pos, index, targetIndex, targetPos, targetName, name, canTravel, note: link.name };
-    if (canTravel) listen(pin, 'click', () => traverse(marker));
+    const marker = { pin, pos, index, targetIndex, targetPos, targetName, name, passage };
+    watchPassage(pin, passage);
+    listen(pin, 'click', () => traverse(marker));
     views[index].layer.append(pin);
     views[index].passagePins.push(marker);
     return marker;
   }
 
+  function watchPassage(control, passage) {
+    const highlight = () => { hoveredPassage = passage; schedulePaint(); };
+    const clear = () => {
+      if (hoveredPassage === passage) hoveredPassage = null;
+      schedulePaint();
+    };
+    listen(control, 'pointerenter', highlight);
+    listen(control, 'pointerleave', clear);
+    listen(control, 'focus', highlight);
+    listen(control, 'blur', clear);
+  }
+
   function traverse(marker) {
-    arrival = { index: marker.targetIndex, pos: marker.targetPos };
+    hoveredPassage = null;
+    arrival = { index: marker.targetIndex, pos: marker.targetPos, passage: marker.passage };
     selectFloor(marker.targetIndex, true, { keepArrival: true });
   }
 
   function renderPassages(view) {
-    passageList.replaceChildren(...view.passagePins.filter(marker => marker.canTravel).map(marker => {
+    const totals = new Map();
+    const ordinal = new Map();
+    for (const { targetIndex } of view.passagePins) totals.set(targetIndex, (totals.get(targetIndex) || 0) + 1);
+    passageList.replaceChildren(...view.passagePins.map(marker => {
       const row = element('li');
       const choice = button('floor-atlas-passage-choice', '');
       choice.dataset.floorAtlasPassage = String(views[marker.targetIndex].floor.floor);
-      choice.setAttribute('aria-label', marker.name);
-      choice.append(element('span', 'floor-atlas-passage-glyph', '↗'), element('span', '', marker.targetName));
-      if (marker.note) choice.title = marker.note;
+      const order = (ordinal.get(marker.targetIndex) || 0) + 1;
+      ordinal.set(marker.targetIndex, order);
+      const multiple = totals.get(marker.targetIndex) > 1;
+      const heading = multiple ? `${marker.targetName} (${order})` : marker.targetName;
+      choice.setAttribute('aria-label', multiple ? `${marker.name} (${order})` : marker.name);
+      choice.append(element('span', 'floor-atlas-passage-glyph', '↗'), element('span', '', heading));
+      watchPassage(choice, marker.passage);
       listen(choice, 'click', () => {
         traverse(marker);
         views[marker.targetIndex].choice.focus({ preventScroll: true });
@@ -360,6 +383,8 @@ export function openInstanceFloorView(dialog, {
   function refreshMode() {
     const selected = views[selectedIndex];
     const native = displayNative && selected.nativeUrl;
+    const nativeMesh = Boolean(native && selected.nativeBounds);
+    const nativeFlat = native && !nativeMesh;
     const rendered = !native && !displayArt && Boolean(selected.bounds);
     cutawayMode.disabled = !selected.bounds;
     cutawayMode.setAttribute('aria-pressed', String(rendered));
@@ -367,15 +392,15 @@ export function openInstanceFloorView(dialog, {
     minimapMode.hidden = !selected.minimapSource;
     minimapMode.setAttribute('aria-pressed', String(Boolean(native)));
     minimapMode.title = connectedForMinimap(selected.minimapSource) ? label('Blizzard minimap') : label('Connect WoW');
-    showWalls.hidden = !rendered;
-    spreadControl.hidden = Boolean(native) || views.length < 2 || isolated;
-    orbitControls.hidden = Boolean(native);
-    zoomControls.hidden = Boolean(native);
-    isolate.hidden = Boolean(native) || views.length < 2;
-    reset.hidden = Boolean(native);
-    nativeMap.hidden = !native;
-    if (native && nativeMap.src !== selected.nativeUrl) nativeMap.src = selected.nativeUrl;
-    stage.dataset.floorAtlasMode = native ? 'minimap' : rendered ? 'cutaway' : 'illustrated';
+    showWalls.hidden = !rendered && !nativeMesh;
+    spreadControl.hidden = Boolean(nativeFlat) || views.length < 2 || isolated;
+    orbitControls.hidden = Boolean(nativeFlat);
+    zoomControls.hidden = Boolean(nativeFlat);
+    isolate.hidden = Boolean(nativeFlat) || views.length < 2;
+    reset.hidden = Boolean(nativeFlat);
+    nativeMap.hidden = !nativeFlat;
+    if (nativeFlat && nativeMap.src !== selected.nativeUrl) nativeMap.src = selected.nativeUrl;
+    stage.dataset.floorAtlasMode = nativeFlat ? 'minimap' : nativeMesh || rendered ? 'cutaway' : 'illustrated';
     const blizzardMinimap = native || isNativeInstanceFloorMask(selected.floor);
     sourceLabel.textContent = label(blizzardMinimap ? 'Blizzard minimap' : rendered ? 'Chart-based cutaway' : 'Illustrated map');
     schedulePaint();
@@ -384,6 +409,34 @@ export function openInstanceFloorView(dialog, {
   function connectedForMinimap(source) {
     const local = getLocalCascStatus();
     return source && local.connected && local.product === source.product;
+  }
+
+  function loadNativeFloor(view) {
+    if (view.nativeUrl) return Promise.resolve(true);
+    if (view.nativeLoading) return view.nativeLoading;
+    view.nativeLoading = (async () => {
+      const blob = await loadLocalInstanceMinimap(view.minimapSource);
+      if (!blob || events.signal.aborted) return false;
+      const identity = URL.createObjectURL(blob);
+      const image = new Image();
+      image.src = identity;
+      try {
+        await image.decode();
+        if (events.signal.aborted) {
+          URL.revokeObjectURL(identity);
+          return false;
+        }
+        view.nativeUrl = identity;
+        view.nativeImage = image;
+        view.nativeContours = cutaway ? instanceMinimapContours(image) : null;
+        view.nativeBounds = cutawayBounds(view.nativeContours);
+        return true;
+      } catch {
+        URL.revokeObjectURL(identity);
+        return false;
+      }
+    })().finally(() => { view.nativeLoading = null; });
+    return view.nativeLoading;
   }
 
   async function showNativeMinimap(connect = false) {
@@ -400,15 +453,17 @@ export function openInstanceFloorView(dialog, {
         await pickAndConnectLocalCasc({ product: source.product });
       }
       if (!stillCurrent()) return;
-      if (!current.nativeUrl) {
-        const blob = await loadLocalInstanceMinimap(source);
-        if (!stillCurrent()) return;
-        if (!blob) throw new Error('Minimap source unavailable');
-        current.nativeUrl = URL.createObjectURL(blob);
-      }
+      const loaded = await loadNativeFloor(current);
+      if (!stillCurrent()) return;
+      if (!loaded) throw new Error('Minimap source unavailable');
       displayNative = true;
       nativeStatus.hidden = true;
       refreshMode();
+      for (const view of views) {
+        if (!stillCurrent()) return;
+        if (view === current || !view.minimapSource) continue;
+        if (await loadNativeFloor(view) && stillCurrent()) schedulePaint();
+      }
     } catch (error) {
       if (!stillCurrent()) return;
       displayNative = false;
@@ -427,7 +482,10 @@ export function openInstanceFloorView(dialog, {
       nativeStatus.hidden = true;
       displayNative = false;
     }
-    if (!keepArrival) arrival = null;
+    if (!keepArrival) {
+      arrival = null;
+      hoveredPassage = null;
+    }
     const selected = views[selectedIndex];
     if (!selected.unavailable) {
       selected.map.loading = 'eager';
@@ -445,7 +503,7 @@ export function openInstanceFloorView(dialog, {
       view.board.setAttribute('aria-pressed', String(current));
       for (const { pin } of view.pins) pin.setAttribute('aria-hidden', String(!current || !onSelectBoss));
       for (const marker of view.passagePins) {
-        marker.pin.setAttribute('aria-hidden', String(!current || !marker.canTravel));
+        marker.pin.setAttribute('aria-hidden', String(!current));
         marker.pin.toggleAttribute('data-arrival', arrival?.index === selectedIndex && arrival?.pos === marker.pos);
       }
     }
@@ -478,17 +536,20 @@ export function openInstanceFloorView(dialog, {
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     if (!width || !height) return;
-    if (displayNative && views[selectedIndex].nativeUrl) {
+    const native = displayNative && Boolean(views[selectedIndex].nativeUrl);
+    if (native && !views[selectedIndex].nativeBounds) {
       for (const view of views) view.layer.hidden = true;
       cutawayCanvas.hidden = true;
       return;
     }
     const yaw = camera.yaw * radians;
     const pitch = camera.pitch * radians;
-    const useCutaway = !displayArt && Boolean(views[selectedIndex].bounds);
-    const visible = views.filter((view, index) => (!isolated || index === selectedIndex) && (!useCutaway || view.bounds));
-    const frame = useCutaway ? combinedBounds(visible) : { minX: 0, minY: 0, maxX: 1, maxY: 1 };
-    const tallest = Math.max(...visible.map(view => view.imageHeight));
+    const useCutaway = native || (!displayArt && Boolean(views[selectedIndex].bounds));
+    const boundsFor = view => native ? view.nativeBounds : view.bounds;
+    const heightFor = view => native ? view.minimapSource.height : view.imageHeight;
+    const visible = views.filter((view, index) => (!isolated || index === selectedIndex) && (!useCutaway || boundsFor(view)));
+    const frame = useCutaway ? combinedBounds(visible.map(boundsFor)) : { minX: 0, minY: 0, maxX: 1, maxY: 1 };
+    const tallest = Math.max(...visible.map(heightFor));
     const frameWidth = imageWidth * (frame.maxX - frame.minX);
     const frameHeight = tallest * (frame.maxY - frame.minY);
     const slope = Math.sin(pitch);
@@ -496,7 +557,7 @@ export function openInstanceFloorView(dialog, {
     const sin = Math.sin(yaw);
     const projectedWidth = Math.abs(cos) * frameWidth + Math.abs(sin) * frameHeight;
     const projectedHeight = (Math.abs(sin) * frameWidth + Math.abs(cos) * frameHeight) * slope;
-    const availableHeight = Math.max(80, height - (width < 520 ? 114 : 144));
+    const availableHeight = Math.max(80, height - (width < 520 ? 114 : useCutaway ? 104 : 144));
     const availableWidth = Math.max(80, width - (width < 520 ? 44 : 114));
     const count = visible.length - 1;
     const totalSpan = count > 0
@@ -523,9 +584,10 @@ export function openInstanceFloorView(dialog, {
       const slot = visible.indexOf(view);
       view.layer.hidden = slot < 0;
       if (view.layer.hidden) continue;
+      const viewHeight = heightFor(view);
       const y = centerY - gap * (slot - middleIndex);
-      const x0 = centerX - a * imageWidth * frameX - c * view.imageHeight * frameY;
-      const y0 = y - b * imageWidth * frameX - d * view.imageHeight * frameY;
+      const x0 = centerX - a * imageWidth * frameX - c * viewHeight * frameY;
+      const y0 = y - b * imageWidth * frameX - d * viewHeight * frameY;
       view.board.hidden = useCutaway;
       view.underlay.hidden = useCutaway;
       view.board.style.height = `${view.imageHeight}px`;
@@ -534,23 +596,27 @@ export function openInstanceFloorView(dialog, {
       view.underlay.style.transform = `matrix(${a},${b},${c},${d},${x0},${y0 + clamp(scale * 11, 3, 8)})`;
       for (const marker of [...view.pins, ...view.passagePins]) {
         const [u, v] = marker.pos;
-        marker.pin.hidden = !useCutaway && view.unavailable;
-        const x = x0 + a * u * imageWidth + c * v * view.imageHeight;
-        const projectionY = y0 + b * u * imageWidth + d * v * view.imageHeight;
+        const outOfFocus = marker.targetIndex != null && index !== selectedIndex && marker.targetIndex !== selectedIndex;
+        marker.pin.hidden = native || outOfFocus || (!useCutaway && view.unavailable);
+        if (marker.targetIndex != null) {
+          marker.pin.toggleAttribute('data-highlighted', marker.passage === (hoveredPassage ?? arrival?.passage));
+        }
+        const x = x0 + a * u * imageWidth + c * v * viewHeight;
+        const projectionY = y0 + b * u * imageWidth + d * v * viewHeight;
         marker.screen = [x, projectionY];
         marker.pin.style.setProperty('--pin-x', `${x}px`);
         marker.pin.style.setProperty('--pin-y', `${projectionY}px`);
       }
       if (useCutaway) layers.push({
-        id: index, contours: view.contours, image: view.map,
-        imageWidth, imageHeight: view.imageHeight, a, b, c, d, x: x0, y: y0,
+        id: index, contours: native ? view.nativeContours : view.contours, image: native ? view.nativeImage : view.map,
+        imageWidth, imageHeight: viewHeight, a, b, c, d, x: x0, y: y0,
         selected: index === selectedIndex, hovered: index === hoveredFloor,
       });
     }
     if (cutaway) {
-      const connections = isolated ? [] : passages.flatMap(([from, to]) => (
-        views[from.index].layer.hidden || views[to.index].layer.hidden ? [] : [{
-          from: from.screen, to: to.screen, active: from.index === selectedIndex || to.index === selectedIndex,
+      const connections = isolated || native ? [] : passages.flatMap(([from, to]) => (
+        from.pin.hidden || to.pin.hidden || views[from.index].layer.hidden || views[to.index].layer.hidden ? [] : [{
+          from: from.screen, to: to.screen, highlighted: from.passage === (hoveredPassage ?? arrival?.passage),
         }]
       ));
       cutawayCanvas.hidden = !layers.length && !connections.length;
@@ -561,11 +627,11 @@ export function openInstanceFloorView(dialog, {
     zoomIn.disabled = camera.zoom >= 2.5;
   }
 
-  function combinedBounds(visible) {
-    return visible.reduce((bounds, view) => ({
-      minX: Math.min(bounds.minX, view.bounds.minX), minY: Math.min(bounds.minY, view.bounds.minY),
-      maxX: Math.max(bounds.maxX, view.bounds.maxX), maxY: Math.max(bounds.maxY, view.bounds.maxY),
-    }), visible[0].bounds);
+  function combinedBounds(frames) {
+    return frames.reduce((bounds, frame) => ({
+      minX: Math.min(bounds.minX, frame.minX), minY: Math.min(bounds.minY, frame.minY),
+      maxX: Math.max(bounds.maxX, frame.maxX), maxY: Math.max(bounds.maxY, frame.maxY),
+    }));
   }
 
   function moveCamera(yaw, pitch, zoom = 0) {
@@ -581,7 +647,7 @@ export function openInstanceFloorView(dialog, {
   }
 
   listen(stage, 'pointerdown', event => {
-    if (pointer || displayNative || !event.isPrimary || event.button !== 0 || event.target.closest('.floor-atlas-controls, .floor-atlas-pin, .floor-atlas-link')) return;
+    if (pointer || !nativeMap.hidden || !event.isPrimary || event.button !== 0 || event.target.closest('.floor-atlas-controls, .floor-atlas-pin, .floor-atlas-link')) return;
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, pan: event.shiftKey };
   });
   listen(stage, 'pointermove', event => {
@@ -640,7 +706,7 @@ export function openInstanceFloorView(dialog, {
     if (hit != null) selectFloor(hit);
   }, { capture: true });
   listen(stage, 'wheel', event => {
-    if (displayNative || event.ctrlKey || event.target.closest('.floor-atlas-controls')) return;
+    if (!nativeMap.hidden || event.ctrlKey || event.target.closest('.floor-atlas-controls')) return;
     event.preventDefault();
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
     moveCamera(0, 0, clamp(-delta * .002, -.16, .16));
@@ -653,7 +719,7 @@ export function openInstanceFloorView(dialog, {
     Home: resetCamera,
   };
   listen(stage, 'keydown', event => {
-    if (displayNative || event.target !== stage || !Object.hasOwn(shortcuts, event.key)) return;
+    if (!nativeMap.hidden || event.target !== stage || !Object.hasOwn(shortcuts, event.key)) return;
     event.preventDefault();
     shortcuts[event.key]();
   });

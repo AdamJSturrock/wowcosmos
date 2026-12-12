@@ -28,6 +28,14 @@ test('native Blackrock Depths layouts use the Forever local product and verified
   assert.equal(await loadLocalInstanceMinimap(floors[0]), null);
 });
 
+test('native Lower Blackrock Spire maps the six official floors to visible Forever tiles', () => {
+  const floors = Array.from({ length: 6 }, (_, index) => instanceMinimapFloor('lower-blackrock-spire', index + 1, 'forever'));
+  assert.deepEqual(floors.map(({ uiMapId }) => uiMapId), [250, 251, 252, 253, 254, 255]);
+  assert.equal(new Set(floors.flatMap(floor => floor.placements.map(([fileId]) => fileId))).size, 50);
+  assert.ok(floors.every(({ product, placements }) => product === 'wowf' && placements.every(row => row.length === 14)));
+  assert.equal(instanceMinimapFloor('lower-blackrock-spire', 7, 'forever'), null);
+});
+
 test('native minimap composition applies the client texture rotation and keeps holes transparent', async () => {
   const source = { width: 3, height: 2, placements: [[97, 0, 0, 2, 2, 0, 1, 1, 1, 0, 0, 1, 0, 0]] };
   const image = await renderInstanceMinimap(source, fileId => {

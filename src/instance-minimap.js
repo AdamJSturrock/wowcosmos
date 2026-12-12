@@ -1,4 +1,5 @@
 import { blackrockDepthsMinimapPlacements } from './instance-minimap-placements.js';
+import { lowerSpireMinimapPlacements } from './instance-minimap-lower-spire.js';
 
 const chartSize = { width: 1002, height: 668 };
 const sourceRevision = '8ce7b6b175f4cb69e333b12ef604b7faa284291b';
@@ -12,6 +13,18 @@ const foreverMinimapSources = {
     placements: blackrockDepthsMinimapPlacements,
     provenance: `${depthSourceBase}/ForeverDungeonRoutes/Data/Minimaps.lua`,
     license: `${depthSourceBase}/LICENSE`,
+  },
+  'lower-blackrock-spire': {
+    floors: {
+      1: { uiMapId: 250, name: "Tazz'Alor" },
+      2: { uiMapId: 251, name: 'Skitterweb Tunnels' },
+      3: { uiMapId: 252, name: 'Hordemar City' },
+      4: { uiMapId: 253, name: 'Hall of Blackhand' },
+      5: { uiMapId: 254, name: "Halycon's Lair" },
+      6: { uiMapId: 255, name: 'Chamber of Battle' },
+    },
+    placements: lowerSpireMinimapPlacements,
+    provenance: 'https://wago.tools/db2/UiMapAssignment?build=5.5.4.71317',
   },
 };
 
