@@ -1,3 +1,5 @@
+import { renderTalentPage } from './scripts/talent-pages.js';
+import { talentDataPaths, talentRoutes } from './scripts/talent-catalogue.js';
 import { createServer } from 'node:http';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { loadAllLocales, localeFromPath, localizePath, stripLocalePrefix } from './src/i18n.js';
@@ -536,6 +538,15 @@ async function handleRequest(request, response) {
       }
       const html = policyPath === instanceDirectoryPath ? renderInstanceDirectoryPage(origin) : renderClassesPage(policyPath, origin);
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+    } else if (talentDataPaths.has(path)) {
+      const json = await readFile(new URL('data' + path, root));
+      response.writeHead(200, { 'Content-Type': contentTypes.json, 'X-Robots-Tag': 'noindex' }).end(json);
+    } else if (path === basePath && talentRoutes.has(policyPath)) {
+      if (path !== policyPath) {
+        response.writeHead(308, { Location: policyPath + url.search }).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderTalentPage(policyPath, origin));
     } else if (path === basePath && guideRoutes.has(policyPath)) {
       if (path !== policyPath) {
         response.writeHead(308, { Location: policyPath + url.search }).end();

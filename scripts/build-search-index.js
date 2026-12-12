@@ -14,7 +14,7 @@ import { itemPath, items } from '../src/items-data.js';
 import { questGuides } from '../src/quest-help-links.js';
 
 const sectionTypes = new Map([
-  ['atlas', 'atlas'], ['faq', 'guide'], ['guides', 'guide'], ['classes', 'guide'], ['expansions', 'guide'],
+  ['atlas', 'atlas'], ['faq', 'guide'], ['guides', 'guide'], ['talents', 'guide'], ['classes', 'guide'], ['expansions', 'guide'],
   ['quests', 'guide'], ['wow-achievements', 'guide'], ['gallery', 'gallery'],
   ['models', 'model'], ['videos', 'video'], ['tours', 'tour'], ['library', 'library'],
   ['archives', 'archive'], ['items', 'item'], ['news', 'news'],

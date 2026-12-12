@@ -1,3 +1,5 @@
+import { renderTalentPage } from './talent-pages.js';
+import { talentDataPaths, talentRoutes } from './talent-catalogue.js';
 import { rmSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
@@ -225,6 +227,12 @@ await Promise.all([...guideRoutes.keys()].map(async path => {
   await writeFile(new URL('index.html', directory), renderGuidesPage(path, origin));
 }));
 
+await Promise.all([...talentDataPaths].map(async path => {
+  const file = new URL(path.slice(1), output);
+  await mkdir(new URL('./', file), { recursive: true });
+  await copyFile(new URL('../data' + path, import.meta.url), file);
+}));
+
 const lootDirectory = new URL(itemLootPath.slice(1), output);
 await mkdir(lootDirectory, { recursive: true });
 await writeFile(new URL('index.html', lootDirectory), renderItemLootPage(origin));
@@ -236,6 +244,7 @@ await Promise.all([...itemLootShards(), ...itemSearchNameShards()].map(async ([p
 
 for (const [paths, render] of [
   [classPaths, renderClassesPage],
+  [talentRoutes.keys(), renderTalentPage],
   [itemPaths, renderItemsPage],
   [itemBrowsePaths(), renderItemBrowsePage],
   [[itemComparePath], (_path, origin) => renderItemComparePage(origin)],
@@ -342,6 +351,10 @@ await Promise.all([
     '',
     '/search-index/*',
     '  Cache-Control: public, max-age=300',
+    '  X-Robots-Tag: noindex',
+    '',
+    '/talent-data/*',
+    '  Cache-Control: public, max-age=0, must-revalidate',
     '  X-Robots-Tag: noindex',
     '',
     '/quest-catalog/*',

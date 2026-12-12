@@ -1,3 +1,4 @@
+import { talentRoutes } from './talent-catalogue.js';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -16,7 +17,7 @@ import { questHelpPaths } from './quest-help-content.js';
 import { wowAchievementPaths } from './wow-achievements-page.js';
 
 const editorialPaths = [
-  dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...guideRoutes.keys(), ...classPaths,
+  dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...guideRoutes.keys(), ...talentRoutes.keys(), ...classPaths,
   ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...wowAchievementPaths,
 ];
 const localizedPaths = [

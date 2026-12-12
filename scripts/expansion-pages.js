@@ -1,3 +1,4 @@
+import { talentEditionsForExpansion } from './talent-catalogue.js';
 import { escape } from '../src/cartography.js';
 import { booksById } from './library-catalog.js';
 import { bookPath, dataAtlasPath, expansionsPath, guidesPath, newsPath } from '../src/library-paths.js';
@@ -261,6 +262,9 @@ function renderDetail({ expansion, patch, heading, crumbs, imagePath }) {
       ${worldcore ? renderLorewalking() : ''}
       ${destinations}
       ${history}
+      ${talentEditionsForExpansion(expansion.id, patch?.version).map(edition =>
+        `<a class="release-secondary-link" href="${escape(edition.path)}">${escape(edition.title)} talent calculator <span aria-hidden="true">→</span></a>`
+      ).join('')}
       ${renderRelated(expansion, patch)}
     </div>
   </article>`;

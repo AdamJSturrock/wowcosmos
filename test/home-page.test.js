@@ -7,6 +7,7 @@ import { renderArchiveRoute } from '../scripts/archive-routes.js';
 import { renderFaqPage } from '../scripts/faq-page.js';
 import { renderDataAtlasPage } from '../scripts/data-atlas-page.js';
 import { buildDataAtlasReports } from '../scripts/data-atlas-reports.js';
+import { renderTalentPage } from '../scripts/talent-pages.js';
 import { renderGuidesPage } from '../scripts/guides-page.js';
 import { renderClassesPage } from '../scripts/classes-page.js';
 import { renderWowAchievementsPage } from '../scripts/wow-achievements-page.js';
@@ -145,6 +146,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     ['data atlas', renderDataAtlasPage(productionOrigin, await buildDataAtlasReports()), '/data/'],
     ['quests', renderQuestHelpPage('/quests/', productionOrigin), '/quests/'],
     ['guides', renderGuidesPage('/guides/', productionOrigin), '/guides/'],
+    ['talents', renderTalentPage('/talents/', productionOrigin), '/talents/'],
     ['classes', renderClassesPage('/classes/', productionOrigin), '/classes/'],
     ['class detail', renderClassesPage('/classes/paladin/', productionOrigin), '/classes/'],
     ['WoW achievements', renderWowAchievementsPage('/wow-achievements/', productionOrigin), '/wow-achievements/'],
@@ -186,7 +188,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/guides/', '/classes/', '/news/', '/tours/', '/archives/', '/library/', '/videos/', '/gallery/', '/trivia/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/models/', '/models/embed-docs/', '/items/', '/quests/', '/wow-achievements/', '/addon/', '/faq/', '/data/', '/community/', '/store/'],
+      ['/atlas/', '/guides/', '/classes/', '/news/', '/tours/', '/archives/', '/library/', '/videos/', '/gallery/', '/trivia/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/models/', '/models/embed-docs/', '/talents/', '/items/', '/quests/', '/wow-achievements/', '/addon/', '/faq/', '/data/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

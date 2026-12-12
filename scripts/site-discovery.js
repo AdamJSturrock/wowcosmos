@@ -1,3 +1,4 @@
+import { talentRoutes } from './talent-catalogue.js';
 import { archivePaths, archivesPath, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
@@ -31,6 +32,7 @@ import {
   expansionsPath,
   faqPath,
   guidesPath,
+  talentsPath,
   galleryPath,
   itemBrowsePath, itemRecordPath, itemsPath,
   libraryPath,
@@ -140,7 +142,7 @@ function renderLocaleSitemap(origin, locale) {
     locale === DEFAULT_LOCALE ? [
       dataAtlasPath, ...dataAtlasReportPaths, faqPath, triviaPath, instanceDirectoryPath,
       ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths,
-      ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...classPaths,
+      ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...talentRoutes.keys(), ...classPaths,
     ] : []);
 }
 
@@ -257,6 +259,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 ## Games, guides and tools
 
 - [World of Warcraft Classes](${new URL(classesPath, origin).href}): Compare classes across game versions, see their Legion artifacts, and discover their stories and creators.
+- [WoW Talent Calculators](${new URL(talentsPath, origin).href}): Plan and share a talent build for your version of WoW.
 - [World of Warcraft Guides](${new URL(guidesPath, origin).href}): Browse game-edition guides and the illustrated Warcraft Field Guide to factions and notable characters.
 - [Azeroth by the Numbers](${new URL(dataAtlasPath, origin).href}): Explore atlas records, modeled settlement populations, expansion history, and the Barrens before and after the Shattering.
 - [World of Warcraft expansion and patch history](${new URL(expansionsPath, origin).href}): Browse the launch timeline and content patches, with playable atlas destinations and additions by release.

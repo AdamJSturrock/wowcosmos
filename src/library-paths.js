@@ -8,6 +8,7 @@ export const questHelpPath = '/quests/';
 export const questChainsPath = '/quest-chains/';
 export const defiasChainPath = editionId => `${questHelpPath}chains/defias-brotherhood/${editionId}/`;
 export const guidesPath = '/guides/';
+export const talentsPath = '/talents/';
 export const classesPath = '/classes/';
 export const classPath = id => classesPath + id + '/';
 export const guideClassAnchor = (id, edition) => 'guide-class-' + edition + '-' + id;

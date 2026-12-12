@@ -65,7 +65,7 @@ export function searchResultType(url, type) {
 export function searchResultEdition(url, type) {
   const [section, subsection, chain, variant] = routeParts(url);
   if (type === 'achievement' || (type === 'item' && ['id', 'browse', 'loot', 'compare'].includes(subsection))) return 'retail';
-  const version = ['atlas', 'guides', 'expansions'].includes(section) ? subsection
+  const version = ['atlas', 'guides', 'talents', 'expansions'].includes(section) ? subsection
     : section === 'quest-chains' ? chain : section === 'quests' ? variant : section;
   if (classicEditions.has(version)) return 'classic';
   if (version === 'forever') return 'forever';

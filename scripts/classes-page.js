@@ -1,6 +1,7 @@
+import { talentEditionForGuide, talentEntriesForClass } from './talent-catalogue.js';
 import { escape } from '../src/cartography.js';
 import { archiveWorkById, archiveWorkPath } from '../src/archives-catalog.js';
-import { bookPath, guidesPath, videoWatchPath } from '../src/library-paths.js';
+import { bookPath, guidesPath, talentsPath, videoWatchPath } from '../src/library-paths.js';
 import { videoById } from '../src/lore-videos.js';
 import { classEditions } from './class-availability.js';
 import { classArtPath, classById, classByPath, classRanges, classRoles, classes, classesPath } from './class-catalogue.js';
@@ -48,7 +49,7 @@ function renderHero(entry, crumbs) {
   const copy = entry?.deck ?? 'Choose your class, find where you can play it, and follow its story across Azeroth.';
   const actions = entry
     ? link('Check races and talents', '#play', 'class-button') + link('Explore ' + entry.places[0][0], entry.places[0][1], 'class-button class-button-secondary')
-    : link('Browse classes', '#class-list', 'class-button') + link('Find a guide', guidesPath, 'class-button class-button-secondary');
+    : link('Browse classes', '#class-list', 'class-button') + link('Talent calculators', talentsPath, 'class-button class-button-secondary');
   const facts = entry ? `<div class="class-hero-facts">${roleList(entry.editions[0].roles)}<span>${escape(entry.armour)}</span>
     <span>Introduced in <a href="${escape(entry.debut[2])}">${escape(entry.debut[0])}</a></span></div>` : '';
   return `<header class="class-hero${entry ? '' : ' class-hero-directory'}">
@@ -103,12 +104,14 @@ function renderDirectory(crumbs) {
     </section>`;
 }
 
-function renderSpec(edition, spec) {
+function renderSpec(edition, spec, calculators) {
   const specGuide = edition.guides.find(guide => !guide.talentPlanner && guide.topic.startsWith(spec.title));
+  const calculator = calculators.find(target => target.specName === spec.title);
   return `<article class="class-panel">
     <div class="class-spec-type">${classRoles[spec.role]} <span aria-hidden="true">·</span> ${classRanges[spec.range]}</div>
     <h4>${escape(spec.title)}</h4>
     <p>${escape(spec.description)}</p>
+    ${calculator ? link('Plan talents', calculator.path) : ''}
     ${specGuide ? link(specGuide.topic, specGuide.path) : ''}
   </article>`;
 }
@@ -126,6 +129,8 @@ function renderEdition(entry, edition) {
     </section>`;
   }
   const planner = edition.guides.find(guide => guide.talentPlanner);
+  const calculators = talentEntriesForClass(talentEditionForGuide(edition.id), entry.name);
+  const generalCalculator = calculators.length === 1 ? calculators[0] : null;
   const guides = edition.guides.filter(guide => !guide.talentPlanner);
   const chooseFaction = edition.races.some(group => group.faction === 'Faction choice');
   const alliance = chooseFaction || edition.races.some(group => group.faction === 'Alliance');
@@ -136,12 +141,12 @@ function renderEdition(entry, edition) {
       <h3 id="edition-${edition.id}">${escape(edition.title)}</h3>
       <div class="class-actions">
         ${link('Playable races', '#races-' + edition.id)}
-        ${planner ? link('Open talent planner', planner.path) : edition.overview ? link('Class guide', edition.overview) : ''}
+        ${generalCalculator ? link('Open Talent Calculator', generalCalculator.path) : edition.overview ? link('Class guide', edition.overview) : ''}
       </div>
     </div>
     <div id="talents-${edition.id}">
       <h4 class="class-subtitle">${escape(edition.talents)}</h4>
-      <div class="class-spec-grid">${edition.specs.map(spec => renderSpec(edition, spec)).join('')}</div>
+      <div class="class-spec-grid">${edition.specs.map(spec => renderSpec(edition, spec, calculators)).join('')}</div>
     </div>
     <div class="class-edition-details">
       <div class="class-panel class-races" id="races-${edition.id}">

@@ -14,6 +14,7 @@ import {
   fieldGuidePath,
   galleryPath,
   guidesPath,
+  talentsPath,
   itemsPath,
   libraryPath,
   modelsPath,
@@ -49,6 +50,7 @@ const footerGroups = [
     heading: 'Guides & Tools',
     links: [
       ['WoW Guides', guidesPath, { englishOnly: true }],
+      ['Talent Calculators', talentsPath, { englishOnly: true }],
       ['WoW Achievements', wowAchievementsPath, { englishOnly: true }],
       ['Expansions & Patch History', expansionsPath, { englishOnly: true }],
       ['Azeroth by the Numbers', dataAtlasPath, { englishOnly: true }],

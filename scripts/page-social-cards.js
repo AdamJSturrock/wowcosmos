@@ -3,7 +3,7 @@ import {
   archivesPath, archiveSubmitPath, archiveWorkPath, archiveWorks,
 } from '../src/archives-catalog.js';
 import {
-  dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, itemBrowsePath, itemComparePath, itemLootPath, itemsPath,
+  dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, talentsPath, itemBrowsePath, itemComparePath, itemLootPath, itemsPath,
   newsPath, questHelpPath, searchPath, triviaPath, wowAchievementsPath,
 } from '../src/library-paths.js';
 import { questGuides } from '../src/quest-help-links.js';
@@ -167,6 +167,7 @@ for (const edition of editions) {
     theme: 'ember',
   });
 }
+addCard(talentsPath, 'WoW Talent Calculators', 'Find your class and plan your build', guideArt);
 addCard(questHelpPath, 'WoW Quests', 'Quest search, chains & guides', questArt, { theme: 'verdant' });
 const questHelpArt = {
   barrens: 'src/adventure-kalimdor.webp',

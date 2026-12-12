@@ -1,5 +1,6 @@
+import { talentEditionForGuide, talentEntriesForClass } from './talent-catalogue.js';
 import { escape } from '../src/cartography.js';
-import { atlasRootPath, classPath, classesPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, questHelpPath, toursPath, wowAchievementsPath } from '../src/library-paths.js';
+import { atlasRootPath, classPath, classesPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, questHelpPath, talentsPath, toursPath, wowAchievementsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
@@ -19,6 +20,7 @@ const formatDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZ
 const achievementResource = ['WoW Achievements', wowAchievementsPath, 'Find points, rewards and objectives for Retail achievements.'];
 const atlasResources = [
   ['Interactive Atlas', atlasRootPath, 'Find zones, cities and instance entrances.'],
+  ['Talent Calculators', talentsPath, 'Plan your build by class, specialization and version.'],
   ['World of Warcraft Classes', classesPath, 'Compare races and talents, and explore class lore, Legion order halls and creators.'],
   ['Warcraft Lore Library', libraryPath, 'Find novels and sourcebooks by era or location.'],
   ['Audio Tours', toursPath, 'Follow Warcraft stories through the places where they happened.'],
@@ -148,6 +150,7 @@ function renderHub(crumbs) {
 }
 
 function renderEdition(edition, crumbs) {
+  const calculator = talentEditionForGuide(edition.id);
   const featured = edition.featured.map(slug => edition.guides.find(guide => slug === guide.slug)).filter(Boolean);
   return `${renderHero({ title: `${edition.title} Guides`, description: edition.description, crumbs, edition })}
     <section class="guide-wrap guide-section guide-featured-section" data-edition="${edition.id}" aria-labelledby="guide-featured">
@@ -162,7 +165,7 @@ function renderEdition(edition, crumbs) {
     ${renderGuideIndex([edition])}
     <section class="guide-wrap guide-section guide-connected" aria-labelledby="guide-more">
       <h2 id="guide-more">Explore ${escape(edition.short)}</h2>
-      ${renderLinks([edition.atlas, edition.cinematic, ...(edition.id === 'retail' ? [achievementResource] : []), ...guideEditions.filter(other => other !== edition)
+      ${renderLinks([edition.atlas, edition.cinematic, ...(calculator ? [['Talent Calculator', calculator.path]] : []), ...(edition.id === 'retail' ? [achievementResource] : []), ...guideEditions.filter(other => other !== edition)
         .map(other => [`${other.title} guides`, other.path])])}
     </section>`;
 }
@@ -323,7 +326,7 @@ function renderTalentDirectory(edition, directory, crumbs) {
     <section class="guide-wrap guide-section" id="topics" data-edition="${edition.id}" aria-labelledby="talent-directory-heading">
       <h2 id="talent-directory-heading">Choose your class</h2>
       ${renderTalentClassLinks(planners)}
-      <p class="guide-directory-related"><a href="${edition.guides.find(guide => guide.slug === 'classes').path}">Compare classes and roles</a></p>
+      <p class="guide-directory-related"><a href="${edition.guides.find(guide => guide.slug === 'classes').path}">Compare classes and roles</a> · <a href="${talentsPath}">Talent calculators for every supported version</a></p>
     </section>`;
 }
 
@@ -345,6 +348,16 @@ function renderGuide(edition, guide, crumbs, tool) {
   const feature = talentDirectory && (guide.slug === 'classes' || guide.talentPlanner)
     ? ['Browse Mists Classic talent planners', talentDirectory.path]
     : contextualLinks.find(([, href]) => guideRoutes.get(href)?.guide);
+  const calculator = talentEditionForGuide(edition.id);
+  const targets = talentEntriesForClass(calculator, guide.className);
+  if (!guide.talentPlanner) {
+    if (guide.slug === 'classes' && calculator && !talentDirectory) resources.unshift(['Open the Talent Calculator', calculator.path]);
+    for (const target of targets) {
+      if (!target.specName || guide.title.startsWith(target.specName + ' ')) {
+        resources.unshift([`${target.specName ?? target.className} Talent Calculator`, target.path]);
+      }
+    }
+  }
   const chooser = guide.slug === 'classes' ? renderGuideClassChooser(edition.id, edition.guides) : '';
   return renderArticle({
     ...guide, crumbs, edition, quickLink, chooser, tool, feature,

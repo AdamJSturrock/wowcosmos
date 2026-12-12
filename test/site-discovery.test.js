@@ -7,6 +7,7 @@ import { instanceDirectoryPath } from '../scripts/instance-directory-page.js';
 import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { libraryPaths } from '../scripts/library-catalog.js';
 import { expansionReleasePaths } from '../scripts/expansion-pages.js';
+import { talentRoutes } from '../scripts/talent-catalogue.js';
 import { guideRoutes } from '../scripts/guide-catalogue.js';
 import { classPaths } from '../scripts/class-catalogue.js';
 import { questChainPaths } from '../scripts/quest-chains.js';
@@ -66,7 +67,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
     if (locale === 'en') {
-      expected.push(...[dataAtlasPath, ...dataAtlasReportPaths, faqPath, triviaPath, instanceDirectoryPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...classPaths].map(path => new URL(path, productionOrigin).href));
+      expected.push(...[dataAtlasPath, ...dataAtlasReportPaths, faqPath, triviaPath, instanceDirectoryPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...talentRoutes.keys(), ...classPaths].map(path => new URL(path, productionOrigin).href));
     }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);

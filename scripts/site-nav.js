@@ -11,6 +11,7 @@ import {
   dataAtlasPath,
   faqPath,
   guidesPath,
+  talentsPath,
   classesPath,
   galleryPath,
   itemsPath,
@@ -168,6 +169,14 @@ const SITE_TOOLS_GROUPS = [
     label: 'Gameplay',
     accent: 'gold',
     items: [
+      {
+        key: 'Talent Calculators',
+        label: 'Talent Calculators',
+        desc: 'Build and share talents by WoW version',
+        path: talentsPath,
+        englishOnly: true,
+        icon: 'book',
+      },
       {
         key: 'Items',
         label: 'Items & Mounts',

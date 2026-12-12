@@ -1,3 +1,4 @@
+import { talentRoutes } from '../scripts/talent-catalogue.js';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -27,7 +28,7 @@ const knownPaths = new Set([
   ...audioTours.map(tour => `/tours/${tour.id}/`),
   ...loreVideos.map(video => `/videos/${video.id}/`),
   ...canonicalModelEntries.map(model => `/models/${model.slug}/`),
-  ...guideRoutes.keys(), ...classPaths, instanceDirectoryPath,
+  ...guideRoutes.keys(), ...talentRoutes.keys(), ...classPaths, instanceDirectoryPath,
 ]);
 
 test('every guide is reachable from a static index and renders its canonical page', () => {

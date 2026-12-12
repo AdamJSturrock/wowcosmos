@@ -1,3 +1,5 @@
+import { talentIconTiles } from '../src/talent-icon-tiles.js';
+import { talentRoutes, talentDataPaths } from './talent-catalogue.js';
 import { readdir, rename, rm, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
@@ -90,6 +92,17 @@ export function expectedDistPaths() {
     '/src/run-analysis-data.js',
     '/src/guide-links.js',
     ...[...guideRoutes.keys()].map(path => `${path}index.html`),
+    ...[...talentRoutes.keys()].map(path => `${path}index.html`),
+    ...talentDataPaths,
+    '/src/talent-pages.css',
+    '/src/talent-workbench.css',
+    '/src/talent-workbench.js',
+    '/src/talent-workbench-model.js',
+    '/src/talent-workbench-view.js',
+    '/src/talent-icon-tiles.js',
+    ...[...new Set(Object.values(talentIconTiles).map(([sheet]) => `/src/talent-icons-${sheet}.webp`))],
+    '/src/point-talent-rules.js',
+    '/src/retail-talent-rules.js',
     ...[...itemPaths, ...itemBrowsePaths(), ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),
     `${itemLootPath}index.html`,
     `${itemComparePath}index.html`,
