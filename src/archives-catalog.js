@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, localizePath } from './i18n.js';
+import { videoWatchPath } from './library-paths.js';
 import { archiveAliases } from './archives-aliases.js';
 import { archiveEditorial } from './archives-editorial.js';
 import { classicMachinima } from './archives-machinima-classic.js';
@@ -68,23 +69,37 @@ const archiveCompanions = [
   },
   {
     id: 'the-burdens-of-shaohao', title: 'The Burdens of Shaohao', kind: 'official-short', origin: 'official',
-    description: 'The last pandaren emperor crosses his homeland to face the fears and doubts that threaten it.',
-    series: 'The Burdens of Shaohao', year: 2013, language: 'en',
+    description: 'A vision of the Great Sundering sends Pandaria’s last emperor across his homeland to learn how to save his people.',
+    year: 2013, language: 'en', credit: 'Blizzard Entertainment',
     image: '/src/audio-tours/art/emperor-shaohao.webp',
     destinations: [{ type: 'watch', url: '/videos/-D--GWwca0g/' }],
-    episodesIntro: 'Watch the prelude first, then follow Shaohao’s journey through five short chapters.',
     episodes: [
-      { title: 'Prelude: The Vision', description: 'A waterspeaker’s vision warns the newly crowned emperor of a coming catastrophe.', url: '/videos/-D--GWwca0g/' },
-      { title: 'Part 1: Doubt', description: 'Yu’lon guides Shaohao as he confronts his own uncertainty.', url: '/videos/afpRzcAAZVM/' },
-      { title: 'Part 2: Despair', description: 'Lost in the marshes, Shaohao learns hope from Chi-Ji.', url: '/videos/gMEHZPZTAVc/' },
-      { title: 'Part 3: Fear', description: 'Niuzao helps Shaohao face his fear at the mantid frontier.', url: '/videos/lom_plwy9iA/' },
-      { title: 'Part 4: Anger', description: 'On Kun-Lai Summit, Shaohao confronts his anger with the Monkey King.', url: '/videos/BSWYMQEQhEo/' },
-      { title: 'Part 5: The Sundering', description: 'As the world breaks apart, Shaohao acts to protect Pandaria.', url: '/videos/EREaWhXj4_Q/' },
-    ],
+      { id: '-D--GWwca0g', title: 'The Vision', description: 'The Waterspeakers show Shaohao a world about to break.' },
+      { id: 'afpRzcAAZVM', title: 'Doubt', description: 'The Jade Serpent asks the emperor to face his own uncertainty.' },
+      { id: 'gMEHZPZTAVc', title: 'Despair', description: 'The Red Crane offers Shaohao a lesson in hope.' },
+      { id: 'lom_plwy9iA', title: 'Fear', description: 'The Black Ox teaches Shaohao how to stand his ground.' },
+      { id: 'BSWYMQEQhEo', title: 'Anger', description: 'On Kun-Lai Summit, Shaohao confronts the rage within him.' },
+      { id: 'EREaWhXj4_Q', title: 'The Sundering', description: 'With the world breaking apart, Shaohao makes his final choice.' },
+    ].map(episode => ({ ...episode, url: videoWatchPath(episode.id) })),
+    feature: {
+      audio: {
+        id: 'pandaria-mists',
+        image: '/src/audio-tours/art/jade-forest.webp',
+        description: 'Hear what happened when the mists lifted, from the first landfall in the Jade Forest to the scars left on the Vale.',
+      },
+      books: [
+        { id: 'exploring-azeroth-pandaria', title: 'Exploring Azeroth: Pandaria', description: 'Tour Pandaria with Li Li, Chen, and Catelyn the Blade.' },
+        { id: 'pearl-of-pandaria', title: 'Pearl of Pandaria', description: 'Follow Li Li and Chen’s search for a pearl said to reveal Pandaria.' },
+        { id: 'chronicle-volume-1', title: 'Warcraft Chronicle, Volume 1', description: 'See where the Great Sundering fits in the history of ancient Azeroth.' },
+      ],
+      atlasImage: '/src/adventure-pandaria.webp',
+    },
     places: [
       { ...pandaria, relationship: 'depicted' },
+      { id: 'vale-of-eternal-blossoms', label: 'Vale of Eternal Blossoms', path: '/mists-of-pandaria/pandaria/vale-of-eternal-blossoms/', relationship: 'depicted' },
       { ...jadeForest, relationship: 'depicted' },
       { id: 'krasarang-wilds', label: 'Krasarang Wilds', path: '/mists-of-pandaria/pandaria/krasarang-wilds/', relationship: 'depicted' },
+      { id: 'townlong-steppes', label: 'Townlong Steppes', path: '/mists-of-pandaria/pandaria/townlong-steppes/', relationship: 'contextual' },
       { id: 'kun-lai-summit', label: 'Kun-Lai Summit', path: '/mists-of-pandaria/pandaria/kun-lai-summit/', relationship: 'depicted' },
     ],
     relatedIds: ['li-lis-travel-journal', 'pearl-of-pandaria'],

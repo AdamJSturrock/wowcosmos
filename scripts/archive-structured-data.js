@@ -149,6 +149,11 @@ export function archiveWorkData({ origin, locale = DEFAULT_LOCALE, path, title, 
   const video = videoFields(work);
   const episodes = itemList(page, links, origin, locale, 'episodes');
   const type = video ? 'VideoObject' : episodes ? 'CreativeWorkSeries' : workType(work);
+  const series = work.feature && episodes;
+  if (series) {
+    episodes.name = archiveText('Watch the series', locale);
+    episodes.itemListOrder = schemaContext + '/ItemListOrderAscending';
+  }
   const actions = workActions(work, origin, locale);
   const entity = {
     '@type': type,
@@ -157,6 +162,10 @@ export function archiveWorkData({ origin, locale = DEFAULT_LOCALE, path, title, 
     name: title,
     description,
     mainEntityOfPage: { '@id': page['@id'] },
+    ...(series && {
+      image: page.primaryImageOfPage?.url,
+      hasPart: episodes.itemListElement.map(({ item }) => ({ '@id': item.url + '#video' })),
+    }),
     ...(work.credit ? { creditText: work.credit } : {}),
     ...(work.language ? { inLanguage: work.language } : {}),
     ...(work.series && !episodes ? {

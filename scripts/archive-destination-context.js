@@ -3,7 +3,10 @@ import { archiveText } from '../src/archives-copy.js';
 import { escape } from '../src/cartography.js';
 import { tr } from '../src/i18n.js';
 
-const worksByDestination = new Map(archiveWorks.map(work => [archiveDestinationPath(work), work]));
+const worksByDestination = new Map(archiveWorks.flatMap(work => [
+  [archiveDestinationPath(work), work],
+  ...(work.feature ? work.episodes : []).map(chapter => [chapter.url, work]),
+]));
 
 export function archiveContextForPath(path) {
   const work = worksByDestination.get(path);

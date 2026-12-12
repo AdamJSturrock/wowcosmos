@@ -1,3 +1,4 @@
+import { archiveWorkPath } from '../src/archives-catalog.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
 import { videosPath, videoWatchPath } from '../src/library-paths.js';
@@ -73,7 +74,8 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, opt
     : '';
   const books = renderWatchBooks(video, locale, optimizedCovers);
   const { work: archiveWork, exhibit } = archiveContextForPath(basePath);
-  const atlas = renderWatchAtlas(video, locale, archiveWork?.places);
+  const seriesPath = archiveWork?.feature ? archiveWorkPath(archiveWork.id, locale) : '';
+  const atlas = renderWatchAtlas(video, locale, seriesPath ? undefined : archiveWork?.places);
   const exhibitLink = renderArchiveExhibitLink(exhibit, locale);
   const watchNext = renderWatchNext(video, locale);
   const tours = renderWatchTours(video, locale);
@@ -104,6 +106,7 @@ export function renderVideoWatchPage(video, origin, locale = DEFAULT_LOCALE, opt
     duration: duration ? `PT${duration}S` : undefined,
     embedUrl,
     mainEntityOfPage: url,
+    isPartOf: seriesPath ? { '@id': new URL(seriesPath, origin).href + '#work' } : undefined,
     hasPart: hasClips ? validChapters.map(({ start, title }, index) => ({
       '@type': 'Clip',
       name: title,
@@ -141,7 +144,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     assets: '<link rel="stylesheet" href="/src/videos.css"><script type="module" src="/src/video-watch.js"></script>',
     body: `<article class="library-content video-watch" aria-labelledby="video-title">
       <header class="video-watch-heading">
-        <a class="library-back" href="${escape(localizePath(videosPath, locale))}"><span aria-hidden="true">←</span> ${escape(tr('Warcraft lore videos', locale))}</a>
+        <a class="library-back" href="${escape(seriesPath ? seriesPath + '#watch' : localizePath(videosPath, locale))}"><span aria-hidden="true">←</span> ${escape(tr(seriesPath ? archiveWork.title : 'Warcraft lore videos', locale))}</a>
         <h1 id="video-title">${escape(name)}</h1>
       </header>
       <div class="video-watch-layout${hasChapters ? ' video-watch-layout--chapters' : ''}">

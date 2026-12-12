@@ -1,10 +1,13 @@
+import { audioTourById } from '../src/audio-tours-data.js';
 import {
   archiveCollections, archiveCollectionPath, archiveDestinationPath, archiveExhibits, archiveExhibitPath,
   archivesPath, archiveWorkById, archiveWorkPath, archiveWorks, archiveWorksForCollection,
 } from '../src/archives-catalog.js';
 import { compareMachinima, machinimaSortLabels } from '../src/archives-machinima-order.js';
 import { archiveWorkThumbnail } from '../src/archive-work-thumbnail.js';
-import { bookPath } from '../src/library-paths.js';
+import { bookPath, tourPath } from '../src/library-paths.js';
+import { videoById, youtubeThumbUrl } from '../src/lore-videos.js';
+import { publisherVideoMetadata } from './video-watch-metadata.js';
 import { booksById } from './library-catalog.js';
 import { renderBookThumbnail } from './library-cover-sources.js';
 import { brandIcon } from '../src/brand-icons.js';
@@ -23,7 +26,6 @@ const readingByWork = {
   reunion: ['jaina-proudmoore-tides-of-war'],
   'tides-of-war-machinima': ['jaina-proudmoore-tides-of-war'],
   'li-lis-travel-journal': ['pearl-of-pandaria'],
-  'the-burdens-of-shaohao': ['exploring-azeroth-pandaria'],
   'warcraft-iii-campaign-history': ['arthas-rise-of-the-lich-king'],
 };
 
@@ -524,6 +526,106 @@ function workNotes(work) {
     .map((section, index) => ({ ...section, id: `archive-note-${/^[a-z0-9-]+$/.test(section.id) ? section.id : index + 1}` }));
 }
 
+function archiveClock(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function featureChapter(chapter, index, locale) {
+  const part = index === 0 ? archiveText('Prelude', locale)
+    : archiveText('Part {number}', locale).replace('{number}', new Intl.NumberFormat(locale).format(index));
+  return `<li><a class="archive-chapter" href="${escape(chapter.href)}">
+    <span class="archive-chapter-image">
+      <img src="${escape(youtubeThumbUrl(chapter.id))}" width="480" height="360" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">
+      <span aria-hidden="true">${brandIcon('play', { size: 18 })}</span>
+      ${chapter.duration ? `<time datetime="PT${chapter.duration}S">${archiveClock(chapter.duration)}</time>` : ''}
+    </span>
+    <span class="archive-chapter-copy"><span class="archive-feature-label">${escape(part)}</span>
+      <strong>${escape(chapter.title)}</strong><span>${escape(tr(chapter.description, locale))}</span>
+    </span>
+  </a></li>`;
+}
+
+function renderArchiveFeature({ work, title, summary, breadcrumb, chapters, related, exhibits, locale }) {
+  const { feature } = work;
+  const audio = audioTourById.get(feature.audio.id);
+  const read = feature.books.flatMap(({ id, title: bookTitle, description }) => {
+    const book = booksById.get(id);
+    return book ? [`<li><a href="${escape(bookPath(id, locale))}">
+      <span class="archive-feature-book-cover">${renderBookThumbnail(book) || brandIcon('scroll', { size: 24 })}</span>
+      <span><strong>${escape(tr(bookTitle, locale))}</strong><span>${escape(tr(description, locale))}</span></span>
+      <span class="archive-arrow" aria-hidden="true">→</span>
+    </a></li>`] : [];
+  });
+  const atlas = work.places.map(place => `<li><a href="${escape(linkUrl(place.path, locale))}">${escape(tr(place.label, locale))}<span aria-hidden="true">→</span></a></li>`);
+  const jumpLinks = [
+    ['watch', 'Watch the series'], ...(audio ? [['listen', 'Listen']] : []),
+    ['read', 'Read'], ['map', 'Explore the map'],
+  ].map(([id, label]) => ({ id, label }));
+  const relatedStories = related.filter(item => !item.destinations?.some(destination =>
+    feature.books.some(book => bookPath(book.id) === destination.url)));
+  return `<article class="archive-feature">
+    <header class="archive-feature-hero">
+      <div class="archive-shell">${breadcrumb}
+        <div class="archive-feature-lead">
+          <div class="archive-feature-intro">
+            <p class="archive-feature-label">${[archiveText('Animated series', locale), work.credit, work.year].map(escape).join(' <span aria-hidden="true">·</span> ')}</p>
+            <h1>${escape(title)}</h1>
+            <p class="archive-feature-deck"${locale !== work.language && summary === work.description ? ` lang="${escape(work.language)}"` : ''}>${escape(summary)}</p>
+            ${action(chapters[0].href, archiveText('Start with the prelude', locale), { icon: 'play', primary: true })}
+          </div>
+          <div class="archive-feature-portrait">${art(work.image, { eager: true })}</div>
+        </div>
+      </div>
+    </header>
+    <div class="archive-shell">
+      <div class="archive-feature-jumps">${detailContents(jumpLinks, locale)}</div>
+      <section class="archive-feature-section" id="watch" aria-labelledby="archive-watch-title">
+        <div class="archive-feature-heading"><h2 id="archive-watch-title">${escape(archiveText('Watch the series', locale))}</h2>
+          <span>${escape(archiveText('{count} films', locale).replace('{count}', new Intl.NumberFormat(locale).format(chapters.length)))}</span></div>
+        <ol class="archive-chapters" role="list">${chapters.map((chapter, index) => featureChapter(chapter, index, locale)).join('')}</ol>
+      </section>
+      ${audio ? `<section class="archive-feature-section" id="listen" aria-labelledby="archive-listen-title">
+        <div class="archive-listen">
+          <div class="archive-listen-art">${art(feature.audio.image)}</div>
+          <div class="archive-listen-copy">
+            <p class="archive-feature-label">${brandIcon('headphones', { size: 17 })}${escape(archiveText('WoWCosmos audio tour', locale))}</p>
+            <h2 id="archive-listen-title">${escape(tr(audio.title, locale))}</h2>
+            <p>${escape(tr(feature.audio.description, locale))}</p>
+            ${action(tourPath(audio.id, locale), archiveText('Listen to the tour', locale))}
+          </div>
+        </div>
+      </section>` : ''}
+      <div class="archive-feature-library archive-feature-section">
+        <section id="read" aria-labelledby="archive-read-title">
+          <h2 id="archive-read-title">${escape(archiveText('Further reading', locale))}</h2>
+          <ul class="archive-feature-books">
+            ${read.join('')}
+            ${relatedStories.map(item => `<li><a href="${escape(archiveDestinationPath(item, locale))}">
+              <span class="archive-feature-book-cover">${brandIcon(archiveKindIcon(item.kind), { size: 24 })}</span>
+              <span><strong>${escape(tr(item.title, locale))}</strong><span>${escape(tr(item.description, locale))}</span></span>
+              <span class="archive-arrow" aria-hidden="true">→</span>
+            </a></li>`).join('')}
+          </ul>
+        </section>
+        <section id="map" aria-labelledby="archive-map-title">
+          <h2 id="archive-map-title">${escape(archiveText('Explore the map', locale))}</h2>
+          <div class="archive-map-art">${art(feature.atlasImage)}</div>
+          <ul class="archive-map-links">${atlas.join('')}</ul>
+        </section>
+      </div>
+      ${exhibits.length ? `<section class="archive-feature-section archive-feature-exhibits" aria-labelledby="archive-in-exhibit">
+        <h2 id="archive-in-exhibit">${escape(archiveText('Continue the exhibit', locale))}</h2>
+        <ul class="archive-feature-exhibit-links">${exhibits.map(exhibit => `<li>
+          <a href="${escape(archiveExhibitPath(exhibit.id, locale))}">
+            <span><strong>${escape(archiveText(exhibit.title, locale))}</strong><span>${escape(archiveText(exhibit.description, locale))}</span></span>
+            <span class="archive-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>`).join('')}</ul>
+      </section>` : ''}
+    </div>
+  </article>`;
+}
+
 export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
   const title = archiveText(work.title, locale);
   const summary = tr(work.description, locale);
@@ -535,6 +637,12 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
     { title },
   ], locale);
   const video = (work.destinations || []).find(destination => destination.type === 'watch' && /^[A-Za-z0-9_-]{11}$/.test(destination.videoId ?? ''));
+  const chapters = work.feature ? (work.episodes || []).filter(chapter => videoById.has(chapter.id)).map(chapter => ({
+    ...chapter,
+    title: archiveText(chapter.title, locale),
+    href: linkUrl(chapter.url, locale),
+    duration: publisherVideoMetadata[chapter.id]?.durationSeconds,
+  })) : [];
   const episodes = (work.episodes || []).map(episode => ({
     title: tr(episode.title, locale), summary: tr(episode.description, locale), href: linkUrl(episode.url, locale),
   })).filter(episode => episode.href);
@@ -558,6 +666,17 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
     .filter(book => book && !relatedPaths.has(bookPath(book.id, locale)));
   const exhibits = archiveExhibits.filter(exhibit => work.editorial?.exhibitIds?.includes(exhibit.id)
     || exhibit.steps.some(step => step.workId === work.id));
+  if (chapters.length) {
+    const path = archiveWorkPath(work.id);
+    return renderPage({
+      origin, locale, path, title, summary, image: work.image,
+      linkedData: archiveWorkData({
+        origin, locale, path, title, description: summary, work, collection, image: work.image,
+        links: chapters.map(chapter => ({ path: chapter.href, title: chapter.title })),
+      }),
+      body: renderArchiveFeature({ work, title, summary, breadcrumb, chapters, related, exhibits, locale }),
+    });
+  }
   const metadata = workMetadata(work, locale);
   const creator = work.creatorId && /^[a-z0-9-]+$/.test(work.creatorId)
     ? action(localizePath('/community/#creator-' + work.creatorId, locale), archiveText('Creator profile', locale), { icon: 'globe' })
