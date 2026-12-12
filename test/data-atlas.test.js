@@ -5,6 +5,7 @@ import { buildDataAtlasReports } from '../scripts/data-atlas-reports.js';
 import { renderDataAtlasPage } from '../scripts/data-atlas-page.js';
 import { renderSiteHeader } from '../scripts/site-nav.js';
 import { siteDiscovery } from '../scripts/site-discovery.js';
+import { expansions } from '../src/expansion-timeline.js';
 import { dataAtlasPath } from '../src/library-paths.js';
 
 const origin = 'https://example.com';
@@ -62,6 +63,53 @@ test('the growth chart includes the full expansion comparison before enhancement
   const html = renderDataAtlasPage(origin, [report]);
   assert.equal([...html.matchAll(/data-atlas-chart-row=/g)].length, report.rows.length);
   assert.ok(html.includes('Dungeon and raid entries by expansion'));
+  assert.match(html, /data-atlas-value="2004">2004<\/td>/);
+  assert.doesNotMatch(html, /2,004/);
+  assert.match(html, /data-atlas-chart-split-key="dungeons"/);
+  for (const row of report.rows) assert.equal(row.entries, row.dungeons + row.raids);
+  assert.ok(reports.find(report => report.id === 'patch-by-patch').rows.every(row => /^\d{4}$/.test(row.year)));
+});
+
+test('quest highlights cover every expansion and open era-specific quest records', () => {
+  const report = reports.find(report => report.id === 'quests-by-expansion');
+  const expansionNames = [...new Set(report.rows.map(row => row.expansion))];
+  assert.deepEqual(expansionNames, expansions.map(era => era.name));
+  const ids = new Set();
+  for (const row of report.rows) {
+    const link = new URL(row.href, origin);
+    const id = link.searchParams.get('quest');
+    assert.match(id, /^\d+$/);
+    assert.ok(!ids.has(id));
+    assert.ok(link.hash.includes('/') && !link.hash.endsWith('/world'));
+    ids.add(id);
+  }
+});
+
+test('Quest Country joins quest IDs to local pins and keeps unknown coverage out of the chart', async () => {
+  const report = reports.find(report => report.id === 'quest-country');
+  const retail = report.rows.find(row => row.edition === 'Retail' && row.zone === 'Eversong Woods');
+  const { quests } = JSON.parse(await readFile(new URL('../src/gathering/quests-retail.json', import.meta.url), 'utf8'));
+  const { zones } = JSON.parse(await readFile(new URL('../src/gathering/pois-retail.json', import.meta.url), 'utf8'));
+  const pins = zones['eversong-woods'].pois.filter(pin => pin.t === 'quest');
+  const linkedIds = new Set(pins.flatMap(pin => (pin.q || []).map(quest => quest[2])));
+  assert.equal(retail.mapped, Object.entries(quests).filter(([id, quest]) => quest.z === 'eversong-woods' && linkedIds.has(Number(id))).length);
+  assert.equal(retail.mapped + retail.withoutLocalPin, retail.quests);
+  assert.notEqual(retail.mapped, pins.length);
+  const chartRows = [...renderDataAtlasPage(origin, [report]).matchAll(/data-atlas-chart-row="(\d+)"/g)];
+  assert.ok(chartRows.length > 0);
+  for (const [, index] of chartRows) {
+    assert.equal(report.rows[index].edition, 'Retail');
+    assert.ok(Number.isFinite(report.rows[index].mapped));
+  }
+});
+
+test('the Retail Barrens row compares both zones against the original ID set', () => {
+  const { rows } = reports.find(report => report.id === 'barrens-quest-records');
+  const combined = rows.find(row => row.label === 'Both Barrens zones · Retail');
+  const sides = rows.filter(row => /^(Northern|Southern) Barrens/.test(row.label));
+  assert.equal(combined.quests, sides.reduce((sum, row) => sum + row.quests, 0));
+  assert.equal(combined.classicMatches, sides.reduce((sum, row) => sum + row.classicMatches, 0));
+  assert.equal(combined.otherIds + combined.classicMatches, combined.quests);
 });
 
 test('the reports are present in server-rendered HTML and site discovery', () => {

@@ -150,7 +150,7 @@ export const populationReports = [
     id: 'city-populations',
     title: 'The Population Atlas',
     group: 'population',
-    description: 'How many people might call Stormwind, Suramar, or a port like Ratchet home? Compare modeled ranges for permanent residents in each settlement and era.',
+    description: 'Explore fan estimates of permanent residents, from Stormwind to Ratchet. The ranges reflect different assumptions about neighborhood size and density.',
     method: `Each range multiplies a low and high residential-quarter scenario by a density band, then rounds outward. The assumed residents per quarter are ${scenarioBands}. A quarter is a modeled neighborhood. The ranges reflect each city’s role and layout, with broad allowances for homes beyond the playable streets. The model excludes visitors, temporary forces, and the surrounding region. Both inputs are assumptions. The bounds express scenario uncertainty.`,
     columns: [
       { key: 'city', label: 'Settlement' },
@@ -161,9 +161,10 @@ export const populationReports = [
       { key: 'inputs', label: 'Model assumptions' },
       { key: 'basis', label: 'Lore and layout' },
     ],
-    rows: settlements.map(estimateSettlement).sort((a, b) => b.midpoint - a.midpoint || a.city.localeCompare(b.city, 'en-GB')),
-    chart: { labelKey: 'city', valueKey: 'midpoint', lowKey: 'low', highKey: 'high', contextKey: 'era', title: 'Estimated residents by settlement' },
+    rows: settlements.map(estimateSettlement).sort((a, b) => a.city.localeCompare(b.city, 'en-GB')),
+    chart: { labelKey: 'city', valueKey: 'midpoint', lowKey: 'low', highKey: 'high', contextKey: 'era', title: 'Modeled ranges for permanent residents', fixedScale: true },
     filter: { key: 'region', label: 'Region' },
+    related: { title: 'City histories', links: [{ label: 'Cities in Upheaval', href: '/data/#cities-in-upheaval' }] },
   },
   {
     id: 'cities-in-upheaval',

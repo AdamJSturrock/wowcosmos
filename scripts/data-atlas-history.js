@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { expansions, expansionById, foreverExpansion } from '../src/expansion-timeline.js';
 import { instanceById, instanceCatalog } from '../src/instances-data.js';
 import { ALL_TIMELINE_EVENTS } from '../src/launch-events-data.js';
+import { shardForState } from '../src/gathering.js';
 import { atlasRootPath } from '../src/library-paths.js';
 import { atlasPath, canonicalSocialEntries, eventAtlasPath } from '../src/social-catalog.js';
 import { retailTransitRoutes, routes, stops } from '../src/travel.js';
@@ -70,39 +71,147 @@ const barrensQuestScopes = [
   { shard: 'retail', place: 'southern-barrens', era: retailNow.id, label: 'Southern Barrens · Retail' },
 ];
 
-async function buildBarrensQuestReport() {
+async function loadQuestCatalogues() {
   const shardNames = [...new Set(barrensQuestScopes.map(scope => scope.shard))];
-  const questEntries = new Map(await Promise.all(shardNames.map(async shard => {
+  return new Map(await Promise.all(shardNames.map(async shard => {
     const file = new URL('../src/gathering/quests-' + shard + '.json', import.meta.url);
     const { quests } = JSON.parse(await readFile(file, 'utf8'));
-    return [shard, Object.entries(quests)];
+    return [shard, quests];
   })));
+}
 
+function buildBarrensQuestReport(questCatalogues) {
   const scopedQuestIds = ({ shard, place }) => (
-    questEntries.get(shard).filter(([, quest]) => quest.z === place).map(([id]) => id)
+    Object.entries(questCatalogues.get(shard)).filter(([, quest]) => quest.z === place).map(([id]) => id)
   );
   const classicQuestIds = new Set(scopedQuestIds(barrensQuestScopes[0]));
   return {
     id: 'barrens-quest-records',
     title: 'The Barrens quest census',
     group: 'history',
-    description: 'Compare cataloged quest IDs in the original savanna, the northern and southern zones in Retail, and the Forever version.',
-    method: 'Each quest ID is counted in its catalog’s primary zone. Classic matches share an ID with a quest assigned to the Classic Barrens. The Retail records also reflect changes after Cataclysm. Coverage varies by edition.',
+    description: 'See which quest IDs the original Barrens shares with later atlas catalogs, including the two Retail zones.',
+    method: 'The Classic Barrens supplies the comparison set. A match means the same ID is indexed in both records. Retail combines both Barrens zones and includes later game updates. Atlas coverage varies by edition.',
     columns: [
       { key: 'label', label: 'Zone and edition' },
       { key: 'quests', label: 'Quest records', numeric: true },
-      { key: 'classicMatches', label: 'Matching Classic IDs', numeric: true },
+      { key: 'classicMatches', label: 'Matching Classic Barrens IDs', numeric: true },
+      { key: 'otherIds', label: 'Other quest IDs', numeric: true },
+      { key: 'classicShare', label: 'Classic IDs matched (%)', numeric: true },
     ],
-    chart: { labelKey: 'label', valueKey: 'quests', unit: 'quest records' },
-    rows: barrensQuestScopes.map(scope => {
-      const ids = scopedQuestIds(scope);
+    chart: {
+      labelKey: 'label', valueKey: 'quests', title: 'Overlap with the Classic Barrens',
+      splitKey: 'classicMatches', legend: ['Matching Classic Barrens IDs', 'Other quest IDs'],
+    },
+    related: { title: 'Before and after', links: [
+      { label: 'What the Shattering did to the Barrens', href: '/data/#shattering-of-the-barrens' },
+    ] },
+    rows: [
+      ...barrensQuestScopes.slice(0, 3).map(scope => ({
+        label: scope.label, ids: scopedQuestIds(scope), href: placeHref(scope.place, scope.era),
+      })),
+      { label: 'Both Barrens zones · Retail', ids: barrensQuestScopes.slice(3).flatMap(scopedQuestIds) },
+      ...barrensQuestScopes.slice(3).map(scope => ({
+        label: scope.label, ids: scopedQuestIds(scope), href: placeHref(scope.place, scope.era),
+      })),
+    ].map(({ label, ids, href }) => {
+      const classicMatches = ids.filter(id => classicQuestIds.has(id)).length;
       return {
-        label: scope.label,
-        quests: ids.length,
-        classicMatches: ids.filter(id => classicQuestIds.has(id)).length,
-        href: placeHref(scope.place, scope.era),
+        label, href, quests: ids.length, classicMatches,
+        otherIds: ids.length - classicMatches,
+        classicShare: classicQuestIds.size ? Math.round(1000 * classicMatches / classicQuestIds.size) / 10 : null,
       };
     }),
+  };
+}
+
+const expansionQuestHighlights = {
+  classic: [
+    [783, 'Begin your training in Northshire.'],
+    [65, 'Follow the Defias investigation from Sentinel Hill to Lakeshire.'],
+  ],
+  'burning-crusade': [
+    [10120, 'Carry orders from the Dark Portal to the Horde camp in Hellfire Peninsula.'],
+    [10141, 'Report to the Alliance supply caravan outside Honor Hold.'],
+  ],
+  wrath: [
+    [11153, 'Break the pirate blockade in Howling Fjord.'],
+    [11559, 'Trade with the Winterfin murlocs in Borean Tundra.'],
+  ],
+  cataclysm: [
+    [25316, 'Fly into Mount Hyjal and meet Ysera.'],
+    [25924, 'Board the Horde ship bound for Vashj’ir.'],
+  ],
+  mists: [
+    [29553, 'Search for Admiral Taylor in the Jade Forest.'],
+    [29617, 'Meet Lin Tenderpaw at Tian Monastery.'],
+  ],
+  warlords: [
+    [33059, 'Witness a vision of Karabor in Shadowmoon Valley.'],
+    [32783, 'Find Ga’nar in Frostfire Ridge.'],
+  ],
+  legion: [
+    [44663, 'Witness Dalaran move to the Broken Isles.'],
+    [38834, 'Join the Illidari in Azsuna.'],
+  ],
+  'battle-for-azeroth': [
+    [46957, 'Ride with Princess Talanji through Zuldazar.'],
+    [47189, 'Open the scouting map in Boralus.'],
+  ],
+  shadowlands: [
+    [60152, 'Tour Oribos, the city at the crossroads of the Shadowlands.'],
+    [60156, 'Open the gateway from Oribos to Bastion.'],
+  ],
+  dragonflight: [
+    [65436, 'Meet Wrathion in Stormwind before the expedition.'],
+    [72266, 'Find Sendrax in the Waking Shores.'],
+  ],
+  'the-war-within': [
+    [78529, 'Find survivors in the wreckage on the Isle of Dorn.'],
+    [78533, 'Fight the nerubians on the shore of Khaz Algar.'],
+  ],
+  midnight: [
+    [86837, 'Ask Arator to meet Faol at the Sunwell.'],
+    [86708, 'Meet Lady Liadrin at the Amani Pass.'],
+  ],
+};
+
+function buildExpansionQuestReport(questCatalogues) {
+  const rows = expansions.flatMap(era => {
+    const edition = era.edition || 'retail';
+    const quests = questCatalogues.get(shardForState(edition, era).id);
+    return (expansionQuestHighlights[era.id] || []).map(([id, story]) => {
+      const quest = quests[id];
+      if (!quest) throw new Error(`Missing atlas quest highlight ${id} for ${era.id}`);
+      const paths = [
+        atlasPath('zone', quest.z, edition, era),
+        atlasPath('zone', quest.s?.[1], edition, era),
+        atlasPath('region', quest.z, edition, era),
+      ];
+      const path = paths.find(path => !path.endsWith('/world'));
+      if (!path) throw new Error(`Missing era map for quest highlight ${id}`);
+      return {
+        quest: quest.n,
+        expansion: era.name,
+        faction: { A: 'Alliance', H: 'Horde', N: 'Both factions' }[quest.f] ?? null,
+        story,
+        href: `${atlasRootPath}?quest=${id}${path}`,
+      };
+    });
+  });
+  return {
+    id: 'quests-by-expansion',
+    title: 'Quest highlights by expansion',
+    group: 'history',
+    description: 'Pick an expansion to revisit quests introduced in that era, from the Defias investigation to Midnight’s Sunwell campaign.',
+    method: 'Selected quests from the original game and each expansion cycle. Choose a quest to open its atlas record. Availability can vary by faction and game version.',
+    columns: [
+      { key: 'quest', label: 'Quest' },
+      { key: 'expansion', label: 'Expansion' },
+      { key: 'faction', label: 'Faction' },
+      { key: 'story', label: 'What happens' },
+    ],
+    filter: { key: 'expansion', label: 'Expansion', options: expansions.map(era => era.name), defaultValue: retailNow.name },
+    rows,
   };
 }
 
@@ -121,7 +230,7 @@ function buildExpansionGrowth() {
     catalogTotal += entries;
     return {
       era: era.name,
-      year: era.year,
+      year: String(era.year),
       entries,
       dungeons,
       raids,
@@ -131,19 +240,19 @@ function buildExpansionGrowth() {
   });
   return {
     id: 'how-wow-grew',
-    title: 'How WoW grew',
+    title: 'Raids and dungeons by expansion',
     group: 'history',
-    description: 'Compare the dungeon and raid entries assigned to each original expansion cycle, from the 2004 game through Midnight.',
-    method: 'Each atlas instance entry belongs to one original expansion cycle. Remakes with their own entries count separately. The running catalog total includes earlier versions of instances. Launch-day, day-90 and playable totals require dated snapshots with comparable coverage.',
+    description: 'See how each expansion’s dungeon and raid catalog compares, from the original game through Midnight.',
+    method: 'Each atlas instance entry belongs to one original expansion cycle. Remakes with their own entries count separately. The cumulative count includes earlier versions recorded in the atlas. Midnight reflects the catalog so far.',
     columns: [
       { key: 'era', label: 'Expansion' },
       { key: 'year', label: 'Release year' },
       { key: 'entries', label: 'Atlas entries', numeric: true },
       { key: 'dungeons', label: 'Dungeons', numeric: true },
       { key: 'raids', label: 'Raids', numeric: true },
-      { key: 'catalogTotal', label: 'Running catalog total', numeric: true },
+      { key: 'catalogTotal', label: 'Cumulative atlas entries', numeric: true },
     ],
-    chart: { labelKey: 'era', valueKey: 'entries', contextKey: 'year', limit: rows.length, title: 'Dungeon and raid entries by expansion' },
+    chart: { labelKey: 'era', valueKey: 'entries', contextKey: 'year', limit: rows.length, title: 'Dungeon and raid entries by expansion', splitKey: 'dungeons', legend: ['Dungeons', 'Raids'] },
     rows,
   };
 }
@@ -151,7 +260,7 @@ function buildExpansionGrowth() {
 function buildPatchLedger() {
   const events = ALL_TIMELINE_EVENTS.map(event => ({
     title: event.title,
-    year: event.year,
+    year: String(event.year),
     patch: event.patch,
     edition: expansionById.get(event.expansionId)?.name,
     headline: event.subtitle || 'World event',
@@ -159,7 +268,7 @@ function buildPatchLedger() {
   }));
   events.push({
     title: 'The Shattering of Azeroth',
-    year: 2010,
+    year: '2010',
     patch: '4.0.3a',
     edition: 'Cataclysm',
     headline: 'Kalimdor and the Eastern Kingdoms changed in the pre-expansion patch.',
@@ -338,18 +447,17 @@ const journeyExamples = [
 function buildTransitJourneys(arcs) {
   return {
     id: 'transit-journeys',
-    title: 'How many connections across Azeroth?',
+    title: 'Example journeys',
     group: 'geography',
     description: 'Compare boarding counts for journeys within the atlas transport network, including trips that cross the Great Sea.',
-    method: 'Routes minimize the number of services boarded. Each transfer uses a shared stop name. The model covers the listed transport services, so walking between different stops, waiting times and travel times are outside its scope.',
+    method: 'Routes minimize the number of services boarded. Each transfer uses a shared stop name. Only faction-accessible routes listed below are used. Walks between stops, flight paths, waits and travel time are outside the routing model.',
     columns: [
       { key: 'journey', label: 'Journey' },
       { key: 'edition', label: 'Edition' },
       { key: 'legs', label: 'Services boarded', numeric: true },
       { key: 'via', label: 'Transfer stops' },
     ],
-    filter: { key: 'edition', label: 'Edition' },
-    chart: { labelKey: 'journey', valueKey: 'legs', unit: 'services' },
+    filter: { key: 'edition', label: 'Edition', defaultValue: 'Retail' },
     rows: journeyExamples.flatMap(([edition, faction, from, to]) => {
       const eligible = arcs.filter(arc => (
         arc.edition.edition === edition && (arc.faction === faction || arc.faction === 'neutral')
@@ -379,10 +487,9 @@ function buildTravelReports() {
     hub.modes.add(modeLabels[mode]);
   }
   return [
-    buildTransitJourneys(arcs),
     {
       id: 'transit-hubs',
-      title: 'The best-connected transit hubs',
+      title: 'Direct connections by departure point',
       group: 'geography',
       description: 'Rank departure points by how many distinct destinations they reach directly in the atlas transport network.',
       method: 'Each hub groups the named departures in its edition. Services to the same named arrival point count once. Capital portals are counted as outbound links. The atlas network covers selected ships, aerial routes, tram and portals.',
@@ -392,8 +499,8 @@ function buildTravelReports() {
         { key: 'connections', label: 'Direct destinations', numeric: true },
         { key: 'modes', label: 'Transport' },
       ],
-      filter: { key: 'edition', label: 'Edition' },
-      chart: { labelKey: 'hub', valueKey: 'connections', unit: 'destinations' },
+      filter: { key: 'edition', label: 'Edition', defaultValue: 'Retail' },
+      chart: { labelKey: 'hub', valueKey: 'connections', unit: 'destinations', title: 'Direct destinations within the atlas network' },
       rows: [...hubs.values()]
         .sort((a, b) => b.destinations.size - a.destinations.size || a.place.name.localeCompare(b.place.name, 'en'))
         .map(({ place, edition, destinations, modes }) => ({
@@ -427,13 +534,16 @@ function buildTravelReports() {
         href: placeHref(from.zone, edition.id),
       })),
     },
+    buildTransitJourneys(arcs),
   ];
 }
 
 export async function buildHistoryReports() {
+  const questCatalogues = await loadQuestCatalogues();
   return [
+    buildExpansionQuestReport(questCatalogues),
     buildBarrensReport(),
-    await buildBarrensQuestReport(),
+    buildBarrensQuestReport(questCatalogues),
     buildExpansionGrowth(),
     buildPatchLedger(),
     buildEraPlacesReport(),

@@ -8,10 +8,10 @@ const pageDescription = 'Explore World of Warcraft through its quests, raids, ci
 const heroImage = '/src/data-atlas-observatory.webp';
 const formatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const groups = [
-  { id: 'census', title: 'World census', icon: 'layers', description: 'Count what each edition has in its quests, loot, and encounters.' },
-  { id: 'population', title: 'City populations', icon: 'crown', description: 'Explore who might live in Azeroth’s capitals, ports, and strongholds.' },
-  { id: 'history', title: 'Through the eras', icon: 'timer', description: 'Trace how expansions and patches reshaped the world.' },
-  { id: 'geography', title: 'Maps and travel', icon: 'compass-needle', description: 'Follow the routes, hubs, and places that connect Azeroth.' },
+  { id: 'history', title: 'Expansions and patches', icon: 'timer', description: 'Revisit the quests, instances, and events that shaped each era.' },
+  { id: 'geography', title: 'Maps and travel', icon: 'compass-needle', description: 'Find quest zones, transport routes, and places that changed.' },
+  { id: 'census', title: 'Atlas catalog', icon: 'layers', description: 'See which quest, NPC, and loot records the atlas covers.' },
+  { id: 'population', title: 'City lore and estimates', icon: 'crown', description: 'Explore what happened to Azeroth’s cities and how large they might be.' },
   { id: 'signals', title: 'Data lab', icon: 'gyroscope', description: 'Bring your own data and explore it in your browser.' },
 ];
 
@@ -23,12 +23,11 @@ function reportLink(report) {
   return `#${escape(report.id)}`;
 }
 
-function renderFeature(report, label, description, icon, variant) {
+function renderFeature(report, description, icon, variant) {
   if (!report) return '';
   return `<a class="data-atlas-feature data-atlas-feature-${variant}" href="${reportLink(report)}">
     <span class="data-atlas-feature-icon">${brandIcon(icon, { size: 29 })}</span>
     <span class="data-atlas-feature-copy">
-      <span class="data-atlas-kicker">${escape(label)}</span>
       <strong>${escape(report.title)}</strong>
       <span class="data-atlas-feature-description">${escape(description)}</span>
     </span>
@@ -56,8 +55,8 @@ function chartMarks(rows, chart, contextKey) {
     const value = row[chart.valueKey];
     const low = hasRange ? row[chart.lowKey] : value;
     const high = hasRange ? row[chart.highKey] : value;
-    if (!label || !Number.isFinite(low) || !Number.isFinite(high) || low > high) return [];
-    return [{ index, label, low, high, context: row[contextKey], href: row.href }];
+    if (!label || (chart.splitKey && !Number.isFinite(row[chart.splitKey])) || !Number.isFinite(low) || !Number.isFinite(high) || low > high) return [];
+    return [{ index, label, low, high, context: row[contextKey], href: row.href, split: row[chart.splitKey] }];
   });
 }
 
@@ -67,10 +66,14 @@ function renderChart({ chart, rows, id, filter }) {
   const marks = chartMarks(rows, chart, contextKey);
   if (!marks.length) return '';
   const limit = chart.limit ?? 9;
-  const visibleMarks = marks.slice(0, limit);
+  const scopedMarks = filter?.defaultValue == null
+    ? marks
+    : marks.filter(mark => rows[mark.index][filter.key] === filter.defaultValue);
+  const visibleMarks = scopedMarks.slice(0, limit);
+  const scaleMarks = chart.fixedScale ? marks : scopedMarks;
   const hasRange = Boolean(chart.lowKey && chart.highKey);
-  const minimum = Math.min(0, ...visibleMarks.map(mark => mark.low));
-  const maximum = Math.max(0, ...visibleMarks.map(mark => mark.high));
+  const minimum = Math.min(0, ...scaleMarks.map(mark => mark.low));
+  const maximum = Math.max(0, ...scaleMarks.map(mark => mark.high));
   const distance = maximum - minimum || 1;
   const position = value => 100 * (value - minimum) / distance;
   const unit = chart.unit ? ` (${escape(chart.unit)})` : '';
@@ -79,22 +82,30 @@ function renderChart({ chart, rows, id, filter }) {
   const config = [
     ['label-key', chart.labelKey], ['value-key', chart.valueKey], ['low-key', chart.lowKey],
     ['high-key', chart.highKey], ['context-key', contextKey], ['limit', limit],
+    ['split-key', chart.splitKey], ['fixed-scale', chart.fixedScale],
   ].filter(([, value]) => value != null).map(([key, value]) => ` data-atlas-chart-${key}="${escape(value)}"`).join('');
 
-  return `<figure class="data-atlas-chart${hasRange ? ' data-atlas-chart-range' : ''}" data-atlas-chart${config} aria-labelledby="${escape(id)}-chart-title">
+  return `<figure class="data-atlas-chart${hasRange ? ' data-atlas-chart-range' : ''}" data-atlas-chart${config} aria-labelledby="${escape(id)}-chart-title"${chart.legend ? ` aria-describedby="${escape(id)}-chart-legend"` : ''}>
     <figcaption id="${escape(id)}-chart-title">
       <strong>${escape(caption)}${unit}</strong>
-      <span data-atlas-chart-count>${marks.length > visibleMarks.length ? `First ${number(visibleMarks.length)} of ${number(marks.length)} chartable records` : ''}</span>
+      <span class="data-atlas-chart-scope" data-atlas-chart-scope${filter?.defaultValue ? '' : ' hidden'}>${escape(filter?.defaultValue ?? '')}</span>
+      <span data-atlas-chart-count${scopedMarks.length > visibleMarks.length ? '' : ' hidden'}>Showing ${number(visibleMarks.length)} of ${number(scopedMarks.length)}</span>
     </figcaption>
+    ${marks.length > limit ? `<button class="data-atlas-action data-atlas-chart-toggle" type="button" aria-expanded="false" aria-controls="${escape(id)}-chart-list" data-atlas-chart-toggle hidden>Show all</button>` : ''}
+    ${chart.legend ? `<div class="data-atlas-chart-legend" id="${escape(id)}-chart-legend">${chart.legend.map(label =>
+      `<span>${escape(label)}</span>`
+    ).join('')}</div>` : ''}
     <div class="data-atlas-chart-scale" aria-hidden="true"><span data-atlas-chart-min>${number(minimum)}</span><span data-atlas-chart-max>${number(maximum)}</span></div>
-    <ul data-atlas-chart-list>${visibleMarks.map(mark => {
+    <ul id="${escape(id)}-chart-list" data-atlas-chart-list>${visibleMarks.map(mark => {
       const start = hasRange ? mark.low : Math.min(mark.low, 0);
       const end = hasRange ? mark.high : Math.max(mark.high, 0);
-      const values = hasRange && mark.low !== mark.high ? `${number(mark.low)}–${number(mark.high)}` : number(mark.high);
+      const values = Number.isFinite(mark.split) ? `${number(mark.split)} + ${number(mark.high - mark.split)}`
+        : hasRange && mark.low !== mark.high ? `${number(mark.low)}–${number(mark.high)}` : number(mark.high);
+      const splitStyle = Number.isFinite(mark.split) && mark.high > 0 ? `--chart-split:${100 * mark.split / mark.high}%;` : '';
       return `<li class="data-atlas-mark" data-atlas-chart-row="${mark.index}">
         <span class="data-atlas-mark-name">${safeLink(mark.href) ? `<a class="data-atlas-mark-link" href="${escape(mark.href)}">${escape(mark.label)}</a>` : escape(mark.label)}${mark.context == null ? '' : `<small class="data-atlas-mark-context">${escape(mark.context)}</small>`}</span>
         <span class="data-atlas-mark-value">${values}</span>
-        <span class="data-atlas-track" aria-hidden="true" style="--chart-zero:${position(0)}%"><span style="--chart-start:${position(start)}%;--chart-width:${position(end) - position(start)}%"></span></span>
+        <span class="data-atlas-track" aria-hidden="true" style="--chart-zero:${position(0)}%"><span style="${splitStyle}--chart-start:${position(start)}%;--chart-width:${position(end) - position(start)}%"></span></span>
       </li>`;
     }).join('')}</ul>
   </figure>`;
@@ -118,11 +129,13 @@ function renderRow(report, row, index) {
 
 function renderFilter(report) {
   if (!report.filter) return '';
-  const options = [...new Set(report.rows.map(row => row[report.filter.key]).filter(value => value != null && value !== ''))]
-    .map(value => String(value)).sort((left, right) => left.localeCompare(right, 'en'));
+  const values = [...new Set(report.rows.map(row => row[report.filter.key]).filter(value => value != null && value !== ''))].map(String);
+  const options = report.filter.options
+    ? report.filter.options.filter(value => values.includes(value))
+    : values.sort((left, right) => left.localeCompare(right, 'en'));
   if (!options.length) return '';
   return `<label data-atlas-filter-control hidden>${escape(report.filter.label)}
-    <select data-atlas-filter><option value="">All</option>${options.map(option => `<option value="${escape(option)}">${escape(option)}</option>`).join('')}</select>
+    <select data-atlas-filter><option value="">All</option>${options.map(option => `<option value="${escape(option)}"${option === report.filter.defaultValue ? ' selected' : ''}>${escape(option)}</option>`).join('')}</select>
   </label>`;
 }
 
@@ -145,6 +158,18 @@ function renderBarrensComparison(report) {
   </div>`;
 }
 
+function renderRelated(related) {
+  if (!related?.links.length) return '';
+  const title = escape(related.title);
+  const links = `<ul>${related.links.filter(link => safeLink(link.href)).map(link =>
+    `<li><a href="${escape(link.href)}">${escape(link.label)}</a></li>`
+  ).join('')}</ul>`;
+  if (related.links.length > 8) {
+    return `<details class="data-atlas-related"><summary>${title}</summary>${links}</details>`;
+  }
+  return `<div class="data-atlas-related"><h4>${title}</h4>${links}</div>`;
+}
+
 function renderReport(report) {
   const id = escape(report.id);
   const chart = renderChart(report);
@@ -156,6 +181,7 @@ function renderReport(report) {
     </header>
     ${renderBarrensComparison(report)}
     ${chart}
+    ${renderRelated(report.related)}
     <div class="data-atlas-controls">
       ${report.rows.length ? `<label data-atlas-search-control hidden>Search rows <input type="search" data-atlas-search maxlength="120" autocomplete="off"></label>${renderFilter(report)}
       <button class="data-atlas-action" type="button" data-atlas-download hidden>Download CSV</button>` : ''}
@@ -205,7 +231,8 @@ export function renderDataAtlasPage(origin, reports) {
   const canonical = new URL(dataAtlasPath, origin).href;
   const shareImage = new URL(heroImage, origin).href;
   const availableGroups = groups.filter(group => group.id === 'signals' || reports.some(report => report.group === group.id));
-  const cities = reports.find(report => report.id === 'city-populations');
+  const quests = reports.find(report => report.id === 'quests-by-expansion');
+  const instances = reports.find(report => report.id === 'how-wow-grew');
   const barrens = reports.find(report => report.id === 'shattering-of-the-barrens');
   return renderCataloguePage({
     page: pageTitle,
@@ -238,9 +265,10 @@ export function renderDataAtlasPage(origin, reports) {
         </div>
       </header>
       <div class="data-atlas-width data-atlas-content">
-        ${cities || barrens ? `<div class="data-atlas-features" aria-label="Featured reports">
-          ${renderFeature(cities, 'City population estimates', 'Compare the people who might live within Azeroth’s city walls.', 'crown', 'city')}
-          ${renderFeature(barrens, 'Before and after', 'Follow the old Barrens into the Northern and Southern Barrens.', 'compass-needle', 'barrens')}
+        ${quests || instances || barrens ? `<div class="data-atlas-features" aria-label="Featured reports">
+          ${renderFeature(quests, 'Revisit quests introduced from Classic through Midnight.', 'scroll', 'quests')}
+          ${renderFeature(barrens, 'Follow the old Barrens into the Northern and Southern Barrens.', 'compass-needle', 'barrens')}
+          ${renderFeature(instances, 'See how the mix changed from Classic to Midnight.', 'timer', 'instances')}
         </div>` : ''}
         ${renderIndex(availableGroups)}
         ${availableGroups.map(group => renderGroup(group, reports.filter(report => report.group === group.id))).join('\n')}

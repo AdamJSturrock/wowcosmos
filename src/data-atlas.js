@@ -1,7 +1,7 @@
 import { downloadCsv, enhanceSignals } from './data-atlas-signals.js';
 
 const byText = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-const chartNumber = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+const chartNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const reportParameters = ['q', 'category', 'sort', 'direction'];
 
 function normalize(value) {
@@ -12,21 +12,23 @@ function chartMark(record, fields) {
   const label = record.values[fields.label];
   const low = record.values[fields.low];
   const high = record.values[fields.high];
-  if (!label || low == null || high == null || !Number.isFinite(Number(low)) || !Number.isFinite(Number(high))
+  const split = record.values[fields.split];
+  if (!label || (fields.split >= 0 && split == null) || low == null || high == null || !Number.isFinite(Number(low)) || !Number.isFinite(Number(high))
     || Number(low) > Number(high)) return null;
-  return { label, low: Number(low), high: Number(high), context: record.values[fields.context], href: record.href, index: record.row.dataset.atlasRow };
+  return { label, low: Number(low), high: Number(high), context: record.values[fields.context], split, href: record.href, index: record.row.dataset.atlasRow };
 }
 
-function updateChart(chart, headers, shown) {
+function updateChart(chart, headers, shown, rows, category, expanded) {
   if (!chart) return;
 
   const plot = chart.querySelector('[data-atlas-chart-list]');
   const count = chart.querySelector('[data-atlas-chart-count]');
+  const scope = chart.querySelector('[data-atlas-chart-scope]');
   const minLabel = chart.querySelector('[data-atlas-chart-min]');
   const maxLabel = chart.querySelector('[data-atlas-chart-max]');
   if (!plot || !minLabel || !maxLabel) return;
 
-  const { atlasChartLabelKey, atlasChartValueKey, atlasChartLowKey, atlasChartHighKey, atlasChartContextKey, atlasChartLimit } = chart.dataset;
+  const { atlasChartLabelKey, atlasChartValueKey, atlasChartLowKey, atlasChartHighKey, atlasChartContextKey, atlasChartLimit, atlasChartSplitKey, atlasChartFixedScale } = chart.dataset;
   const range = Boolean(atlasChartLowKey && atlasChartHighKey);
   const keys = headers.map(header => header.key);
   const fields = {
@@ -37,23 +39,36 @@ function updateChart(chart, headers, shown) {
   if (Object.values(fields).includes(-1)) return;
 
   fields.context = keys.indexOf(atlasChartContextKey);
+  fields.split = keys.indexOf(atlasChartSplitKey);
   const marks = shown.map(record => chartMark(record, fields)).filter(Boolean);
-  const visible = marks.slice(0, Number(atlasChartLimit) || 9);
+  const limit = Number(atlasChartLimit) || 9;
+  const visible = expanded ? marks : marks.slice(0, limit);
+  const toggle = chart.querySelector('[data-atlas-chart-toggle]');
+  if (toggle) {
+    toggle.hidden = marks.length <= limit;
+    toggle.textContent = expanded ? 'Show fewer' : `Show all ${chartNumber.format(marks.length)}`;
+    toggle.setAttribute('aria-expanded', String(expanded));
+  }
   chart.hidden = visible.length === 0;
   if (!visible.length) return;
 
-  const minimum = Math.min(0, ...visible.map(mark => mark.low));
-  const maximum = Math.max(0, ...visible.map(mark => mark.high));
+  const scale = atlasChartFixedScale ? rows.map(record => chartMark(record, fields)).filter(Boolean) : marks;
+  const minimum = Math.min(0, ...scale.map(mark => mark.low));
+  const maximum = Math.max(0, ...scale.map(mark => mark.high));
   const distance = maximum - minimum || 1;
   const position = value => `${100 * (value - minimum) / distance}%`;
   minLabel.textContent = chartNumber.format(minimum);
   maxLabel.textContent = chartNumber.format(maximum);
   if (count) {
     count.hidden = visible.length === marks.length;
-    count.textContent = `First ${chartNumber.format(visible.length)} of ${chartNumber.format(marks.length)} chartable records`;
+    count.textContent = `Showing ${chartNumber.format(visible.length)} of ${chartNumber.format(marks.length)}`;
+  }
+  if (scope) {
+    scope.hidden = !category;
+    scope.textContent = category;
   }
 
-  const nextMarks = visible.map(({ label, low, high, context, href, index }) => {
+  const nextMarks = visible.map(({ label, low, high, context, split, href, index }) => {
     const item = document.createElement('li');
     item.className = 'data-atlas-mark';
     item.dataset.atlasChartRow = index;
@@ -76,7 +91,8 @@ function updateChart(chart, headers, shown) {
     }
     const value = document.createElement('span');
     value.className = 'data-atlas-mark-value';
-    value.textContent = range && low !== high ? `${chartNumber.format(low)}–${chartNumber.format(high)}` : chartNumber.format(high);
+    value.textContent = split != null ? `${chartNumber.format(split)} + ${chartNumber.format(high - Number(split))}`
+      : range && low !== high ? `${chartNumber.format(low)}–${chartNumber.format(high)}` : chartNumber.format(high);
     const track = document.createElement('span');
     track.className = 'data-atlas-track';
     track.setAttribute('aria-hidden', 'true');
@@ -86,6 +102,7 @@ function updateChart(chart, headers, shown) {
     const end = range ? high : Math.max(high, 0);
     bar.style.setProperty('--chart-start', position(start));
     bar.style.setProperty('--chart-width', `${100 * (end - start) / distance}%`);
+    if (split != null && high > 0) bar.style.setProperty('--chart-split', `${100 * Number(split) / high}%`);
     track.append(bar);
     item.append(name, value, track);
     return item;
@@ -116,6 +133,7 @@ function enhanceReport(report, sharedState) {
 
   const search = report.querySelector('[data-atlas-search]');
   const filter = report.querySelector('[data-atlas-filter]');
+  const defaultFilterValue = filter?.value ?? '';
   const download = report.querySelector('[data-atlas-download]');
   const share = report.querySelector('[data-atlas-share]');
   const count = report.querySelector('[data-atlas-results]');
@@ -126,6 +144,7 @@ function enhanceReport(report, sharedState) {
   let descending = false;
   let shown = rows;
   let ordered = rows;
+  let chartExpanded = false;
 
   if (sharedState) {
     if (search) search.value = (sharedState.get('q') ?? '').slice(0, 120);
@@ -166,7 +185,7 @@ function enhanceReport(report, sharedState) {
       if (index === sortIndex) heading.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
       else heading.removeAttribute('aria-sort');
     });
-    updateChart(chart, headers, shown);
+    updateChart(chart, headers, shown, rows, category, chartExpanded);
     if (download) download.disabled = shown.length === 0;
     if (empty) empty.hidden = shown.length !== 0;
     if (count) count.textContent = `${shown.length.toLocaleString()} of ${rows.length.toLocaleString()} records`;
@@ -195,6 +214,10 @@ function enhanceReport(report, sharedState) {
   if (filter?.options.length > 1) filter.closest('[data-atlas-filter-control]')?.removeAttribute('hidden');
   search?.addEventListener('input', revealAndUpdate);
   filter?.addEventListener('change', revealAndUpdate);
+  chart?.querySelector('[data-atlas-chart-toggle]')?.addEventListener('click', () => {
+    chartExpanded = !chartExpanded;
+    update();
+  });
 
   if (download) {
     download.hidden = false;
@@ -218,7 +241,7 @@ function enhanceReport(report, sharedState) {
       const url = new URL(window.location.pathname, window.location.origin);
       url.hash = report.id;
       if (search?.value.trim()) url.searchParams.set('q', search.value.trim().slice(0, 120));
-      if (filter?.value) url.searchParams.set('category', filter.value);
+      if (filter && (filter.value || defaultFilterValue)) url.searchParams.set('category', filter.value);
       if (sortIndex >= 0) {
         url.searchParams.set('sort', headers[sortIndex].key);
         url.searchParams.set('direction', descending ? 'desc' : 'asc');
