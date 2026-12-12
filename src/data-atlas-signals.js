@@ -428,7 +428,12 @@ export function enhanceSignals(host) {
     downloadCsv(`wowcosmos-${picker.value}-template.csv`, signalReports[picker.value].input, []);
   });
   exportButton.addEventListener('click', () => {
-    if (result) downloadCsv(`wowcosmos-${picker.value}-results.csv`, result.columns, result.rows);
+    if (!result) return;
+    downloadCsv(
+      `wowcosmos-${picker.value}-results.csv`,
+      [...result.columns, 'Coverage and method'],
+      result.rows.map(row => [...row, result.note]),
+    );
   });
   fileInput.addEventListener('change', async () => {
     const attempt = reset();

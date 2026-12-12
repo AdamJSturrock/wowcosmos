@@ -323,6 +323,8 @@
 }
 
 .data-atlas-mark-name { grid-column: 1; overflow-wrap: anywhere; }
+.data-atlas-mark-link { color: inherit; text-underline-offset: .18em; }
+.data-atlas-mark-context { display: block; color: var(--atlas-muted); font-size: .72rem; }
 .data-atlas-track {
   position: relative;
   grid-column: 2;
@@ -487,7 +489,7 @@
   .data-atlas-group-header { display: grid; align-content: start; }
   .data-atlas-group-header > div { max-inline-size: 22ch; }
   .data-atlas-chart-scale { display: grid; grid-template-columns: var(--atlas-label-column) var(--atlas-bar-column) var(--atlas-value-column); gap: .55rem; }
-  .data-atlas-chart-scale span:first-child { grid-column: 2; justify-self: start; }
+  .data-atlas-chart-scale span:first-child { grid-row: 1; grid-column: 2; justify-self: start; }
   .data-atlas-chart-scale span:last-child { grid-row: 1; grid-column: 2; justify-self: end; }
 }
 

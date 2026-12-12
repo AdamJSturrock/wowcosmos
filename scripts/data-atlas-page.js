@@ -49,7 +49,7 @@ function renderIndex(availableGroups) {
   </nav>`;
 }
 
-function chartMarks(rows, chart) {
+function chartMarks(rows, chart, contextKey) {
   return rows.flatMap((row, index) => {
     const label = row[chart.labelKey];
     const hasRange = Boolean(chart.lowKey && chart.highKey);
@@ -57,15 +57,17 @@ function chartMarks(rows, chart) {
     const low = hasRange ? row[chart.lowKey] : value;
     const high = hasRange ? row[chart.highKey] : value;
     if (!label || !Number.isFinite(low) || !Number.isFinite(high) || low > high) return [];
-    return [{ index, label, low, high }];
+    return [{ index, label, low, high, context: row[contextKey], href: row.href }];
   });
 }
 
-function renderChart({ chart, rows, id }) {
+function renderChart({ chart, rows, id, filter }) {
   if (!chart) return '';
-  const marks = chartMarks(rows, chart);
+  const contextKey = chart.contextKey ?? (filter?.key === chart.labelKey ? undefined : filter?.key);
+  const marks = chartMarks(rows, chart, contextKey);
   if (!marks.length) return '';
-  const visibleMarks = marks.slice(0, 9);
+  const limit = chart.limit ?? 9;
+  const visibleMarks = marks.slice(0, limit);
   const hasRange = Boolean(chart.lowKey && chart.highKey);
   const minimum = Math.min(0, ...visibleMarks.map(mark => mark.low));
   const maximum = Math.max(0, ...visibleMarks.map(mark => mark.high));
@@ -76,7 +78,7 @@ function renderChart({ chart, rows, id }) {
 
   const config = [
     ['label-key', chart.labelKey], ['value-key', chart.valueKey], ['low-key', chart.lowKey],
-    ['high-key', chart.highKey], ['unit', chart.unit],
+    ['high-key', chart.highKey], ['context-key', contextKey], ['limit', limit],
   ].filter(([, value]) => value != null).map(([key, value]) => ` data-atlas-chart-${key}="${escape(value)}"`).join('');
 
   return `<figure class="data-atlas-chart${hasRange ? ' data-atlas-chart-range' : ''}" data-atlas-chart${config} aria-labelledby="${escape(id)}-chart-title">
@@ -90,7 +92,7 @@ function renderChart({ chart, rows, id }) {
       const end = hasRange ? mark.high : Math.max(mark.high, 0);
       const values = hasRange && mark.low !== mark.high ? `${number(mark.low)}–${number(mark.high)}` : number(mark.high);
       return `<li class="data-atlas-mark" data-atlas-chart-row="${mark.index}">
-        <span class="data-atlas-mark-name">${escape(mark.label)}</span>
+        <span class="data-atlas-mark-name">${safeLink(mark.href) ? `<a class="data-atlas-mark-link" href="${escape(mark.href)}">${escape(mark.label)}</a>` : escape(mark.label)}${mark.context == null ? '' : `<small class="data-atlas-mark-context">${escape(mark.context)}</small>`}</span>
         <span class="data-atlas-mark-value">${values}</span>
         <span class="data-atlas-track" aria-hidden="true" style="--chart-zero:${position(0)}%"><span style="--chart-start:${position(start)}%;--chart-width:${position(end) - position(start)}%"></span></span>
       </li>`;

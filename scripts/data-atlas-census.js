@@ -5,15 +5,15 @@ import { items } from '../src/items-data.js';
 import { GATHERING_CATEGORIES, summarizeResources } from '../src/gathering.js';
 import { catalogShardsManifest } from '../src/catalog-shards-manifest.js';
 import { itemLootNamesPath } from '../src/item-loot.js';
-import { itemLootPath, itemsPath, modelsPath } from '../src/library-paths.js';
+import { dataAtlasPath, itemLootPath, itemsPath, modelsPath } from '../src/library-paths.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { itemLootShards } from './item-loot-page.js';
 
 const catalogues = [
-  { id: 'retail', label: 'Retail', edition: 'retail', expansion: 'midnight', href: '/atlas/#retail/worlds' },
-  { id: 'forever', label: 'WoW: Forever', edition: 'forever', expansion: 'forever', href: '/forever/worlds/' },
-  { id: 'classic', label: 'Classic Era', edition: 'classic', expansion: 'classic', href: '/classic/worlds/' },
-  { id: 'tbc-wrath', label: 'Burning Crusade + Wrath', edition: 'retail', expansion: 'wrath', href: '/wrath-of-the-lich-king/worlds/' },
+  { id: 'retail', label: 'Retail', edition: 'retail', expansion: 'midnight' },
+  { id: 'forever', label: 'WoW: Forever', edition: 'forever', expansion: 'forever' },
+  { id: 'classic', label: 'Classic Era', edition: 'classic', expansion: 'classic' },
+  { id: 'tbc-wrath', label: 'Burning Crusade + Wrath', edition: 'retail', expansion: 'wrath' },
 ];
 
 const pointTypes = new Map([
@@ -84,6 +84,19 @@ function questZones(catalogue, maps) {
     rows.push({ zone: destination.title, quests, starts: differentStarts ?? null, edition: catalogue.label, href: socialPath(destination) });
   }
   return ranked(rows, 'quests', 'zone');
+}
+
+function murlocQuestTrail(catalogue, maps) {
+  const zones = new Map();
+  for (const quest of Object.values(catalogue.quests)) {
+    if (!/\bmurlocs?\b/i.test(quest.n)) continue;
+    const place = zoneMap(maps, catalogue, quest.z);
+    if (!place) continue;
+    const entry = zones.get(quest.z) ?? { zone: place.title, edition: catalogue.label, quests: 0, example: quest.n, href: socialPath(place) };
+    entry.quests += 1;
+    zones.set(quest.z, entry);
+  }
+  return ranked([...zones.values()], 'quests', 'zone');
 }
 
 function questChains(catalogue, maps) {
@@ -189,7 +202,7 @@ export async function buildCensusReports() {
     censusRows.push({
       edition: edition.label, quests: Object.keys(edition.quests).length,
       zones: new Set(Object.values(edition.quests).map(quest => quest.z).filter(Boolean)).size,
-      npcs: npcs.total, href: edition.href,
+      npcs: npcs.total, href: `${dataAtlasPath}?${new URLSearchParams({ category: edition.label })}#quest-country`,
     });
     roleRows.push(...npcs.roles);
   }
@@ -253,6 +266,13 @@ export async function buildCensusReports() {
       method: 'Twelve charted zones per edition, ranked by assigned quest IDs. A quest contributes to its recorded zone even when its objectives span several zones. One quest-start pin can represent several quests. A dash means no pin catalog is available for that zone.',
       columns: [column('zone', 'Zone'), column('edition', 'Edition'), numberColumn('quests', 'Quest records'), numberColumn('starts', 'Quest-start pins')],
       rows: editionData.flatMap(edition => questZones(edition, maps)), chart: chart('zone', 'quests', 'quest records'), filter: editionFilter,
+    },
+    {
+      id: 'murloc-quest-trail', title: 'On the Murloc Trail', group: 'geography',
+      description: 'Find the atlas zones with the most quest titles that name a murloc.',
+      method: 'Counts quests whose English title includes the whole word murloc or murlocs. Each qualifying quest counts once in its recorded zone. Lists up to twelve charted zones per edition. Named murlocs and quests with other titles can also appear in these places.',
+      columns: [column('zone', 'Zone'), column('edition', 'Edition'), numberColumn('quests', 'Matching quest titles'), column('example', 'Example quest')],
+      rows: editionData.flatMap(edition => murlocQuestTrail(edition, maps)), chart: chart('zone', 'quests', 'matching titles'), filter: editionFilter,
     },
     {
       id: 'longest-quest-chains', title: 'The Long Way Round', group: 'geography',

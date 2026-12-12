@@ -18,7 +18,7 @@ import worker from '../server/worker.js';
 import { archivePaths, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import {
-  addonPath, bossQuizPath, communityPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
+  addonPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
   playPath, spacePath, storeDigitalPath, storePath, triviaPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
@@ -52,7 +52,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
     if (locale === 'en') {
-      expected.push(...[faqPath, triviaPath, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
+      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
     }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);

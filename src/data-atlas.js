@@ -14,7 +14,7 @@ function chartMark(record, fields) {
   const high = record.values[fields.high];
   if (!label || low == null || high == null || !Number.isFinite(Number(low)) || !Number.isFinite(Number(high))
     || Number(low) > Number(high)) return null;
-  return { label, low: Number(low), high: Number(high), index: record.row.dataset.atlasRow };
+  return { label, low: Number(low), high: Number(high), context: record.values[fields.context], href: record.href, index: record.row.dataset.atlasRow };
 }
 
 function updateChart(chart, headers, shown) {
@@ -26,7 +26,7 @@ function updateChart(chart, headers, shown) {
   const maxLabel = chart.querySelector('[data-atlas-chart-max]');
   if (!plot || !minLabel || !maxLabel) return;
 
-  const { atlasChartLabelKey, atlasChartValueKey, atlasChartLowKey, atlasChartHighKey } = chart.dataset;
+  const { atlasChartLabelKey, atlasChartValueKey, atlasChartLowKey, atlasChartHighKey, atlasChartContextKey, atlasChartLimit } = chart.dataset;
   const range = Boolean(atlasChartLowKey && atlasChartHighKey);
   const keys = headers.map(header => header.key);
   const fields = {
@@ -36,8 +36,9 @@ function updateChart(chart, headers, shown) {
   };
   if (Object.values(fields).includes(-1)) return;
 
+  fields.context = keys.indexOf(atlasChartContextKey);
   const marks = shown.map(record => chartMark(record, fields)).filter(Boolean);
-  const visible = marks.slice(0, 9);
+  const visible = marks.slice(0, Number(atlasChartLimit) || 9);
   chart.hidden = visible.length === 0;
   if (!visible.length) return;
 
@@ -52,13 +53,27 @@ function updateChart(chart, headers, shown) {
     count.textContent = `First ${chartNumber.format(visible.length)} of ${chartNumber.format(marks.length)} chartable records`;
   }
 
-  const nextMarks = visible.map(({ label, low, high, index }) => {
+  const nextMarks = visible.map(({ label, low, high, context, href, index }) => {
     const item = document.createElement('li');
     item.className = 'data-atlas-mark';
     item.dataset.atlasChartRow = index;
     const name = document.createElement('span');
     name.className = 'data-atlas-mark-name';
-    name.textContent = label;
+    if (href) {
+      const link = document.createElement('a');
+      link.className = 'data-atlas-mark-link';
+      link.href = href;
+      link.textContent = label;
+      name.append(link);
+    } else {
+      name.textContent = label;
+    }
+    if (context != null) {
+      const detail = document.createElement('small');
+      detail.className = 'data-atlas-mark-context';
+      detail.textContent = context;
+      name.append(detail);
+    }
     const value = document.createElement('span');
     value.className = 'data-atlas-mark-value';
     value.textContent = range && low !== high ? `${chartNumber.format(low)}–${chartNumber.format(high)}` : chartNumber.format(high);
@@ -94,6 +109,7 @@ function enhanceReport(report, sharedState) {
     row,
     index,
     values: Array.from(row.cells, cell => cell.dataset.atlasValue ?? null),
+    href: row.cells[0]?.querySelector('a')?.getAttribute('href'),
     term: normalize(row.textContent),
   }));
   if (!headers.length || !rows.length) return;

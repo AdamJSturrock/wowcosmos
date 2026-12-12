@@ -44,6 +44,13 @@ test('the city population atlas pairs every estimate with an ordered scenario ra
   }
 });
 
+test('the growth chart includes the full expansion comparison before enhancement', () => {
+  const report = reports.find(report => report.id === 'how-wow-grew');
+  const html = renderDataAtlasPage(origin, [report]);
+  assert.equal([...html.matchAll(/data-atlas-chart-row=/g)].length, report.rows.length);
+  assert.ok(html.includes('Dungeon and raid entries by expansion'));
+});
+
 test('the reports are present in server-rendered HTML and site discovery', () => {
   const html = renderDataAtlasPage(origin, reports);
   assert.match(html, /<link rel="canonical" href="https:\/\/example\.com\/data\/"/);

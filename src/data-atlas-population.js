@@ -162,7 +162,7 @@ export const populationReports = [
       { key: 'basis', label: 'Lore and layout' },
     ],
     rows: settlements.map(estimateSettlement).sort((a, b) => b.midpoint - a.midpoint || a.city.localeCompare(b.city, 'en-GB')),
-    chart: { labelKey: 'city', valueKey: 'midpoint', lowKey: 'low', highKey: 'high', unit: 'estimated residents' },
+    chart: { labelKey: 'city', valueKey: 'midpoint', lowKey: 'low', highKey: 'high', contextKey: 'era', title: 'Estimated residents by settlement' },
     filter: { key: 'region', label: 'Region' },
   },
   {

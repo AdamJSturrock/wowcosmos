@@ -143,7 +143,7 @@ function buildExpansionGrowth() {
       { key: 'raids', label: 'Raids', numeric: true },
       { key: 'catalogTotal', label: 'Running catalog total', numeric: true },
     ],
-    chart: { labelKey: 'era', valueKey: 'entries', unit: 'instance entries' },
+    chart: { labelKey: 'era', valueKey: 'entries', contextKey: 'year', limit: rows.length, title: 'Dungeon and raid entries by expansion' },
     rows,
   };
 }
