@@ -1237,5 +1237,421 @@ export const publishedArchiveWorks = [
     "relatedIds": [
       "azeroth-interiors"
     ]
+  },
+  {
+    "id": "warcraft-orcs-and-humans",
+    "title": "Warcraft: Orcs & Humans",
+    "kind": "game",
+    "origin": "official",
+    "description": "The first Warcraft strategy game follows the orc invasion of the kingdom around Stormwind through separate human and orc campaigns.",
+    "year": 1994,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "details",
+        "url": "https://news.blizzard.com/en-us/article/24055599/get-warcraft-orcs-humans-on-battle-net-now",
+        "label": "Game and campaign details"
+      }
+    ],
+    "places": [
+      {
+        "id": "stormwind-city",
+        "relationship": "contextual",
+        "label": "Stormwind City",
+        "path": "/classic/eastern-kingdoms/elwynn-forest/stormwind-city/"
+      },
+      {
+        "id": "elwynn-forest",
+        "relationship": "contextual",
+        "label": "Elwynn Forest",
+        "path": "/classic/eastern-kingdoms/elwynn-forest/"
+      }
+    ],
+    "relatedIds": [
+      "warcraft-rts",
+      "warcraft-ii-tides-of-darkness"
+    ],
+    "series": "Warcraft strategy games",
+    "issue": 1
+  },
+  {
+    "id": "warcraft-ii-tides-of-darkness",
+    "title": "Warcraft II: Tides of Darkness",
+    "kind": "game",
+    "origin": "official",
+    "description": "The Second War takes the Alliance and Horde to sea. Beyond the Dark Portal continues the campaign on Draenor.",
+    "year": 1995,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "details",
+        "url": "https://news.blizzard.com/en-us/article/24055598/fight-for-honor-in-warcraft-ii-tides-of-darkness-now-available-on-battle-net",
+        "label": "Game and campaign details"
+      }
+    ],
+    "places": [
+      {
+        "id": "blasted-lands",
+        "relationship": "contextual",
+        "label": "Blasted Lands",
+        "path": "/classic/eastern-kingdoms/blasted-lands/"
+      },
+      {
+        "id": "tirisfal-glades",
+        "relationship": "contextual",
+        "label": "Tirisfal Glades",
+        "path": "/classic/eastern-kingdoms/tirisfal-glades/"
+      }
+    ],
+    "relatedIds": [
+      "warcraft-orcs-and-humans",
+      "warcraft-iii-campaign-history"
+    ],
+    "series": "Warcraft strategy games",
+    "issue": 2
+  },
+  {
+    "id": "warcraft-iii-campaign-history",
+    "title": "Warcraft III: The Story So Far",
+    "kind": "game-history",
+    "origin": "official",
+    "description": "Blizzard traces the events leading into Reign of Chaos, when a spreading plague sends Prince Arthas to investigate what is happening in Lordaeron.",
+    "year": 2020,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "read",
+        "url": "https://news.blizzard.com/en-us/article/23229617/warcraft-iii-the-story-so-far",
+        "label": "Read the campaign background"
+      }
+    ],
+    "places": [
+      {
+        "id": "culling-of-stratholme",
+        "relationship": "contextual",
+        "label": "The Culling of Stratholme",
+        "path": "/wrath-of-the-lich-king/kalimdor/caverns-of-time/culling-of-stratholme/"
+      },
+      {
+        "id": "tirisfal-glades",
+        "relationship": "contextual",
+        "label": "Tirisfal Glades",
+        "path": "/classic/eastern-kingdoms/tirisfal-glades/"
+      }
+    ],
+    "relatedIds": [
+      "warcraft-ii-tides-of-darkness",
+      "warcraft-iii-forsaken-kingdom",
+      "warcraft-rts"
+    ]
+  },
+  {
+    "id": "warcraft-iii-forsaken-kingdom",
+    "title": "Warcraft III Reforged: Forsaken Kingdom",
+    "kind": "game",
+    "origin": "official",
+    "description": "This Reforged campaign follows the years between the fall of Lordaeron and the rise of the Undercity, connecting the strategy games to early World of Warcraft.",
+    "year": 2026,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "details",
+        "url": "https://news.blizzard.com/en-us/article/24302500/warcraft-iii-reforged-forsaken-kingdom-what-s-next-panel-recap",
+        "label": "Campaign panel recap"
+      }
+    ],
+    "places": [
+      {
+        "id": "undercity",
+        "relationship": "contextual",
+        "label": "Undercity",
+        "path": "/classic/eastern-kingdoms/tirisfal-glades/undercity/"
+      }
+    ],
+    "relatedIds": [
+      "warcraft-iii-campaign-history",
+      "warcraft-rts"
+    ]
+  },
+  {
+    "id": "student-art-contest-2025",
+    "title": "WoW Student Art Contest 2025 Winners",
+    "kind": "fan-art",
+    "origin": "community",
+    "description": "See the winning and runner-up Warcraft-inspired environments, character models, visual effects, and animations from the 2025 student contest.",
+    "year": 2026,
+    "credit": "Warcraft student artists",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "visit",
+        "url": "https://worldofwarcraft.blizzard.com/en-us/news/24272605/announcing-the-world-of-warcraft-student-art-contest-2025-winners",
+        "label": "View the winning work"
+      }
+    ],
+    "places": [],
+    "relatedIds": [
+      "screenshot-spotlight-2022",
+      "inside-the-art-of-wow"
+    ]
+  },
+  {
+    "id": "screenshot-spotlight-2022",
+    "title": "Player Screenshot Spotlight: August 2022",
+    "kind": "fan-art",
+    "origin": "community",
+    "description": "Warcraft players share snapshots from their travels. Scroll to Screenshot Spotlight in the published roundup to see the pictures and their creators.",
+    "year": 2022,
+    "credit": "World of Warcraft players",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "visit",
+        "url": "https://worldofwarcraft.blizzard.com/en-us/news/23832636",
+        "label": "See the screenshot roundup"
+      }
+    ],
+    "places": [],
+    "relatedIds": [
+      "student-art-contest-2025"
+    ]
+  },
+  {
+    "id": "war-of-the-thorns",
+    "title": "War of the Thorns",
+    "kind": "game-history",
+    "origin": "official",
+    "description": "This two-chapter event ran in the weeks before Battle for Azeroth. It followed the Horde’s advance through Darkshore toward Teldrassil and the Alliance’s attempts to stop it.",
+    "year": 2018,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "read",
+        "url": "https://worldofwarcraft.blizzard.com/en-us/news/21964419",
+        "label": "Read the Chapter 1 announcement"
+      },
+      {
+        "type": "read",
+        "url": "https://worldofwarcraft.blizzard.com/en-us/news/21964421",
+        "label": "Read the Chapter 2 announcement"
+      }
+    ],
+    "places": [
+      {
+        "id": "darkshore",
+        "relationship": "depicted",
+        "label": "Darkshore",
+        "path": "/legion/kalimdor/darkshore/"
+      },
+      {
+        "id": "teldrassil",
+        "relationship": "depicted",
+        "label": "Teldrassil",
+        "path": "/legion/kalimdor/teldrassil/"
+      }
+    ],
+    "relatedIds": [
+      "three-sisters",
+      "looking-for-group-documentary"
+    ]
+  },
+  {
+    "id": "gates-of-ahnqiraj-war-effort",
+    "title": "The Gates of Ahn’Qiraj",
+    "kind": "game-history",
+    "origin": "official",
+    "description": "In patch 1.9, whole realms collected supplies while players pursued the Scepter of the Shifting Sands and opened the gates to Ahn’Qiraj.",
+    "year": 2006,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "read",
+        "url": "https://worldofwarcraft.blizzard.com/en-gb/story/timeline/chapter-9",
+        "label": "Read the official timeline"
+      }
+    ],
+    "places": [
+      {
+        "id": "silithus",
+        "relationship": "depicted",
+        "label": "Silithus",
+        "path": "/classic/kalimdor/silithus/"
+      },
+      {
+        "id": "ruins-of-ahnqiraj",
+        "relationship": "referenced",
+        "label": "Ruins of Ahn’Qiraj",
+        "path": "/atlas/retail/ruins-of-ahnqiraj/"
+      },
+      {
+        "id": "temple-of-ahnqiraj",
+        "relationship": "referenced",
+        "label": "Temple of Ahn’Qiraj",
+        "path": "/atlas/retail/temple-of-ahnqiraj/"
+      }
+    ],
+    "relatedIds": [
+      "recreating-ahnqiraj"
+    ]
+  },
+  {
+    "id": "recreating-ahnqiraj",
+    "title": "Recreating the Ahn’Qiraj War Effort",
+    "kind": "game-history",
+    "origin": "official",
+    "description": "Blizzard’s engineers explain how they prepared WoW Classic servers for the crowds players would bring to the recreated opening of Ahn’Qiraj.",
+    "year": 2020,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "read",
+        "url": "https://worldofwarcraft.blizzard.com/en-gb/news/23504702/engineers-workshop-recreating-the-ahnqiraj-war-effort",
+        "label": "Read the engineering workshop"
+      }
+    ],
+    "places": [
+      {
+        "id": "silithus",
+        "relationship": "discussed",
+        "label": "Silithus",
+        "path": "/classic/kalimdor/silithus/"
+      }
+    ],
+    "relatedIds": [
+      "gates-of-ahnqiraj-war-effort",
+      "looking-for-group-documentary"
+    ]
+  },
+  {
+    "id": "tomb-of-the-forgotten-tcg",
+    "title": "WoW Trading Card Game: Tomb of the Forgotten",
+    "kind": "tabletop",
+    "origin": "official",
+    "description": "Blizzard’s guide to the eighteenth trading card set introduces the tol’vir, its monster heroes, and the cards that brought Uldum to the table.",
+    "year": 2012,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "read",
+        "url": "https://worldofwarcraft.blizzard.com/en-us/news/6514994/world-of-warcraft-tcg-set-18-introduction",
+        "label": "Read the original set guide"
+      },
+      {
+        "type": "details",
+        "url": "https://worldofwarcraft.blizzard.com/en-us/news/10734217/world-of-warcraft-trading-card-game",
+        "label": "Read the TCG series retrospective"
+      }
+    ],
+    "places": [
+      {
+        "id": "uldum",
+        "relationship": "depicted",
+        "label": "Uldum",
+        "path": "/midnight/kalimdor/uldum/"
+      }
+    ],
+    "relatedIds": [
+      "small-world-of-warcraft"
+    ]
+  },
+  {
+    "id": "looking-for-group-documentary",
+    "title": "World of Warcraft: Looking for Group",
+    "kind": "community-film",
+    "origin": "official",
+    "description": "Blizzard’s tenth-anniversary documentary looks back on the making of WoW and the friendships and traditions that grew around the game’s first decade.",
+    "year": 2014,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "watch",
+        "url": "https://www.youtube.com/watch?v=xyPzTywUBsQ",
+        "label": "Watch the documentary"
+      },
+      {
+        "type": "details",
+        "url": "https://worldofwarcraft.blizzard.com/en-us/news/16668523",
+        "label": "Read the anniversary announcement"
+      }
+    ],
+    "places": [],
+    "relatedIds": [
+      "the-remarkable-life-of-ibelin",
+      "recreating-ahnqiraj",
+      "inside-the-art-of-wow"
+    ]
+  },
+  {
+    "id": "inside-the-art-of-wow",
+    "title": "Inside the Art of WoW",
+    "kind": "game-history",
+    "origin": "official",
+    "description": "Senior animator Ian Lang and 3D artist Kenny McBride explain the work behind Warcraft’s models and animations, including the Kul Tiran and Zandalari allied races.",
+    "year": 2019,
+    "credit": "Ian Lang and Kenny McBride",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "watch",
+        "url": "https://worldofwarcraft.blizzard.com/en-us/news/22882887/inside-the-art-of-wow-watch-the-vod",
+        "label": "Watch the developer stream"
+      }
+    ],
+    "places": [
+      {
+        "id": "kul-tiras",
+        "relationship": "contextual",
+        "label": "Kul Tiras",
+        "path": "/battle-for-azeroth/kul-tiras/"
+      },
+      {
+        "id": "zandalar",
+        "relationship": "contextual",
+        "label": "Zandalar",
+        "path": "/battle-for-azeroth/zandalar/"
+      }
+    ],
+    "relatedIds": [
+      "student-art-contest-2025",
+      "looking-for-group-documentary"
+    ]
+  },
+  {
+    "id": "azeroth-housing-soundtrack",
+    "title": "Azeroth Housing Soundtrack",
+    "kind": "soundtrack",
+    "origin": "official",
+    "description": "A collection of music composed for the quieter rituals of player housing, from working on a build to spending time in the neighbourhood.",
+    "year": 2026,
+    "credit": "Blizzard Entertainment",
+    "language": "en",
+    "destinations": [
+      {
+        "type": "listen",
+        "url": "https://worldofwarcraft.blizzard.com/en-gb/news/24291433",
+        "label": "Find the official listening options"
+      }
+    ],
+    "places": [
+      {
+        "id": "founders-point",
+        "relationship": "contextual",
+        "label": "Founder’s Point",
+        "path": "/midnight/eastern-kingdoms/founders-point/"
+      }
+    ],
+    "relatedIds": [
+      "azeroth-interiors",
+      "midnight-ost"
+    ]
   }
 ];
