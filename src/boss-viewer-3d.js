@@ -689,10 +689,22 @@ export async function loadCatalogShard(shardId) {
         const res = await fetch(url, { mode: 'cors' });
         if (!res.ok) return { shardId, baseUrl: idx.baseUrl, entries: {} };
         const json = await res.json();
+        const rawEntries = json?.entries;
+        if (!rawEntries || typeof rawEntries !== 'object' || Array.isArray(rawEntries)) {
+          return { shardId, baseUrl: idx.baseUrl, entries: {} };
+        }
+        const pairs = Object.entries(rawEntries);
+        const entries = pairs.filter(([, entry]) => entry && typeof entry.name === 'string'
+          && entry.name.trim() && !Array.isArray(entry)
+          && (entry.file == null || typeof entry.file === 'string')
+          && (entry.url == null || typeof entry.url === 'string')
+          && (!Array.isArray(entry.models) || entry.models.every(model => model && typeof model === 'object')));
+        const baseUrl = typeof json.baseUrl === 'string' && json.baseUrl.trim() || idx.baseUrl;
         return {
           shardId,
-          baseUrl: (json.baseUrl || idx.baseUrl).replace(/\/$/, ''),
-          entries: json.entries && typeof json.entries === 'object' ? json.entries : {},
+          baseUrl: baseUrl.replace(/\/$/, ''),
+          entries: Object.fromEntries(entries),
+          incomplete: entries.length !== pairs.length,
         };
       } catch {
         return { shardId, baseUrl: idx.baseUrl, entries: {} };
@@ -700,8 +712,8 @@ export async function loadCatalogShard(shardId) {
     })();
     catalogShardPromises.set(shardId, request);
     // Share in-flight requests, but let a later selection retry after an outage.
-    request.then(({ entries }) => {
-      if (!Object.keys(entries).length) catalogShardPromises.delete(shardId);
+    request.then(({ entries, incomplete }) => {
+      if (incomplete || !Object.keys(entries).length) catalogShardPromises.delete(shardId);
     });
   }
   return catalogShardPromises.get(shardId);

@@ -18,6 +18,13 @@ const WOWGUESSER_DIFFICULTIES = new Set(['normal', 'heroic', 'mythic']);
 
 const SPACE_SIM_MODES = new Set(['daily', 'sortie', 'combat']);
 const SPACE_SIM_DIFFICULTIES = new Set(['standard', 'heroic', 'mythic']);
+const PARTITIONED_VARIANTS = {
+  'wowguesser': new Set(['all', 'classic', 'outland-draenor', 'northrend', 'pandaria', 'broken-isles', 'bfa', 'modern', 'capitals']),
+  'space-sim': new Set([
+    'all', 'the-vindicaar', 'immortal-squadron-fighter', 'the-fel-hammer', 'micronax', 'the-xenedar', 'the-exodar',
+    'the-skybreaker', 'orgrims-hammer', 'the-genedar', 'tempest-keep', 'legion-destroyer',
+  ]),
+};
 
 const QUERY_VARIANTS = new Set(['raid-boss', 'world-boss', 'hero', 'battle-pet', 'all']);
 const QUERY_MODES = new Set(['daily', 'ranked', 'endless', 'classic', 'streak', 'sortie', 'combat', 'all']);
@@ -317,10 +324,14 @@ function chooseScore(existing, entry) {
   return { winningEntry: existing, improved: false };
 }
 
-function matchesCategory(entry, { variant, mode, difficulty }) {
-  return (variant === 'all' || entry.variant === variant)
+function matchesCategory(entry, { variant, mode, difficulty }, exactVariant = false) {
+  return (entry.variant === variant || (!exactVariant && variant === 'all'))
     && (mode === 'all' || entry.mode === mode)
     && (difficulty === 'all' || entry.difficulty === difficulty);
+}
+
+function variantPartition(entry) {
+  return entry.game === 'boss-quiz' || PARTITIONED_VARIANTS[entry.game]?.has(entry.variant) ? entry.variant : '';
 }
 
 async function upsertIntoBucket(kv, key, newEntry, { ctx = null } = {}) {
@@ -331,8 +342,14 @@ async function upsertIntoBucket(kv, key, newEntry, { ctx = null } = {}) {
   const result = chooseScore(existing, newEntry);
 
   // Preserve insertion order for entries that fully tie.
+  const partitionCounts = new Map();
   const sorted = sortLeaderboardEntries(current.map(item => item === existing ? result.winningEntry : item)
-    .concat(existing ? [] : [result.winningEntry])).slice(0, MAX_BUCKET_ENTRIES);
+    .concat(existing ? [] : [result.winningEntry])).filter(item => {
+    const partition = `${item.mode}|${item.difficulty}|${variantPartition(item)}`;
+    const count = (partitionCounts.get(partition) || 0) + 1;
+    partitionCounts.set(partition, count);
+    return count <= MAX_BUCKET_ENTRIES;
+  });
   const nextJson = JSON.stringify(sorted);
   if (nextJson !== prevJson) {
     if (key.includes(':daily:')) await kv.put(key, nextJson, { expirationTtl: DAILY_KEY_TTL_SEC });
@@ -340,7 +357,7 @@ async function upsertIntoBucket(kv, key, newEntry, { ctx = null } = {}) {
   }
 
   storeBucketInCaches(kv, key, sorted, nextJson, ctx);
-  return { entries: sorted.filter(item => matchesCategory(item, newEntry)), ...result };
+  return { entries: sorted.filter(item => matchesCategory(item, newEntry, true)), ...result };
 }
 
 function clampNumber(val, min, max, decimals = 0) {
@@ -530,7 +547,8 @@ export async function handleLeaderboardRequest(request, env, options = {}) {
     if (store) return forwardToStore(store, game, { scope, query, requesterPlayerId, limit, nowMs: now.getTime() });
     try {
       const bucketEntries = await readBucket(kv, scope, { useCache: true, ctx: options.ctx || null });
-      return leaderboardResponse(scope, bucketEntries.filter(entry => matchesCategory(entry, query)), requesterPlayerId, limit);
+      const entries = bucketEntries.filter(entry => matchesCategory(entry, query)).slice(0, MAX_BUCKET_ENTRIES);
+      return leaderboardResponse(scope, entries, requesterPlayerId, limit);
     } catch {
       return offlineResponse();
     }
@@ -655,6 +673,7 @@ export class LeaderboardStore {
     this.lastPurgeHour = -1;
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS buckets (name TEXT PRIMARY KEY, expires_at INTEGER);
+      CREATE TABLE IF NOT EXISTS applied_migrations (name TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS entries (
         bucket TEXT NOT NULL, id TEXT NOT NULL, mode TEXT NOT NULL, difficulty TEXT NOT NULL,
         variant TEXT NOT NULL, partition_variant TEXT NOT NULL,
@@ -666,6 +685,22 @@ export class LeaderboardStore {
       CREATE INDEX IF NOT EXISTS entry_order
         ON entries(bucket, score DESC, accuracy DESC, best_streak DESC, submitted_at);
     `);
+    this.partitionExistingEntries();
+  }
+
+  partitionExistingEntries() {
+    const migration = 'categories-by-variant';
+    if (this.sql.exec('SELECT 1 FROM applied_migrations WHERE name = ?', migration).toArray().length) return;
+    this.state.storage.transactionSync(() => {
+      for (const [game, variants] of Object.entries(PARTITIONED_VARIANTS)) {
+        const slots = Array.from(variants, () => '?').join(', ');
+        this.sql.exec(`
+          UPDATE entries SET partition_variant = variant
+          WHERE bucket LIKE ? AND variant IN (${slots})
+        `, `lb:${game}:%`, ...variants);
+      }
+      this.sql.exec('INSERT INTO applied_migrations (name) VALUES (?)', migration);
+    });
   }
 
   async fetch(request) {
@@ -704,7 +739,7 @@ export class LeaderboardStore {
         if (chosen.winningEntry !== existing) this.putEntry(key, chosen.winningEntry);
         if (key === scopes.primary) primary = chosen;
       }
-      return { ...primary, entries: this.readCategory(scopes.primary, entry) };
+      return { ...primary, entries: this.readCategory(scopes.primary, entry, { exactVariant: true }) };
     });
     return submissionResponse(scopes.primary, entry, result);
   }
@@ -723,9 +758,9 @@ export class LeaderboardStore {
   }
 
   putEntry(bucket, entry) {
-    // Boss Quiz has a finite set of variants. For other games, clients can
-    // supply arbitrary variant slugs, so cap each mode/difficulty across variants.
-    const partitionVariant = entry.game === 'boss-quiz' ? entry.variant : '';
+    // Keep a full board for each playable category. Other accepted legacy
+    // slugs share one partition so category count stays bounded.
+    const partitionVariant = variantPartition(entry);
     this.sql.exec(`
       INSERT INTO entries (bucket, id, mode, difficulty, variant, partition_variant,
         score, accuracy, best_streak, submitted_at, payload)
@@ -742,11 +777,11 @@ export class LeaderboardStore {
     `, bucket, entry.mode, entry.difficulty, partitionVariant, MAX_BUCKET_ENTRIES);
   }
 
-  readCategory(bucket, query) {
+  readCategory(bucket, query, { exactVariant = false } = {}) {
     const clauses = ['bucket = ?'];
     const values = [bucket];
     for (const column of ['variant', 'mode', 'difficulty']) {
-      if (query[column] === 'all') continue;
+      if (query[column] === 'all' && !(column === 'variant' && exactVariant)) continue;
       clauses.push(`${column} = ?`);
       values.push(query[column]);
     }

@@ -113,17 +113,49 @@ function Engine.CreateRng(seed)
   end
 end
 
-function Engine.UtcDateKey()
-  local d = date("!*t")
+-- Convert a UTC calendar date into a day number without using local time or DST.
+local DAYS_BEFORE_MONTH = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 }
+
+local function CalendarDay(year, month, day)
+  local previousYear = year - 1
+  local leap = year % 4 == 0 and (year % 100 ~= 0 or year % 400 == 0)
+  return previousYear * 365 + math.floor(previousYear / 4) - math.floor(previousYear / 100)
+    + math.floor(previousYear / 400) + DAYS_BEFORE_MONTH[month] + day + (leap and month > 2 and 1 or 0)
+end
+
+local DAILY_EPOCH = CalendarDay(2026, 4, 1)
+
+function Engine.UtcDateKey(d)
+  d = d or date("!*t")
   return string.format("%04d-%02d-%02d", d.year, d.month, d.day)
 end
 
-function Engine.DailyNumber()
+function Engine.DailyNumber(d)
+  d = d or date("!*t")
+  return math.max(1, CalendarDay(d.year, d.month, d.day) - DAILY_EPOCH + 1)
+end
+
+function Engine.GetDailyStreak()
   local d = date("!*t")
-  local nowUtc = time({ year = d.year, month = d.month, day = d.day, hour = 0, min = 0, sec = 0 })
-  local epochUtc = time({ year = 2026, month = 4, day = 1, hour = 0, min = 0, sec = 0 })
-  local days = math.floor((nowUtc - epochUtc) / 86400) + 1
-  return math.max(1, days)
+  local currentDay = CalendarDay(d.year, d.month, d.day)
+  -- Use saved results so existing users also see their actual consecutive days.
+  local completed = {}
+  for key in pairs(WTRB.db and WTRB.db.dailyCompleted or {}) do
+    if type(key) == "string" then
+      local year, month, day = key:match("^(%d%d%d%d)%-(%d%d)%-(%d%d):")
+      year, month, day = tonumber(year), tonumber(month), tonumber(day)
+      if year and month and DAYS_BEFORE_MONTH[month] and day >= 1 and day <= 31 then
+        completed[CalendarDay(year, month, day)] = true
+      end
+    end
+  end
+  if not completed[currentDay] then currentDay = currentDay - 1 end
+  local streak = 0
+  while completed[currentDay] do
+    streak = streak + 1
+    currentDay = currentDay - 1
+  end
+  return streak
 end
 
 local function Shuffle(list, rng)
@@ -259,9 +291,11 @@ function Engine.NewMatch(variantId, modeId, difficultyId)
   local diff = Engine.DIFFICULTIES[difficultyId]
   local pool, fullPool = Engine.GetPool(variantId, difficultyId)
 
+  local matchDate = date("!*t")
+  local dateKey = Engine.UtcDateKey(matchDate)
   local seed
   if modeId == "daily" then
-    seed = Engine.HashSeed("wtrb:daily:" .. Engine.UtcDateKey() .. ":" .. variantId .. ":" .. difficultyId)
+    seed = Engine.HashSeed("wtrb:daily:" .. dateKey .. ":" .. variantId .. ":" .. difficultyId)
   else
     seed = Engine.HashSeed("wtrb:" .. modeId .. ":" .. tostring(time()) .. ":" .. tostring(math.random(1, 999999)))
   end
@@ -283,8 +317,8 @@ function Engine.NewMatch(variantId, modeId, difficultyId)
     modeId = modeId,
     difficultyId = difficultyId,
     seed = seed,
-    dateKey = Engine.UtcDateKey(),
-    dailyNum = Engine.DailyNumber(),
+    dateKey = dateKey,
+    dailyNum = Engine.DailyNumber(matchDate),
     deck = deck,
     deckPos = 0,
     fullPool = fullPool,
@@ -475,17 +509,14 @@ function Engine.RecordFinishedMatch(match)
 
   if match.modeId == "daily" then
     local dKey = match.dateKey .. ":" .. match.variantId .. ":" .. match.difficultyId
-    if not WTRB.db.dailyCompleted[dKey] then
+    local previousDaily = WTRB.db.dailyCompleted[dKey]
+    if not previousDaily or match.score > (previousDaily.score or 0) then
       WTRB.db.dailyCompleted[dKey] = {
         score = match.score,
         correct = match.correct,
         total = total,
         rank = rankName,
       }
-      if WTRB.db.lastDailyDate ~= match.dateKey then
-        WTRB.db.currentDailyStreak = (WTRB.db.currentDailyStreak or 0) + 1
-        WTRB.db.lastDailyDate = match.dateKey
-      end
     end
   end
 

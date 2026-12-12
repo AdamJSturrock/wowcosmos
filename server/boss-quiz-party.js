@@ -44,6 +44,7 @@ export const PARTY_ALLOWED_DIFFICULTIES = Object.freeze(['easy', 'medium', 'hard
 export const PARTY_ALLOWED_AUTO_ADVANCE = Object.freeze([0, 6, 8, 12]);
 
 const MAX_BODY_BYTES = 16 * 1024;
+const CATALOG_FETCH_TIMEOUT_MS = 6500;
 const ROOM_IDLE_TTL_MS = 30 * 60 * 1000;
 const LOBBY_ROSTER_PREVIEW_LIMIT = 60;
 const LEADERBOARD_TOP_LIMIT = 15;
@@ -84,9 +85,9 @@ export function sanitizePartyText(raw, { maxLen = 28, fallback = '' } = {}) {
   str = str.replace(/<style\b[\s\S]*?<\/style>/gi, ' ');
   str = str.replace(/<[^>]*>/g, '');
   str = str.replace(/[<>]/g, '');
-  str = str.replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
+  str = str.replace(/[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '');
   str = str.replace(/\s+/g, ' ').trim();
-  if (str.length > maxLen) str = str.slice(0, maxLen).trim();
+  if (str.length > maxLen) str = Array.from(str).slice(0, maxLen).join('').trim();
   return str || fallback;
 }
 
@@ -202,7 +203,7 @@ async function fetchCatalogShardEntries(shardId, customLoader) {
   const url = `${baseUrl}/${meta.file.replace(/^\//, '')}${ver}`;
 
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(CATALOG_FETCH_TIMEOUT_MS) });
     if (!res.ok) return null;
     const json = await res.json();
     const entries = json?.entries || null;
@@ -445,7 +446,9 @@ export class PartyRoomEngine {
     this.lastProgressBroadcastAt = 0;
     this.lastLobbyBroadcastAt = 0;
     this.lastDirectorySyncAt = 0;
+    this.directoryVersion = 0;
     this.pendingAlarmAt = 0;
+    this.pendingStart = null;
   }
 
   serialize() {
@@ -453,6 +456,7 @@ export class PartyRoomEngine {
       code: this.code,
       createdAt: this.createdAt,
       lastActivityAt: this.lastActivityAt,
+      directoryVersion: this.directoryVersion,
       status: this.status,
       locked: this.locked,
       hostPlayerId: this.hostPlayerId,
@@ -490,6 +494,7 @@ export class PartyRoomEngine {
     this.code = data.code || this.code;
     this.createdAt = Number(data.createdAt) || 0;
     this.lastActivityAt = Number(data.lastActivityAt) || 0;
+    this.directoryVersion = Number(data.directoryVersion) || 0;
     this.status = data.status || 'empty';
     this.locked = Boolean(data.locked);
     this.hostPlayerId = data.hostPlayerId || '';
@@ -541,13 +546,14 @@ export class PartyRoomEngine {
     if (!used.has(desiredName.toLowerCase())) return desiredName;
     for (let i = 2; i < 999; i += 1) {
       const suffix = ` #${i}`;
-      const candidate = `${desiredName.slice(0, Math.max(1, 22 - suffix.length))}${suffix}`;
+      const candidate = `${Array.from(desiredName).slice(0, 22 - suffix.length).join('')}${suffix}`;
       if (!used.has(candidate.toLowerCase())) return candidate;
     }
     return generateStreamerSafeName(used);
   }
 
   createRoom(body = {}, now = Date.now()) {
+    if (this.isActive()) return { ok: false, status: 409, error: 'Room code collision; please retry.' };
     const rawHostName = sanitizePlayerName(body.hostName) || 'Raid Host';
     const settings = normalizeSettings(body, rawHostName);
 
@@ -575,6 +581,7 @@ export class PartyRoomEngine {
     this.lastProgressBroadcastAt = 0;
     this.lastLobbyBroadcastAt = 0;
     this.lastDirectorySyncAt = 0;
+    this.pendingStart = null;
 
     const hostRole = settings.hostPlays ? 'player' : 'spectator';
     this.players.set(this.hostPlayerId, {
@@ -809,7 +816,7 @@ export class PartyRoomEngine {
   }
 
   async handleAction(body = {}, now = Date.now(), { includeSnapshot = true } = {}) {
-    this.checkTimers(now);
+    const timerChanged = this.checkTimers(now);
     if (!this.isActive() || !this.settings) {
       return { ok: false, status: 404, error: 'Party room is no longer active.' };
     }
@@ -835,6 +842,11 @@ export class PartyRoomEngine {
       if (!this.verifyHost(body.hostToken)) {
         return { ok: false, status: 403, error: 'Only the host can advance rounds.' };
       }
+      // Advance only the phase the host saw. The countdown or last vote may
+      // have advanced already while this request was in flight.
+      if (timerChanged || this.phaseChanged(body)) {
+        return { ok: true, room: includeSnapshot ? this.buildSnapshotFor(this.hostPlayerId, now) : undefined };
+      }
       if (this.status === 'question') {
         this.finishRoundReveal(now);
       } else if (this.status === 'reveal') {
@@ -859,6 +871,9 @@ export class PartyRoomEngine {
       }
       if (this.status !== 'lobby') {
         return { ok: false, status: 409, error: 'Settings can only be changed while in the lobby.' };
+      }
+      if (this.pendingStart) {
+        return { ok: false, status: 409, error: 'Wait for the match to finish loading before changing settings.' };
       }
       const next = normalizeSettings({ ...this.settings, ...body }, this.hostName);
       this.settings = next;
@@ -893,6 +908,10 @@ export class PartyRoomEngine {
       if (!this.verifyHost(body.hostToken)) {
         return { ok: false, status: 403, error: 'Only the host can start a rematch.' };
       }
+      if (this.phaseChanged(body)) {
+        return { ok: true, room: includeSnapshot ? this.buildSnapshotFor(this.hostPlayerId, now) : undefined };
+      }
+      this.pendingStart = null;
       this.status = 'lobby';
       this.locked = false;
       this.rounds = [];
@@ -976,6 +995,8 @@ export class PartyRoomEngine {
           alreadyAnswered: true,
           roundIndex: this.roundIndex,
           choiceId: this.roundAnswers.get(player.id).choiceId,
+          answeredCount: this.roundAnswers.size,
+          activePlayerCount: this.getActivePlayers().length,
           room: includeSnapshot ? this.buildSnapshotFor(player.id, now) : undefined,
         };
       }
@@ -1012,6 +1033,7 @@ export class PartyRoomEngine {
         this.lastProgressBroadcastAt = now;
         this.onBroadcast({
           type: 'progress',
+          matchNumber: this.matchNumber,
           roundIndex: this.roundIndex,
           answeredCount: this.roundAnswers.size,
           activePlayerCount: activePlayers.length,
@@ -1053,6 +1075,12 @@ export class PartyRoomEngine {
     return { ok: false, status: 400, error: `Unknown party action "${action}".` };
   }
 
+  phaseChanged({ expectedStatus, matchNumber, roundIndex }) {
+    return (expectedStatus != null && expectedStatus !== this.status)
+      || (matchNumber != null && matchNumber !== this.matchNumber)
+      || (roundIndex != null && roundIndex !== this.roundIndex);
+  }
+
   maybeCompleteRoundEarly(now = Date.now()) {
     if (this.status !== 'question') return;
     const activePlayers = this.getActivePlayers();
@@ -1062,11 +1090,29 @@ export class PartyRoomEngine {
   }
 
   async startMatch(now = Date.now(), { includeSnapshot = true } = {}) {
-    const pool = await resolveVariantPool(this.settings.variant, { shardLoader: this.shardLoader });
+    if (this.pendingStart) {
+      return { ok: false, status: 409, error: 'This match is already loading.' };
+    }
+
+    const request = {};
+    const requestedAt = performance.now();
+    this.pendingStart = request;
+    let pool;
+    try {
+      pool = await resolveVariantPool(this.settings.variant, { shardLoader: this.shardLoader });
+    } catch {
+      pool = [];
+    }
+    if (request !== this.pendingStart) {
+      return { ok: false, status: 409, error: 'Match launch was cancelled.' };
+    }
+    this.pendingStart = null;
+    if (this.status !== 'lobby' || !this.getActivePlayers().length) {
+      return { ok: false, status: 409, error: 'The lobby changed before the match could start.' };
+    }
     if (!pool.length) {
       return { ok: false, status: 503, error: 'Could not load this quiz. Try again or choose another category.' };
     }
-    this.matchNumber += 1;
     this.seed = Math.floor(Math.random() * 2147483000) + 1;
     const diff = BOSS_QUIZ_DIFFICULTIES[this.settings.difficulty] || BOSS_QUIZ_DIFFICULTIES.medium;
     const picked = selectRoundBosses(this.settings.difficulty, this.seed, this.settings.totalRounds, new Set(), pool);
@@ -1118,10 +1164,13 @@ export class PartyRoomEngine {
       p.lastRoundCorrect = null;
     }
 
+    this.matchNumber += 1;
     this.locked = true;
-    this.startRound(0, now);
-    this.syncDirectory(now, { force: true });
-    return { ok: true, room: includeSnapshot ? this.buildSnapshotFor(this.hostPlayerId, now) : undefined };
+    const roundStartedAt = now + Math.max(0, Math.floor(performance.now() - requestedAt));
+    this.touch(Math.max(roundStartedAt, this.lastActivityAt));
+    this.startRound(0, roundStartedAt);
+    this.syncDirectory(roundStartedAt, { force: true });
+    return { ok: true, room: includeSnapshot ? this.buildSnapshotFor(this.hostPlayerId, roundStartedAt) : undefined };
   }
 
   startRound(index, now = Date.now()) {
@@ -1275,7 +1324,8 @@ export class PartyRoomEngine {
   syncDirectory(now = Date.now(), { force = false } = {}) {
     if (!force && now - this.lastDirectorySyncAt < DIRECTORY_SYNC_THROTTLE_MS) return;
     this.lastDirectorySyncAt = now;
-    this.onDirectorySync(this.code, this.getDirectorySummary(), now);
+    this.directoryVersion = Math.max(now, this.directoryVersion + 1);
+    this.onDirectorySync(this.code, this.getDirectorySummary(), this.directoryVersion);
   }
 
   buildRankedLeaderboard() {
@@ -1510,16 +1560,22 @@ export class PartyDirectoryEngine {
   constructor() {
     /** @type {Map<string, object>} */
     this.rooms = new Map();
+    this.versions = new Map();
   }
 
-  upsert(code, summary, now = Date.now()) {
+  upsert(code, summary, updatedAt = Date.now(), now = updatedAt) {
     const normalized = normalizePartyCode(code);
-    if (!normalized) return;
-    if (!summary) {
-      this.rooms.delete(normalized);
-      return;
+    if (!normalized || now - updatedAt > ROOM_IDLE_TTL_MS) return false;
+    const previousAt = this.versions.get(normalized);
+    if (previousAt != null && (updatedAt < previousAt || (updatedAt === previousAt && !this.rooms.has(normalized)))) {
+      return false;
     }
-    this.rooms.set(normalized, { ...summary, code: normalized, updatedAt: now });
+    this.versions.set(normalized, updatedAt);
+    if (summary) {
+      this.rooms.set(normalized, { ...summary, code: normalized, updatedAt });
+    } else {
+      this.rooms.delete(normalized);
+    }
     this.prune(now);
     if (this.rooms.size > MAX_DIRECTORY_ROOMS) {
       const oldest = Array.from(this.rooms.entries()).sort((a, b) => (a[1].updatedAt || 0) - (b[1].updatedAt || 0));
@@ -1527,17 +1583,16 @@ export class PartyDirectoryEngine {
         this.rooms.delete(oldest.shift()[0]);
       }
     }
+    return true;
   }
 
   prune(now = Date.now()) {
-    const expired = [];
-    for (const [code, rec] of this.rooms.entries()) {
-      if (now - (rec.updatedAt || 0) > ROOM_IDLE_TTL_MS) {
+    for (const [code, updatedAt] of this.versions) {
+      if (now - updatedAt > ROOM_IDLE_TTL_MS) {
         this.rooms.delete(code);
-        expired.push(code);
+        this.versions.delete(code);
       }
     }
-    return expired;
   }
 
   list({ query = '', variant = '', difficulty = '', status = '' } = {}, now = Date.now()) {
@@ -1592,30 +1647,25 @@ export class BossQuizPartyDirectory {
       for (const row of cursor) {
         try {
           const parsed = JSON.parse(row.payload);
-          if (parsed && row.code) {
-            this.directory.rooms.set(row.code, { ...parsed, code: row.code, updatedAt: Number(row.updated_at) || Date.now() });
-          }
+          if (row.code) this.directory.upsert(row.code, parsed, Number(row.updated_at) || Date.now(), Date.now());
         } catch { /* ignore malformed row */ }
       }
     } catch { /* non-fatal fallback to in-memory */ }
   }
 
-  persistUpsert(code, summary, now) {
+  persistUpsert(code, summary, updatedAt, now) {
     const sql = this.state?.storage?.sql;
     if (!sql) return;
     const normalized = normalizePartyCode(code);
     if (!normalized) return;
     try {
-      if (!summary) {
-        sql.exec('DELETE FROM dir_rooms WHERE code = ?', normalized);
-      } else {
-        sql.exec(
-          'INSERT OR REPLACE INTO dir_rooms (code, updated_at, payload) VALUES (?, ?, ?)',
-          normalized,
-          now,
-          JSON.stringify({ ...summary, code: normalized, updatedAt: now }),
-        );
-      }
+      // Keep a versioned tombstone long enough to reject delayed public updates.
+      sql.exec(
+        'INSERT OR REPLACE INTO dir_rooms (code, updated_at, payload) VALUES (?, ?, ?)',
+        normalized,
+        updatedAt,
+        JSON.stringify(summary),
+      );
       sql.exec('DELETE FROM dir_rooms WHERE updated_at < ?', now - ROOM_IDLE_TTL_MS);
     } catch { /* non-fatal */ }
   }
@@ -1628,8 +1678,11 @@ export class BossQuizPartyDirectory {
     if (request.method === 'POST' && url.pathname.endsWith('/sync')) {
       const parsed = await readJsonBody(request);
       if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
-      this.directory.upsert(parsed.data.code, parsed.data.summary || null, now);
-      this.persistUpsert(parsed.data.code, parsed.data.summary || null, now);
+      const { code, summary = null } = parsed.data;
+      const updatedAt = Number.isFinite(parsed.data.updatedAt) ? parsed.data.updatedAt : now;
+      if (this.directory.upsert(code, summary, updatedAt, now)) {
+        this.persistUpsert(code, summary, updatedAt, now);
+      }
       return jsonResponse({ ok: true });
     }
 
@@ -1671,13 +1724,13 @@ export class BossQuizPartyRoom {
           this.pendingAlarms.push(this.state.storage.setAlarm(atMs).catch(() => {}));
         }
       },
-      onDirectorySync: (roomCode, summary) => {
+      onDirectorySync: (roomCode, summary, updatedAt) => {
         if (this.env?.PARTY_DIRECTORY) {
           const stub = this.env.PARTY_DIRECTORY.get(this.env.PARTY_DIRECTORY.idFromName('global'));
           const p = stub.fetch('https://party-directory/sync', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: roomCode, summary }),
+            body: JSON.stringify({ code: roomCode, summary, updatedAt }),
           }).catch(() => {});
           if (this.state?.waitUntil) this.state.waitUntil(p);
         }
@@ -1821,7 +1874,7 @@ export class BossQuizPartyRoom {
 
     if (!res.ok) {
       try {
-        ws.send(JSON.stringify({ type: 'error', error: res.error, matchNumber: data.matchNumber, roundIndex: data.roundIndex }));
+        ws.send(JSON.stringify({ type: 'error', action: data.action, error: res.error, matchNumber: data.matchNumber, roundIndex: data.roundIndex }));
       } catch { /* ignore */ }
     } else if (data.action === 'answer' && engine.status === 'question') {
       try {
@@ -1902,9 +1955,9 @@ export class BossQuizPartyRoom {
       }
       const parsed = await readJsonBody(request);
       if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
-      const result = engine.createRoom(parsed.data, now);
-      await this.flushPersistence();
-      return jsonResponse(result, 201);
+      const result = engine.createRoom(parsed.data, Date.now());
+      if (result.ok) await this.flushPersistence();
+      return jsonResponse(result, result.ok ? 201 : result.status);
     }
 
     if (request.method === 'GET' && url.pathname.endsWith('/preview')) {
@@ -1934,7 +1987,7 @@ export class BossQuizPartyRoom {
     if (request.method === 'POST' && url.pathname.endsWith('/action')) {
       const parsed = await readJsonBody(request);
       if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
-      const result = await engine.handleAction(parsed.data, now);
+      const result = await engine.handleAction(parsed.data, Date.now());
       await this.flushPersistence();
       return jsonResponse(result, result.ok ? 200 : (result.status || 400));
     }
@@ -1951,6 +2004,7 @@ const localRooms = new Map();
 
 export function resetLocalPartyState() {
   localDirectory.rooms.clear();
+  localDirectory.versions.clear();
   localRooms.clear();
 }
 

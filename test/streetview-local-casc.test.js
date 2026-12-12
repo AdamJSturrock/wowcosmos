@@ -800,6 +800,67 @@ test('end-to-end: connect, slice-read & decode files, switch Retail <-> Classic,
   assert.equal(await fetchLocalCascFile(775971), null);
 });
 
+test('a failed replacement folder leaves the current local CASC files available', async () => {
+  const connected = createSyntheticWowInstall();
+  const replacement = createSyntheticWowInstall();
+  const config = await (await replacement.rootDirHandle.getDirectoryHandle('Data')).getDirectoryHandle('config');
+  const firstLevel = await config.getDirectoryHandle('11');
+  const secondLevel = await firstLevel.getDirectoryHandle('22');
+  for await (const [name, handle] of secondLevel.entries()) {
+    handle.getFile = () => makeMockFileHandle(name, 'build-uid = wow').getFile();
+  }
+  try {
+    assert.equal((await connectLocalCascDirectory(connected.rootDirHandle, { useCache: false })).ok, true);
+    const result = await connectLocalCascDirectory(replacement.rootDirHandle, { useCache: false });
+    assert.equal(result.ok, false);
+    assert.match(result.error, /missing encoding or root keys/i);
+    assert.equal(result.status.connected, true);
+    assert.equal(result.status.indexing, false);
+    assert.deepEqual(await fetchLocalCascFile(775971), connected.retailAdtPayload);
+  } finally {
+    await disconnectLocalCasc();
+  }
+});
+
+test('disconnect cancels a pending CASC product switch and prevents the folder from being saved again', async () => {
+  const previous = globalThis.indexedDB;
+  globalThis.indexedDB = createMockIndexedDB();
+  const install = createSyntheticWowInstall();
+  const config = await (await install.rootDirHandle.getDirectoryHandle('Data')).getDirectoryHandle('config');
+  const firstLevel = await config.getDirectoryHandle('ff');
+  const secondLevel = await firstLevel.getDirectoryHandle('ee');
+  let started;
+  const readStarted = new Promise(resolve => { started = resolve; });
+  let release;
+  const readAllowed = new Promise(resolve => { release = resolve; });
+  for await (const [, handle] of secondLevel.entries()) {
+    const getFile = handle.getFile;
+    handle.getFile = async () => {
+      started();
+      await readAllowed;
+      return getFile();
+    };
+  }
+  try {
+    assert.equal((await connectLocalCascDirectory(install.rootDirHandle, { persist: true, useCache: false })).ok, true);
+    const pending = switchLocalCascProduct('wow_classic');
+    await readStarted;
+    assert.deepEqual(await fetchLocalCascFile(775971), install.retailAdtPayload);
+    await disconnectLocalCasc();
+    release();
+    const result = await pending;
+    assert.equal(result.cancelled, true);
+    assert.equal(getLocalCascStatus().connected, false);
+    assert.equal(getLocalCascStatus().product, null);
+    assert.equal(await hasSavedLocalCascHandle(), false);
+    assert.equal(await fetchLocalCascFile(775971), null);
+  } finally {
+    release();
+    await disconnectLocalCasc();
+    globalThis.indexedDB = previous;
+  }
+});
+
 test('supports selecting the Data subfolder directly and returns helpful error for wrong folder', async () => {
   await disconnectLocalCasc();
   const { dataOnlyHandle, retailAdtPayload } = createSyntheticWowInstall();

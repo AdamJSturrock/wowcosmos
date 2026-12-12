@@ -324,6 +324,17 @@ test('encodeChallengeUrl and decodeChallengeParams round-trip serverless friend 
   assert.equal(decodeChallengeParams('?foo=bar'), null);
 });
 
+test('friend links retain the chosen rounds or the endless mode', () => {
+  const rounds = ['ek-stormwind', 'northrend-dalaran', 'kalimdor-orgrimmar'];
+  const daily = decodeChallengeParams(encodeChallengeUrl(productionOrigin, { seed: 77, mode: 'daily', nodeIds: rounds }));
+  assert.equal(daily.mode, 'daily');
+  assert.deepEqual(daily.nodeIds, rounds);
+  const streak = decodeChallengeParams(encodeChallengeUrl(productionOrigin, { seed: 78, mode: 'streak', pool: 'northrend' }));
+  assert.equal(streak.mode, 'streak');
+  assert.equal(streak.pool, 'northrend');
+  assert.equal(streak.nodeIds, undefined);
+});
+
 test('formatShareCard renders clean copy-ready results with challenge link', () => {
   const card = formatShareCard({
     mode: 'daily',

@@ -5,6 +5,15 @@ export function atlasUrl(hash, search = '', locale = getLocale()) {
   return `${localizePath(socialPath(socialDestination(hash)), locale)}${search}`;
 }
 
+export function atlasNavigationUrl(hash, search = '', locale = getLocale()) {
+  const entry = socialDestination(hash);
+  const path = socialPath(entry);
+  // Several eras share a static page. Keep the selected era when opening the link in a new tab.
+  const needsHash = hash && entry.hash === hash && hash !== '#retail/worlds'
+    && socialDestinationForPath(path)?.hash !== hash;
+  return `${localizePath(path, locale)}${search}${needsHash ? hash : ''}`;
+}
+
 export function atlasRoute(path = location.pathname, hash = location.hash, saved = history.state?.atlasRoute) {
   if (hash) return hash;
   const entry = socialDestinationForPath(stripLocalePrefix(path));
@@ -19,7 +28,7 @@ export function tourSearch(search = '', tourId = null, stopId = null) {
     params.set('tour', tourId);
     if (stopId) params.set('stop', stopId);
     else params.delete('stop');
-    params.delete('autoplay');
+    if (params.get('autoplay') !== '0') params.delete('autoplay');
   } else {
     params.delete('tour');
     params.delete('stop');
@@ -32,7 +41,21 @@ export function tourSearch(search = '', tourId = null, stopId = null) {
 export function tourExitUrl(route, search) {
   // During popstate the URL already belongs to the destination, not the tour.
   if (!new URLSearchParams(search).has('tour')) return null;
-  return atlasUrl(route, tourSearch(search));
+  return atlasNavigationUrl(route, tourSearch(search));
+}
+
+export function streetViewPanoOptions(params) {
+  const number = (key, positive = false) => {
+    const raw = params.get(key);
+    if (raw == null || raw.trim() === '') return undefined;
+    const value = Number(raw);
+    return Number.isFinite(value) && (!positive || value > 0) ? value : undefined;
+  };
+  return {
+    initialYawDeg: number('yaw'),
+    initialPitchDeg: number('pitch'),
+    initialFov: number('fov', true),
+  };
 }
 
 export function streetViewSearch(search, nodeId = null, livePosition = null) {

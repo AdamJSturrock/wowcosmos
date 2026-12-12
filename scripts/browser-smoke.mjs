@@ -10,8 +10,8 @@ let failures = 0;
 for (const name of selected.length ? selected : Object.keys(engines)) {
   const browser = await engines[name].launch();
   try {
-    async function check(title, viewport, run) {
-      const page = await browser.newPage({ baseURL, viewport, reducedMotion: 'reduce' });
+    async function check(title, viewport, run, { hasTouch = false } = {}) {
+      const page = await browser.newPage({ baseURL, viewport, hasTouch, reducedMotion: 'reduce' });
       const errors = [];
       page.setDefaultTimeout(12000);
       page.on('pageerror', error => errors.push(error.message));
@@ -168,6 +168,74 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
       await visit('/community/#panel-maps');
       await page.locator('[data-tab-id="maps"][aria-selected="true"]').waitFor();
       await page.locator('#panel-maps:not([hidden])').waitFor();
+    });
+
+    await check('Finder retries an unavailable resource shard without clearing results', phone, async (page, visit) => {
+      await page.route('**/pois-classic.json', route => route.abort());
+      await visit('/classic/kalimdor/');
+      await page.waitForFunction(() => !document.documentElement.dataset.atlasBoot);
+      await page.keyboard.press('/');
+      const input = page.locator('#atlas-finder[open] input');
+      await input.fill('Kalimdor');
+      await page.waitForFunction(() => document.querySelector('.finder-status').textContent.includes('Some resources could not load.'));
+      assert.ok(await page.locator('.finder-results button').count());
+      await page.unroute('**/pois-classic.json');
+      const retry = page.getByRole('button', { name: 'Retry resources' });
+      const rect = await retry.boundingBox();
+      assert.ok(rect && rect.height >= 44, 'Retry has a visible touch target');
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      assert.ok(await retry.evaluate((button, point) => button.contains(document.elementFromPoint(...point)), [x, y]));
+      await page.touchscreen.tap(x, y);
+      await page.waitForFunction(() => /^\d+ results?$/.test(document.querySelector('.finder-status').textContent));
+      assert.equal(await input.inputValue(), 'Kalimdor');
+      // Test the touch close control. Chromium's first Escape in a search
+      // input clears its value before a second Escape dismisses the dialog.
+      const close = page.getByRole('button', { name: 'Close Finder' });
+      const closeRect = await close.boundingBox();
+      assert.ok(closeRect, 'Close Finder has a visible touch target');
+      await page.touchscreen.tap(closeRect.x + closeRect.width / 2, closeRect.y + closeRect.height / 2);
+      await page.locator('#atlas-finder').waitFor({ state: 'hidden' });
+    }, { hasTouch: true });
+
+    await check('multi-touch and orbit gestures do not activate map destinations', short, async (page, visit) => {
+      await visit('/classic/kalimdor/');
+      await page.locator('#globe-view[data-texture="game"] g[data-action="zone"]').first().waitFor({ state: 'attached' });
+      const result = await page.evaluate(() => {
+        const globe = document.querySelector('#globe-view');
+        const zone = globe.querySelector('g[data-action="zone"]');
+        const original = location.href;
+        const touch = (type, pointerId) => zone.dispatchEvent(new PointerEvent(type, {
+          bubbles: true, pointerId, pointerType: 'touch', clientX: 100 + pointerId, clientY: 180,
+        }));
+        const click = () => zone.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        touch('pointerdown', 10);
+        touch('pointerdown', 11);
+        touch('pointerup', 11);
+        touch('pointerup', 10);
+        click();
+        if (location.href !== original) return { pinchStayed: false };
+        let orbitStayed = true;
+        if (document.querySelector('[data-earth-control="toggle-3d"]')?.getAttribute('aria-disabled') === 'false') {
+          const orbit = (type, clientX) => zone.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerId: 1, pointerType: 'mouse', shiftKey: true, clientX, clientY: 180,
+          }));
+          orbit('pointerdown', 100);
+          orbit('pointermove', 160);
+          orbit('pointerup', 160);
+          click();
+          orbitStayed = location.href === original;
+        }
+        let reachedDocument;
+        document.addEventListener('keydown', event => { reachedDocument = !event.defaultPrevented; }, { once: true });
+        const key = new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, cancelable: true, bubbles: true });
+        globe.dispatchEvent(key);
+        return { pinchStayed: true, orbitStayed, reachedDocument, shiftShortcutHandled: key.defaultPrevented };
+      });
+      assert.deepEqual(result, { pinchStayed: true, orbitStayed: true, reachedDocument: true, shiftShortcutHandled: true });
+      const before = page.url();
+      await page.locator('#globe-view g[data-action="zone"]').first().press('Enter');
+      await page.waitForURL(url => url.href !== before);
     });
 
     await check('painted map without WebGL', short, async (page, visit) => {

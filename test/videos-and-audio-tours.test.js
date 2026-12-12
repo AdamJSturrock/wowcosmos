@@ -693,6 +693,7 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
       createdAudios.push(this);
     }
     addEventListener(name, fn) { this._listeners.set(name, fn); }
+    dispatch(name) { this._listeners.get(name)?.(); }
     removeAttribute(attr) { if (attr === 'src') this.src = ''; }
     play() { this.paused = false; return Promise.resolve(); }
     pause() { this.paused = true; }
@@ -773,8 +774,11 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
 
   try {
     const analyticsEvents = [];
+    const heard = [];
     const controller = createAudioTours({
       panel,
+      onStopHeard(tour, stop) { heard.push(`${tour}/${stop}`); },
+      isStopHeard(tour, stop) { return heard.includes(`${tour}/${stop}`); },
       onTourAnalytics(eventName, params) {
         analyticsEvents.push({ eventName, params });
       },
@@ -831,6 +835,34 @@ test('audio tour interface includes a volume slider with mute toggle, persistenc
     controller.selectStop(1);
     assert.equal(analyticsEvents.at(-1).eventName, 'audio_tour_stop');
     assert.equal(analyticsEvents.at(-1).params.stop_index, 2);
+
+    const speedButton = selectors.get('[data-audio-tour="speed"]');
+    speedButton.dataset.audioTour = 'speed';
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? speedButton : null) } });
+    controller.selectStop(2);
+    assert.equal(narrationAudio.defaultPlaybackRate, 1.25, 'changing media source must preserve the speed preference');
+
+    narrationAudio.currentTime = 40;
+    narrationAudio.dispatch('timeupdate');
+    assert.equal(heard.length, 0, 'scrubbing beyond the listened threshold cannot mark a chapter heard');
+    narrationAudio.played = { length: 1, start: () => 15, end: () => 40 };
+    narrationAudio.dispatch('timeupdate');
+    assert.equal(heard.length, 1);
+
+    narrationAudio.dispatch('error');
+    assert.match(selectors.get('.audio-tour-status').textContent, /Tap Play to retry/);
+    assert.equal(controller.isPlaying, false);
+    let loadCount = 0;
+    narrationAudio.load = () => { loadCount++; narrationAudio.currentTime = 0; };
+    const playButton = selectors.get('[data-audio-tour="play"]');
+    playButton.dataset.audioTour = 'play';
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? playButton : null) } });
+    assert.equal(loadCount, 1);
+    assert.equal(narrationAudio.currentTime, 40, 'retry should preserve the chapter position');
+    const backAction = { dataset: { audioTour: 'back' } };
+    panel.dispatch('click', { target: { closest: sel => (sel === '[data-audio-tour]' ? backAction : null) } });
+    controller.startTour('arthas-menethil', null, { autoplay: false });
+    assert.equal(narrationAudio.currentTime, 40, 'switching back to the loaded chapter should resume at its current position');
     controller.stop();
   } finally {
     globalThis.Audio = origAudio;

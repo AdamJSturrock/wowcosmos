@@ -3577,6 +3577,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   function finish(event) {
     if (orbitDrag?.pointer === event.pointerId) {
       if (orbitDrag.moved && orbitDrag.rightButton) suppressNextContextMenu = true;
+      dragged = orbitDrag.moved;
       orbitDrag = null;
       element.classList.remove('dragging');
       schedule();
@@ -3602,19 +3603,22 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   }
 
   element.addEventListener('contextmenu', event => {
-    if (suppressNextContextMenu) {
+    if (suppressNextContextMenu || (orbitDrag?.moved && orbitDrag.rightButton)) {
       suppressNextContextMenu = false;
       event.preventDefault();
     }
   });
 
   element.addEventListener('pointerdown', event => {
-    if (state.audioTour?.tour || state.flightSim) return;
+    if (state.audioTour?.tour || state.flightSim || orbitDrag || layoutDrag) return;
     if (event.target.closest('button')) return;
+    suppressNextContextMenu = false;
     const rightOrModOrbit = !state.layoutEditing && event.pointerType !== 'touch' &&
       (event.button === 2 || (event.button === 0 && (event.shiftKey || event.ctrlKey)));
-    if (rightOrModOrbit && canOrbit()) {
+    if (!pointers.size && rightOrModOrbit && canOrbit()) {
       cameraMotion = null;
+      dragged = false;
+      lastAction = null;
       orbitDrag = {
         pointer: event.pointerId,
         x: event.clientX,
@@ -3649,6 +3653,10 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       dragOrigin = [event.clientX, event.clientY];
       lastAction = event.target.closest('[data-action]');
       dragged = false;
+    } else {
+      // A second contact makes this a gesture even if neither finger moves.
+      dragged = true;
+      lastAction = null;
     }
     pointers.set(event.pointerId, [event.clientX, event.clientY]);
   });
@@ -3763,6 +3771,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       return;
     }
     pointers.set(event.pointerId, [x, y]);
+    if (pointers.size > 2) return;
     if (pointers.size === 2) {
       const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
       const oldDistance = Math.max(1, Math.hypot(before[0] - other[0], before[1] - other[1]));
@@ -3789,11 +3798,27 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
 
   window.addEventListener('pointerup', finish);
   window.addEventListener('pointercancel', finish);
+  element.addEventListener('lostpointercapture', event => {
+    // A touch can transfer implicit capture from a child to the globe.
+    if (event.target === element) finish(event);
+  });
+  window.addEventListener('blur', () => {
+    if (pointers.size || orbitDrag || layoutDrag) {
+      pointers.clear();
+      orbitDrag = null;
+      layoutDrag = undefined;
+      lastAction = null;
+      dragged = false;
+      element.classList.remove('dragging', 'layout-grabbing');
+      schedule();
+    }
+    suppressNextContextMenu = false;
+  });
 
   element.addEventListener('click', event => {
-    if (state.audioTour?.tour || state.flightSim || state.layoutEditing || placementClick) return;
+    if (state.audioTour?.tour || state.flightSim || state.layoutEditing || (placementClick && event.detail)) return;
     if (dragged && event.detail && !event.target.closest('button')) return;
-    if (gatheringRenderer && isGatheringActive(state.gathering) && !(monumentFocus && !monumentFocus.clearing)) {
+    if (event.detail && gatheringRenderer && isGatheringActive(state.gathering) && !(monumentFocus && !monumentFocus.clearing)) {
       const rect = element.getBoundingClientRect();
       const gHit = gatheringRenderer.hitTest(event.clientX - rect.left, event.clientY - rect.top);
       if (gHit) {
@@ -3832,7 +3857,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
   element.addEventListener('gesturechange', preventGesture, { passive: false });
 
   element.addEventListener('keydown', event => {
-    if (state.audioTour?.tour || state.flightSim) return;
+    if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
+        state.audioTour?.tour || state.flightSim) return;
     const handle = event.target.closest('[data-layout-region]');
     const nudge = handle && { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (nudge) {
@@ -3849,7 +3875,8 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
       return;
     }
     const offset = { ArrowLeft: [34, 0], ArrowRight: [-34, 0], ArrowUp: [0, 34], ArrowDown: [0, -34] }[event.key];
-    if (offset) {
+    // The atlas-level shortcut handles Shift+Arrow orbit after this listener.
+    if (offset && !event.shiftKey) {
       event.preventDefault();
       element.focus();
       rotate(...offset);

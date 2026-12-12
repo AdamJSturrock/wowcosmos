@@ -34,8 +34,6 @@ local DEFAULTS = {
   totalAnswered = 0,
   totalCorrect = 0,
   bestStreak = 0,
-  currentDailyStreak = 0,
-  lastDailyDate = "",
   highScores = {},       -- [variant..":"..mode..":"..difficulty] = { score, accuracy, rank, date }
   dailyCompleted = {},   -- [date..":"..variant..":"..difficulty] = { score, correct, total, rank }
   unlockedBosses = {},   -- [id] = count
@@ -69,7 +67,7 @@ function WTRB:InitDB()
     WhosThatRaidBossDB = {}
   end
   for k, v in pairs(DEFAULTS) do
-    if WhosThatRaidBossDB[k] == nil then
+    if WhosThatRaidBossDB[k] == nil or (type(v) == "table" and type(WhosThatRaidBossDB[k]) ~= "table") then
       if type(v) == "table" then
         WhosThatRaidBossDB[k] = {}
       else
@@ -130,12 +128,8 @@ function WTRB:GetClientMaxExpansionRank()
   if WOW_PROJECT_MISTS_CLASSIC and proj == WOW_PROJECT_MISTS_CLASSIC then return 5 end
   if GetBuildInfo then
     local ok, _, _, _, toc = pcall(GetBuildInfo)
-    if ok and type(toc) == "number" and toc > 0 then
-      if toc < 20000 then return 1 end
-      if toc < 30000 then return 2 end
-      if toc < 40000 then return 3 end
-      if toc < 50000 then return 4 end
-      if toc < 60000 then return 5 end
+    if ok and type(toc) == "number" and toc >= 10000 then
+      return math.min(EXPANSION_RANK.midnight, math.floor(toc / 10000))
     end
   end
   return 12

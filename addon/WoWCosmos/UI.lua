@@ -286,17 +286,7 @@ function UI:CreateToursTab(parent)
   playBtn:SetSize(118, 26)
   playBtn:SetPoint("LEFT", controls, "LEFT", 0, 0)
   playBtn:SetText("Play Chapter")
-  playBtn:SetScript("OnClick", function()
-    if UI.selectedTourId then
-      if WoWCosmos.Audio:IsPlaying()
-        and WoWCosmos.Audio.currentTourId == UI.selectedTourId
-        and WoWCosmos.Audio.currentStopIndex == UI.selectedStopIndex then
-        WoWCosmos.Audio:Stop()
-      else
-        WoWCosmos.Audio:Play(UI.selectedTourId, UI.selectedStopIndex)
-      end
-    end
-  end)
+  playBtn:SetScript("OnClick", function() UI:ActivateSelectedChapter() end)
   panel.playBtn = playBtn
 
   local prevBtn = Skin.Button(controls)
@@ -494,6 +484,26 @@ function UI:RefreshToursList()
   self:RefreshTourDetail()
 end
 
+local function HasChapterAudio(tour, stop)
+  return stop and WoWCosmos.Audio:ResolveAudioFile(tour, stop.audioFile) ~= nil
+end
+
+function UI:ActivateSelectedChapter()
+  local tour = WoWCosmos.Data.TourById[self.selectedTourId]
+  local stop = tour and tour.stops and tour.stops[self.selectedStopIndex]
+  if not stop then return end
+
+  local audio = WoWCosmos.Audio
+  if audio:IsPlaying() and audio.currentTourId == tour.id and audio.currentStopIndex == self.selectedStopIndex then
+    audio:Stop()
+  elseif HasChapterAudio(tour, stop) then
+    audio:Play(tour.id, self.selectedStopIndex)
+  else
+    WoWCosmos:MarkChapterCompleted(tour.id, stop.id)
+    self:RefreshTourDetail()
+  end
+end
+
 function UI:RefreshTourDetail()
   local panel = self.toursPanel
   if not panel then return end
@@ -505,6 +515,8 @@ function UI:RefreshTourDetail()
     panel.narrationHeader:SetText("")
     panel.narrationBody:SetText("")
     panel.subtitleText:SetText("Choose a tour from the library to read or listen.")
+    panel.playBtn:SetText("Play Chapter")
+    panel.playBtn:SetEnabled(false)
     return
   end
 
@@ -520,7 +532,9 @@ function UI:RefreshTourDetail()
     and WoWCosmos.Audio.currentTourId == tour.id
     and WoWCosmos.Audio.currentStopIndex == idx
 
-  panel.playBtn:SetText(isThisPlaying and "Stop" or "Play Chapter")
+  local action = HasChapterAudio(tour, stop) and "Play Chapter" or "Mark Read"
+  panel.playBtn:SetText(isThisPlaying and "Stop" or action)
+  panel.playBtn:SetEnabled(stop ~= nil)
 
   if stop then
     panel.narrationHeader:SetText(string.format(
@@ -539,6 +553,8 @@ function UI:RefreshTourDetail()
   local pack = WoWCosmos:GetAudioPackForCategory(tour.category)
   if isThisPlaying then
     panel.subtitleText:SetText(WoWCosmos.Audio:GetActiveSubtitle())
+  elseif stop and (not stop.audioFile or stop.audioFile == "") then
+    panel.subtitleText:SetText("This chapter is a transcript.")
   elseif not pack then
     local needed = (tour.category == "raid-chronicle") and "WoWCosmos_Audio_Raids" or "WoWCosmos_Audio_Chronicles"
     panel.subtitleText:SetText("|cFFFFD100Audio Pack Not Installed:|r Reading transcript mode active. Install |cFF7DD3FC" .. needed .. "|r for full voice narration.")

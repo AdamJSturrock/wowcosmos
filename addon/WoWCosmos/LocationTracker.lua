@@ -8,10 +8,8 @@ local Skin = WoWCosmos.Skin
 local Tracker = {
   lastPlaceId = nil,
   toastFrame = nil,
-  toastHideTimer = 0,
-  activePromptTour = nil,
-  activePromptStopIndex = 1,
-  activePromptPlaceId = nil,
+  pendingPrompt = nil,
+  activePrompt = nil,
 }
 
 WoWCosmos.LocationTracker = Tracker
@@ -64,7 +62,7 @@ local function CreateToastFrame()
   closeBtn:SetSize(22, 22)
   closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -3, -3)
   closeBtn:SetScript("OnClick", function()
-    f:Hide()
+    Tracker:HidePrompt()
   end)
 
   local playBtn = Skin.Button(f, nil, "primary")
@@ -72,9 +70,9 @@ local function CreateToastFrame()
   playBtn:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 164, 10)
   playBtn:SetText("Play Audio Tour")
   playBtn:SetScript("OnClick", function()
-    f:Hide()
-    if Tracker.activePromptTour and WoWCosmos.UI then
-      WoWCosmos.UI:OpenTour(Tracker.activePromptTour.id, Tracker.activePromptStopIndex, true)
+    local prompt = Tracker:TakePrompt()
+    if prompt and WoWCosmos.UI then
+      WoWCosmos.UI:OpenTour(prompt.tour.id, prompt.stopIndex, true)
     end
   end)
   f.playBtn = playBtn
@@ -84,9 +82,9 @@ local function CreateToastFrame()
   loreBtn:SetPoint("LEFT", playBtn, "RIGHT", 6, 0)
   loreBtn:SetText("Read Lore")
   loreBtn:SetScript("OnClick", function()
-    f:Hide()
-    if Tracker.activePromptPlaceId and WoWCosmos.UI then
-      WoWCosmos.UI:OpenLore(Tracker.activePromptPlaceId)
+    local prompt = Tracker:TakePrompt()
+    if prompt and WoWCosmos.UI then
+      WoWCosmos.UI:OpenLore(prompt.placeId)
     end
   end)
   f.loreBtn = loreBtn
@@ -96,30 +94,49 @@ local function CreateToastFrame()
   muteBtn:SetPoint("LEFT", loreBtn, "RIGHT", 6, 0)
   muteBtn:SetText("Dismiss")
   muteBtn:SetScript("OnClick", function()
-    if Tracker.activePromptPlaceId and WoWCosmos.db then
-      WoWCosmos.db.dismissedPrompts[Tracker.activePromptPlaceId] = true
+    local prompt = Tracker:TakePrompt()
+    if prompt and WoWCosmos.db then
+      WoWCosmos.db.dismissedPrompts[prompt.placeId] = true
     end
-    f:Hide()
   end)
   f.muteBtn = muteBtn
 
   return f
 end
 
-function Tracker:ShowPrompt(placeId, tour, stopIndex)
-  if not WoWCosmos.db or not WoWCosmos.db.autoPromptOnZone then return end
-  if WoWCosmos.db.dismissedPrompts[placeId] then return end
-  if WoWCosmos.db.hideToastInCombat and InCombatLockdown and InCombatLockdown() then return end
+function Tracker:HidePrompt()
+  self.activePrompt = nil
+  if self.toastFrame then self.toastFrame:Hide() end
+end
+
+function Tracker:TakePrompt()
+  local prompt = self.activePrompt
+  self:HidePrompt()
+  -- A zone event can arrive before the delayed lookup updates the toast.
+  if prompt and prompt.placeId == WoWCosmos.MapLookup:GetCurrentPlaceId() then
+    return prompt
+  end
+end
+
+function Tracker:ShowPendingPrompt()
+  local prompt = self.pendingPrompt
+  if not prompt then return end
+  local db = WoWCosmos.db
+  if not db or not db.autoPromptOnZone or db.dismissedPrompts[prompt.placeId] then
+    self.pendingPrompt = nil
+    return
+  end
+  if db.hideToastInCombat and InCombatLockdown and InCombatLockdown() then return end
   if WoWCosmos.Audio and WoWCosmos.Audio:IsPlaying() then return end
 
   if not self.toastFrame then
     self.toastFrame = CreateToastFrame()
   end
 
-  local stop = tour.stops and tour.stops[stopIndex]
-  self.activePromptTour = tour
-  self.activePromptStopIndex = stopIndex
-  self.activePromptPlaceId = placeId
+  local tour = prompt.tour
+  local stop = tour.stops and tour.stops[prompt.stopIndex]
+  self.pendingPrompt = nil
+  self.activePrompt = prompt
 
   local label = (tour.category == "raid-chronicle") and "RAID AUDIO TOUR AVAILABLE" or "ZONE AUDIO TOUR AVAILABLE"
   Skin.Paint(self.toastFrame.cover, Skin.ForTour(tour.id), 146, 118)
@@ -129,48 +146,44 @@ function Tracker:ShowPrompt(placeId, tour, stopIndex)
   self.toastFrame:Show()
 
   if C_Timer and C_Timer.After then
-    local shownPlace = placeId
     C_Timer.After(14, function()
-      if Tracker.toastFrame and Tracker.toastFrame:IsShown() and Tracker.activePromptPlaceId == shownPlace then
-        Tracker.toastFrame:Hide()
-      end
+      if self.activePrompt == prompt then self:HidePrompt() end
     end)
   end
 end
 
 function Tracker:EvaluateLocation()
   local placeId, displayName, kind = WoWCosmos.MapLookup:GetCurrentPlaceId()
-  if not placeId or placeId == self.lastPlaceId then
-    return
-  end
+  if placeId ~= self.lastPlaceId then
+    self.lastPlaceId = placeId
+    self.pendingPrompt = nil
+    self:HidePrompt()
+    WoWCosmos:MarkPlaceVisited(placeId)
+    WoWCosmos:Fire("LOCATION_CHANGED", placeId, displayName, kind)
 
-  self.lastPlaceId = placeId
-  WoWCosmos:MarkPlaceVisited(placeId)
-  WoWCosmos:Fire("LOCATION_CHANGED", placeId, displayName, kind)
-
-  local tours = WoWCosmos.MapLookup:GetToursForPlace(placeId)
-  if tours and #tours > 0 then
-    local preferred = tours[1]
-    local stopIdx = 1
-    -- Prefer raid-chronicle when inside an instance
-    if kind == "raid" or kind == "party" then
-      for i = 1, #tours do
-        if tours[i].raidId == placeId or tours[i].category == "raid-chronicle" then
-          preferred = tours[i]
+    local tours = WoWCosmos.MapLookup:GetToursForPlace(placeId)
+    if tours and #tours > 0 then
+      local preferred = tours[1]
+      local stopIndex = 1
+      -- Prefer the matching raid tour when inside an instance.
+      if kind == "raid" or kind == "party" then
+        for i = 1, #tours do
+          if tours[i].raidId == placeId or tours[i].category == "raid-chronicle" then
+            preferred = tours[i]
+            break
+          end
+        end
+      end
+      for i, stop in ipairs(preferred.stops or {}) do
+        if stop.placeId == placeId then
+          stopIndex = i
           break
         end
       end
+      self.pendingPrompt = { placeId = placeId, tour = preferred, stopIndex = stopIndex }
     end
-    if preferred.stops then
-      for i = 1, #preferred.stops do
-        if preferred.stops[i].placeId == placeId then
-          stopIdx = i
-          break
-        end
-      end
-    end
-    self:ShowPrompt(placeId, preferred, stopIdx)
   end
+  self:ShowPendingPrompt()
 end
 
 function Tracker:Initialize()
@@ -179,18 +192,22 @@ function Tracker:Initialize()
   frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
   frame:RegisterEvent("ZONE_CHANGED")
   frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+  frame:RegisterEvent("PLAYER_REGEN_ENABLED")
   frame:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" then
-      if WoWCosmos.db and WoWCosmos.db.hideToastInCombat and Tracker.toastFrame then
-        Tracker.toastFrame:Hide()
-      end
-      return
-    end
-    if C_Timer and C_Timer.After then
-      C_Timer.After(1.0, function()
-        Tracker:EvaluateLocation()
-      end)
+      if WoWCosmos.db and WoWCosmos.db.hideToastInCombat then Tracker:HidePrompt() end
+    elseif event == "PLAYER_REGEN_ENABLED" then
+      Tracker:EvaluateLocation()
+    elseif C_Timer and C_Timer.After then
+      C_Timer.After(1.0, function() Tracker:EvaluateLocation() end)
     else
+      Tracker:EvaluateLocation()
+    end
+  end)
+  WoWCosmos:On("AUDIO_STATE_CHANGED", function()
+    if WoWCosmos.Audio and WoWCosmos.Audio:IsPlaying() then
+      Tracker:HidePrompt()
+    elseif Tracker.pendingPrompt then
       Tracker:EvaluateLocation()
     end
   end)

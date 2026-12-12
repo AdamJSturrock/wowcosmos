@@ -182,3 +182,9 @@ export function resolveModelPathSlug(rawSlug) {
 
   return null;
 }
+
+/** Resolve the explicit variant first, then the suffix used by legacy boss links. */
+export function modelVariantFromSelection(rawModel, explicitVariant) {
+  const variant = explicitVariant ?? resolveModelPathSlug(rawModel)?.subIndex;
+  return Math.max(0, Number.parseInt(String(variant ?? 0), 10) || 0);
+}

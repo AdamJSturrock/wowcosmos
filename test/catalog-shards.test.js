@@ -10,6 +10,7 @@ import {
   shardIdsForCategory,
 } from '../src/catalog-shards-manifest.js';
 import { renderModelsPage } from '../scripts/models-page.js';
+import { loadCatalogShard } from '../src/boss-viewer-3d.js';
 import { showcaseRowKey, visibleShardCount } from '../src/model-catalog-counts.js';
 
 test('Phase 5 showcase expansion includes missing era variants, Elemental Lords, Legendary Weapons, Relics & Airships', () => {
@@ -94,4 +95,24 @@ test('/models/ static HTML page exposes sharded category tabs and updated model 
   if (catalogShardsManifest.rares?.count > 0) {
     assert.match(html, /data-cat-filter="rare"/);
   }
+});
+
+test('a malformed catalog response is retried while valid rows in a partial shard remain available', async (t) => {
+  const valid = { name: 'Critter', category: 'pet', file: 'catalog/cdi/critter.glb' };
+  const recovered = { name: 'Kitten', category: 'pet', file: 'catalog/cdi/kitten.glb' };
+  const responses = [
+    { entries: [{ name: 'Unexpected array' }] },
+    { entries: { 'pet-1': valid, 'pet-2': null, 'pet-3': { name: 'Missing file', file: 1 } } },
+    { entries: { 'pet-1': valid, 'pet-2': recovered } },
+  ];
+  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json(responses.shift()));
+  assert.deepEqual((await loadCatalogShard('pets')).entries, {});
+  const partial = await loadCatalogShard('pets');
+  assert.deepEqual(partial.entries, { 'pet-1': valid });
+  assert.equal(partial.incomplete, true);
+  const complete = await loadCatalogShard('pets');
+  assert.deepEqual(complete.entries, { 'pet-1': valid, 'pet-2': recovered });
+  assert.equal(complete.incomplete, false);
+  assert.equal((await loadCatalogShard('pets')).entries, complete.entries);
+  assert.equal(mock.mock.callCount(), 3);
 });

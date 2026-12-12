@@ -1,5 +1,5 @@
 -- WoWCosmos Native Audio Tour Engine
--- Plays bundled .ogg narration files via PlaySoundFile with timing-synced subtitles.
+-- Plays bundled MP3 narration files via PlaySoundFile with timed subtitles.
 
 local _, NS = ...
 local WoWCosmos = NS.Addon
@@ -123,11 +123,13 @@ function Audio:Play(tourId, stopIndex)
   if not filePath then
     self.missingPack = packName
     self.playing = false
-    WoWCosmos:Print(string.format(
-      "Transcript loaded for '%s'. Install optional pack |cFFFFD100%s|r from CurseForge / Wago / wowcosmos.com/addon for voice narration.",
-      stop.title,
-      tostring(packName)
-    ))
+    if packName then
+      WoWCosmos:Print(string.format(
+        "Transcript loaded for '%s'. Install optional pack |cFFFFD100%s|r from CurseForge / Wago / wowcosmos.com/addon for voice narration.",
+        stop.title,
+        packName
+      ))
+    end
     WoWCosmos:Fire("AUDIO_STATE_CHANGED")
     return false
   end

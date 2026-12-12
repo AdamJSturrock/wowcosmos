@@ -394,7 +394,8 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
             <a class="tours-cta-secondary" href="#chapters">${escape(tr('Browse Chapters', locale))} (${tour.stops.length})</a>
           </div>
           <div class="tours-preview-bar" data-tour-preview="${escape(firstStop.audio)}" data-tour-id="${escape(tour.id)}">
-            <button type="button" class="tours-preview-btn" data-preview-play aria-pressed="false" aria-label="${escape(tr('Play chapter preview', locale))}">
+            <button type="button" class="tours-preview-btn" data-preview-play aria-pressed="false" aria-label="${escape(tr('Play chapter preview', locale))}"
+              data-pause-label="${escape(tr('Pause', locale))}">
               <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>
             </button>
             <div class="tours-preview-info">
@@ -402,7 +403,8 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
                 <strong>${escape(tr('Preview Chapter 1', locale))}: ${escape(tr(firstStop.title, locale))}</strong>
                 <span class="tours-preview-time" data-preview-time>0:00 / 0:00</span>
               </div>
-              <input class="tours-preview-range" data-preview-range type="range" min="0" max="1000" value="0" aria-label="${escape(tr('Seek chapter preview', locale))}">
+              <input class="tours-preview-range" data-preview-range type="range" min="0" max="1000" value="0" aria-label="${escape(tr('Seek chapter preview', locale))}" disabled>
+              <p class="tours-preview-status" data-preview-status role="status" data-error-label="${escape(tr('Preview unavailable. Try again.', locale))}"></p>
             </div>
           </div>
           ${tour.category === 'expansion-story' ? `

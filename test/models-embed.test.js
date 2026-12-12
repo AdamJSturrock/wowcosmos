@@ -15,6 +15,7 @@ import {
   normalizeCameraViewPayload,
   normalizeHexColor,
   parseEmbedParams,
+  resolveEmbedTarget,
   SUPPORTED_POSTMESSAGE_ACTIONS,
   VALID_CAMERA_PRESETS,
 } from '../src/models-embed.js';
@@ -498,4 +499,18 @@ test('worker serves /models/embed/ and localized embed paths with frame-ancestor
     assert.equal(res.headers.get('Content-Security-Policy'), 'frame-ancestors *', `CSP allows framing for ${path}`);
     assert.equal(res.headers.get('X-Frame-Options'), null, `X-Frame-Options must be stripped for ${path}`);
   }
+});
+
+test('embed resolves canonical boss names and legacy suffixes to the same variant', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }));
+  const legacy = await resolveEmbedTarget('boss-154-1');
+  const canonical = await resolveEmbedTarget('the-conclave-of-wind', 1);
+  const explicitPrimary = await resolveEmbedTarget('boss-154-1', 0);
+  assert.equal(legacy.param, 'boss-154');
+  assert.equal(legacy.variant, 1);
+  assert.equal(canonical.variant, 1);
+  assert.equal(legacy.resolved.url, canonical.resolved.url);
+  assert.equal(explicitPrimary.variant, 0);
+  assert.equal(parseEmbedParams('?model=boss-154-1').variant, 1);
+  assert.equal(parseEmbedParams('?model=boss-154-1&variant=0').variant, 0);
 });

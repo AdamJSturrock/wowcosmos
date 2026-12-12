@@ -4,6 +4,7 @@ import { resolveNodeCascMeta } from './streetview-world-coords.js';
 import { retailRegions, retailWorldImage, retailZones } from './retail-maps.js';
 import {
   fetchGlobalLeaderboard,
+  getOrCreateCallsign,
   getSavedCallsign,
   saveCallsign,
   shareScoreText,
@@ -27,6 +28,7 @@ import {
   encodeChallengeUrl,
   formatShareCard,
   hashSeed,
+  isCapitalOrLandmark,
   msUntilNextUtcMidnight,
   roundToHundredth,
   selectMatchNodes,
@@ -1441,8 +1443,12 @@ function initWoWGuesser() {
     // Active Match State
     matchSeed: 1,
     dailyNum: null,
+    dailyDateKey: null,
+    matchChallenge: null,
+    matchCatalog: [],
     matchNodes: [],
     roundSequence: 0,
+    roundReady: false,
     roundIndex: 0,
     rounds: [],
     runningScore: 0,
@@ -1458,12 +1464,6 @@ function initWoWGuesser() {
     scoreCounterRaf: 0,
     lbTab: 'rivals', // 'rivals' | 'daily' | 'alltime'
     lastSummaryContext: null,
-    globalDailyEntries: [],
-    globalAllTimeEntries: [],
-    globalRank: null,
-    globalOffline: false,
-    globalSubmitError: '',
-    globalLoading: false,
   };
 
   let panoStage = null;
@@ -1610,6 +1610,7 @@ function initWoWGuesser() {
 
   function setView(nextView) {
     state.view = nextView;
+    if (nextView !== 'summary') state.lastSummaryContext = null;
     shell.dataset.view = nextView;
     document.body.dataset.playLocked = (nextView === 'play' || nextView === 'reveal') ? 'true' : 'false';
     for (const [name, node] of Object.entries(screens)) {
@@ -1718,7 +1719,7 @@ function initWoWGuesser() {
     if (els.challengeHeadline) {
       els.challengeHeadline.textContent = Number.isFinite(parsed.rivalScore)
         ? `${challenger} scored ${parsed.rivalScore.toFixed(2)}${parsed.rivalMax ? ` / ${parsed.rivalMax.toFixed(2)}` : ''}. Can you beat them?`
-        : `${challenger} sent you a seeded 5-round WoWGuesser challenge!`;
+        : `${challenger} sent you a WoWGuesser challenge.`;
     }
     if (els.challengeMeta) {
       els.challengeMeta.textContent = `${diffLabel} · ${poolLabel} · Seed #${parsed.seed}`;
@@ -1728,8 +1729,19 @@ function initWoWGuesser() {
 
   // ── Panorama Stage Mounting ──────────────────────────────────────────────
 
+  function createFlatPanoStage(allowZoom) {
+    disposePanoStage();
+    panoStageAllowZoom = allowZoom;
+    panoStageKind = 'flat';
+    panoStage = createFallbackPanoStage(els.panoHost, {
+      allowZoom,
+      onHeadingChange: (deg) => updateCompass(deg),
+    });
+    return panoStage;
+  }
+
   function ensurePanoStage(allowZoom) {
-    if (panoStage && panoStageKind === 'pano' && panoStageAllowZoom === allowZoom) return panoStage;
+    if (panoStage && (panoStageKind === 'pano' || panoStageKind === 'flat') && panoStageAllowZoom === allowZoom) return panoStage;
     if (panoStage) disposePanoStage();
     panoStageAllowZoom = allowZoom;
     panoStageKind = 'pano';
@@ -1743,21 +1755,15 @@ function initWoWGuesser() {
       if (stage && typeof stage === 'object') {
         panoStage = stage;
       } else {
-        panoStage = createFallbackPanoStage(els.panoHost, {
-          allowZoom,
-          onHeadingChange: (deg) => updateCompass(deg),
-        });
+        return createFlatPanoStage(allowZoom);
       }
     } catch {
-      panoStage = createFallbackPanoStage(els.panoHost, {
-        allowZoom,
-        onHeadingChange: (deg) => updateCompass(deg),
-      });
+      return createFlatPanoStage(allowZoom);
     }
     return panoStage;
   }
 
-  async function ensureLive3DGuesserStage(allowZoom) {
+  async function ensureLive3DGuesserStage(allowZoom, isCurrent) {
     if (panoStage && panoStageKind === 'live3d') {
       panoStage.setAllowZoom?.(allowZoom);
       return panoStage;
@@ -1765,6 +1771,7 @@ function initWoWGuesser() {
     if (panoStage) disposePanoStage();
     live3dModPromise ??= import('./streetview-3d-world.js');
     const mod = await live3dModPromise;
+    if (!isCurrent()) return null;
     panoStageAllowZoom = allowZoom;
     panoStageKind = 'live3d';
     panoStage = mod.createLive3DWorldStage(els.panoHost, {
@@ -1793,14 +1800,15 @@ function initWoWGuesser() {
     state.headingRaf = requestAnimationFrame(sync);
   }
 
-  async function loadPanoramaForNode(node, diff) {
+  async function loadPanoramaForNode(node, diff, isCurrent) {
     if (els.panoLoading) els.panoLoading.hidden = false;
 
     // For viewpoints without a pre-baked R2 panorama, stream real Blizzard CASC Live 3D
     // (stationary 360° look-around) instead of falling back to 2D procedural paintings!
     if (!node?.hasLivePano) {
       try {
-        const liveStage = await ensureLive3DGuesserStage(diff.allowZoom);
+        const liveStage = await ensureLive3DGuesserStage(diff.allowZoom, isCurrent);
+        if (!liveStage || !isCurrent()) return;
         if (els.panoHint) {
           els.panoHint.textContent = diff.allowZoom
             ? 'Live 3D · Drag to look 360° · Scroll to zoom'
@@ -1809,16 +1817,20 @@ function initWoWGuesser() {
         const meta = resolveNodeCascMeta(node);
         if (meta) {
           if (Number.isFinite(node.initialYaw)) meta.headingDeg = node.initialYaw;
-          await liveStage.loadLocation(meta);
-          liveStage.resize?.();
-          if (els.panoLoading) els.panoLoading.hidden = true;
-          return;
+          const loaded = await liveStage.loadLocation(meta);
+          if (!isCurrent()) return;
+          if (loaded) {
+            liveStage.resize?.();
+            if (els.panoLoading) els.panoLoading.hidden = true;
+            return;
+          }
         }
       } catch {
         // Fall through to standard panorama stage if Live 3D fails
       }
     }
 
+    if (!isCurrent()) return;
     const stage = ensurePanoStage(diff.allowZoom);
 
     stage.setAllowZoom?.(diff.allowZoom);
@@ -1842,41 +1854,32 @@ function initWoWGuesser() {
       } else if (typeof stage.setTexture === 'function' && typeof buildProceduralPanoramaCanvas === 'function') {
         stage.setTexture(buildProceduralPanoramaCanvas(node));
       }
-      stage.resize?.();
+      if (isCurrent()) stage.resize?.();
     } catch {
-      // Fallback procedural canvas if remote panorama URL fails
+      if (!isCurrent()) return;
       try {
-        const proc = typeof buildProceduralPanoramaCanvas === 'function' ? buildProceduralPanoramaCanvas(node) : null;
-        if (proc && typeof stage.loadPanorama === 'function') {
-          await stage.loadPanorama(proc, { allowZoom: diff.allowZoom });
-        } else if (proc && typeof stage.setTexture === 'function') {
-          stage.setTexture(proc);
-        }
+        await createFlatPanoStage(diff.allowZoom).loadNode(node);
       } catch {
-        // Stage handles internal fallback
+        showToast('Couldn’t load this panorama.');
       }
     } finally {
-      if (els.panoLoading) els.panoLoading.hidden = true;
+      if (isCurrent() && els.panoLoading) els.panoLoading.hidden = true;
     }
   }
 
   // ── Guessing Map Continent Selector & Controls ───────────────────────────
 
-  function getActiveContinentsForPool(poolId) {
-    const poolDef = REGION_POOLS[poolId] || REGION_POOLS.all;
-    if (Array.isArray(poolDef.regions) && poolDef.regions.length > 0) {
-      return poolDef.regions;
-    }
-    const available = new Set(state.catalog.map(n => n.region));
-    return CONTINENT_ORDER.filter(id => available.has(id) || CONTINENT_META[id]);
+  function getActiveContinentsForPool() {
+    const available = new Set([...state.matchCatalog, ...state.matchNodes].map(n => n.region));
+    return [...new Set([...CONTINENT_ORDER, ...available])].filter(id => available.has(id));
   }
 
-  function renderContinentPills(poolId) {
-    if (!els.continentPills) return;
-    const continents = getActiveContinentsForPool(poolId);
+  function renderContinentPills() {
+    const continents = getActiveContinentsForPool();
     if (!continents.includes(state.activeRegion)) {
       state.activeRegion = continents[0] || 'eastern-kingdoms';
     }
+    if (!els.continentPills) return;
     els.continentPills.innerHTML = continents.map((id) => {
       const cfg = getContinentConfig(id);
       const selected = id === state.activeRegion;
@@ -1904,7 +1907,7 @@ function initWoWGuesser() {
     const pinnedZone = hasPin && showLabels
       ? findZoneAtMapPos(state.currentPin.region, state.currentPin.mapPos)
       : null;
-    if (els.submitBtn) els.submitBtn.disabled = !hasPin;
+    if (els.submitBtn) els.submitBtn.disabled = !hasPin || !state.roundReady;
     if (els.mobilePinBadge) els.mobilePinBadge.hidden = !hasPin;
     if (els.mobileMapLabel) {
       els.mobileMapLabel.textContent = hasPin
@@ -1983,74 +1986,88 @@ function initWoWGuesser() {
 
   // ── Match Lifecycle ──────────────────────────────────────────────────────
 
-  function getPlayableCatalogForPool(poolId) {
-    const liveNodes = state.catalog.filter(n => n.hasLivePano);
-    if (!liveNodes.length) return state.catalog;
+  function getPlayableCatalogForPool(poolId, catalog) {
     const poolDef = REGION_POOLS[poolId] || REGION_POOLS.all;
-    if (Array.isArray(poolDef.regions) && poolDef.regions.length > 0) {
-      const regionSet = new Set(poolDef.regions);
-      const liveInPool = liveNodes.filter(n => regionSet.has(n.region));
-      if (liveInPool.length >= 1) return liveInPool;
-      return state.catalog;
-    }
-    if (poolDef.onlyCapitalsOrLandmarks) {
-      const liveCap = liveNodes.filter(n => n.isCapital || n.kind === 'capital' || n.kind === 'landmark');
-      if (liveCap.length >= 3) return liveCap;
-    }
-    return liveNodes;
+    const eligible = poolDef.capitalsOnly ? catalog.filter(isCapitalOrLandmark)
+      : poolDef.regions ? catalog.filter(node => poolDef.regions.includes(node.region)) : catalog;
+    const liveNodes = eligible.filter(node => node.hasLivePano);
+    return liveNodes.length >= Math.min(5, eligible.length) ? liveNodes : eligible;
   }
 
   let catalogReadyPromise = Promise.resolve();
+  let startingMatch = false;
 
   async function startMatch({ challengeOverride = null } = {}) {
-    // Only wait briefly if live R2 manifest hasn't settled yet; local catalog already has all 24 live CASC URLs
-    if (!state.catalogLoaded) {
-      await Promise.race([
-        catalogReadyPromise.catch(() => {}),
-        new Promise(resolve => setTimeout(resolve, 350)),
-      ]);
-    }
-
-    if (challengeOverride) {
-      state.mode = 'classic';
-      state.difficulty = challengeOverride.difficulty;
-      state.pool = challengeOverride.pool;
-      state.matchSeed = challengeOverride.seed;
-      state.dailyNum = null;
-    } else if (state.mode === 'daily') {
+    if (startingMatch || (state.view !== 'lobby' && state.view !== 'summary')) return;
+    startingMatch = true;
+    els.startBtns.forEach(btn => { btn.disabled = true; });
+    if (els.challengeAccept) els.challengeAccept.disabled = true;
+    try {
+      const mode = challengeOverride
+        ? challengeOverride.mode === 'streak' ? 'streak' : 'classic'
+        : state.mode;
+      const pool = challengeOverride?.pool || (mode === 'daily' ? 'all' : state.pool);
+      const difficulty = challengeOverride?.difficulty || state.difficulty;
       const now = new Date();
-      state.pool = 'all';
-      state.matchSeed = dailySeedForDate(now);
-      state.dailyNum = dailyNumberForDate(now);
-    } else {
-      state.matchSeed = hashSeed(`${Date.now()}:${Math.random()}`);
-      state.dailyNum = null;
+      const seed = challengeOverride?.seed ?? (mode === 'daily'
+        ? dailySeedForDate(now) : hashSeed(`${now.getTime()}:${Math.random()}`));
+
+      // Keep the roster and coordinates stable for a Daily or a seeded replay.
+      // The manifest can still supply a better panorama for an existing node.
+      const savedRounds = challengeOverride?.nodeIds;
+      const stable = mode === 'daily' || mode === 'streak' || Boolean(challengeOverride && !savedRounds);
+      if (!stable && !state.catalogLoaded) {
+        await Promise.race([
+          catalogReadyPromise,
+          new Promise(resolve => setTimeout(resolve, savedRounds ? 4000 : 350)),
+        ]);
+      }
+      if (challengeOverride && challengeOverride !== state.incomingChallenge) return;
+      const catalog = stable ? initialCatalog : state.catalog;
+      const playable = getPlayableCatalogForPool(pool, catalog);
+      const roundCount = mode === 'streak' ? playable.length : Math.min(5, playable.length);
+      const matchNodes = savedRounds
+        ? savedRounds.map(id => {
+          const bundled = initialCatalog.find(node => node.id === id);
+          const current = state.catalog.find(node => node.id === id);
+          return challengeOverride.mode === 'daily' ? bundled || current : current || bundled;
+        })
+        : selectMatchNodes(playable, { seed, count: roundCount, pool });
+      if (!matchNodes.length || matchNodes.some(node => !node)) {
+        showToast(savedRounds ? 'Couldn’t load this challenge’s locations. Try again.' : 'No locations are available for this pool.');
+        return;
+      }
+
+      state.mode = mode;
+      state.pool = pool;
+      state.difficulty = difficulty;
+      state.matchSeed = seed;
+      state.dailyNum = mode === 'daily' ? dailyNumberForDate(now) : null;
+      state.dailyDateKey = mode === 'daily' ? utcDateKey(now) : null;
+      state.matchChallenge = challengeOverride;
+      state.matchCatalog = playable;
+      state.matchNodes = matchNodes;
+      state.roundIndex = 0;
+      state.rounds = [];
+      state.runningScore = 0;
+      state.runningMax = 0;
+
+      renderContinentPills();
+      startRound(0);
+    } finally {
+      startingMatch = false;
+      els.startBtns.forEach(btn => { btn.disabled = false; });
+      if (els.challengeAccept) els.challengeAccept.disabled = false;
     }
-
-    const playableCatalog = getPlayableCatalogForPool(state.pool);
-    const roundCount = state.mode === 'streak'
-      ? Math.max(15, playableCatalog.length)
-      : Math.min(5, Math.max(1, playableCatalog.length));
-    state.matchNodes = selectMatchNodes(playableCatalog, {
-      seed: state.matchSeed,
-      count: roundCount,
-      pool: state.pool,
-    });
-    state.roundIndex = 0;
-    state.rounds = [];
-    state.runningScore = 0;
-    state.runningMax = 0;
-
-    renderContinentPills(state.pool);
-    startRound(0);
   }
 
   async function startRound(index) {
+    stopRoundTimer();
+    cancelAnimationFrame(state.headingRaf);
     const sequence = ++state.roundSequence;
     // For Endless Streak, generate extra nodes if player survives past initial pool
     if (state.mode === 'streak' && index >= state.matchNodes.length) {
-      const playableCatalog = getPlayableCatalogForPool(state.pool);
-      const extra = selectMatchNodes(playableCatalog, {
+      const extra = selectMatchNodes(state.matchCatalog, {
         seed: hashSeed(`${state.matchSeed}:ext:${index}`),
         count: 10,
         pool: state.pool,
@@ -2065,11 +2082,13 @@ function initWoWGuesser() {
     }
 
     state.roundIndex = index;
+    state.roundReady = false;
     state.currentPin = null;
     setMobileSheetOpen(false);
 
     const diff = DIFFICULTIES[state.difficulty] || DIFFICULTIES.normal;
     const poolDef = REGION_POOLS[state.pool] || REGION_POOLS.all;
+    updateTimerVisual(diff.timerSec, diff.timerSec);
 
     if (els.hudRound) {
       els.hudRound.textContent = state.mode === 'streak'
@@ -2100,8 +2119,12 @@ function initWoWGuesser() {
     setView('play');
 
     // Reset map view on current continent
-    await Promise.all([selectGuessContinent(state.activeRegion), loadPanoramaForNode(node, diff)]);
-    if (sequence !== state.roundSequence || state.view !== 'play') return;
+    const isCurrent = () => sequence === state.roundSequence && state.view === 'play';
+    const panoNode = state.catalog.find(item => item.id === node.id && item.hasLivePano) || node;
+    await Promise.all([selectGuessContinent(state.activeRegion), loadPanoramaForNode(panoNode, diff, isCurrent)]);
+    if (!isCurrent()) return;
+    state.roundReady = true;
+    updateGuessActionState();
     startHeadingSync();
     startRoundTimer(diff.timerSec);
     announce(`Round ${index + 1} started. ${diff.timerSec} seconds remaining.`);
@@ -2130,7 +2153,8 @@ function initWoWGuesser() {
   }
 
   async function submitRoundGuess({ timedOut = false } = {}) {
-    if (state.view !== 'play') return;
+    if (state.view !== 'play' || !state.roundReady) return;
+    state.roundReady = false;
     stopRoundTimer();
     cancelAnimationFrame(state.headingRaf);
     setMobileSheetOpen(false);
@@ -2158,7 +2182,7 @@ function initWoWGuesser() {
           roundIndex: state.roundIndex,
           basePoints: node.basePoints,
           continentSpanYards: continent.spanYards,
-          availableRegions: getActiveContinentsForPool(state.pool),
+          availableRegions: getActiveContinentsForPool(),
         })
       : [];
 
@@ -2341,11 +2365,11 @@ function initWoWGuesser() {
     }
 
     if (state.mode === 'daily') {
-      const todayKey = utcDateKey(new Date());
+      const todayKey = state.dailyDateKey;
       const prevKey = stats.lastDailyDate;
       if (!stats.dailyCompletions[todayKey]) {
         // Check if yesterday was completed to increment consecutive daily streak
-        const yesterday = new Date(Date.now() - 86400000);
+        const yesterday = new Date(Date.parse(todayKey + 'T00:00:00Z') - 86400000);
         const yKey = utcDateKey(yesterday);
         stats.dailyStreak = prevKey === yKey ? (stats.dailyStreak || 0) + 1 : 1;
         stats.lastDailyDate = todayKey;
@@ -2393,14 +2417,14 @@ function initWoWGuesser() {
       }
     }
 
-    if (state.incomingChallenge && Number.isFinite(state.incomingChallenge.rivalScore)) {
+    if (state.matchChallenge && Number.isFinite(state.matchChallenge.rivalScore)) {
       entries.push({
         id: 'friend-challenge',
-        name: state.incomingChallenge.rivalName || 'Challenger',
+        name: state.matchChallenge.rivalName || 'Challenger',
         title: 'Friend Challenge Target',
         monogram: 'VS',
         accent: '#efc98e',
-        score: state.incomingChallenge.rivalScore,
+        score: state.matchChallenge.rivalScore,
         isPlayer: false,
       });
     }
@@ -2476,13 +2500,13 @@ function initWoWGuesser() {
             style="flex:1 1 130px;min-inline-size:0;min-block-size:32px;padding:4px 10px;border:1px solid var(--wg-edge-soft);border-radius:8px;background:rgb(16 14 28 / 0.85);color:var(--wg-text);font:600 12.5px/1.2 var(--wg-font-body);"
           >
           <button type="submit" class="play-continent-pill" data-global-submit-btn style="min-block-size:32px;padding:4px 12px;border-color:var(--wg-focus);color:var(--wg-lavender);">Post Score</button>
-          <span data-global-rank-status style="font-size:11.5px;color:var(--wg-muted);margin-inline-start:auto;"></span>
+          <span data-global-rank-status role="status" style="font-size:11.5px;color:var(--wg-muted);margin-inline-start:auto;"></span>
         </form>
       `;
       els.summaryLeaderboard.insertBefore(controls, els.summaryLeaderboardList);
 
       const input = controls.querySelector('[data-global-callsign-input]');
-      if (input) input.value = getSavedCallsign('Azeroth Explorer');
+      if (input) input.value = getOrCreateCallsign().callsign;
 
       controls.querySelector('[data-lb-tabs]')?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-lb-tab]');
@@ -2492,25 +2516,27 @@ function initWoWGuesser() {
         state.lbTab = tab;
         renderSummaryLeaderboard();
         if (tab === 'daily' || tab === 'alltime') {
-          refreshGlobalTab(tab);
+          const board = state.lastSummaryContext?.boards[tab];
+          if (board?.status === 'unavailable') refreshGlobalTab(tab);
         }
       });
 
       controls.querySelector('[data-global-callsign-form]')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const ctx = state.lastSummaryContext;
+        if (!ctx || ctx.posting) return;
         const nameInput = controls.querySelector('[data-global-callsign-input]');
-        const typed = String(nameInput?.value || '').trim() || 'Azeroth Explorer';
-        const saved = saveCallsign(typed) || 'Azeroth Explorer';
+        const typed = String(nameInput?.value || '').trim();
+        const saved = saveCallsign(typed) || getOrCreateCallsign().callsign;
         if (nameInput) nameInput.value = saved;
-        if (state.lastSummaryContext) {
-          await submitSummaryToGlobal(state.lastSummaryContext, saved, { announceRank: true });
-        }
+        await submitSummaryToGlobal(ctx, saved, { announceRank: true });
       });
     }
     return {
       controls,
       tabs: controls.querySelector('[data-lb-tabs]'),
       input: controls.querySelector('[data-global-callsign-input]'),
+      submit: controls.querySelector('[data-global-submit-btn]'),
       status: controls.querySelector('[data-global-rank-status]'),
     };
   }
@@ -2518,7 +2544,8 @@ function initWoWGuesser() {
   function renderSummaryLeaderboard() {
     if (!els.summaryLeaderboard || !els.summaryLeaderboardList || !state.lastSummaryContext) return;
     const ui = ensureSummaryLeaderboardControls();
-    const { rivalRows, hasRivals, mode, dailyNum } = state.lastSummaryContext;
+    const ctx = state.lastSummaryContext;
+    const { rivalRows, hasRivals, mode, dailyNum } = ctx;
 
     if (!hasRivals && state.lbTab === 'rivals') {
       state.lbTab = mode === 'daily' ? 'daily' : 'alltime';
@@ -2534,17 +2561,16 @@ function initWoWGuesser() {
       )).join('');
     }
 
+    if (ui?.submit) ui.submit.disabled = ctx.posting;
     if (ui?.status) {
-      if (state.globalLoading) {
-        ui.status.textContent = 'Syncing global board...';
-      } else if (state.globalSubmitError) {
-        ui.status.textContent = state.globalSubmitError;
-      } else if (state.globalOffline) {
-        ui.status.textContent = 'Global leaderboard unavailable';
-      } else if (Number.isFinite(state.globalRank)) {
-        const { difficulty } = state.lastSummaryContext;
+      if (ctx.posting) {
+        ui.status.textContent = 'Posting score…';
+      } else if (ctx.postError) {
+        ui.status.textContent = ctx.postError;
+      } else if (Number.isFinite(ctx.rank)) {
+        const { difficulty, pool } = ctx;
         const modeLabel = mode === 'daily' ? 'Daily' : mode === 'streak' ? 'Streak' : 'Classic';
-        ui.status.textContent = `Global #${state.globalRank} · ${modeLabel}, ${DIFFICULTIES[difficulty]?.label || difficulty}`;
+        ui.status.textContent = `#${ctx.rank} · ${modeLabel}, ${DIFFICULTIES[difficulty]?.label || difficulty}, ${REGION_POOLS[pool].shortLabel}`;
       } else {
         ui.status.textContent = '';
       }
@@ -2564,17 +2590,19 @@ function initWoWGuesser() {
       return;
     }
 
-    const entries = state.lbTab === 'daily' ? state.globalDailyEntries : state.globalAllTimeEntries;
-    if (state.globalLoading && entries.length === 0) {
+    const board = ctx.boards[state.lbTab];
+    const entries = board.entries;
+    if (board.status === 'loading' && entries.length === 0) {
       els.summaryLeaderboardList.innerHTML = `<li class="play-lb-row"><span class="play-lb-rank">·</span><span class="play-rival-monogram" aria-hidden="true">…</span><div class="play-lb-name"><strong>Loading Global Leaderboard</strong><small>Fetching top explorers across Azeroth...</small></div><strong class="play-lb-score"></strong></li>`;
       return;
     }
 
     if (!entries.length) {
-      const emptyCopy = state.globalOffline
+      const offline = board.status === 'unavailable';
+      const emptyCopy = offline
         ? 'The global board could not be loaded. Try again later.'
         : 'Be the first explorer on this global board!';
-      els.summaryLeaderboardList.innerHTML = `<li class="play-lb-row"><span class="play-lb-rank">·</span><span class="play-rival-monogram" aria-hidden="true">WC</span><div class="play-lb-name"><strong>${state.globalOffline ? 'Global leaderboard unavailable' : 'No global entries yet'}</strong><small>${escapeHtml(emptyCopy)}</small></div><strong class="play-lb-score"></strong></li>`;
+      els.summaryLeaderboardList.innerHTML = `<li class="play-lb-row"><span class="play-lb-rank">·</span><span class="play-rival-monogram" aria-hidden="true">WC</span><div class="play-lb-name"><strong>${offline ? 'Global leaderboard unavailable' : 'No global entries yet'}</strong><small>${escapeHtml(emptyCopy)}</small></div><strong class="play-lb-score"></strong></li>`;
       return;
     }
 
@@ -2599,27 +2627,28 @@ function initWoWGuesser() {
     }).join('');
   }
 
-  async function refreshGlobalTab(tab) {
-    state.globalLoading = true;
+  async function refreshGlobalTab(tab, ctx = state.lastSummaryContext) {
+    if (!ctx) return;
+    const board = ctx.boards[tab];
+    const request = {};
+    board.request = request;
+    board.status = 'loading';
     renderSummaryLeaderboard();
-    const todayKey = utcDateKey(new Date());
     const res = await fetchGlobalLeaderboard({
       game: 'wowguesser',
       mode: tab === 'daily' ? 'daily' : 'all',
-      dateKey: tab === 'daily' ? todayKey : 'all',
+      dateKey: tab === 'daily' ? ctx.dateKey : 'all',
       limit: 25,
     });
-    state.globalLoading = false;
-    state.globalOffline = Boolean(res.offline);
-    if (res.ok) {
-      if (tab === 'daily') state.globalDailyEntries = res.entries;
-      else state.globalAllTimeEntries = res.entries;
-    }
+    if (ctx !== state.lastSummaryContext || board.request !== request) return;
+    board.status = res.ok ? 'ready' : 'unavailable';
+    board.entries = res.ok ? res.entries : [];
     renderSummaryLeaderboard();
   }
 
   async function submitSummaryToGlobal(ctx, callsign, { announceRank = false } = {}) {
-    state.globalLoading = true;
+    if (ctx.posting) return;
+    ctx.posting = true;
     renderSummaryLeaderboard();
     const res = await submitGlobalScore({
       game: 'wowguesser',
@@ -2635,13 +2664,12 @@ function initWoWGuesser() {
       dateKey: ctx.dateKey,
     });
     if (ctx !== state.lastSummaryContext) return;
-    state.globalLoading = false;
-    state.globalSubmitError = res.ok ? '' : (res.offline ? 'Global score could not be posted. Try again later.' : 'Could not post score');
-    state.globalRank = res.ok ? res.rank : null;
+    ctx.posting = false;
+    ctx.postError = res.ok ? '' : (res.offline ? 'Global score could not be posted. Try again later.' : 'Could not post score');
+    ctx.rank = res.ok ? res.rank : null;
+    renderSummaryLeaderboard();
     if (res.ok) {
-      // Submission results rank this category. The tabs display all categories.
-      await refreshGlobalTab(ctx.mode === 'daily' ? 'daily' : 'alltime');
-      if (ctx !== state.lastSummaryContext) return;
+      refreshGlobalTab(ctx.mode === 'daily' ? 'daily' : 'alltime', ctx);
       if (announceRank) {
         const msg = Number.isFinite(res.rank)
           ? `Score posted as ${callsign} · Global #${res.rank} for this category!`
@@ -2651,7 +2679,6 @@ function initWoWGuesser() {
     } else if (announceRank) {
       showToast(res.offline ? 'Global leaderboard unavailable' : 'Could not post score right now');
     }
-    renderSummaryLeaderboard();
   }
 
   const reportSocialStatus = createStatusReporter(els.socialShareStatus, 3200);
@@ -2667,7 +2694,7 @@ function initWoWGuesser() {
       ? `Daily Azeroth #${state.dailyNum}`
       : state.mode === 'streak'
         ? `Endless Streak (${state.rounds.filter(r => r.sameRegion).length} Survived)`
-        : '5-Round Classic';
+        : `${state.matchNodes.length}-Round Classic`;
     const card = formatShareCard({
       mode: state.mode,
       dailyNum: state.dailyNum,
@@ -2727,7 +2754,7 @@ function initWoWGuesser() {
         ? `Daily Azeroth #${state.dailyNum}`
         : state.mode === 'streak'
           ? `Endless Streak (${state.rounds.filter(r => r.sameRegion).length} Survived)`
-          : '5-Round Classic';
+          : `${state.matchNodes.length}-Round Classic`;
       els.summaryMeta.textContent = `${modeText} · ${diff.label} · ${pool.label}`;
     }
     const rankTitle = rankForAccuracy(ratio);
@@ -2738,9 +2765,9 @@ function initWoWGuesser() {
 
     // Friend challenge verdict
     if (els.summaryVerdict) {
-      if (state.incomingChallenge && Number.isFinite(state.incomingChallenge.rivalScore)) {
-        const diffPts = roundToHundredth(totalScore - state.incomingChallenge.rivalScore);
-        const name = state.incomingChallenge.rivalName || 'your challenger';
+      if (state.matchChallenge && Number.isFinite(state.matchChallenge.rivalScore)) {
+        const diffPts = roundToHundredth(totalScore - state.matchChallenge.rivalScore);
+        const name = state.matchChallenge.rivalName || 'your challenger';
         els.summaryVerdict.hidden = false;
         els.summaryVerdict.textContent = diffPts > 0
           ? `Victory! You beat ${name} by +${diffPts.toFixed(2)} points!`
@@ -2783,9 +2810,7 @@ function initWoWGuesser() {
       ? state.rounds.filter(r => r.sameRegion).length
       : bullseyes;
 
-    state.globalRank = null;
-    state.globalSubmitError = '';
-    state.lastSummaryContext = {
+    const ctx = {
       rivalRows: rows,
       hasRivals,
       mode: state.mode,
@@ -2797,40 +2822,23 @@ function initWoWGuesser() {
       accuracyPct: roundToHundredth(ratio * 100),
       bestStreak: survivedStreak,
       rankTitle,
-      dateKey: todayKey,
+      dateKey: state.dailyDateKey || todayKey,
+      boards: {
+        daily: { status: 'loading', entries: [] },
+        alltime: { status: 'loading', entries: [] },
+      },
+      posting: false,
+      postError: '',
+      rank: null,
     };
+    state.lastSummaryContext = ctx;
     state.lbTab = hasRivals ? 'rivals' : (state.mode === 'daily' ? 'daily' : 'alltime');
     if (els.summaryLeaderboard) els.summaryLeaderboard.hidden = false;
     renderSummaryLeaderboard();
 
-    const savedName = getSavedCallsign('Azeroth Explorer');
-    // Submit current match score in the background and pre-fetch the companion global board
-    submitSummaryToGlobal(state.lastSummaryContext, savedName);
-    if (state.mode !== 'daily') {
-      fetchGlobalLeaderboard({
-        game: 'wowguesser',
-        mode: 'daily',
-        dateKey: todayKey,
-        limit: 25,
-      }).then((dailyRes) => {
-        if (dailyRes.ok) {
-          state.globalDailyEntries = dailyRes.entries;
-          if (state.lbTab === 'daily') renderSummaryLeaderboard();
-        }
-      });
-    } else {
-      fetchGlobalLeaderboard({
-        game: 'wowguesser',
-        mode: 'all',
-        dateKey: 'all',
-        limit: 25,
-      }).then((allRes) => {
-        if (allRes.ok) {
-          state.globalAllTimeEntries = allRes.entries;
-          if (state.lbTab === 'alltime') renderSummaryLeaderboard();
-        }
-      });
-    }
+    refreshGlobalTab('daily', ctx);
+    refreshGlobalTab('alltime', ctx);
+    submitSummaryToGlobal(ctx, getOrCreateCallsign().callsign);
 
     // Summary Map tabs: All Rounds (World) + each unique continent visited
     const visitedRegions = [...new Set(state.rounds.map(r => r.node.region))];
@@ -2844,7 +2852,7 @@ function initWoWGuesser() {
       ];
       els.summaryContinentPills.innerHTML = tabs.join('');
     }
-    await renderSummaryMapView(visitedRegions.length === 1 ? visitedRegions[0] : 'world');
+    renderSummaryMapView(visitedRegions.length === 1 ? visitedRegions[0] : 'world');
 
     // Emit custom event for WoWCosmos Achievements integration
     const guesserAchEvents = [];
@@ -2911,6 +2919,8 @@ function initWoWGuesser() {
       rivalScore: state.runningScore,
       rivalMax: state.runningMax,
       rivalName: savedCallsign || undefined,
+      mode: state.mode,
+      nodeIds: state.mode === 'streak' ? undefined : state.matchNodes.map(node => node.id),
       path: playPath,
     });
   }

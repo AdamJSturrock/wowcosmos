@@ -3231,7 +3231,7 @@ export function createStreetViewViewer({
 
       if (id !== localConnectId || disposed || !dialogEl.open) return;
       const status = getLocalCascStatus();
-      if (!status?.connected) {
+      if (result?.ok === false || !status?.connected) {
         if (result && result.cancelled) {
           setLocalConnectProgress({});
           setLocalConnectBusy(false);

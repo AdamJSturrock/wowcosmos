@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { atlasRoute } from '../src/atlas-url.js';
 import { sharePayload } from '../src/share.js';
 import { socialDestination, socialPath } from '../src/social-catalog.js';
 
@@ -8,13 +9,17 @@ const origin = 'https://wowcosmos.com';
 test('a moon share retains the selected era and includes destination hashtags', () => {
   const destination = socialDestination('#retail/era/legion/worlds/moon/white-lady');
   const payload = sharePayload(destination, origin);
-  const deepLink = origin + socialPath(destination);
+  const deepLink = origin + socialPath(destination) + destination.hash;
   const x = new URL(payload.x);
   const bluesky = new URL(payload.bluesky);
   const reddit = new URL(payload.reddit);
 
   assert.equal(payload.url, deepLink);
-  assert.equal(new URL(payload.url).hash, '');
+  const { pathname, hash } = new URL(payload.url);
+  assert.equal(atlasRoute(pathname, hash, null), destination.hash);
+  const { pathname: frenchPath, hash: frenchHash } = new URL(sharePayload(destination, origin, 'fr').url);
+  assert.equal(atlasRoute(frenchPath, frenchHash, null), destination.hash);
+  assert.match(frenchPath, /^\/fr\//);
   assert.match(payload.post, /#WhiteLady\b/);
   assert.match(payload.post, /#Azeroth\b/);
   assert.equal(x.searchParams.get('url'), deepLink);

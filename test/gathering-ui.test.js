@@ -47,12 +47,19 @@ const response = data => Promise.resolve({ ok: true, json: async () => data });
 const empty = { zones: {}, quests: {} };
 
 test('discovery ranks prefix matches and respects the era and focused zone', async t => {
-  const { state, panel, ui, useFetch } = setup(t);
+  const nodeCard = new Panel();
+  nodeCard.hidden = false;
+  nodeCard.classList = { remove() {} };
+  const { state, panel, ui, useFetch } = setup(t, {}, nodeCard);
   const pois = Array.from({ length: 130 }, (_, i) => ({ n: `Guard near Dark Portal ${i}`, t: 'repair', x: 500, y: 500 }));
-  pois.push({ n: 'Dark Portal Trainer', t: 'prof-trainer', s: 'alchemy', f: 'H', x: 400, y: 550 });
+  pois.push({
+    n: 'Dark Portal Trainer', t: 'prof-trainer', s: 'alchemy', f: 'H', x: 400, y: 550,
+    q: [['Alchemy Basics', 22, 104], ['Alchemy Advanced', 24, 105], ['Alchemy Retirement', 26, 106]],
+  });
   const quests = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [i + 1, { n: `Through Dark Portal ${i}`, z: 'hellfire' }]));
   quests[101] = { n: 'Dark Portal Supply Run', z: 'hellfire' };
   quests[102] = { n: 'Dark Portal in Northrend', z: 'borean' };
+  quests[104] = { n: 'Alchemy Basics', z: 'hellfire' };
   useFetch(url => {
     if (url.endsWith('/catalog.json')) return response({ nodes: { 1: { name: 'Cobalt Deposit', cat: 'mine' } } });
     if (url.endsWith('/tbc-wrath.json')) return response({ zones: { borean: { nodes: [1, 500, 500] } } });
@@ -63,6 +70,8 @@ test('discovery ranks prefix matches and respects the era and focused zone', asy
   await ui.ensureLoaded();
   assert.deepEqual(searchWorldDiscovery(state, 'dark portal', 2).map(result => result.name),
     ['Dark Portal Supply Run', 'Dark Portal Trainer']);
+  assert.deepEqual(searchWorldDiscovery(state, 'alchemy').map(result => [result.name, result.discovery.kind]),
+    [['Alchemy Basics', 'quest'], ['Alchemy Advanced', 'poi'], ['Alchemy Retirement', 'poi'], ['Dark Portal Trainer', 'poi']]);
   assert.deepEqual(searchWorldDiscovery(state, 'cobalt'), []);
   state.expansion = expansionById.get('wrath');
   assert.deepEqual(searchWorldDiscovery(state, 'cobalt').map(result => result.name), ['Cobalt Deposit']);
@@ -70,6 +79,7 @@ test('discovery ranks prefix matches and respects the era and focused zone', asy
   state.gathering.poiFaction = 'A';
   const trainer = searchWorldDiscovery(state, 'dark portal trainer')[0].discovery;
   ui.applyFinderSelection(trainer);
+  assert.equal(nodeCard.hidden, true);
   assert.equal(state.gathering.poiFaction, 'A');
   assert.equal(state.gathering.poiCategories['prof-trainer'], false);
   assert.equal(state.gathering.pinnedSearch.label, 'Dark Portal Trainer');
@@ -92,14 +102,20 @@ test('failed assets expose a retry for their own edition and preserve partial da
   const classicLoad = ui.ensureLoaded();
   assert.equal(ui.ensureLoaded(), classicLoad);
   state.edition = 'forever';
-  const foreverData = await ui.ensureLoaded();
+  const foreverLoad = ui.ensureLoaded();
+  state.edition = 'classic';
+  assert.equal(ui.ensureLoaded(), classicLoad);
+  state.edition = 'forever';
+  const foreverData = await foreverLoad;
   assert.equal(foreverData.poiShard, null);
   assert.match(panel.innerHTML, /Could not load NPCs and items/);
   assert.match(panel.innerHTML, /data-gath-retry/);
   assert.match(panel.innerHTML, /Farming Route/);
 
   failClassic(new Error('Older request failed'));
-  await classicLoad;
+  const classicData = await classicLoad;
+  assert.equal(classicData.shard, null);
+  assert.ok(classicData.poiShard && classicData.questShard);
   assert.match(panel.innerHTML, /Could not load NPCs and items/);
   assert.doesNotMatch(panel.innerHTML, /Could not load resources/);
   useFetch(() => response(empty));
@@ -121,5 +137,62 @@ test('a closed quest card cannot reopen when its data finishes loading', async t
   await request;
   assert.equal(state.gathering.activeQuestId, null);
   assert.equal(ui.getSelectedNodeKey(), null);
+  assert.equal(nodeCard.hidden, true);
+});
+
+test('clipboard denial leaves selectable waypoints and Escape dismisses the top dialog first', async t => {
+  const nodeCard = new Panel();
+  nodeCard.hidden = false;
+  nodeCard.dataset = { way: '/way #100 10.0 20.0 Peacebloom' };
+  nodeCard.classList = { remove() {} };
+  setup(t, {}, nodeCard);
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async () => { throw new Error('Access denied'); } },
+  });
+  t.after(() => {
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+    else delete navigator.clipboard;
+  });
+
+  let selected;
+  document.createElement = tagName => ({
+    tagName, style: {}, setAttribute() {}, remove() {},
+    select() { selected = this; },
+    focus() { document.activeElement = this; },
+    append(child) { this.child = child; },
+  });
+  document.body = { appendChild() {} };
+  document.execCommand = () => false;
+  const actions = { after(element) { this.nextElementSibling = element; } };
+  const button = {
+    isConnected: true, parentElement: actions,
+    closest(selector) { return selector === '[data-gath-card-copy]' ? this : null; },
+    hasAttribute() { return false; },
+    setAttribute() {},
+    removeAttribute() {},
+    focus() { document.activeElement = this; },
+  };
+  button.focus();
+  const click = new Event('click');
+  Object.defineProperty(click, 'target', { value: button });
+  nodeCard.dispatchEvent(click);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(actions.nextElementSibling.textContent, /Copy these waypoints manually/);
+  assert.equal(selected, actions.nextElementSibling.child);
+  assert.equal(selected.value, nodeCard.dataset.way);
+
+  const escape = () => {
+    const event = new Event('keydown', { cancelable: true });
+    Object.defineProperty(event, 'key', { value: 'Escape' });
+    document.dispatchEvent(event);
+    return event;
+  };
+  document.querySelector = selector => selector === 'dialog[open]' ? {} : null;
+  assert.equal(escape().defaultPrevented, false);
+  assert.equal(nodeCard.hidden, false);
+  document.querySelector = () => null;
+  assert.equal(escape().defaultPrevented, true);
   assert.equal(nodeCard.hidden, true);
 });

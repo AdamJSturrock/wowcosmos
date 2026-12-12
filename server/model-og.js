@@ -107,7 +107,7 @@ function buildMetaRecord({
  * arthas-lich-king, lich-king, vindicaar, dalaran, etc.) into normalized OG & SEO metadata.
  * Returns null if the identifier does not exist in the catalog.
  */
-export function resolveModelOgMeta(rawId, variant = 0) {
+export function resolveModelOgMeta(rawId, variant = null) {
   if (rawId == null) return null;
   const cleaned = String(rawId).trim().toLowerCase().replace(/^\/+|\/+$/g, '');
   if (!cleaned || cleaned.length > 120) return null;
@@ -181,7 +181,7 @@ export function resolveModelOgMeta(rawId, variant = 0) {
   const bossMatch = /^(?:boss-)?(\d+)(?:-(\d+))?$/.exec(cleaned);
   if (bossMatch) {
     const bossNum = bossMatch[1];
-    const subIdx = bossMatch[2] != null ? Number.parseInt(bossMatch[2], 10) : variantNum;
+    const subIdx = variant == null && bossMatch[2] != null ? Number.parseInt(bossMatch[2], 10) : variantNum;
 
     if (subIdx > 0) {
       const subKey = `${bossNum}-${subIdx}`;
@@ -242,9 +242,8 @@ function localeFromPrefix(prefix) {
 export function resolveModelPageRoute(url) {
   const match = MODELS_SLUG_RE.exec(url.pathname);
   if (!match) return null;
-  const localePrefix = match[1] || '';
+  const localePrefix = match[1]?.toLowerCase() || '';
   const rawSlug = match[2].toLowerCase();
-  const hasTrailingSlash = match[3] === '/';
   if (RESERVED_MODEL_SUBPATHS.has(rawSlug)) return null;
 
   const variantParam = url.searchParams.get('variant');
@@ -254,10 +253,15 @@ export function resolveModelPageRoute(url) {
   const canonicalPath = `${localePrefix}/models/${meta.canonicalSlug}/`;
   const locale = localeFromPrefix(localePrefix);
 
-  if (rawSlug !== meta.canonicalSlug || !hasTrailingSlash) {
+  if (url.pathname !== canonicalPath) {
     const target = new URL(canonicalPath, url.origin);
     for (const [k, v] of url.searchParams.entries()) {
       if (k !== 'model' && k !== 'boss') target.searchParams.append(k, v);
+    }
+    // A legacy submodel suffix is absent from the canonical boss path.
+    if (variantParam == null && meta.kind === 'boss') {
+      const submodelIndex = /^boss-\d+-(\d+)$/.exec(meta.param)?.[1];
+      if (submodelIndex) target.searchParams.set('variant', submodelIndex);
     }
     return {
       action: 'redirect',
@@ -718,9 +722,11 @@ export async function handleModelOgImageRequest(request, options = {}) {
     ? new Request(`${CANONICAL_ORIGIN}/og/model/${encodeURIComponent(ogKey)}.jpg?v=borderlands1`, { method: 'GET' })
     : null;
 
-  if (edgeCache && cacheKey && request.method === 'GET') {
-    const cached = await edgeCache.match(cacheKey);
-    if (cached) return cached;
+  if (edgeCache && cacheKey && !isHead && request.method === 'GET') {
+    try {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) return cached;
+    } catch { /* A cache error must not make the image unavailable. */ }
   }
 
   const cdnBase = (options.cdnBase || MODEL_OG_CDN_BASE).replace(/\/+$/, '');
@@ -729,7 +735,9 @@ export async function handleModelOgImageRequest(request, options = {}) {
 
   try {
     const upstream = await fetchFn(r2Url, { method: isHead ? 'HEAD' : 'GET' });
-    if (upstream && upstream.ok) {
+    const mime = (upstream?.headers?.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const jpegType = !mime || mime === 'image/jpeg' || mime === 'application/octet-stream';
+    if (upstream?.ok && jpegType && (isHead || upstream.body)) {
       const headers = new Headers({
         'Content-Type': 'image/jpeg',
         'Cache-Control': 'public, max-age=2592000',
@@ -746,7 +754,7 @@ export async function handleModelOgImageRequest(request, options = {}) {
       });
 
       if (edgeCache && cacheKey && request.method === 'GET') {
-        const putPromise = edgeCache.put(cacheKey, response.clone());
+        const putPromise = Promise.resolve().then(() => edgeCache.put(cacheKey, response.clone())).catch(() => {});
         if (options.ctx?.waitUntil) options.ctx.waitUntil(putPromise);
         else await putPromise;
       }
@@ -761,7 +769,7 @@ export async function handleModelOgImageRequest(request, options = {}) {
   if (options.assets?.fetch) {
     try {
       const fallbackAsset = await options.assets.fetch(new Request(new URL('/social/models.png', url)));
-      if (fallbackAsset && fallbackAsset.ok) {
+      if (fallbackAsset?.ok && (fallbackAsset.headers.get('content-type') || '').startsWith('image/png')) {
         return new Response(isHead ? null : fallbackAsset.body, {
           status: 200,
           headers: {

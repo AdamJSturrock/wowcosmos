@@ -1854,7 +1854,7 @@ function UI:RefreshSidebar()
       "|cFFFFD836Lifetime Mastery|r",
       string.format("Accuracy: |cFF39E58C%d%%|r  (%d / %d)", pct, cor, ans),
       string.format("All-Time Best Streak: |cFFFF9426x%d|r", db.bestStreak or 0),
-      string.format("Daily Challenge Streak: |cFF38D9FF%d days|r", db.currentDailyStreak or 0),
+      string.format("Daily Challenge Streak: |cFF38D9FF%d days|r", Engine.GetDailyStreak()),
       string.format("Unique Bosses Identified: |cFFFFD836%d|r", unique),
       " ",
       "|cFFFFD836Current Mode Best|r",

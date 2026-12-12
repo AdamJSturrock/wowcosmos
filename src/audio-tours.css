@@ -222,13 +222,13 @@
   font-size: 10px;
 }
 
-.audio-tours-tab[aria-selected="true"] {
+.audio-tours-tab[aria-pressed="true"] {
   border-color: #efc98e;
   background: #362742;
   color: #fff2db;
 }
 
-.audio-tours-tab[aria-selected="true"] span {
+.audio-tours-tab[aria-pressed="true"] span {
   background: #efc98e;
   color: #1f1423;
 }

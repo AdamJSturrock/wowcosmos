@@ -371,6 +371,9 @@
   cursor: pointer;
 }
 
+.tours-preview-range:disabled { cursor: default; }
+.tours-preview-status { margin: 0; color: #f5d5ac; font-size: .85rem; }
+
 .tours-section {
   max-width: 1120px;
   margin: 0 auto;

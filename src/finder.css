@@ -119,6 +119,7 @@
 
 .finder-filters button,
 .finder-more,
+.finder-retry,
 .finder-record > button {
   min-height: 36px;
   padding: 5px 10px;
@@ -140,6 +141,11 @@
   margin: 2px 18px 8px;
   color: var(--chrome-muted);
   font-size: 12px;
+}
+
+.finder-retry {
+  align-self: flex-start;
+  margin: 0 18px 8px;
 }
 
 .finder-scroll, .finder-record {
@@ -205,12 +211,12 @@
   .finder-shell { height: 100%; }
   .finder-browse:not([hidden]), .finder-record:not([hidden]) { flex: 1; }
   .finder-dialog header button { flex: 0 0 44px; height: 44px; }
-  .finder-dialog :is(.finder-search input, .finder-filters button, .finder-results button, .finder-more, .finder-record > button) {
+  .finder-dialog :is(.finder-search input, .finder-filters button, .finder-results button, .finder-more, .finder-retry, .finder-record > button) {
     min-height: 44px;
   }
   .finder-filters button { padding-inline: 8px; }
   .finder-dialog header { padding-inline: 12px; }
-  .finder-search, .finder-filters, .finder-status { margin-inline: 12px; }
+  .finder-search, .finder-filters, .finder-status, .finder-retry { margin-inline: 12px; }
   .finder-scroll, .finder-record { padding-inline: 12px; overflow-wrap: anywhere; }
 }
 

@@ -2481,7 +2481,7 @@ function cueIdentity(cue) {
   if (!cue?.src) return '';
   const m = cue.model3d;
   const tag = m ? (m.type === 'boss' ? `boss:${m.bossId}:${m.modelIndex || 0}` : `showcase:${m.showcaseSlug}`) : '';
-  return `${cue.src}|${tag}`;
+  return `${cue.src}|${tag}|${m?.lighting || ''}`;
 }
 
 export function createAudioTourStage(container, { onInspect3D, load3DUI: customLoad3DUI } = {}) {
@@ -2548,6 +2548,7 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
   let currentBookId = '';
   let lastSwitchAt = 0;
   let pendingToken = 0;
+  let pendingCueKey = '';
   let queuedCue = null;
   let queueTimer = 0;
   let swapTimer = 0;
@@ -2648,6 +2649,7 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
       }
       return false;
     } catch {
+      if (token !== live3DToken) return false;
       if (!currentLive3D && host3D) {
         host3D.hidden = true;
         ctrl.hide?.();
@@ -2808,9 +2810,13 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
   }
 
   function finishCommit(cue, nextKind, nextOrientation, isCutout, hardSwap, nextCorner, revealEffect, { live3D = false, model3dInfo = null } = {}) {
+    const token = pendingToken;
     const nextSlot = activeSlot === 0 ? slotB : slotA;
     const prevSlot = activeSlot === 0 ? slotA : slotB;
-    if (!nextSlot || !prevSlot) return;
+    if (!nextSlot || !prevSlot) {
+      pendingCueKey = '';
+      return;
+    }
 
     delete container.dataset.swapping;
 
@@ -2949,6 +2955,8 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
     void container.offsetWidth;
     if (live3D) ambient3D?.resize?.();
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (token !== pendingToken) return;
+      pendingCueKey = '';
       container.classList.add('is-active');
       if (live3D) ambient3D?.resize?.();
     }));
@@ -3028,7 +3036,7 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
       }
     };
     preloader.onerror = () => {
-      /* Keep previous artwork if an image fails to load. */
+      if (token === pendingToken) pendingCueKey = '';
     };
     preloader.src = cue.src;
   }
@@ -3036,6 +3044,7 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
   function preloadAndApply(cue) {
     const token = ++pendingToken;
     const myLive3DToken = ++live3DToken;
+    pendingCueKey = cueIdentity(cue);
 
     // Pick ONE presentation up front: if a 3D model is available for this cue,
     // finish resolving and mounting the 3D model BEFORE committing — never flash
@@ -3070,13 +3079,14 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
       return;
     }
     const nextKey = cueIdentity(cue);
-    if (nextKey === currentCueKey && !container.hidden && container.classList.contains('is-active')) {
+    if (nextKey === pendingCueKey ||
+      (nextKey === currentCueKey && !pendingCueKey && !container.hidden && container.classList.contains('is-active'))) {
       clearQueue();
       return;
     }
     const elapsed = performance.now() - lastSwitchAt;
     const minHoldMs = isBossCutoutCue(cue) ? 2400 : 4200;
-    if (!force && currentSrc && elapsed < minHoldMs) {
+    if (!force && nextKey !== currentCueKey && currentSrc && elapsed < minHoldMs) {
       // Queue the latest cue instead of dropping it so fast dramatic beats still land cleanly.
       queuedCue = cue;
       if (!queueTimer) {
@@ -3405,6 +3415,7 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
     clearSwapTimer();
     clearEcho();
     pendingToken++;
+    pendingCueKey = '';
     live3DToken++;
     deactivateLive3D();
     container.classList.remove('is-active');
@@ -3429,6 +3440,7 @@ export function createAudioTourStage(container, { onInspect3D, load3DUI: customL
       bookSwapTimer = 0;
     }
     pendingToken++;
+    pendingCueKey = '';
     live3DToken++;
     bookToken += 1;
     currentSrc = '';

@@ -1,7 +1,7 @@
 import { getLocale, tr } from './i18n.js';
 import { isMurlocMode, murlocize, subscribeMurlocMode } from './murloc-mode.js';
 import { addWorldsBrowser } from './worlds-browser.js';
-import { atlasRoute, atlasUrl } from './atlas-url.js';
+import { atlasNavigationUrl, atlasRoute } from './atlas-url.js';
 import { azerothSkyEvents } from './azeroth-sky-events.js';
 import { hasCosmicPreview, drawCosmicPreview } from './cosmic-previews.js';
 import { createUnknownNetherBodies, outlandBlueBody, outlandBlueId } from './nether-worlds.js';
@@ -594,12 +594,12 @@ export function createWorldsScene(element, onSelect, renderAzeroth, renderDestin
     const preceding = (current || '#retail/worlds').replace(moonPath, '').replace(distantPath, '');
     const destination = `${preceding}/${kind}/${id}`;
     if (updateUrl && current !== destination) {
-      history.pushState({ atlasRoute: destination, atlasInspectorFrom: preceding }, '', atlasUrl(destination, location.search));
+      history.pushState({ atlasRoute: destination, atlasInspectorFrom: preceding }, '', atlasNavigationUrl(destination, location.search));
     }
     return () => {
       if (atlasRoute() !== destination) return;
       if (history.state?.atlasInspectorFrom === preceding || history.state?.atlasMoonFrom === preceding) history.back();
-      else history.replaceState({ atlasRoute: preceding }, '', atlasUrl(preceding, location.search));
+      else history.replaceState({ atlasRoute: preceding }, '', atlasNavigationUrl(preceding, location.search));
     };
   }
   function selectSun(trigger = sun, updateUrl = true) {

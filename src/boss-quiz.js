@@ -363,6 +363,7 @@ function initBossQuiz() {
   let dossierCache = null;
   let libraryIndexCache = null;
   let stage3D = null;
+  let stage3DLoading = null;
   let stage3DFailed = false;
   const globalLbByFilter = new Map();
   const globalLbRequests = new Map();
@@ -832,27 +833,32 @@ function initBossQuiz() {
     });
   }
 
-  async function ensure3DStage() {
-    if (stage3D || stage3DFailed) return stage3D;
-    if (!els.modelHost) return null;
-    try {
-      stage3D = await createBoss3DStage(els.modelHost, {
-        transparent: true,
-        pedestal: false,
-        plinthMode: 'none',
-        turntable: false,
-        lighting: 'gold',
-        styleMode: 'classic',
-        silhouette: true,
-      });
-      stage3D.setTransparent(true);
-      stage3D.setPedestalVisible(false);
-      stage3D.setParticlesEnabled(false);
-    } catch {
-      stage3DFailed = true;
-      stage3D = null;
-    }
-    return stage3D;
+  function ensure3DStage() {
+    if (stage3D || stage3DFailed || !els.modelHost) return Promise.resolve(stage3D);
+    if (stage3DLoading) return stage3DLoading;
+
+    stage3DLoading = (async () => {
+      try {
+        stage3D = await createBoss3DStage(els.modelHost, {
+          transparent: true,
+          pedestal: false,
+          plinthMode: 'none',
+          turntable: false,
+          lighting: 'gold',
+          styleMode: 'classic',
+          silhouette: true,
+        });
+        stage3D.setTransparent(true);
+        stage3D.setPedestalVisible(false);
+        stage3D.setParticlesEnabled(false);
+        stage3D.setSuspended(state.view !== 'play');
+      } catch {
+        stage3DFailed = true;
+        stage3D = null;
+      }
+      return stage3D;
+    })().finally(() => { stage3DLoading = null; });
+    return stage3DLoading;
   }
 
   function prefetchNextModel() {

@@ -7,8 +7,8 @@
  *   - addon/WoWCosmos_Audio_Raids (Optional .ogg pack for 64 raid lore tours)
  *
  * Flags:
- *   --audio    Transcode MP3 narration & themes into compact 48kbps mono .ogg files
- *   --package  Create release-ready .zip archives in addon-dist/
+ *   --audio    Stage MP3 narration and themes in the optional packs
+ *   --package  Stage audio and create release-ready .zip archives in addon-dist/
  */
 
 import { createHash } from 'node:crypto';
@@ -333,6 +333,20 @@ async function collectPlaceBooks() {
 }
 
 export async function generateAddonLuaData() {
+  for (const tour of audioTours) {
+    const chapterIds = new Set();
+    for (const stop of tour.stops || []) {
+      if (typeof stop.id !== 'string' || !stop.id.trim() || chapterIds.has(stop.id)) {
+        throw new Error(`Tour ${tour.id} must have a unique, nonempty ID for each chapter.`);
+      }
+      chapterIds.add(stop.id);
+      const duration = audioTourTimings[`${tour.id}/${stop.id}`]?.duration;
+      if (stop.audio && (!Number.isFinite(duration) || duration <= 0)) {
+        throw new Error(`Tour chapter ${tour.id}/${stop.id} is missing its audio duration.`);
+      }
+    }
+  }
+
   await mkdir(join(CORE_DIR, 'Data'), { recursive: true });
   await mkdir(join(CORE_DIR, 'Media'), { recursive: true });
 
@@ -552,7 +566,7 @@ async function stageAudioPacks(audioJobs, concurrency = 12) {
     while (index < audioJobs.length) {
       const job = audioJobs[index++];
       const srcStat = await stat(job.src).catch(() => null);
-      if (!srcStat) {
+      if (!srcStat?.isFile() || srcStat.size === 0) {
         missing++;
         continue;
       }
@@ -583,8 +597,8 @@ async function zipAddonFolder(folderName, zipPath) {
 
 async function main() {
   const args = new Set(process.argv.slice(2));
-  const buildAudio = args.has('--audio');
   const buildPackages = args.has('--package');
+  const buildAudio = buildPackages || args.has('--audio');
 
   console.log('[wow-addon] Exporting Lua tables & interface textures...');
   const stats = await generateAddonLuaData();

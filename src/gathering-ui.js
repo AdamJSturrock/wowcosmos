@@ -232,6 +232,51 @@ async function copyToClipboard(text) {
   }
 }
 
+const copyFeedback = new WeakMap();
+
+async function copyWaypoints(button, text, successLabel) {
+  if (button.hasAttribute('aria-busy')) return;
+  button.setAttribute('aria-busy', 'true');
+  const focusBefore = document.activeElement;
+  const ok = await copyToClipboard(text);
+  button.removeAttribute('aria-busy');
+  if (!button.isConnected || button.closest('[hidden]')) return;
+
+  const actions = button.parentElement;
+  const next = actions.nextElementSibling;
+  const fallback = next?.matches('.gath-copy-fallback') ? next : null;
+  if (!ok && text) {
+    if (fallback) fallback.remove();
+    const label = document.createElement('label');
+    label.className = 'gath-copy-fallback';
+    label.textContent = 'Clipboard unavailable. Copy these waypoints manually.';
+    const field = document.createElement('textarea');
+    field.readOnly = true;
+    field.rows = 3;
+    field.value = text;
+    label.append(field);
+    actions.after(label);
+    if (document.activeElement === focusBefore) {
+      field.focus({ preventScroll: true });
+      field.select();
+    }
+    return;
+  }
+
+  fallback?.remove();
+  const previous = copyFeedback.get(button);
+  const initialLabel = previous?.label || button.textContent;
+  clearTimeout(previous?.timer);
+  button.textContent = ok ? successLabel : 'No waypoints';
+  button.classList.toggle('is-copied', ok);
+  const timer = setTimeout(() => {
+    button.textContent = initialLabel;
+    button.classList.remove('is-copied');
+    copyFeedback.delete(button);
+  }, 2000);
+  copyFeedback.set(button, { label: initialLabel, timer });
+}
+
 export function loadSavedGatheringPrefs(defaultState) {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -496,36 +541,34 @@ export function searchWorldDiscovery(state, rawQuery, limit = 30) {
       if (!canVisitGatheringPlace(state, zid)) continue;
       const zoneName = mapCatalog.zoneById.get(zid)?.name || mapCatalog.regionById.get(zid)?.name || zid;
       for (const poi of z.pois || []) {
-        const nameHit = poi.n.toLowerCase().includes(q);
-        const subHit = poi.s && poi.s.toLowerCase().includes(q);
-        const questHit = !nameHit && poi.q?.find(([qn]) => qn.toLowerCase().includes(q));
-        if (!nameHit && !subHit && !questHit) continue;
-        const roleLabel =
-          poi.t === 'class-trainer' && poi.s ? `${poi.s[0].toUpperCase()}${poi.s.slice(1)} Trainer`
-          : poi.t === 'prof-trainer' && poi.s ? `${poi.s[0].toUpperCase()}${poi.s.slice(1)} Trainer`
-          : POI_CAT_BY_ID.get(poi.t)?.label || poi.t;
-
-        if (questHit) {
-          const hitQid = questHit[2];
-          if (hitQid != null && seenQuestIds.has(String(hitQid))) continue;
-          results.push({
-            id: `discover-quest:${zid}:${poi.n}:${questHit[0]}`,
-            name: questHit[0],
-            subtitle: `Quest (Lvl ${questHit[1] || '?'}) · ${poi.n} · ${zoneName}`,
-            category: 'discover',
-            discovery: getQuestById(questShard, hitQid)
-              ? { kind: 'quest', questId: hitQid, zoneId: zid }
-              : { kind: 'poi', poi, zoneId: zid, mapId: z.mapId, zoneName, questName: questHit[0] },
-            score: questHit[0].toLowerCase().startsWith(q) ? 92 : 68,
-          });
-        } else {
+        const name = poi.n.toLowerCase();
+        const subHit = poi.s?.toLowerCase().includes(q);
+        if (name.includes(q) || subHit) {
+          const roleLabel = (poi.t === 'class-trainer' || poi.t === 'prof-trainer') && poi.s
+            ? `${poi.s[0].toUpperCase()}${poi.s.slice(1)} Trainer`
+            : POI_CAT_BY_ID.get(poi.t)?.label || poi.t;
           results.push({
             id: `discover-poi:${zid}:${poi.t}:${poi.n}:${poi.x}:${poi.y}`,
             name: poi.n,
             subtitle: `${roleLabel}${poi.l ? ` (Lvl ${poi.l})` : ''}${poi.m3d ? ' · 3D' : ''} · ${zoneName}`,
             category: 'discover',
             discovery: { kind: 'poi', poi, zoneId: zid, mapId: z.mapId, zoneName },
-            score: poi.n.toLowerCase().startsWith(q) ? 90 : 62,
+            score: name.startsWith(q) ? 90 : 62,
+          });
+        }
+        for (const [questName, questLevel, questId] of poi.q || []) {
+          const title = questName.toLowerCase();
+          if (!title.includes(q) || (questId != null && seenQuestIds.has(String(questId)))) continue;
+          if (questId != null) seenQuestIds.add(String(questId));
+          results.push({
+            id: `discover-quest:${questId ?? `${zid}:${poi.n}:${poi.x}:${poi.y}:${questName}`}`,
+            name: questName,
+            subtitle: `Quest (Lvl ${questLevel || '?'}) · ${poi.n} · ${zoneName}`,
+            category: 'discover',
+            discovery: getQuestById(questShard, questId)
+              ? { kind: 'quest', questId, zoneId: zid }
+              : { kind: 'poi', poi, zoneId: zid, mapId: z.mapId, zoneName, questName },
+            score: title.startsWith(q) ? 92 : 68,
           });
         }
       }
@@ -546,15 +589,13 @@ export function createGatheringController({
   onOpenSidebarTab,
   onInspect3D,
 }) {
-  let pendingLoad = null;
-  let failedShardId = null;
+  const pendingLoads = new Map();
+  const failedShards = new Set();
   let iconsLoading = false;
-  let loadError = null;
   let activeHit = null;
   let questRequest = 0;
   let lastEra = null;
   let lastPlace = null;
-  let copyTimer = null;
 
   // Which accordion sections are expanded in the left sidebar
   const openSections = new Set(['general', 'herb', 'mine']);
@@ -576,34 +617,35 @@ export function createGatheringController({
       questShard: getCachedQuestShard(info.id),
     };
     if (Object.values(cached).every(Boolean)) {
+      failedShards.delete(info.id);
       return Promise.resolve(cached);
     }
-    if (pendingLoad?.id === info.id) return pendingLoad.promise;
+    if (pendingLoads.has(info.id)) return pendingLoads.get(info.id);
 
-    const load = { id: info.id };
-    pendingLoad = load;
-    failedShardId = null;
-    if (triggerRender) renderPanel();
-    load.promise = Promise.all([
+    failedShards.delete(info.id);
+    const load = Promise.all([
       loadGatheringShard(info.id).catch(() => null),
       loadPoiShard(info.id).catch(() => null),
       loadQuestShard(info.id).catch(() => null),
     ]).then(([gatherRes, poiShard, questShard]) => {
-      const result = { ...gatherRes, poiShard, questShard };
-      if (pendingLoad === load) {
-        pendingLoad = null;
-        if (shardForState(state.edition, state.expansion).id === info.id) {
-          const missing = [!gatherRes && 'resources', !poiShard && 'NPCs and items', !questShard && 'quests'].filter(Boolean);
-          failedShardId = missing.length ? info.id : null;
-          loadError = missing.length ? `Could not load ${missing.join(', ')}.` : null;
-          if (state.tab === 'resources') renderPanel();
-          renderToggle();
-          onStateChange();
-        }
+      const result = {
+        catalog: gatherRes?.catalog ?? getCachedCatalog(),
+        shard: gatherRes?.shard ?? null,
+        poiShard,
+        questShard,
+      };
+      pendingLoads.delete(info.id);
+      if (!gatherRes || !poiShard || !questShard) failedShards.add(info.id);
+      if (shardForState(state.edition, state.expansion).id === info.id) {
+        if (state.tab === 'resources') renderPanel();
+        renderToggle();
+        onStateChange();
       }
-      return gatherRes ? result : null;
+      return result;
     });
-    return load.promise;
+    pendingLoads.set(info.id, load);
+    if (triggerRender) renderPanel();
+    return load;
   }
 
   function commit(options = {}) {
@@ -664,7 +706,10 @@ export function createGatheringController({
     const poiShard = getCachedPoiShard(info.id);
     const questShard = getCachedQuestShard(info.id);
     const atlas = getCachedIconAtlas();
-    const isLoading = pendingLoad?.id === info.id && !shard && !poiShard && !questShard;
+    const isLoading = pendingLoads.has(info.id) && !shard && !poiShard && !questShard;
+    const missingData = failedShards.has(info.id)
+      ? [(!catalog || !shard) && 'resources', !poiShard && 'NPCs and items', !questShard && 'quests'].filter(Boolean)
+      : [];
 
     const { zoneIds, scopeLabel, focusedZoneId } = getScopedZoneIds(state, shard, poiShard, questShard);
     const summary = summarizeResources(shard, catalog, zoneIds, { ...gs, enabled: true });
@@ -988,7 +1033,7 @@ export function createGatheringController({
       </div>
 
       <div class="gath-sb-scroll">
-        ${failedShardId === info.id ? `<div class="gath-empty"><span role="status">${escape(loadError)}</span> <button type="button" class="gath-mini-reset" data-gath-retry>Retry</button></div>` : ''}
+        ${missingData.length ? `<div class="gath-empty"><span role="status">Could not load ${missingData.join(', ')}.</span> <button type="button" class="gath-mini-reset" data-gath-retry>Retry</button></div>` : ''}
         ${isLoading ? '<div class="gath-empty" role="status">Loading world data…</div>' : `
           ${routeCardHtml}
           ${skillHtml}
@@ -1697,17 +1742,7 @@ export function createGatheringController({
       const geom = resolveRouteGeometry(plan, state, focusedZoneId);
       const stops = geom?.orderedStops?.length ? geom.orderedStops : plan.loop;
       const text = formatTomTomRoute(stops, `${scopeLabel} · ${plan.label}`, plan.stopLimit, { preserveOrder: true });
-      const ok = await copyToClipboard(text);
-      if (ok) {
-        const orig = copyBtn.textContent;
-        copyBtn.textContent = `✓ Copied ${plan.loop.length} /way!`;
-        copyBtn.classList.add('is-copied');
-        clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => {
-          copyBtn.textContent = orig;
-          copyBtn.classList.remove('is-copied');
-        }, 2000);
-      }
+      await copyWaypoints(copyBtn, text, `✓ Copied ${stops.length} /way!`);
       return;
     }
   });
@@ -1802,11 +1837,10 @@ export function createGatheringController({
     }
     const copyQuestBtn = event.target.closest('[data-gath-copy-quest-ways]');
     if (copyQuestBtn) {
-      const ok = await copyToClipboard(nodeCardEl.dataset.way || '');
-      if (ok) {
-        copyQuestBtn.textContent = '✓ Copied Quest /way!';
-        setTimeout(() => { copyQuestBtn.textContent = 'Copy Quest /way'; }, 1800);
-      }
+      const info = shardForState(state.edition, state.expansion);
+      const quest = getQuestById(getCachedQuestShard(info.id), activeHit?.questId);
+      const wayScript = formatQuestWaypoints(quest, null, zoneId => gatheringMapId(info.id, zoneId));
+      await copyWaypoints(copyQuestBtn, wayScript, '✓ Copied Quest /way!');
       return;
     }
     if (event.target.closest('[data-gath-clear-item]')) {
@@ -1823,11 +1857,7 @@ export function createGatheringController({
     }
     const copyOne = event.target.closest('[data-gath-card-copy]');
     if (copyOne) {
-      const ok = await copyToClipboard(nodeCardEl.dataset.way || '');
-      if (ok) {
-        copyOne.textContent = '✓ Copied!';
-        setTimeout(() => { copyOne.textContent = 'Copy /way'; }, 1600);
-      }
+      await copyWaypoints(copyOne, nodeCardEl.dataset.way || '', '✓ Copied!');
       return;
     }
     const isolateBtn = event.target.closest('[data-gath-card-isolate]');
@@ -1854,17 +1884,16 @@ export function createGatheringController({
       const geom = resolveRouteGeometry(plan, state, zoneId);
       const stops = geom?.orderedStops?.length ? geom.orderedStops : plan.loop;
       const text = formatTomTomRoute(stops, `${zoneName} · ${plan.label}`, plan.stopLimit, { preserveOrder: true });
-      const ok = await copyToClipboard(text);
+      const copying = copyWaypoints(loopBtn, text, `✓ ${stops.length} stops!`);
       commit({ keepNodeCard: true });
-      if (ok) {
-        loopBtn.textContent = `✓ ${plan.loop.length} stops!`;
-        setTimeout(() => { loopBtn.textContent = 'Route & copy'; }, 1800);
-      }
+      await copying;
     }
   });
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented) closeNodeCard();
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || document.querySelector?.('dialog[open]')) return;
+    if (nodeCardEl && !nodeCardEl.hidden) event.preventDefault();
+    closeNodeCard();
   });
 
   globalThis.window?.addEventListener('resize', () => {
@@ -1886,6 +1915,7 @@ export function createGatheringController({
 
   function applyFinderSelection(discovery) {
     if (!discovery) return;
+    closeNodeCard();
     ensureLoaded(false);
     if (discovery.kind === 'quest') {
       state.gathering.activeQuestId = discovery.questId;
@@ -1951,7 +1981,7 @@ export function createGatheringController({
       needsRefresh = true;
     }
     renderToggle();
-    if ((isGatheringActive(gs) || state.tab === 'resources') && failedShardId !== info.id) {
+    if ((isGatheringActive(gs) || state.tab === 'resources') && !failedShards.has(info.id)) {
       ensureLoaded(false);
     }
     if (state.tab === 'resources') {

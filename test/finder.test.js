@@ -55,15 +55,18 @@ test('Finder defers optional downloads, preserves keyboard focus and ignores out
   const launcher = element();
   const search = element();
   const filters = element();
-  const status = element();
+  let retry;
+  const status = Object.assign(element(), { after(button) { retry = button; } });
   const list = Object.assign(element(), {
     parentElement: element(),
     querySelectorAll() { return this.children.map(row => row.children[0]); },
     contains(node) { return this.querySelectorAll().includes(node); },
   });
+  Object.defineProperty(list, 'lastElementChild', { get() { return this.children.at(-1); } });
+  const more = element();
   const selectors = {
     input: search, '.finder-filters': filters, '.finder-status': status, '.finder-results': list,
-    '.finder-more': element(), '.finder-browse': element(),
+    '.finder-more': more, '.finder-browse': element(),
     '.finder-record': Object.assign(element(), { querySelector: element }),
   };
   const dialog = Object.assign(element(), {
@@ -88,6 +91,15 @@ test('Finder defers optional downloads, preserves keyboard focus and ignores out
   });
   launcher.click();
   enter('a');
+  assert.equal(more.hidden, false);
+  const lastRow = list.lastElementChild;
+  lastRow.firstElementChild = lastRow.children[0];
+  const up = new Event('keydown', { cancelable: true });
+  Object.defineProperty(up, 'key', { value: 'ArrowUp' });
+  more.focus();
+  more.dispatchEvent(up);
+  assert.equal(document.activeElement, lastRow.firstElementChild);
+  assert.equal(up.defaultPrevented, true);
   await flush();
   assert.equal(requests.length, 0);
   enter('Northrend');
@@ -113,5 +125,18 @@ test('Finder defers optional downloads, preserves keyboard focus and ignores out
   assert.equal(status.textContent, 'Searching resources…');
   requests[2](null);
   await flush();
-  assert.match(status.textContent, /Reopen Finder/);
+  assert.match(status.textContent, /Some resources could not load/);
+  assert.equal(retry.hidden, false);
+  filters.children.find(button => button.dataset.category === 'all').click();
+  enter('Northrend');
+  assert.match(status.textContent, /result.*Some resources could not load/);
+  assert.ok(list.children.length, 'other Finder results stay available');
+  retry.click();
+  await flush();
+  assert.equal(retry.hidden, true);
+  assert.equal(search.value, 'Northrend');
+  assert.match(status.textContent, /Searching resources/);
+  requests[3]({ poiShard: {}, questShard: {} });
+  await flush();
+  assert.doesNotMatch(status.textContent, /Searching resources|could not load/);
 });

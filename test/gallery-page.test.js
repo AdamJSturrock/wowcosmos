@@ -352,15 +352,19 @@ test('audio tour stage commits each cue once as either 3D model or 2D concept ar
     const stage = createAudioTourStage(container, { load3DUI: mockLoad3DUI });
 
     // 1. First cue is 3D-capable: must stay hidden while 3D loads, NEVER flash 2D concept art, then reveal directly in 3D.
-    stage.show({
+    const lichKingCue = {
       src: '/src/audio-tours/art/arthas-lich-king.webp',
       title: 'Arthas, the Lich King',
       kind: 'character',
       model3d: { type: 'showcase', showcaseSlug: 'arthas-lich-king', lighting: 'frost' },
-    }, { force: true });
+    };
+    stage.show(lichKingCue, { force: true });
 
     // Mid-load (10ms < 30ms): 2D concept art must NOT have been shown!
     await new Promise(r => setTimeout(r, 10));
+    // Repeated time updates can request the same artwork before its model is ready.
+    stage.show(lichKingCue);
+    stage.show(lichKingCue, { force: true });
     assert.equal(slotA.classList.contains('is-visible'), false, '2D slotA never flashes while 3D loads');
     assert.equal(slotB.classList.contains('is-visible'), false, '2D slotB never flashes while 3D loads');
     assert.equal(loaded2DSrcs.length, 0, '2D image is not even committed when 3D succeeds');
@@ -370,6 +374,7 @@ test('audio tour stage commits each cue once as either 3D model or 2D concept ar
     assert.equal(container.dataset.live3d, 'true');
     assert.equal(host3D.hidden, false);
     assert.equal(captionTitle.textContent, 'Arthas, the Lich King');
+    assert.equal(shownDescriptors.length, 1, 'identical pending cues should share one load');
     assert.equal(slotA.classList.contains('is-visible'), false);
     assert.equal(slotB.classList.contains('is-visible'), false);
     assert.ok(resizeCount > 0, 'ambient 3D stage resizes once revealed');

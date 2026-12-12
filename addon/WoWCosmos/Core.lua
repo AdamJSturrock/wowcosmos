@@ -89,7 +89,7 @@ function WoWCosmos:InitDB()
     WoWCosmosDB = {}
   end
   for k, v in pairs(DEFAULTS) do
-    if WoWCosmosDB[k] == nil then
+    if WoWCosmosDB[k] == nil or (type(v) == "table" and type(WoWCosmosDB[k]) ~= "table") then
       if type(v) == "table" then
         WoWCosmosDB[k] = {}
       else
@@ -130,7 +130,7 @@ function WoWCosmos:MarkChapterCompleted(tourId, stopId)
 end
 
 function WoWCosmos:IsChapterCompleted(tourId, stopId)
-  if not self.db then return false end
+  if not tourId or not stopId or not self.db then return false end
   return self.db.completedChapters[tourId .. "/" .. stopId] == true
 end
 

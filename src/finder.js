@@ -9,7 +9,8 @@ const finderUi = {
     'Resources & NPCs': 'Ressources et PNJ',
     'Enter at least 2 characters.': 'Saisissez au moins 2 caractères.',
     'Searching resources…': 'Recherche de ressources…',
-    'Some resources could not load. Reopen Finder to retry.': 'Certaines ressources sont indisponibles. Rouvrez la recherche pour réessayer.',
+    'Some resources could not load.': 'Certaines ressources sont indisponibles.',
+    'Retry resources': 'Réessayer',
     result: n => (n === 1 ? '1 résultat' : `${n} résultats`),
   },
   es: {
@@ -18,7 +19,8 @@ const finderUi = {
     'Resources & NPCs': 'Recursos y PNJ',
     'Enter at least 2 characters.': 'Escribe al menos 2 caracteres.',
     'Searching resources…': 'Buscando recursos…',
-    'Some resources could not load. Reopen Finder to retry.': 'No se pudieron cargar algunos recursos. Vuelve a abrir el buscador para reintentarlo.',
+    'Some resources could not load.': 'No se pudieron cargar algunos recursos.',
+    'Retry resources': 'Reintentar',
     result: n => (n === 1 ? '1 resultado' : `${n} resultados`),
   },
   de: {
@@ -27,7 +29,8 @@ const finderUi = {
     'Resources & NPCs': 'Ressourcen & NSCs',
     'Enter at least 2 characters.': 'Gib mindestens 2 Zeichen ein.',
     'Searching resources…': 'Ressourcen werden gesucht…',
-    'Some resources could not load. Reopen Finder to retry.': 'Einige Ressourcen konnten nicht geladen werden. Öffne die Suche erneut.',
+    'Some resources could not load.': 'Einige Ressourcen konnten nicht geladen werden.',
+    'Retry resources': 'Erneut versuchen',
     result: n => (n === 1 ? '1 Ergebnis' : `${n} Ergebnisse`),
   },
   it: {
@@ -36,7 +39,8 @@ const finderUi = {
     'Resources & NPCs': 'Risorse e PNG',
     'Enter at least 2 characters.': 'Inserisci almeno 2 caratteri.',
     'Searching resources…': 'Ricerca delle risorse…',
-    'Some resources could not load. Reopen Finder to retry.': 'Alcune risorse non sono disponibili. Riapri la ricerca per riprovare.',
+    'Some resources could not load.': 'Alcune risorse non sono disponibili.',
+    'Retry resources': 'Riprova',
     result: n => (n === 1 ? '1 risultato' : `${n} risultati`),
   },
 };
@@ -54,6 +58,11 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
   const filters = dialog.querySelector('.finder-filters');
   const list = dialog.querySelector('.finder-results');
   const status = dialog.querySelector('.finder-status');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'finder-retry';
+  retry.hidden = true;
+  status.after(retry);
   const more = dialog.querySelector('.finder-more');
   const browse = dialog.querySelector('.finder-browse');
   const detail = dialog.querySelector('.finder-record');
@@ -117,7 +126,7 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
     discoveryState = 'loading';
     const finish = data => {
       if (session !== started || !dialog.open) return;
-      discoveryState = !data || data.poiShard === null || data.questShard === null ? 'failed' : 'ready';
+      discoveryState = !data || data.shard === null || data.poiShard === null || data.questShard === null ? 'failed' : 'ready';
       if (needsDiscovery()) render();
     };
     Promise.resolve().then(onOpenDiscovery).then(finish, () => finish(null));
@@ -139,15 +148,22 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
         ? [...baseEntries.slice(0, 14), ...liveDiscovery, ...baseEntries.slice(14)]
         : baseEntries;
     for (const filter of filters.children) filter.setAttribute('aria-pressed', String(filter.dataset.category === category));
+    const discoveryMessage = includeDiscovery && discoveryState === 'loading'
+      ? label('Searching resources…', locale)
+      : includeDiscovery && discoveryState === 'failed'
+        ? label('Some resources could not load.', locale)
+        : '';
+    let resultMessage = '';
     if (!entries.length) {
-      if (category === 'discover' && rawQuery.trim().length < 2) status.textContent = label('Enter at least 2 characters.');
-      else if (includeDiscovery && discoveryState === 'loading') status.textContent = label('Searching resources…');
-      else if (includeDiscovery && discoveryState === 'failed') status.textContent = label('Some resources could not load. Reopen Finder to retry.');
-      else status.textContent = tr('No matches found.', locale);
+      if (category === 'discover' && rawQuery.trim().length < 2) resultMessage = label('Enter at least 2 characters.', locale);
+      else if (!discoveryMessage) resultMessage = tr('No matches found.', locale);
     }
-    else if (category === 'all' && !rawQuery.trim()) status.textContent = tr('Explore the atlas', locale);
-    else if (locale === 'en') status.textContent = entries.length + (entries.length === 1 ? ' result' : ' results');
-    else status.textContent = finderUi[locale]?.result(entries.length) || `${entries.length}`;
+    else if (category === 'all' && !rawQuery.trim()) resultMessage = tr('Explore the atlas', locale);
+    else if (locale === 'en') resultMessage = entries.length + (entries.length === 1 ? ' result' : ' results');
+    else resultMessage = finderUi[locale]?.result(entries.length) || `${entries.length}`;
+    status.textContent = [resultMessage, discoveryMessage].filter(Boolean).join(' · ');
+    retry.textContent = label('Retry resources', locale);
+    retry.hidden = !includeDiscovery || discoveryState !== 'failed';
     // A slow resource search can insert rows before a focused result, even
     // while its lore record is open. Keep that result on the current page.
     const focused = list.contains(document.activeElement) ? document.activeElement.dataset.resultKey : null;
@@ -228,6 +244,13 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
 
   for (const launcher of launchers) launcher.addEventListener('click', () => open(launcher));
   search.addEventListener('input', update);
+  retry.addEventListener('click', () => {
+    if (!needsDiscovery() || discoveryState !== 'failed') return;
+    discoveryState = 'idle';
+    // Moving focus away before render keeps it clear of the hidden button.
+    search.focus();
+    render();
+  });
   search.addEventListener('keydown', event => {
     if (event.isComposing || !['ArrowDown', 'Enter'].includes(event.key)) return;
     const first = list.querySelector('button');
@@ -243,6 +266,11 @@ export function createFinder(dialog, { getExpansion, getSceneEntries, onSelect, 
     event.preventDefault();
     if (event.key === 'ArrowDown') (row.nextElementSibling?.firstElementChild || (more.hidden ? null : more))?.focus();
     else (row.previousElementSibling?.firstElementChild || search).focus();
+  });
+  more.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    (list.lastElementChild?.firstElementChild || search).focus();
   });
   more.addEventListener('click', () => {
     const previousLimit = limit;

@@ -119,22 +119,46 @@ export default {
     const key = legacyAtlasKey(url.pathname);
     if (key) {
       if (!legacyPaths) {
-        const manifest = await env.ASSETS.fetch(new Request(new URL(atlasRedirectManifest, url)));
-        if (manifest.ok) legacyPaths = await manifest.json();
+        try {
+          const manifest = await env.ASSETS.fetch(new Request(new URL(atlasRedirectManifest, url)));
+          if (manifest.ok) {
+            const redirects = await manifest.json();
+            if (redirects && typeof redirects === 'object' && !Array.isArray(redirects)) legacyPaths = redirects;
+          }
+        } catch {
+          // A broken or unavailable manifest must not prevent the asset from loading.
+        }
       }
       if (legacyPaths && Object.hasOwn(legacyPaths, key)) return atlasRedirect(url, legacyPaths[key]);
     }
 
     const isAudio = /^\/src\/(?:audio-tours\/(?:themes\/)?)?[a-z0-9-]+\.mp3$/.test(url.pathname);
-    const edgeCache = isAudio && request.method === 'GET' && typeof caches !== 'undefined' ? caches.default : null;
     const range = request.headers.get('Range');
-    const cacheKey = edgeCache ? new Request(url.origin + url.pathname + (range ? `?range=${encodeURIComponent(range)}` : ''), { method: 'GET' }) : null;
-    if (edgeCache && cacheKey) {
-      const cached = await edgeCache.match(cacheKey);
-      if (cached) return cached;
+    const validator = request.headers.get('If-Range');
+    const conditional = ['If-Range', 'If-None-Match', 'If-Modified-Since', 'If-Match', 'If-Unmodified-Since']
+      .some(header => request.headers.has(header));
+    // The Cache API rejects 206 responses. Keep conditional and partial requests
+    // away from the full-response cache so their preconditions are evaluated.
+    const edgeCache = isAudio && request.method === 'GET' && !range && !conditional && typeof caches !== 'undefined'
+      ? caches.default : null;
+    const cacheKey = edgeCache ? new Request(url.origin + url.pathname) : null;
+    if (edgeCache) {
+      try {
+        const cached = await edgeCache.match(cacheKey);
+        if (cached?.status === 200) return cached;
+      } catch {
+        // Audio must stay available when the Cache API is unavailable.
+      }
     }
 
-    const asset = await env.ASSETS.fetch(request);
+    let assetRequest = request;
+    if (isAudio && request.method === 'GET' && range && validator) {
+      const fullHeaders = new Headers(request.headers);
+      fullHeaders.delete('Range');
+      fullHeaders.delete('If-Range');
+      assetRequest = new Request(request, { headers: fullHeaders });
+    }
+    const asset = await env.ASSETS.fetch(assetRequest);
     if (MODELS_EMBED_RE.test(url.pathname)) {
       const embedHeaders = new Headers(asset.headers);
       embedHeaders.delete('X-Frame-Options');
@@ -179,22 +203,26 @@ export default {
         headers: ogHeaders,
       });
     }
-    if (!isAudio || asset.status !== 200) return asset;
+    if (!isAudio || (asset.status !== 200 && asset.status !== 206)) return asset;
 
     const headers = new Headers(asset.headers);
     headers.set('Cache-Control', 'public, max-age=604800');
-    const validator = request.headers.get('If-Range');
-    let response;
-    if (request.method === 'GET' && range &&
-        (!validator || validator === headers.get('ETag') || validator === headers.get('Last-Modified'))) {
+    const rangeMatches = !validator || (!validator.startsWith('W/') && validator === headers.get('ETag'))
+      || validator === headers.get('Last-Modified');
+    if (asset.status === 200 && request.method === 'GET' && range && rangeMatches) {
       headers.delete('Content-Encoding');
-      response = audioResponse(new Uint8Array(await asset.arrayBuffer()), range, headers);
-    } else {
-      headers.set('Accept-Ranges', 'bytes');
-      response = new Response(asset.body, { headers });
+      return audioResponse(new Uint8Array(await asset.arrayBuffer()), range, headers);
     }
-    if (edgeCache && cacheKey && (response.status === 200 || response.status === 206)) {
-      ctx?.waitUntil?.(edgeCache.put(cacheKey, response.clone()));
+    headers.set('Accept-Ranges', 'bytes');
+    const response = new Response(request.method === 'HEAD' ? null : asset.body, { status: asset.status, headers });
+    if (edgeCache && response.status === 200 && ctx?.waitUntil) {
+      ctx.waitUntil((async () => {
+        try {
+          await edgeCache.put(cacheKey, response.clone());
+        } catch {
+          // The origin response is still usable when the cache write fails.
+        }
+      })());
     }
     return response;
   },

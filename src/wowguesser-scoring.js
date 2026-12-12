@@ -266,7 +266,7 @@ function getNodeZone(node) {
   return node?.zoneId || node?.zone || node?.zoneName || '';
 }
 
-function isCapitalOrLandmark(node) {
+export function isCapitalOrLandmark(node) {
   if (!node) return false;
   if (node.isCapital || node.isLandmark) return true;
   const kind = String(node.kind || node.category || node.type || '').toLowerCase();
@@ -616,6 +616,8 @@ export function encodeChallengeUrl(
     rivalScore = null,
     rivalMax = null,
     rivalName = '',
+    mode,
+    nodeIds,
     path = '/wowguesser/',
   } = {},
 ) {
@@ -631,6 +633,8 @@ export function encodeChallengeUrl(
     d: normalizedDifficulty,
     p: normalizedPool,
   };
+  if (mode === 'daily' || mode === 'streak') payload.m = mode;
+  if (Array.isArray(nodeIds) && nodeIds.length >= 1 && nodeIds.length <= 5) payload.n = nodeIds;
   if (Number.isFinite(rivalScore)) payload.rs = roundToHundredth(rivalScore);
   if (Number.isFinite(rivalMax)) payload.rm = roundToHundredth(rivalMax);
   if (typeof rivalName === 'string' && rivalName.trim()) {
@@ -669,7 +673,7 @@ export function decodeChallengeParams(search) {
     token = search.get('challenge') || '';
   }
 
-  if (!token) return null;
+  if (!token || token.length > 2048) return null;
 
   try {
     const raw = JSON.parse(fromBase64Url(token));
@@ -678,6 +682,9 @@ export function decodeChallengeParams(search) {
     if (!Number.isFinite(seed)) return null;
     const difficulty = DIFFICULTIES[raw.d] ? raw.d : 'normal';
     const pool = REGION_POOLS[raw.p] ? raw.p : 'all';
+    const mode = raw.m === 'daily' || raw.m === 'streak' ? raw.m : null;
+    const nodeIds = Array.isArray(raw.n) && raw.n.length >= 1 && raw.n.length <= 5
+      && raw.n.every(id => typeof id === 'string' && /^[a-zA-Z0-9_.-]{1,120}$/.test(id)) ? raw.n : null;
     return {
       seed: seed >>> 0,
       difficulty,
@@ -685,6 +692,8 @@ export function decodeChallengeParams(search) {
       rivalScore: Number.isFinite(Number(raw.rs)) ? roundToHundredth(Number(raw.rs)) : null,
       rivalMax: Number.isFinite(Number(raw.rm)) ? roundToHundredth(Number(raw.rm)) : null,
       rivalName: typeof raw.rn === 'string' ? raw.rn.slice(0, 32) : '',
+      ...(mode ? { mode } : {}),
+      ...(nodeIds ? { nodeIds } : {}),
     };
   } catch {
     return null;
@@ -718,7 +727,7 @@ export function formatShareCard({
     ? `WoWGuesser · Daily Azeroth #${dailyNum}`
     : mode === 'streak'
       ? `WoWGuesser · Endless Streak (${rounds.length} ${rounds.length === 1 ? 'Round' : 'Rounds'})`
-      : 'WoWGuesser · 5-Round Expedition';
+      : `WoWGuesser · ${rounds.length || 5}-Round Expedition`;
 
   const lines = [
     `◈ ${title}`,

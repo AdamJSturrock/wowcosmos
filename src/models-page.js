@@ -18,7 +18,7 @@ import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
 import { audioTourById } from './audio-tours-data.js';
 import { tourPath } from './library-paths.js';
-import { canonicalSlugForModelParam, resolveModelPathSlug } from './model-slugs.js';
+import { canonicalSlugForModelParam, modelVariantFromSelection, resolveModelPathSlug } from './model-slugs.js';
 import { modelAppearance, readCompareAppearance, writeComparison } from './models-view-state.js';
 import { bossRowKey, showcaseRowKey, visibleShardCount } from './model-catalog-counts.js';
 import { applyPreviewFrameSize, buildEmbedUrl, buildIframeSnippet, copyModelText, wireCopyButton } from './models-embed-docs.js';
@@ -1009,6 +1009,7 @@ async function initModelsStudio(root) {
   // ── On-Demand R2 Catalog Shards (World Bosses, Legion Artifacts, Mounts, Pets, Rares) ──
   const loadedShardIds = new Set();
   const failedShardIds = new Set();
+  const partialShardIds = new Set();
   const loadingShardPromises = new Map();
   const showcaseCatNameKeys = new Set(
     items
@@ -1023,7 +1024,7 @@ async function initModelsStudio(root) {
     }
     // Include unloaded R2 shard counts so category pills show true totals immediately
     for (const shard of Object.values(shardsIndex?.shards || {})) {
-      if (loadedShardIds.has(shard.id)) continue;
+      if (loadedShardIds.has(shard.id) || partialShardIds.has(shard.id)) continue;
       const n = visibleShardCount(shard);
       if (n <= 0) continue;
       catCounts.set(shard.category, (catCounts.get(shard.category) || 0) + n);
@@ -1031,15 +1032,12 @@ async function initModelsStudio(root) {
     }
     for (const badge of root.querySelectorAll('[data-cat-count]')) {
       const key = badge.dataset.catCount;
-      if (key && catCounts.has(key)) {
-        badge.textContent = String(catCounts.get(key));
-      }
+      if (key) badge.textContent = String(catCounts.get(key) ?? 0);
     }
   }
 
   function mergeShardData(shardId, shardData) {
     if (loadedShardIds.has(shardId)) return 0;
-    loadedShardIds.add(shardId);
     const entries = shardData?.entries || {};
     let added = 0;
     for (const [slug, entry] of Object.entries(entries)) {
@@ -1102,6 +1100,14 @@ async function initModelsStudio(root) {
               return false;
             }
             mergeShardData(shardId, data);
+            if (data.incomplete) {
+              partialShardIds.add(shardId);
+              failedShardIds.add(shardId);
+            } else {
+              partialShardIds.delete(shardId);
+              loadedShardIds.add(shardId);
+            }
+            syncCategoryBadges();
             return true;
           })
           .catch(() => {
@@ -1584,7 +1590,7 @@ async function initModelsStudio(root) {
       let displayCount = state.filtered.length;
       if (!q && state.expansion === 'all') {
         for (const id of pendingShardsForCurrentCategory()) {
-          displayCount += visibleShardCount(shardsIndex?.shards?.[id]);
+          if (!partialShardIds.has(id)) displayCount += visibleShardCount(shardsIndex?.shards?.[id]);
         }
       }
       countEl.textContent = String(displayCount);
@@ -2637,17 +2643,16 @@ async function initModelsStudio(root) {
         : await resolveBoss3DModel(item.bossId, variantIndex);
       if (seq !== state.compareSeq) return;
       if (!resolved) throw new Error('Compare model unavailable');
-      state.compareItem = item;
-      state.compareResolved = resolved;
       if (state.compareScaleMode) state.stage.setCompareScaleMode?.(state.compareScaleMode);
       if (state.compareHeightSource) state.stage.setCompareHeightSource?.(state.compareHeightSource);
       const info = await state.stage.loadCompareModel(resolved);
       if (seq !== state.compareSeq) return;
-      if (info) {
-        updateCompareRuler(info);
-        if (updateHistory && state.activeItem) {
-          updateUrl(state.activeItem, state.activeVariantIndex);
-        }
+      if (!info) throw new Error('Compare model unavailable');
+      state.compareItem = item;
+      state.compareResolved = resolved;
+      updateCompareRuler(info);
+      if (updateHistory && state.activeItem) {
+        updateUrl(state.activeItem, state.activeVariantIndex);
       }
     } catch {
       if (seq !== state.compareSeq) return;
@@ -2975,7 +2980,11 @@ async function initModelsStudio(root) {
     renderEraSwitcher(item);
     updateAudioTourLink(item);
     updateSplashBanner(item, null);
-    if (!isSameItem) updateModelDossierForItem(item, seq);
+    if (!isSameItem) {
+      renderVariantButtons(null, item);
+      if (subtitleEl) subtitleEl.textContent = '';
+      updateModelDossierForItem(item, seq);
+    }
 
     if (errorEl) errorEl.hidden = true;
     if (loadingEl && !keepPreviousWhileLoading) {
@@ -3059,6 +3068,8 @@ async function initModelsStudio(root) {
       return true;
     } catch (err) {
       if (seq !== state.loadSeq) return;
+      state.activeResolved = null;
+      if (updateHistory) updateUrl(item, state.activeVariantIndex);
       if (loadingEl) loadingEl.hidden = true;
       if (errorEl) errorEl.hidden = false;
       if (errorTextEl) errorTextEl.textContent = /WebGL unavailable/i.test(err?.message)
@@ -4251,10 +4262,7 @@ async function initModelsStudio(root) {
     || (ssrInitialSlug ? (resolveModelPathSlug(ssrInitialSlug)?.param || ssrInitialSlug) : '')
     || (pathResolved?.param || '')
     || queryModel;
-  const explicitVariantParam = params.get('variant');
-  const initialVariant = explicitVariantParam != null
-    ? Math.max(0, Number.parseInt(explicitVariantParam || '0', 10) || 0)
-    : Math.max(0, Number(pathResolved?.subIndex) || 0);
+  const initialVariant = modelVariantFromSelection(rawModel || rawBoss, params.get('variant'));
   const initialTint = Math.max(0, Number.parseInt(params.get('tint') || '0', 10) || 0);
   const initialWield = (params.get('wield') || '').trim().toLowerCase() || null;
 
@@ -4398,17 +4406,11 @@ async function initModelsStudio(root) {
       if (state.loadSeq !== initialSeq) return;
       applyFilters();
     }
-    const compareAlias = showcaseManifest.aliases?.[rawCompareParam] || rawCompareParam;
-    const bossCmpMatch = /^boss-(\d+)$/.exec(rawCompareParam);
-    const compareTarget = bossCmpMatch
-      ? (state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === bossCmpMatch[1]) || bossItemsById.get(bossCmpMatch[1]) || null)
-      : (itemByParam.get(compareAlias)
-        || state.catalog.find(item => item.kind === 'showcase' && item.slug === compareAlias)
-        || state.catalog.find(item => item.kind === 'boss' && String(item.bossId) === rawCompareParam)
-        || bossItemsById.get(rawCompareParam)
-        || null);
+    const compareTarget = findCatalogItemBySlugOrParam(rawCompareParam);
     if (compareTarget && compareTarget.key !== state.activeItem?.key) {
-      await startCompareWith(compareTarget, { ...readCompareAppearance(params), updateHistory: false });
+      const appearance = readCompareAppearance(params);
+      appearance.variantIndex = modelVariantFromSelection(rawCompareParam, params.get('cvariant'));
+      await startCompareWith(compareTarget, { ...appearance, updateHistory: false });
     }
   }
 }

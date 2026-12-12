@@ -29,6 +29,8 @@ import {
 
 const API_PREFIX = '/api/boss-quiz-party';
 const SESSION_KEY = 'wowcosmos-boss-quiz-party-session-v1';
+const PARTY_SESSION_TTL_MS = 30 * 60 * 1000;
+const SESSION_REFRESH_MS = 60 * 1000;
 const HIDE_CODE_KEY = 'wowcosmos-boss-quiz-party-hide-code-v1';
 const SFX_STORAGE_KEY = 'wowcosmos-boss-quiz-party-sfx';
 
@@ -46,6 +48,56 @@ const DIFFICULTY_LABELS = Object.freeze({
   hard: 'Hard',
   insane: 'Insane',
 });
+
+const localTime = () => performance.timeOrigin + performance.now();
+
+export function createPartyClock(readTime = localTime) {
+  let offset = null;
+  let bestRtt = Infinity;
+  let lastMeasuredAt = 0;
+  return {
+    now: () => readTime() + (offset ?? 0),
+    observe(serverTime, { sentAt, receivedAt = readTime() } = {}) {
+      if (!Number.isFinite(serverTime)) return;
+      if (Number.isFinite(sentAt) && sentAt <= receivedAt) {
+        const rtt = receivedAt - sentAt;
+        if (rtt <= bestRtt || receivedAt - lastMeasuredAt >= SESSION_REFRESH_MS) {
+          bestRtt = rtt;
+          lastMeasuredAt = receivedAt;
+          offset = serverTime - (sentAt + rtt / 2);
+        }
+      } else if (offset == null) {
+        offset = serverTime - receivedAt;
+      }
+    },
+  };
+}
+
+export async function fetchPartyResponse(path, options = {}, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const sentAt = localTime();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_PREFIX}${path}`, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.headers || {}),
+      },
+    });
+    let data;
+    try {
+      data = await res.json();
+    } catch (error) {
+      if (controller.signal.aborted) throw error;
+      data = { ok: false, error: `Server error (${res.status}).` };
+    }
+    return { status: res.status, ok: res.ok && data?.ok !== false, data, timing: { sentAt, receivedAt: localTime() } };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // ── Synthesized Game-Show Web Audio SFX ─────────────────────────────────────
 
@@ -193,23 +245,64 @@ function fallbackCopy(text) {
   }
 }
 
-function saveSession(session) {
-  try {
-    if (!session) {
-      window.sessionStorage.removeItem(SESSION_KEY);
-    } else {
-      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    }
-  } catch { /* ignore */ }
+function storedSessionKey(code) {
+  return `${SESSION_KEY}:${code}`;
 }
 
-function loadSession() {
+function parseSession(raw, code = '') {
+  const session = JSON.parse(raw || 'null');
+  return session?.code && session.playerId && session.token && (!code || code === session.code)
+    ? session : null;
+}
+
+export function savePartySession(session, previous = null, now = Date.now()) {
   try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed && parsed.code && parsed.playerId && parsed.token) return parsed;
-  } catch { /* ignore */ }
+    if (session) window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    else window.sessionStorage.removeItem(SESSION_KEY);
+  } catch { /* Storage can be blocked. The live session still works. */ }
+
+  try {
+    const storage = window.localStorage;
+    if (session) {
+      const key = storedSessionKey(session.code);
+      const record = JSON.parse(storage.getItem(key) || 'null');
+      if (record?.session?.token !== session.token || now - record.updatedAt >= SESSION_REFRESH_MS) {
+        for (let i = storage.length - 1; i >= 0; i -= 1) {
+          const oldKey = storage.key(i);
+          if (!oldKey?.startsWith(SESSION_KEY + ':')) continue;
+          try {
+            const old = JSON.parse(storage.getItem(oldKey) || 'null');
+            if (!(now - old?.updatedAt <= PARTY_SESSION_TTL_MS)) storage.removeItem(oldKey);
+          } catch {
+            storage.removeItem(oldKey);
+          }
+        }
+        storage.setItem(key, JSON.stringify({ session, updatedAt: now }));
+      }
+    } else if (previous) {
+      const key = storedSessionKey(previous.code);
+      const record = JSON.parse(storage.getItem(key) || 'null');
+      if (record?.session?.token === previous.token) storage.removeItem(key);
+    }
+  } catch { /* Storage can be blocked. */ }
+}
+
+export function loadPartySession(code = '', now = Date.now()) {
+  try {
+    const current = parseSession(window.sessionStorage.getItem(SESSION_KEY), code);
+    if (current) return current;
+  } catch { /* Fall back to room-specific recovery storage. */ }
+
+  // A fresh tab only resumes a session if its URL names the same room.
+  if (!code) return null;
+  try {
+    const storage = window.localStorage;
+    const key = storedSessionKey(code);
+    const saved = JSON.parse(storage.getItem(key) || 'null');
+    if (saved?.session?.code === code && saved.session.playerId && saved.session.token
+        && now - saved.updatedAt <= PARTY_SESSION_TTL_MS) return saved.session;
+    storage.removeItem(key);
+  } catch { /* Storage can be blocked. */ }
   return null;
 }
 
@@ -448,6 +541,7 @@ function initBossQuizParty() {
   // ── Runtime State ───────────────────────────────────────────────────────
 
   let stage3D = null;
+  let stage3DLoading = null;
   let stage3DFailed = false;
 
   const state = {
@@ -476,13 +570,16 @@ function initBossQuizParty() {
     },
 
     // Sync & transport
-    serverOffsetMs: 0,
+    clock: createPartyClock(),
+    lastSessionSaveAt: 0,
     ws: null,
     wsConnected: false,
     wsPingTimer: 0,
+    wsTimeout: 0,
     wsReconnectTimer: 0,
     wsReconnectAttempt: 0,
     pollTimer: 0,
+    pollingSession: null,
     browserTimer: 0,
     timerRaf: 0,
     lastUrgentSec: -1,
@@ -576,13 +673,7 @@ function initBossQuizParty() {
   }
 
   function serverNow() {
-    return Date.now() + state.serverOffsetMs;
-  }
-
-  function updateServerClock(ts) {
-    if (Number.isFinite(ts) && ts > 1_600_000_000_000) {
-      state.serverOffsetMs = ts - Date.now();
-    }
+    return state.clock.now();
   }
 
   function inviteUrlForCode(code) {
@@ -635,7 +726,7 @@ function initBossQuizParty() {
     }
 
     if (prevView !== nextView) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo(0, 0);
       const focusTarget = nextView === 'hub'
         ? els.hubHeading
         : nextView === 'lobby'
@@ -669,23 +760,6 @@ function initBossQuizParty() {
 
   // ── API Helpers ─────────────────────────────────────────────────────────
 
-  async function apiFetch(path, options = {}) {
-    const res = await fetch(`${API_PREFIX}${path}`, {
-      ...options,
-      headers: {
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(options.headers || {}),
-      },
-    });
-    let data = null;
-    try {
-      data = await res.json();
-    } catch {
-      data = { ok: false, error: `Server error (${res.status}).` };
-    }
-    return { status: res.status, ok: res.ok && data?.ok !== false, data };
-  }
-
   // ── Dual Transport: WebSocket + Automatic HTTP Polling Fallback ─────────
 
   function closeTransport() {
@@ -693,6 +767,8 @@ function initBossQuizParty() {
       clearInterval(state.wsPingTimer);
       state.wsPingTimer = 0;
     }
+    clearTimeout(state.wsTimeout);
+    state.wsTimeout = 0;
     if (state.wsReconnectTimer) {
       clearTimeout(state.wsReconnectTimer);
       state.wsReconnectTimer = 0;
@@ -740,6 +816,7 @@ function initBossQuizParty() {
     const wsUrl = `${proto}//${window.location.host}${API_PREFIX}/rooms/${encodeURIComponent(code)}/ws?playerId=${encodeURIComponent(playerId)}&token=${encodeURIComponent(token)}`;
 
     let opened = false;
+    let pingSentAt = null;
     let sock;
     try {
       sock = new WebSocket(wsUrl);
@@ -755,6 +832,12 @@ function initBossQuizParty() {
     // A proxy can leave a WebSocket handshake pending for an entire round.
     if (!state.pollTimer) scheduleHttpPoll(1200);
 
+    const loseUnresponsiveSocket = () => {
+      handleClose(0);
+      try { sock.close(); } catch { /* ignore */ }
+    };
+    state.wsTimeout = window.setTimeout(loseUnresponsiveSocket, 12000);
+
     sock.onopen = () => {
       if (state.ws !== sock) return;
       opened = true;
@@ -768,11 +851,19 @@ function initBossQuizParty() {
         state.pollTimer = 0;
       }
       setConnIndicator(true, 'Live WebSocket', false);
-      state.wsPingTimer = window.setInterval(() => {
-        if (state.ws === sock && sock.readyState === WebSocket.OPEN) {
-          try { sock.send(JSON.stringify({ type: 'ping' })); } catch { /* ignore */ }
+      const ping = () => {
+        if (state.ws !== sock || sock.readyState !== WebSocket.OPEN) return;
+        clearTimeout(state.wsTimeout);
+        state.wsTimeout = window.setTimeout(loseUnresponsiveSocket, 10000);
+        try {
+          pingSentAt = localTime();
+          sock.send(JSON.stringify({ type: 'ping' }));
+        } catch {
+          loseUnresponsiveSocket();
         }
-      }, 25000);
+      };
+      ping();
+      if (state.ws === sock) state.wsPingTimer = window.setInterval(ping, 25000);
     };
 
     sock.onmessage = (event) => {
@@ -786,12 +877,16 @@ function initBossQuizParty() {
       if (!msg || typeof msg !== 'object') return;
 
       if (msg.type === 'pong') {
-        updateServerClock(msg.serverTime);
+        clearTimeout(state.wsTimeout);
+        state.wsTimeout = 0;
+        state.clock.observe(msg.serverTime, { sentAt: pingSentAt });
+        pingSentAt = null;
         return;
       }
       if (msg.type === 'progress') {
-        updateServerClock(msg.serverTime);
-        if (state.room?.round && msg.roundIndex === state.room.round.index) {
+        if (state.room?.status === 'question' && msg.matchNumber === state.room.matchNumber
+            && msg.roundIndex === state.room.round?.index
+            && msg.serverTime >= state.room.serverTime) {
           state.room.round.answeredCount = msg.answeredCount;
           state.room.round.activePlayerCount = msg.activePlayerCount;
           updateLockedInMeter(msg.answeredCount, msg.activePlayerCount);
@@ -815,12 +910,15 @@ function initBossQuizParty() {
         return;
       }
       if (msg.type === 'error') {
-        if (msg.roundIndex != null && (msg.roundIndex !== state.room?.round?.index
-            || msg.matchNumber !== state.room?.matchNumber || state.room?.status !== 'question')) return;
-        if (state.view === 'play') {
+        const answerError = msg.action === 'answer' || msg.roundIndex != null;
+        if (answerError) {
+          if (state.room?.status !== 'question' || state.room.round?.hasAnswered
+              || msg.roundIndex !== state.room.round?.index
+              || (msg.matchNumber != null && msg.matchNumber !== state.room.matchNumber)) return;
           rollbackOptimisticAnswer(msg.error || 'Could not submit answer.');
         } else {
-          const target = state.view === 'lobby' ? els.lobbyActionStatus : els.podiumStatus;
+          const target = state.view === 'play' ? els.arenaStatus
+            : state.view === 'lobby' ? els.lobbyActionStatus : els.podiumStatus;
           showStatus(target, msg.error || 'Action failed.', true);
         }
         return;
@@ -834,8 +932,10 @@ function initBossQuizParty() {
       // Handled in onclose
     };
 
-    sock.onclose = (ev) => {
+    function handleClose(code, reason = '') {
       if (state.ws !== sock) return;
+      clearTimeout(state.wsTimeout);
+      state.wsTimeout = 0;
       state.ws = null;
       state.wsConnected = false;
       if (state.wsPingTimer) {
@@ -844,11 +944,15 @@ function initBossQuizParty() {
       }
       if (!state.session) return;
 
-      if (ev.code === 4003) {
+      if (code === 1000 && reason === 'Room closed') {
+        handleRemovedFromRoom('This party room has closed.');
+        return;
+      }
+      if (code === 4003) {
         handleRemovedFromRoom('You were removed from the party by the host.');
         return;
       }
-      if (ev.code === 4001) {
+      if (code === 4001) {
         // Another tab took over this session. Reconnecting would evict it in turn.
         state.wsEnabled = false;
         setConnIndicator(true, 'Live Sync', false);
@@ -859,7 +963,7 @@ function initBossQuizParty() {
       // If WS has never successfully opened (local serve.js or restrictive proxy), cleanly downgrade to Live Sync HTTP polling
       if (!opened && !state.hasEverOpenedWs) {
         state.wsInitFailures += 1;
-        if (state.wsEnabled !== true || state.wsInitFailures >= 2) {
+        if (state.wsInitFailures >= 2) {
           state.wsEnabled = false;
           setConnIndicator(true, 'Live Sync', false);
           scheduleHttpPoll(800);
@@ -876,7 +980,8 @@ function initBossQuizParty() {
           connectWebSocket();
         }
       }, delay);
-    };
+    }
+    sock.onclose = (event) => handleClose(event.code, event.reason);
   }
 
   function pollDelayForStatus(status) {
@@ -902,11 +1007,14 @@ function initBossQuizParty() {
 
   async function syncRoomStateHttp() {
     const session = state.session;
-    if (!session) return;
+    if (!session || state.pollingSession === session) return;
+    state.pollingSession = session;
     const { code, playerId, token } = session;
     try {
-      const { status, ok, data } = await apiFetch(
+      const { status, ok, data, timing } = await fetchPartyResponse(
         `/rooms/${encodeURIComponent(code)}/state?playerId=${encodeURIComponent(playerId)}&token=${encodeURIComponent(token)}`,
+        {},
+        5000,
       );
       if (state.session !== session) return;
       if (status === 403 || status === 404) {
@@ -915,11 +1023,14 @@ function initBossQuizParty() {
       }
       if (ok && data?.room) {
         if (!state.wsConnected) setConnIndicator(true, 'Live Sync', false);
-        applyRoomSnapshot(data.room, 'poll');
+        applyRoomSnapshot(data.room, 'poll', timing);
+      } else if (!state.wsConnected) {
+        setConnIndicator(true, 'Reconnecting...', true);
       }
     } catch {
       if (state.session === session && !state.wsConnected) setConnIndicator(true, 'Reconnecting...', true);
     } finally {
+      if (state.pollingSession === session) state.pollingSession = null;
       if (state.session === session && !state.wsConnected) {
         scheduleHttpPoll();
       }
@@ -949,17 +1060,18 @@ function initBossQuizParty() {
       } catch { /* fallback to HTTP */ }
     }
 
-    const res = await apiFetch(`/rooms/${encodeURIComponent(session.code)}/action`, {
+    const res = await fetchPartyResponse(`/rooms/${encodeURIComponent(session.code)}/action`, {
       method: 'POST',
       body: JSON.stringify(body),
     });
     if (state.session === session && res.ok && res.data?.room) {
-      applyRoomSnapshot(res.data.room, `action:${payload.action}`);
+      applyRoomSnapshot(res.data.room, `action:${payload.action}`, res.timing);
     }
     return res;
   }
 
   function handleRemovedFromRoom(message) {
+    const session = state.session;
     closeTransport();
     showStatus(els.lobbyCopyStatus, '');
     state.session = null;
@@ -971,10 +1083,15 @@ function initBossQuizParty() {
     state.revealedRoundKey = '';
     state.podiumPlayedKey = '';
     state.lastRosterSig = '';
+    state.expirySyncSentForKey = '';
     state.hasEverOpenedWs = false;
     state.wsInitFailures = 0;
+    state.wsReconnectAttempt = 0;
+    state.wsEnabled = null;
+    state.clock = createPartyClock();
+    state.lastSessionSaveAt = 0;
     state.inFlight.start = false;
-    saveSession(null);
+    savePartySession(null, session);
     updateBrowserUrlCode('');
     switchView('hub');
     selectHubTab('join');
@@ -1014,12 +1131,11 @@ function initBossQuizParty() {
     }
 
     try {
-      const { ok, data } = await apiFetch(`/rooms${params.toString() ? `?${params.toString()}` : ''}`);
+      const { ok, data } = await fetchPartyResponse(`/rooms${params.toString() ? `?${params.toString()}` : ''}`);
       if (ok && data) {
         if (typeof data.wsEnabled === 'boolean' && state.wsEnabled !== false) {
           state.wsEnabled = data.wsEnabled;
         }
-        updateServerClock(data.serverTime);
         renderPublicRooms(Array.isArray(data.rooms) ? data.rooms : []);
       } else if (!silent) {
         renderPublicRooms([]);
@@ -1084,7 +1200,7 @@ function initBossQuizParty() {
         text: canJoinPlayer ? 'Join →' : (canSpectate ? 'Spectate →' : 'Closed'),
       });
       joinBtn.addEventListener('click', () => {
-        if (state.inFlight.join) return;
+        if (state.inFlight.join || state.inFlight.host) return;
         if (els.joinCodeInput) els.joinCodeInput.value = room.code;
         fetchInvitePreview(room.code);
         const currentName = els.joinNameInput?.value.trim() || '';
@@ -1118,25 +1234,22 @@ function initBossQuizParty() {
     }
   }
 
+  function clearInvitePreview() {
+    state.invitePreview = null;
+    if (els.invitePreview) els.invitePreview.hidden = true;
+    updateJoinNameRequirement(false);
+  }
+
   async function fetchInvitePreview(rawCode, { autoFocus = false } = {}) {
     const seq = ++state.previewSeq;
     const code = normalizeCode(rawCode);
-    if (!code || code.length < 4) {
-      state.invitePreview = null;
-      if (els.invitePreview) els.invitePreview.hidden = true;
-      updateJoinNameRequirement(false);
-      return null;
-    }
+    clearInvitePreview();
+    if (!code || code.length < 4) return null;
 
     try {
-      const { ok, data } = await apiFetch(`/rooms/${encodeURIComponent(code)}`);
+      const { ok, data } = await fetchPartyResponse(`/rooms/${encodeURIComponent(code)}`);
       if (seq !== state.previewSeq) return null;
-      if (!ok || !data) {
-        state.invitePreview = null;
-        if (els.invitePreview) els.invitePreview.hidden = true;
-        updateJoinNameRequirement(false);
-        return null;
-      }
+      if (!ok || !data) return null;
 
       state.invitePreview = data;
       const st = formatRoomStatus(data);
@@ -1206,7 +1319,7 @@ function initBossQuizParty() {
     showStatus(els.joinStatus, `Joining party ${code}...`, false);
 
     try {
-      const { ok, data } = await apiFetch(`/rooms/${encodeURIComponent(code)}/join`, {
+      const { ok, data, timing } = await fetchPartyResponse(`/rooms/${encodeURIComponent(code)}/join`, {
         method: 'POST',
         body: JSON.stringify({ name }),
       });
@@ -1228,11 +1341,10 @@ function initBossQuizParty() {
         role: data.role,
         assignedName: data.assignedName,
       };
-      saveSession(state.session);
       updateBrowserUrlCode(state.hideCode ? '' : data.code);
       showStatus(els.joinStatus, '');
       sfx.playJoinChime();
-      applyRoomSnapshot(data.room, 'joined');
+      applyRoomSnapshot(data.room, 'joined', timing);
       startSessionTransport();
     } catch {
       showStatus(els.joinStatus, 'Network error while joining party. Please try again.', true);
@@ -1244,7 +1356,7 @@ function initBossQuizParty() {
   }
 
   async function submitHostRoom() {
-    if (state.inFlight.host || !els.hostForm) return;
+    if (state.inFlight.host || state.inFlight.join || !els.hostForm) return;
     clearHubAlert();
     const fd = new FormData(els.hostForm);
     const hostName = String(fd.get('hostName') || '').trim();
@@ -1276,7 +1388,7 @@ function initBossQuizParty() {
     showStatus(els.hostStatus, 'Summoning your party lobby...', false);
 
     try {
-      const { ok, data } = await apiFetch('/rooms', {
+      const { ok, data, timing } = await fetchPartyResponse('/rooms', {
         method: 'POST',
         body: JSON.stringify(payload),
       });
@@ -1295,11 +1407,10 @@ function initBossQuizParty() {
         role: data.role,
         assignedName: data.assignedName,
       };
-      saveSession(state.session);
       updateBrowserUrlCode(state.hideCode ? '' : data.code);
       showStatus(els.hostStatus, '');
       sfx.playJoinChime();
-      applyRoomSnapshot(data.room, 'created');
+      applyRoomSnapshot(data.room, 'created', timing);
       startSessionTransport();
     } catch {
       showStatus(els.hostStatus, 'Network error creating party. Please try again.', true);
@@ -1311,7 +1422,7 @@ function initBossQuizParty() {
 
   // ── Room Snapshot Dispatcher ────────────────────────────────────────────
 
-  function applyRoomSnapshot(room, eventName = 'state') {
+  function applyRoomSnapshot(room, eventName = 'state', timing) {
     if (!room || room.code !== state.session?.code) return;
     if (room.status === 'closed') {
       handleRemovedFromRoom('The host closed this party room.');
@@ -1321,7 +1432,12 @@ function initBossQuizParty() {
     if (state.room && (room.matchNumber < state.room.matchNumber
         || (room.matchNumber === state.room.matchNumber && room.serverTime < state.room.serverTime))) return;
 
-    updateServerClock(room.serverTime);
+    state.clock.observe(room.serverTime, timing);
+    const now = Date.now();
+    if (now - state.lastSessionSaveAt >= SESSION_REFRESH_MS) {
+      savePartySession(state.session, null, now);
+      state.lastSessionSaveAt = now;
+    }
     const prevPlayerCount = state.lastPlayerCount;
     state.room = room;
     state.lastPlayerCount = room.playerCount || 0;
@@ -1336,14 +1452,12 @@ function initBossQuizParty() {
       state.revealedRoundKey = '';
       state.optimisticChoiceId = null;
       state.optimisticRoundKey = '';
-      state.inFlight.start = false;
       switchView('lobby');
       renderLobbyScreen(room);
       return;
     }
 
     if (room.status === 'question' || room.status === 'reveal') {
-      state.inFlight.start = false;
       switchView('play');
       renderPlayScreen(room);
       return;
@@ -1503,27 +1617,32 @@ function initBossQuizParty() {
 
   // ── 3D WebGL Silhouette Stage ───────────────────────────────────────────
 
-  async function ensure3DStage() {
-    if (stage3D || stage3DFailed) return stage3D;
-    if (!els.modelHost) return null;
-    try {
-      stage3D = await createBoss3DStage(els.modelHost, {
-        transparent: true,
-        pedestal: false,
-        plinthMode: 'none',
-        turntable: false,
-        lighting: 'gold',
-        styleMode: 'classic',
-        silhouette: true,
-      });
-      stage3D.setTransparent(true);
-      stage3D.setPedestalVisible(false);
-      stage3D.setParticlesEnabled(false);
-    } catch {
-      stage3DFailed = true;
-      stage3D = null;
-    }
-    return stage3D;
+  function ensure3DStage() {
+    if (stage3D || stage3DFailed || !els.modelHost) return Promise.resolve(stage3D);
+    if (stage3DLoading) return stage3DLoading;
+
+    stage3DLoading = (async () => {
+      try {
+        stage3D = await createBoss3DStage(els.modelHost, {
+          transparent: true,
+          pedestal: false,
+          plinthMode: 'none',
+          turntable: false,
+          lighting: 'gold',
+          styleMode: 'classic',
+          silhouette: true,
+        });
+        stage3D.setTransparent(true);
+        stage3D.setPedestalVisible(false);
+        stage3D.setParticlesEnabled(false);
+        stage3D.setSuspended(state.view !== 'play');
+      } catch {
+        stage3DFailed = true;
+        stage3D = null;
+      }
+      return stage3D;
+    })().finally(() => { stage3DLoading = null; });
+    return stage3DLoading;
   }
 
   async function resolvePartyTarget3D(target) {
@@ -2198,11 +2317,13 @@ function initBossQuizParty() {
           }
         }
 
-        if (remMs <= 0 && !state.wsConnected) {
+        if (remMs <= 0) {
           const expKey = `q:${cur.matchNumber}:${cur.round.index}`;
           if (state.expirySyncSentForKey !== expKey) {
             state.expirySyncSentForKey = expKey;
-            window.setTimeout(() => syncRoomStateHttp(), 180);
+            window.setTimeout(() => {
+              if (state.expirySyncSentForKey === expKey && state.view === 'play') syncRoomStateHttp();
+            }, 350);
           }
         }
       } else if (cur.status === 'reveal') {
@@ -2220,11 +2341,13 @@ function initBossQuizParty() {
               ? `Auto-advancing in ${remSec}s — or click to skip ahead`
               : 'Advancing to next round...';
           }
-          if (revEndsAt - now <= 0 && !state.wsConnected) {
+          if (revEndsAt - now <= 0) {
             const expKey = `r:${cur.matchNumber}:${cur.round.index}`;
             if (state.expirySyncSentForKey !== expKey) {
               state.expirySyncSentForKey = expKey;
-              window.setTimeout(() => syncRoomStateHttp(), 180);
+              window.setTimeout(() => {
+                if (state.expirySyncSentForKey === expKey && state.view === 'play') syncRoomStateHttp();
+              }, 350);
             }
           }
         } else if (els.revealCountdown) {
@@ -2430,13 +2553,10 @@ function initBossQuizParty() {
       }
       els.joinCodeInput.removeAttribute('aria-invalid');
       clearTimeout(previewDebounce);
+      state.previewSeq += 1;
+      clearInvitePreview();
       if (cleaned.length >= 4) {
         previewDebounce = window.setTimeout(() => fetchInvitePreview(cleaned), 260);
-      } else {
-        state.previewSeq += 1;
-        state.invitePreview = null;
-        if (els.invitePreview) els.invitePreview.hidden = true;
-        updateJoinNameRequirement(false);
       }
     });
 
@@ -2567,23 +2687,28 @@ function initBossQuizParty() {
     });
 
     els.startMatchBtn?.addEventListener('click', async () => {
-      if (state.inFlight.start) return;
+      const session = state.session;
+      if (!session || state.inFlight.start) return;
       state.inFlight.start = true;
       els.startMatchBtn.disabled = true;
       showStatus(els.lobbyActionStatus, 'Launching Round 1 for all raiders...');
       try {
         const res = await sendPartyAction({ action: 'start' });
+        if (state.session !== session) return;
         if (!res.ok) {
-          state.inFlight.start = false;
-          els.startMatchBtn.disabled = (state.room?.playerCount || 0) < 1;
           showStatus(els.lobbyActionStatus, res.data?.error || 'Could not start match.', true);
         } else {
           showStatus(els.lobbyActionStatus, '');
         }
       } catch {
-        state.inFlight.start = false;
-        els.startMatchBtn.disabled = (state.room?.playerCount || 0) < 1;
-        showStatus(els.lobbyActionStatus, 'Network error starting match. Please try again.', true);
+        if (state.session === session) {
+          showStatus(els.lobbyActionStatus, 'Network error starting match. Please try again.', true);
+        }
+      } finally {
+        if (state.session === session) {
+          state.inFlight.start = false;
+          els.startMatchBtn.disabled = (state.room?.playerCount || 0) < 1;
+        }
       }
     });
 
@@ -2604,11 +2729,17 @@ function initBossQuizParty() {
     });
 
     els.hostNextBtn?.addEventListener('click', async () => {
-      if (state.inFlight.next) return;
+      const room = state.room;
+      if (state.inFlight.next || !room?.round) return;
       state.inFlight.next = true;
       els.hostNextBtn.disabled = true;
       try {
-        const res = await sendPartyAction({ action: 'next' });
+        const res = await sendPartyAction({
+          action: 'next',
+          expectedStatus: room.status,
+          matchNumber: room.matchNumber,
+          roundIndex: room.round.index,
+        });
         if (!res.ok) {
           showStatus(els.arenaStatus, res.data?.error || 'Could not advance round.', true);
         }
@@ -2641,12 +2772,13 @@ function initBossQuizParty() {
 
     // Podium actions
     els.rematchBtn?.addEventListener('click', async () => {
-      if (state.inFlight.rematch) return;
+      const room = state.room;
+      if (state.inFlight.rematch || room?.status !== 'podium') return;
       state.inFlight.rematch = true;
       els.rematchBtn.disabled = true;
       showStatus(els.podiumStatus, 'Resetting lobby with the same room code...');
       try {
-        const res = await sendPartyAction({ action: 'rematch' });
+        const res = await sendPartyAction({ action: 'rematch', expectedStatus: room.status, matchNumber: room.matchNumber });
         if (!res.ok) showStatus(els.podiumStatus, res.data?.error || 'Could not start rematch.', true);
         else showStatus(els.podiumStatus, '');
       } catch {
@@ -2671,7 +2803,7 @@ function initBossQuizParty() {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.session) {
         syncRoomStateHttp();
-        if (state.wsEnabled !== false && !state.wsConnected && state.ws?.readyState !== WebSocket.CONNECTING) {
+        if (state.wsEnabled !== false && !state.wsConnected && state.ws?.readyState !== globalThis.WebSocket?.CONNECTING) {
           if (state.wsReconnectTimer) {
             clearTimeout(state.wsReconnectTimer);
             state.wsReconnectTimer = 0;
@@ -2701,30 +2833,32 @@ function initBossQuizParty() {
 
     const params = new URLSearchParams(window.location.search);
     const urlCode = normalizeCode(params.get('code') || params.get('party') || '');
-    const saved = loadSession();
+    const saved = loadPartySession(urlCode);
 
     // Attempt clean reconnect if we have an active session (matching URL code if provided)
     if (saved && (!urlCode || urlCode === saved.code)) {
       state.session = saved;
       try {
-        const { status, ok, data } = await apiFetch(
+        const { status, ok, data, timing } = await fetchPartyResponse(
           `/rooms/${encodeURIComponent(saved.code)}/state?playerId=${encodeURIComponent(saved.playerId)}&token=${encodeURIComponent(saved.token)}`,
         );
 
+        if (state.session !== saved) return;
         if (ok && data?.room && data.room.status !== 'closed') {
-          applyRoomSnapshot(data.room, 'reconnected');
+          applyRoomSnapshot(data.room, 'reconnected', timing);
           startSessionTransport();
           return;
         }
         if (status === 403 || status === 404 || data?.room?.status === 'closed') {
           state.session = null;
-          saveSession(null);
+          savePartySession(null, saved);
         } else {
           // Transient server error: keep session and let transport recover
           startSessionTransport();
           return;
         }
       } catch {
+        if (state.session !== saved) return;
         // Transient network hiccup on reload: keep session & try polling/WS recovery
         setConnIndicator(true, 'Reconnecting...', true);
         startSessionTransport();
@@ -2745,8 +2879,10 @@ function initBossQuizParty() {
   boot();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initBossQuizParty, { once: true });
-} else {
-  initBossQuizParty();
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBossQuizParty, { once: true });
+  } else {
+    initBossQuizParty();
+  }
 }

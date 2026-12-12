@@ -14,6 +14,8 @@ import {
 } from '../server/boss-quiz-party.js';
 import { resolveGameShareOgMeta, rewriteGameShareOgHtml } from '../server/game-og.js';
 
+import { createPartyClock, fetchPartyResponse, loadPartySession, savePartySession } from '../src/boss-quiz-party.js';
+
 function postJson(path, body) {
   return new Request(`https://wowcosmos.com${path}`, {
     method: 'POST',
@@ -61,8 +63,113 @@ test('party answer recovery is idempotent and cannot submit a delayed vote to a 
   const retry = await engine.handleAction(vote, now + 1300);
   assert.equal(retry.alreadyAnswered, true);
   assert.equal(retry.room.round.yourChoiceId, vote.choiceId);
+  assert.equal(retry.answeredCount, 1);
+  assert.equal(retry.activePlayerCount, 2);
   assert.equal(engine.roundAnswers.size, 1);
-  assert.equal(engine.roundAnswers.get(host.playerId).elapsedMs, 100);
+  assert.equal(engine.roundAnswers.get(host.playerId).elapsedMs, now + 100 - engine.roundStartedAt);
+});
+
+test('a slow catalog starts one match with a full timer and cannot revive a closed lobby', async (t) => {
+  const now = Date.now();
+  let elapsed = 0;
+  t.mock.method(performance, 'now', () => elapsed);
+  let finishLoading;
+  const entries = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [
+    `worldboss-${i}`, { name: `Boss ${i}` },
+  ]));
+  const load = () => new Promise(resolve => { finishLoading = resolve; });
+  const closed = new PartyRoomEngine('END12', { shardLoader: load });
+  const firstHost = closed.createRoom({ variant: 'world-boss' }, now);
+  const cancelled = closed.handleAction({ action: 'start', hostToken: firstHost.hostToken }, now);
+  await closed.handleAction({ action: 'close', hostToken: firstHost.hostToken }, now + 300);
+  finishLoading(null);
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }));
+  assert.equal((await cancelled).ok, false);
+  assert.equal(closed.status, 'closed');
+  assert.equal(closed.matchNumber, 0);
+
+  const engine = new PartyRoomEngine('SLO12', { shardLoader: load });
+  const host = engine.createRoom({ variant: 'world-boss' }, now);
+  const start = { action: 'start', hostToken: host.hostToken };
+  const pending = engine.handleAction(start, now);
+  assert.equal((await engine.handleAction(start, now + 1)).status, 409);
+  assert.equal((await engine.handleAction({ action: 'updateSettings', hostToken: host.hostToken, variant: 'hero' }, now + 10)).status, 409);
+  elapsed = 3200;
+  finishLoading(entries);
+  const match = await pending;
+  assert.equal(match.ok, true);
+  assert.equal(match.room.matchNumber, 1);
+  assert.equal(match.room.round.startedAt, now + 3200);
+  assert.equal(match.room.round.remainingMs, match.room.round.timerSec * 1000);
+  assert.equal(match.room.settings.variant, 'world-boss');
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('Next only advances the phase and round the host saw', async () => {
+  const now = Date.now();
+  const engine = new PartyRoomEngine('NXT12');
+  const host = engine.createRoom({ totalRounds: 5, autoAdvanceSec: 6 }, now);
+  await engine.handleAction({ action: 'start', hostToken: host.hostToken }, now);
+  const next = { action: 'next', hostToken: host.hostToken, matchNumber: 1, roundIndex: 0 };
+  const visibleQuestionNext = { ...next, expectedStatus: 'question' };
+  const atDeadline = await engine.handleAction(visibleQuestionNext, engine.roundEndsAt);
+  assert.equal(atDeadline.room.status, 'reveal');
+  assert.equal(atDeadline.room.round.index, 0);
+  const visibleRevealNext = { ...next, expectedStatus: 'reveal' };
+  const atAutoAdvance = await engine.handleAction(visibleRevealNext, engine.revealEndsAt);
+  assert.equal(atAutoAdvance.room.status, 'question');
+  assert.equal(atAutoAdvance.room.round.index, 1);
+  const duplicate = await engine.handleAction(visibleRevealNext, engine.roundStartedAt + 10);
+  assert.equal(duplicate.room.status, 'question');
+  const valid = await engine.handleAction({ ...next, expectedStatus: 'question', roundIndex: 1 }, engine.roundStartedAt + 20);
+  assert.equal(valid.room.status, 'reveal');
+});
+
+test('party clock uses measured round trip and ignores slow or unsolicited samples', () => {
+  let clientTime = 10000;
+  const clock = createPartyClock(() => clientTime);
+  clock.observe(2050, { sentAt: 9900, receivedAt: 10000 });
+  assert.equal(clock.now(), 2100);
+  clientTime += 200;
+  clock.observe(2150, { sentAt: 9900, receivedAt: 10200 });
+  clock.observe(2170);
+  assert.equal(clock.now(), 2300);
+});
+
+test('party HTTP timeout aborts a response with stalled JSON', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (_url, { signal }) => ({
+    ok: true,
+    status: 200,
+    json: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+  }));
+  await assert.rejects(fetchPartyResponse('/rooms', {}, 20), { name: 'AbortError' });
+});
+
+test('session can be recovered in a fresh tab using the right room code and expires', (t) => {
+  const makeStorage = () => {
+    const data = new Map();
+    return {
+      get length() { return data.size; },
+      key: (index) => [...data.keys()][index],
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => data.set(key, value),
+      removeItem: (key) => data.delete(key),
+    };
+  };
+  const window = { localStorage: makeStorage(), sessionStorage: makeStorage() };
+  globalThis.window = window;
+  t.after(() => { delete globalThis.window; });
+  const now = Date.now();
+  const session = { code: 'HOST2', playerId: 'existing-host', token: 'saved-token' };
+  savePartySession(session, null, now);
+  window.sessionStorage = makeStorage();
+  assert.equal(loadPartySession('', now + 100), null);
+  assert.equal(loadPartySession('OTHER', now + 100), null);
+  assert.deepEqual(loadPartySession('HOST2', now + 100), session);
+  assert.equal(loadPartySession('HOST2', now + 31 * 60000), null);
+  savePartySession(session, null, now);
+  savePartySession(null, session, now);
+  assert.equal(loadPartySession('HOST2', now), null);
 });
 
 test('Party Mode never reads or writes LEADERBOARD KV across full create -> 100-player join -> play -> podium -> rematch lifecycle', async () => {
@@ -344,6 +451,9 @@ test('End-of-game Podium computes Gold/Silver/Bronze winners, round lead changes
 
 test('Sanitizers, hard cap, computePartyAwards edge cases, and Party invite OG metadata work cleanly', () => {
   assert.equal(sanitizePlayerName('<script>alert(1)</script>  Jaina  '), 'Jaina');
+  const unicode = 'a'.repeat(21) + '🌴';
+  assert.equal(sanitizePlayerName(unicode + 'b'), unicode);
+  assert.equal(sanitizePlayerName('Jaina\u202EProudmoore'), 'JainaProudmoore');
   assert.equal(PARTY_MAX_PLAYERS_HARD_CAP, 500);
   assert.deepEqual(computePartyAwards([], 5), []);
 
@@ -392,6 +502,19 @@ test('Opaque choice IDs hide answers during question phase, rankTier computes ac
   assert.equal(finalSnap.status, 'podium');
   assert.notEqual(finalSnap.podium.yourPlacement.rankTier.title, 'LFR Floor Tank');
   assert.equal(finalSnap.podium.awards.some((a) => a.id === 'galaxy-snail'), false, 'Solo player should not win Galaxy Brain Snail');
+});
+
+test('concurrent creates with the same room code keep the winning session', async () => {
+  const room = new BossQuizPartyRoom({}, {});
+  const results = await Promise.all([
+    room.fetch(postJson('/DUPE2/create?code=DUPE2', { hostName: 'First host' })),
+    room.fetch(postJson('/DUPE2/create?code=DUPE2', { hostName: 'Second host' })),
+  ]);
+  assert.deepEqual(results.map(result => result.status).sort(), [201, 409]);
+  const winner = await results.find(result => result.status === 201).json();
+  const state = await room.fetch(getReq(`/DUPE2/state?code=DUPE2&playerId=${winner.playerId}&token=${winner.token}`));
+  assert.equal(state.status, 200);
+  assert.equal((await state.json()).room.hostName, winner.assignedName);
 });
 
 test('BossQuizPartyRoom & BossQuizPartyDirectory survive Cloudflare DO hibernation & isolate eviction via SQLite', async () => {
@@ -487,5 +610,11 @@ test('BossQuizPartyRoom & BossQuizPartyDirectory survive Cloudflare DO hibernati
   const dirList = await dirListRes.json();
   assert.equal(dirList.rooms.length, 1);
   assert.equal(dirList.rooms[0].code, 'HIB99');
+
+  const updatedAt = Date.now() - 5;
+  await dir2.fetch(postJson('/sync', { code: 'HIB99', updatedAt: updatedAt + 6, summary: null }));
+  const dir3 = new BossQuizPartyDirectory(doState);
+  await dir3.fetch(postJson('/sync', { code: 'HIB99', updatedAt, summary: { roomName: 'Old public status' } }));
+  assert.deepEqual((await (await dir3.fetch(getReq('/list'))).json()).rooms, []);
 });
 

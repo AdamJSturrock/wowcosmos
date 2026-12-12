@@ -318,3 +318,34 @@ test('handleModelOgImageRequest proxies R2 JPEG with edge caching, raster PNG fa
   assert.equal(svgFetchCalled, false);
   assert.equal(svgRes.headers.get('Content-Type'), 'image/svg+xml; charset=utf-8');
 });
+
+test('localized legacy submodel redirects preserve their variant and other view settings', () => {
+  const legacy = resolveModelPageRoute(new URL('https://wowcosmos.com/FR/models/BOSS-154-1/?camera=closeup'));
+  assert.equal(legacy.action, 'redirect');
+  assert.equal(legacy.location, 'https://wowcosmos.com/fr/models/the-conclave-of-wind/?camera=closeup&variant=1');
+  assert.equal(resolveModelOgMeta('boss-154-1').param, 'boss-154-1');
+  assert.equal(resolveModelOgMeta('boss-154-1', 0).param, 'boss-154');
+  assert.equal(resolveModelPageRoute(new URL(legacy.location)).meta.param, 'boss-154-1');
+});
+
+test('a broken edge cache or a non-image upstream response still produces a share image', async () => {
+  const request = new Request('https://wowcosmos.com/og/model/boss-1636.jpg');
+  const edgeCache = {
+    async match() { throw new Error('Cache unavailable'); },
+    async put() { throw new Error('Cache full'); },
+  };
+  const jpeg = new Uint8Array([255, 216, 255, 224]);
+  const image = await handleModelOgImageRequest(request, {
+    edgeCache,
+    fetchFn: async () => new Response(jpeg, { headers: { 'Content-Type': 'image/jpeg' } }),
+  });
+  assert.equal(image.headers.get('X-WoWCosmos-OG-Source'), 'r2-3d');
+  assert.deepEqual(new Uint8Array(await image.arrayBuffer()), jpeg);
+
+  const fallback = await handleModelOgImageRequest(request, {
+    edgeCache,
+    fetchFn: async () => new Response('<html>Temporary error</html>', { headers: { 'Content-Type': 'text/html' } }),
+  });
+  assert.equal(fallback.headers.get('X-WoWCosmos-OG-Source'), 'svg-fallback');
+  assert.match(await fallback.text(), /^<svg/);
+});

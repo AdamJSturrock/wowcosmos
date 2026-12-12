@@ -88,8 +88,12 @@ if (previewRoot) {
   const playBtn = previewRoot.querySelector('[data-preview-play]');
   const range = previewRoot.querySelector('[data-preview-range]');
   const timeEl = previewRoot.querySelector('[data-preview-time]');
+  const statusEl = previewRoot.querySelector('[data-preview-status]');
+  const playLabel = playBtn.getAttribute('aria-label');
   const audio = new Audio(src);
   audio.preload = 'metadata';
+  let attempt = 0;
+  let loadFailed = false;
 
   const fmt = seconds => {
     if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
@@ -98,9 +102,9 @@ if (previewRoot) {
   };
 
   const syncButton = () => {
-    const playing = !audio.paused && !audio.ended;
+    const playing = !loadFailed && !audio.paused && !audio.ended;
     playBtn.setAttribute('aria-pressed', String(playing));
-    playBtn.setAttribute('aria-label', playing ? 'Pause chapter preview' : 'Play chapter preview');
+    playBtn.setAttribute('aria-label', playing ? playBtn.dataset.pauseLabel : playLabel);
     playBtn.innerHTML = playing
       ? '<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="4.5" y="3.8" width="4" height="12.4" rx="1"/><rect x="11.5" y="3.8" width="4" height="12.4" rx="1"/></svg>'
       : '<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5.5 3.8v12.4L16 10 5.5 3.8Z"/></svg>';
@@ -108,13 +112,27 @@ if (previewRoot) {
 
   const syncTime = () => {
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    range.disabled = loadFailed || duration <= 0;
     timeEl.textContent = `${fmt(audio.currentTime)} / ${fmt(duration)}`;
     if (duration > 0) range.value = String(Math.round((audio.currentTime / duration) * 1000));
   };
 
-  playBtn?.addEventListener('click', () => {
-    if (audio.paused) {
-      audio.play().catch(() => {});
+  function showPreviewError() {
+    loadFailed = true;
+    statusEl.textContent = statusEl.dataset.errorLabel;
+    syncButton();
+    syncTime();
+  }
+
+  playBtn.addEventListener('click', () => {
+    const currentAttempt = ++attempt;
+    if (audio.paused || audio.ended || loadFailed) {
+      if (loadFailed) audio.load();
+      loadFailed = false;
+      statusEl.textContent = '';
+      audio.play().catch(error => {
+        if (currentAttempt === attempt && error.name !== 'AbortError') showPreviewError();
+      });
     } else {
       audio.pause();
     }
@@ -133,6 +151,7 @@ if (previewRoot) {
   });
   audio.addEventListener('pause', syncButton);
   audio.addEventListener('ended', syncButton);
+  audio.addEventListener('error', showPreviewError);
   audio.addEventListener('loadedmetadata', syncTime);
   audio.addEventListener('timeupdate', syncTime);
 }

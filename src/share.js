@@ -1,4 +1,5 @@
-import { getLocale, localizePath, tr } from './i18n.js';
+import { getLocale, tr } from './i18n.js';
+import { atlasNavigationUrl } from './atlas-url.js';
 import { createLibraryLink } from './library-links.js';
 import { socialDestination, socialPath } from './social-catalog.js';
 
@@ -52,7 +53,7 @@ function composeUrl(endpoint, parameters) {
 
 export function sharePayload(entry, origin, locale = getLocale()) {
   const basePath = socialPath(entry);
-  const path = localizePath(basePath, locale);
+  const path = atlasNavigationUrl(entry.hash, '', locale);
   const url = new URL(path, origin).href;
   const isHome = basePath === '/atlas/' || basePath === '/';
   const entryTitle = tr(entry.title, locale);

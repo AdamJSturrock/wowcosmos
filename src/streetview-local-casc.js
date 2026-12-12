@@ -1405,55 +1405,69 @@ async function readConfigFileByHash(configDir, hashHex) {
 // 4. Local CASC Reader Runtime Manager
 // ---------------------------------------------------------------------------
 
-const state = {
-  connected: false,
-  indexing: false,
-  progress: 0,
-  product: null,
-  products: [],
-  buildKey: null,
-  buildVersion: '',
-  fileCount: 0,
-  idxCount: 0,
-  idxEntryCount: 0,
-  archiveCount: 0,
-  folderName: '',
-  dirHandle: null,
-  dataDir: null,
-  configDir: null,
-  dataFileHandles: new Map(), // archiveIndex -> FileSystemFileHandle
-  dataFiles: new Map(), // archiveIndex -> cached File
-  idxTable: null, // CompactIdxTable
-  encoding: null, // createEncodingLookup result
-  root: null, // createRootLookup result
-};
+function createRuntimeState() {
+  return {
+    connected: false,
+    indexing: false,
+    progress: 0,
+    product: null,
+    products: [],
+    buildKey: null,
+    buildVersion: '',
+    fileCount: 0,
+    idxCount: 0,
+    idxEntryCount: 0,
+    archiveCount: 0,
+    folderName: '',
+    dirHandle: null,
+    dataDir: null,
+    configDir: null,
+    dataFileHandles: new Map(), // archiveIndex -> FileSystemFileHandle
+    dataFiles: new Map(), // archiveIndex -> cached File
+    idxTable: null, // CompactIdxTable
+    encoding: null, // createEncodingLookup result
+    root: null, // createRootLookup result
+  };
+}
 
-function resetRuntimeState() {
-  state.connected = false;
-  state.indexing = false;
-  state.progress = 0;
-  state.product = null;
-  state.products = [];
-  state.buildKey = null;
-  state.buildVersion = '';
-  state.fileCount = 0;
-  state.idxCount = 0;
-  state.idxEntryCount = 0;
-  state.archiveCount = 0;
-  state.folderName = '';
-  state.dirHandle = null;
-  state.dataDir = null;
-  state.configDir = null;
-  state.dataFileHandles = new Map();
-  state.dataFiles = new Map();
-  state.idxTable = null;
-  state.encoding = null;
-  state.root = null;
+let state = createRuntimeState();
+let operationId = 0;
+let savedHandleWrite = Promise.resolve();
+
+function persistLocalHandle(record) {
+  savedHandleWrite = savedHandleWrite.then(() => record
+    ? idbPut(STORE_HANDLES, record)
+    : idbDelete(STORE_HANDLES, HANDLE_RECORD_KEY));
+  return savedHandleWrite;
+}
+
+function supersededOperation() {
+  return { ok: false, cancelled: true, status: getLocalCascStatus(), error: null };
+}
+
+function beginLocalOperation(onProgress, initialProgress = 0) {
+  const id = ++operationId;
+  const isCurrent = () => id === operationId;
+  state.indexing = true;
+  state.progress = initialProgress;
+  return {
+    isCurrent,
+    progress(text, fraction) {
+      if (!isCurrent()) return;
+      state.progress = fraction;
+      onProgress?.(text, fraction);
+    },
+    fail(error) {
+      if (!isCurrent()) return supersededOperation();
+      state.indexing = false;
+      state.progress = 0;
+      return { ok: false, status: getLocalCascStatus(), error };
+    },
+  };
 }
 
 function reportProgress(onProgress, text, fraction) {
   const clamped = Math.max(0, Math.min(1, Number(fraction) || 0));
-  state.progress = clamped;
   if (typeof onProgress === 'function') {
     try {
       onProgress(text, clamped);
@@ -1463,21 +1477,21 @@ function reportProgress(onProgress, text, fraction) {
   }
 }
 
-async function getArchiveFile(archiveIndex) {
-  let file = state.dataFiles.get(archiveIndex);
+async function getArchiveFile(runtime, archiveIndex) {
+  let file = runtime.dataFiles.get(archiveIndex);
   if (file) return file;
-  const handle = state.dataFileHandles.get(archiveIndex);
+  const handle = runtime.dataFileHandles.get(archiveIndex);
   if (!handle) return null;
   file = await handle.getFile();
-  state.dataFiles.set(archiveIndex, file);
+  runtime.dataFiles.set(archiveIndex, file);
   return file;
 }
 
-async function readAndDecodeByEKeyBytes(ekeyBytes) {
-  if (!state.idxTable || !ekeyBytes) return null;
-  const loc = state.idxTable.lookupBytes(ekeyBytes);
+async function readAndDecodeByEKeyBytes(runtime, ekeyBytes) {
+  if (!runtime.idxTable || !ekeyBytes) return null;
+  const loc = runtime.idxTable.lookupBytes(ekeyBytes);
   if (!loc || loc.size <= 0) return null;
-  const file = await getArchiveFile(loc.archiveIndex);
+  const file = await getArchiveFile(runtime, loc.archiveIndex);
   if (!file) return null;
 
   const ab = await file.slice(loc.offset, loc.offset + loc.size).arrayBuffer();
@@ -1497,10 +1511,10 @@ async function readAndDecodeByEKeyBytes(ekeyBytes) {
   return decodeBLTE(blteSlice);
 }
 
-async function readAndDecodeByEKeyHex(ekeyHex) {
+async function readAndDecodeByEKeyHex(runtime, ekeyHex) {
   const bytes = hexToBytes(ekeyHex);
   if (!bytes) return null;
-  return readAndDecodeByEKeyBytes(bytes);
+  return readAndDecodeByEKeyBytes(runtime, bytes);
 }
 
 /**
@@ -1510,12 +1524,12 @@ async function readAndDecodeByEKeyHex(ekeyHex) {
  * and the chunks overlapping the CKey index + CKey pages — skipping the huge
  * zlib ESpec string block and the ~73 MB EKey pages entirely.
  */
-async function readAndParseEncodingFromLocalCasc(encodingEKeyHex) {
+async function readAndParseEncodingFromLocalCasc(runtime, encodingEKeyHex) {
   const keyBytes = hexToBytes(encodingEKeyHex);
-  if (!state.idxTable || !keyBytes) return null;
-  const loc = state.idxTable.lookupBytes(keyBytes);
+  if (!runtime.idxTable || !keyBytes) return null;
+  const loc = runtime.idxTable.lookupBytes(keyBytes);
   if (!loc || loc.size <= 0) return null;
-  const file = await getArchiveFile(loc.archiveIndex);
+  const file = await getArchiveFile(runtime, loc.archiveIndex);
   if (!file) return null;
 
   // Small encoding files (<= 4 MB, including unit tests): single slice read
@@ -1691,12 +1705,12 @@ async function indexDataDirectory(dataDir, onProgress) {
   };
 }
 
-async function loadProductTables(selectedProduct, configDir, { onProgress, useCache = true } = {}) {
+async function loadProductTables(runtime, selectedProduct, { onProgress, useCache = true } = {}) {
   const buildKey = selectedProduct.buildKey;
   const preferredLocale = detectLocaleFromTags(selectedProduct.tags);
   reportProgress(onProgress, `Reading build config (${selectedProduct.label})...`, 0.42);
 
-  const buildCfgText = await readConfigFileByHash(configDir, buildKey);
+  const buildCfgText = await readConfigFileByHash(runtime.configDir, buildKey);
   if (!buildCfgText) {
     throw new Error(
       `Build config Data/config/${buildKey.slice(0, 2)}/${buildKey.slice(2, 4)}/${buildKey} not found for ${selectedProduct.label}.`,
@@ -1726,10 +1740,10 @@ async function loadProductTables(selectedProduct, configDir, { onProgress, useCa
 
   if (!encoding) {
     reportProgress(onProgress, 'Decoding local CASC encoding table...', 0.5);
-    encoding = await readAndParseEncodingFromLocalCasc(encodingEKey);
+    encoding = await readAndParseEncodingFromLocalCasc(runtime, encodingEKey);
     if (!encoding) {
       throw new Error(
-        `Could not read encoding file (${encodingEKey.slice(0, 12)}...) from local CASC (${state.idxTable?.count ?? 0} indexed entries across ${state.idxCount} .idx files).`,
+        `Could not read encoding file (${encodingEKey.slice(0, 12)}...) from local CASC (${runtime.idxTable?.count ?? 0} indexed entries across ${runtime.idxCount} .idx files).`,
       );
     }
     reportProgress(onProgress, 'Parsed encoding table...', 0.68);
@@ -1780,7 +1794,7 @@ async function loadProductTables(selectedProduct, configDir, { onProgress, useCa
     let rootBytes = null;
     for (const candidateEKey of candidateRootEKeys) {
       try {
-        const decoded = await readAndDecodeByEKeyHex(candidateEKey);
+        const decoded = await readAndDecodeByEKeyHex(runtime, candidateEKey);
         if (decoded) {
           rootBytes = decoded;
           break;
@@ -1828,101 +1842,70 @@ export async function connectLocalCascDirectory(
     return { ok: false, status: getLocalCascStatus(), error: 'No directory handle provided.' };
   }
 
-  state.indexing = true;
-  state.progress = 0;
-
+  const operation = beginLocalOperation(onProgress);
   try {
-    reportProgress(onProgress, 'Validating World of Warcraft folder...', 0.05);
+    reportProgress(operation.progress, 'Validating World of Warcraft folder...', 0.05);
     const layout = await resolveWowLayout(dirHandle);
+    if (!operation.isCurrent()) return supersededOperation();
     if (!layout) {
-      state.indexing = false;
-      state.progress = 0;
-      return {
-        ok: false,
-        status: getLocalCascStatus(),
-        error:
-          'Not a World of Warcraft install folder. Select your top-level "World of Warcraft" folder (containing .build.info and Data) or its "Data" subfolder — not "_retail_".',
-      };
+      return operation.fail(
+        'Select the top-level "World of Warcraft" folder (containing .build.info and Data) or its "Data" subfolder.',
+      );
     }
 
     let products = layout.buildInfoText ? parseBuildInfo(layout.buildInfoText) : null;
     let indexed = null;
-
     if (!products) {
-      // User picked `Data/` directly: index `.idx` first so we pick active local build configs
-      indexed = await indexDataDirectory(layout.dataDir, onProgress);
+      // For Data/ selections, discover build configs using the local archives.
+      indexed = await indexDataDirectory(layout.dataDir, operation.progress);
       products = await discoverProductsFromConfigDir(layout.configDir, indexed.idxTable);
     }
-
+    if (!operation.isCurrent()) return supersededOperation();
     if (products.length === 0) {
-      state.indexing = false;
-      state.progress = 0;
-      return {
-        ok: false,
-        status: getLocalCascStatus(),
-        error: 'No active World of Warcraft installations found in .build.info or Data/config.',
-      };
+      return operation.fail('No active World of Warcraft installations found in .build.info or Data/config.');
     }
 
-    const selected =
-      (product && products.find((p) => p.product === product)) ||
-      products.find((p) => p.product === 'wow') ||
-      products[0];
+    const selected = products.find(p => p.product === product)
+      || products.find(p => p.product === 'wow') || products[0];
+    reportProgress(operation.progress, `Found ${selected.label} (${selected.version || selected.buildKey.slice(0, 8)})...`, 0.12);
+    indexed ??= await indexDataDirectory(layout.dataDir, operation.progress);
+    if (!operation.isCurrent()) return supersededOperation();
 
-    reportProgress(onProgress, `Found ${selected.label} (${selected.version || selected.buildKey.slice(0, 8)})...`, 0.12);
-
-    if (!indexed) {
-      indexed = await indexDataDirectory(layout.dataDir, onProgress);
-    }
-    const { dataFileHandles, idxTable, idxCount, archiveCount } = indexed;
-
-    // Stage handles & idx table so `loadProductTables` can read encoding/root from data.XXX
-    state.dirHandle = dirHandle;
-    state.dataDir = layout.dataDir;
-    state.configDir = layout.configDir;
-    state.dataFileHandles = dataFileHandles;
-    state.dataFiles = new Map();
-    state.idxTable = idxTable;
-    state.idxCount = idxCount;
-    state.idxEntryCount = idxTable.count;
-    state.archiveCount = archiveCount;
-
-    const { encoding, root, buildVersion } = await loadProductTables(selected, layout.configDir, {
-      onProgress,
+    // Keep the active reader available until the replacement build is validated.
+    const next = {
+      ...createRuntimeState(),
+      ...indexed,
+      dirHandle,
+      dataDir: layout.dataDir,
+      configDir: layout.configDir,
+      idxEntryCount: indexed.idxTable.count,
+    };
+    const { encoding, root, buildVersion } = await loadProductTables(next, selected, {
+      onProgress: operation.progress,
       useCache,
     });
+    if (!operation.isCurrent()) return supersededOperation();
 
-    state.encoding = encoding;
-    state.root = root;
-    state.products = products;
-    state.product = selected.product;
-    state.buildKey = selected.buildKey;
-    state.buildVersion = buildVersion;
-    state.fileCount = root.fileCount;
-    state.folderName = dirHandle.name || 'World of Warcraft';
-    state.connected = true;
-    state.indexing = false;
-    reportProgress(onProgress, `Connected to local WoW (${root.fileCount.toLocaleString()} files ready)`, 1);
-
+    state = {
+      ...next, encoding, root, buildVersion, products,
+      product: selected.product,
+      buildKey: selected.buildKey,
+      fileCount: root.fileCount,
+      folderName: dirHandle.name || 'World of Warcraft',
+      connected: true,
+    };
+    reportProgress(operation.progress, `Connected to local WoW (${root.fileCount.toLocaleString()} files ready)`, 1);
+    if (!operation.isCurrent()) return supersededOperation();
     if (persist) {
-      await idbPut(STORE_HANDLES, {
-        id: HANDLE_RECORD_KEY,
-        dirHandle,
-        product: selected.product,
-        savedAt: Date.now(),
-      });
+      await persistLocalHandle({ id: HANDLE_RECORD_KEY, dirHandle, product: selected.product, savedAt: Date.now() });
     }
-
-    return { ok: true, status: getLocalCascStatus(), error: null };
+    return operation.isCurrent()
+      ? { ok: true, status: getLocalCascStatus(), error: null } : supersededOperation();
   } catch (err) {
+    if (!operation.isCurrent()) return supersededOperation();
     const message = err instanceof Error ? err.message : String(err);
     console.error('[LocalCASC] Failed to connect local WoW folder:', message);
-    resetRuntimeState();
-    return {
-      ok: false,
-      status: getLocalCascStatus(),
-      error: message,
-    };
+    return operation.fail(message);
   }
 }
 
@@ -1978,6 +1961,7 @@ export async function pickAndConnectLocalCasc({ onProgress, product } = {}) {
     };
   }
 
+  const id = operationId;
   let dirHandle;
   try {
     dirHandle = await window.showDirectoryPicker({
@@ -1995,6 +1979,7 @@ export async function pickAndConnectLocalCasc({ onProgress, product } = {}) {
     };
   }
 
+  if (id !== operationId) return supersededOperation();
   return connectLocalCascDirectory(dirHandle, { onProgress, product, persist: true });
 }
 
@@ -2004,7 +1989,9 @@ export async function pickAndConnectLocalCasc({ onProgress, product } = {}) {
  * prompts via `requestPermission({ mode: 'read' })`.
  */
 export async function reconnectSavedLocalCasc({ onProgress, product, interactive = true } = {}) {
+  const id = operationId;
   const saved = await idbGet(STORE_HANDLES, HANDLE_RECORD_KEY);
+  if (id !== operationId) return supersededOperation();
   if (!saved || !saved.dirHandle) {
     return {
       ok: false,
@@ -2021,6 +2008,7 @@ export async function reconnectSavedLocalCasc({ onProgress, product, interactive
         ? await dirHandle.queryPermission({ mode: 'read' })
         : 'granted';
 
+    if (id !== operationId) return supersededOperation();
     if (perm !== 'granted') {
       if (!interactive) {
         return {
@@ -2052,6 +2040,7 @@ export async function reconnectSavedLocalCasc({ onProgress, product, interactive
     };
   }
 
+  if (id !== operationId) return supersededOperation();
   const res = await connectLocalCascDirectory(dirHandle, {
     onProgress,
     product: product || saved.product,
@@ -2087,40 +2076,36 @@ export async function switchLocalCascProduct(product, { onProgress } = {}) {
     return { ok: true, status: getLocalCascStatus(), error: null };
   }
 
-  state.indexing = true;
-  state.progress = 0.4;
+  const current = state;
+  const operation = beginLocalOperation(onProgress, 0.4);
   try {
-    const { encoding, root, buildVersion } = await loadProductTables(target, state.configDir, {
-      onProgress,
+    const { encoding, root, buildVersion } = await loadProductTables(current, target, {
+      onProgress: operation.progress,
       useCache: true,
     });
-    state.encoding = encoding;
-    state.root = root;
-    state.product = target.product;
-    state.buildKey = target.buildKey;
-    state.buildVersion = buildVersion;
-    state.fileCount = root.fileCount;
-    state.indexing = false;
-    reportProgress(onProgress, `Switched to ${target.label} (${root.fileCount.toLocaleString()} files)`, 1);
-
-    await idbPut(STORE_HANDLES, {
+    if (!operation.isCurrent()) return supersededOperation();
+    state = {
+      ...current, encoding, root, buildVersion,
+      product: target.product,
+      buildKey: target.buildKey,
+      fileCount: root.fileCount,
+      indexing: false,
+    };
+    reportProgress(operation.progress, `Switched to ${target.label} (${root.fileCount.toLocaleString()} files)`, 1);
+    if (!operation.isCurrent()) return supersededOperation();
+    await persistLocalHandle({
       id: HANDLE_RECORD_KEY,
-      dirHandle: state.dirHandle,
+      dirHandle: current.dirHandle,
       product: target.product,
       savedAt: Date.now(),
     });
-
-    return { ok: true, status: getLocalCascStatus(), error: null };
+    return operation.isCurrent()
+      ? { ok: true, status: getLocalCascStatus(), error: null } : supersededOperation();
   } catch (err) {
+    if (!operation.isCurrent()) return supersededOperation();
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[LocalCASC] Failed switching to product "${product}":`, message);
-    state.indexing = false;
-    state.progress = 0;
-    return {
-      ok: false,
-      status: getLocalCascStatus(),
-      error: message,
-    };
+    return operation.fail(message);
   }
 }
 
@@ -2129,8 +2114,9 @@ export async function switchLocalCascProduct(product, { onProgress } = {}) {
  * handle from IndexedDB.
  */
 export async function disconnectLocalCasc() {
-  resetRuntimeState();
-  await idbDelete(STORE_HANDLES, HANDLE_RECORD_KEY);
+  ++operationId;
+  state = createRuntimeState();
+  await persistLocalHandle(null);
 }
 
 /**
@@ -2147,26 +2133,28 @@ export function hasLocalCascFile(fileDataId) {
  * Returns `Uint8Array` or `null` if unavailable.
  */
 export async function fetchLocalCascFile(fileDataId) {
-  if (!state.connected || !state.root || !state.encoding || !state.idxTable) {
+  const runtime = state;
+  if (!runtime.connected || !runtime.root || !runtime.encoding || !runtime.idxTable) {
     return null;
   }
   const fid = Number(fileDataId);
   if (!Number.isFinite(fid) || fid < 0) return null;
 
-  const cKeyBytes = state.root.findCKeyBytes(fid);
+  const cKeyBytes = runtime.root.findCKeyBytes(fid);
   if (!cKeyBytes) return null;
 
-  const eKeys = state.encoding.findAllEKeyBytes
-    ? state.encoding.findAllEKeyBytes(cKeyBytes)
+  const eKeys = runtime.encoding.findAllEKeyBytes
+    ? runtime.encoding.findAllEKeyBytes(cKeyBytes)
     : (() => {
-        const single = state.encoding.findEKeyBytes(cKeyBytes);
+        const single = runtime.encoding.findEKeyBytes(cKeyBytes);
         return single ? [single] : [];
       })();
   if (eKeys.length === 0) return null;
 
   for (const eKeyBytes of eKeys) {
     try {
-      const decoded = await readAndDecodeByEKeyBytes(eKeyBytes);
+      const decoded = await readAndDecodeByEKeyBytes(runtime, eKeyBytes);
+      if (runtime !== state) return null;
       if (decoded) return decoded;
     } catch (err) {
       console.warn(`[LocalCASC] Failed decoding FID ${fid}:`, err);

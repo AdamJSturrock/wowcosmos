@@ -1,11 +1,43 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { waitForAtlasArtwork } from '../src/atlas-loading.js';
-import { streetViewSearch, tourExitUrl } from '../src/atlas-url.js';
+import { atlasNavigationUrl, atlasRoute, atlasUrl, streetViewPanoOptions, streetViewSearch, tourExitUrl, tourSearch } from '../src/atlas-url.js';
 
 test('back from an audio tour leaves the browser destination intact', () => {
   assert.equal(tourExitUrl('#classic/kalimdor', '?ref=home'), null);
   assert.equal(tourExitUrl('#classic/kalimdor', '?tour=arthas-menethil&stop=stratholme&ref=home'), '/classic/kalimdor/?ref=home');
+});
+
+test('an exact era link preserves the route without browser history state', () => {
+  const legion = '#retail/era/legion/eastern-kingdoms/elwynn-forest';
+  const historyUrl = new URL(atlasNavigationUrl(legion, '?ref=era', 'es'), 'https://wowcosmos.com');
+  assert.equal(historyUrl.pathname + historyUrl.search, atlasUrl(legion, '?ref=era', 'es'));
+  assert.notEqual(atlasRoute(historyUrl.pathname, '', null), legion);
+  assert.equal(atlasRoute(historyUrl.pathname, historyUrl.hash, null), legion);
+  assert.equal(atlasNavigationUrl('#classic/kalimdor', '?ref=era', 'en'), '/classic/kalimdor/?ref=era');
+  assert.equal(atlasNavigationUrl('#retail/worlds', '', 'en'), '/atlas/');
+});
+
+test('starting another stop preserves autoplay=0 across reloads and exiting removes it', () => {
+  const initial = '?tour=arthas-menethil&autoplay=0&ref=share';
+  const next = tourSearch(initial, 'arthas-menethil', 'stratholme');
+  assert.equal(new URLSearchParams(next).get('autoplay'), '0');
+  assert.equal(new URLSearchParams(next).get('stop'), 'stratholme');
+  assert.equal(tourSearch(next), '?ref=share');
+});
+
+test('blank panorama camera parameters keep the location defaults', () => {
+  const options = search => streetViewPanoOptions(new URLSearchParams(search));
+  assert.deepEqual(options('?yaw=&pitch=%20&fov=0'), {
+    initialYawDeg: undefined,
+    initialPitchDeg: undefined,
+    initialFov: undefined,
+  });
+  assert.deepEqual(options('?yaw=0&pitch=-12&fov=70'), {
+    initialYawDeg: 0,
+    initialPitchDeg: -12,
+    initialFov: 70,
+  });
 });
 
 test('Street View clears stale camera and 3D links, preserving unrelated options', () => {

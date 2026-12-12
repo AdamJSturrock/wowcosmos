@@ -1,13 +1,13 @@
 import {
   createBoss3DStage,
   createChamberBackdropLayer,
-  loadBoss3DManifest,
   loadChamberBackdrops,
   loadShowcase3DManifest,
   resolveBoss3DModel,
   resolveShowcase3DModel,
 } from './boss-viewer-3d.js';
 import { instanceById } from './instances-data.js';
+import { modelVariantFromSelection, resolveModelPathSlug } from './model-slugs.js';
 import { SIMPLE_FINISH_BY_ID, THEMED_PLINTH_BY_ID } from './plinths-manifest.js';
 
 const VALID_STYLES = new Set(['classic', 'comic', 'wireframe']);
@@ -146,7 +146,7 @@ export function parseEmbedParams(search = '') {
   const params = search instanceof URLSearchParams ? search : new URLSearchParams(search);
   const rawModel = (params.get('model') || params.get('boss') || 'arthas-menethil').trim();
   const model = rawModel || 'arthas-menethil';
-  const variant = Math.max(0, Number.parseInt(params.get('variant') || '0', 10) || 0);
+  const variant = modelVariantFromSelection(model, params.get('variant'));
   const tint = Math.max(0, Number.parseInt(params.get('tint') || '0', 10) || 0);
   const rawWield = (params.get('wield') || '').trim().toLowerCase();
   const wield = ['dual', 'single', 'main', 'offhand', 'form'].includes(rawWield) ? rawWield : null;
@@ -273,77 +273,35 @@ export function buildWatchUrl({
   return url.href;
 }
 
-async function resolveEmbedTarget(rawInput, variant = 0, { tint = 0, wield = null } = {}) {
-  const [showcaseManifest, bossManifest] = await Promise.all([
-    loadShowcase3DManifest(),
-    loadBoss3DManifest(),
-  ]);
-
-  const raw = String(rawInput || 'arthas-menethil').trim();
-  const lower = raw.toLowerCase();
-  const safeVariant = Math.max(0, Number.parseInt(String(variant || 0), 10) || 0);
-
-  const bossPrefixMatch = /^boss-(\d+)$/.exec(lower);
-  if (bossPrefixMatch) {
-    const id = Number(bossPrefixMatch[1]);
-    const resolved = await resolveBoss3DModel(id, safeVariant);
-    if (resolved) {
-      const inst = instanceById.get(resolved.instanceId);
-      return {
-        param: `boss-${id}`,
-        variant: resolved.activeModelIndex || 0,
-        category: inst?.kind === 'raid' ? 'raid' : 'dungeon',
-        resolved,
-      };
-    }
-  }
-
-  if (/^\d+$/.test(lower)) {
-    const id = Number(lower);
-    const resolved = await resolveBoss3DModel(id, safeVariant);
-    if (resolved) {
-      const inst = instanceById.get(resolved.instanceId);
-      return {
-        param: `boss-${id}`,
-        variant: resolved.activeModelIndex || 0,
-        category: inst?.kind === 'raid' ? 'raid' : 'dungeon',
-        resolved,
-      };
-    }
-  }
-
-  const canonicalSlug = showcaseManifest.entries?.[raw]
-    ? raw
-    : (showcaseManifest.entries?.[lower] ? lower : (showcaseManifest.aliases?.[lower] || lower));
-  const safeTint = Math.max(0, Number.parseInt(String(tint || 0), 10) || 0);
-  const resolvedShowcase = await resolveShowcase3DModel(canonicalSlug, safeVariant, {
-    tintIndex: safeTint,
-    wieldMode: wield,
-  });
-  if (resolvedShowcase) {
+export async function resolveEmbedTarget(rawInput, variant = null, { tint = 0, wield = null } = {}) {
+  const raw = String(rawInput || 'arthas-menethil').trim().toLowerCase();
+  const route = resolveModelPathSlug(raw);
+  const safeVariant = modelVariantFromSelection(raw, variant);
+  const bossId = route?.bossId || /^(?:boss-)?(\d+)$/.exec(raw)?.[1];
+  if (bossId) {
+    const resolved = await resolveBoss3DModel(Number(bossId), safeVariant);
+    if (!resolved) return null;
+    const inst = instanceById.get(resolved.instanceId);
     return {
-      param: canonicalSlug,
-      variant: resolvedShowcase.activeModelIndex || 0,
-      category: resolvedShowcase.category || 'hero',
-      resolved: resolvedShowcase,
+      param: `boss-${Number(bossId)}`,
+      variant: resolved.activeModelIndex || 0,
+      category: inst?.kind === 'raid' ? 'raid' : 'dungeon',
+      resolved,
     };
   }
 
-  if (bossManifest.entries?.[raw]) {
-    const id = Number(raw);
-    const resolved = await resolveBoss3DModel(id, safeVariant);
-    if (resolved) {
-      const inst = instanceById.get(resolved.instanceId);
-      return {
-        param: `boss-${id}`,
-        variant: resolved.activeModelIndex || 0,
-        category: inst?.kind === 'raid' ? 'raid' : 'dungeon',
-        resolved,
-      };
-    }
-  }
-
-  return null;
+  const showcaseManifest = await loadShowcase3DManifest();
+  const canonicalSlug = route?.param || (Object.hasOwn(showcaseManifest.aliases, raw)
+    ? showcaseManifest.aliases[raw] : raw);
+  const safeTint = Math.max(0, Number.parseInt(String(tint || 0), 10) || 0);
+  const resolved = await resolveShowcase3DModel(canonicalSlug, safeVariant, { tintIndex: safeTint, wieldMode: wield });
+  if (!resolved) return null;
+  return {
+    param: canonicalSlug,
+    variant: resolved.activeModelIndex || 0,
+    category: resolved.category || 'hero',
+    resolved,
+  };
 }
 
 async function initEmbedPlayer(root) {
@@ -396,8 +354,9 @@ async function initEmbedPlayer(root) {
     bgHex: config.bgHex,
     transparent: config.transparent,
     style: config.style,
+    preferredStyle: config.style,
     lighting: config.lighting,
-    lightingExplicit: config.lightingExplicit,
+    preferredLighting: config.lightingExplicit ? config.lighting : null,
     camera: config.camera,
     yaw: config.yaw,
     pitch: config.pitch,
@@ -409,9 +368,11 @@ async function initEmbedPlayer(root) {
     autoplay: config.autoplay,
     paused: !config.autoplay,
     turntable: config.turntable,
+    preferredTurntable: config.turntable,
     pedestal: config.pedestal,
     plinth: config.plinth,
     particles: config.particles,
+    preferredParticles: config.particles,
     speed: config.speed,
     stage: null,
     loadSeq: 0,
@@ -619,12 +580,12 @@ async function initEmbedPlayer(root) {
   async function ensureStage() {
     if (state.stage) return state.stage;
     state.stagePromise ??= createBoss3DStage(canvasHost, {
-      turntable: state.turntable,
-      lighting: state.lighting,
-      styleMode: state.style,
+      turntable: state.preferredTurntable,
+      lighting: state.preferredLighting || state.lighting,
+      styleMode: state.preferredStyle,
       transparent: state.transparent,
       pedestal: state.pedestal,
-      particles: state.particles,
+      particles: state.preferredParticles,
       onStateChange: syncUi,
       onCameraChange: postCameraView,
     }).then(stage => {
@@ -656,19 +617,14 @@ async function initEmbedPlayer(root) {
 
   async function loadEmbedModel(modelInput, opts = {}) {
     const seq = ++state.loadSeq;
-    state.lastRequest = { modelInput, opts };
-    const requestedVariant = opts.variant ?? 0;
+    const requestedVariant = modelVariantFromSelection(modelInput, opts.variant);
     const requestedTint = opts.tint ?? 0;
     const requestedWield = opts.wield ?? null;
-    const requestedAnim = String(opts.anim || state.anim);
-    const requestedAutoplay = opts.autoplay != null ? Boolean(opts.autoplay) : state.autoplay;
-    if (opts.style && VALID_STYLES.has(opts.style)) state.style = opts.style;
-    if (opts.lighting && VALID_LIGHTINGS.has(opts.lighting)) {
-      state.lighting = opts.lighting;
-      state.lightingExplicit = true;
-    }
-    const requestedLighting = state.lightingExplicit ? state.lighting : undefined;
-    const requestedStyle = state.style;
+    state.lastRequest = { modelInput, variant: requestedVariant, tint: requestedTint, wield: requestedWield };
+    if (opts.anim != null) state.anim = String(opts.anim).trim();
+    if (opts.autoplay != null) state.autoplay = Boolean(opts.autoplay);
+    if (VALID_STYLES.has(opts.style)) state.preferredStyle = opts.style;
+    if (VALID_LIGHTINGS.has(opts.lighting)) state.preferredLighting = opts.lighting;
     if (opts.camera && VALID_CAMERAS.has(opts.camera)) {
       state.camera = opts.camera;
       state.hasCustomCamera = false;
@@ -711,8 +667,6 @@ async function initEmbedPlayer(root) {
       state.variant = target.variant;
       state.tint = target.resolved.activeTintIndex ?? 0;
       state.wield = requestedWield ? target.resolved.activeWieldMode : null;
-      state.anim = requestedAnim;
-      state.autoplay = requestedAutoplay;
       state.name = target.resolved.name || target.param;
       state.resolvedEntry = target.resolved;
       if (catEl) catEl.textContent = categoryLabel(target.category);
@@ -721,17 +675,13 @@ async function initEmbedPlayer(root) {
       updateBrandBadge();
 
       const loaded = await stage.loadModel(target.resolved, {
-        lighting: requestedLighting,
+        lighting: state.preferredLighting || undefined,
         triggerSplash: false,
       });
       if (seq !== state.loadSeq) return;
 
-      stage.applyStyleMode(requestedStyle);
-      if (requestedLighting) {
-        stage.applyLighting(requestedLighting);
-      } else if (target.resolved?.lighting) {
-        state.lighting = target.resolved.lighting;
-      }
+      stage.applyStyleMode(state.preferredStyle);
+      if (state.preferredLighting) stage.applyLighting(state.preferredLighting);
       applyBackgroundVisuals(chamberApi);
       if (state.plinth?.explicit) {
         stage.setPlinth({
@@ -742,20 +692,21 @@ async function initEmbedPlayer(root) {
       } else {
         stage.setPedestalVisible(state.pedestal);
       }
-      stage.setParticlesEnabled(state.particles);
-      stage.setTurntable(state.turntable);
+      stage.setParticlesEnabled(state.preferredParticles);
+      stage.setTurntable(state.preferredTurntable);
       stage.setSpeed(state.speed);
 
       const clips = loaded?.clips || [];
       if (clips.length) {
-        const match = clips.find(c => c.toLowerCase() === requestedAnim.toLowerCase())
-          || clips.find(c => c.toLowerCase().includes(requestedAnim.toLowerCase()));
+        const requestedAnim = (state.anim || '').toLowerCase();
+        const match = requestedAnim && (clips.find(c => c.toLowerCase() === requestedAnim)
+          || clips.find(c => c.toLowerCase().includes(requestedAnim)));
         if (match) {
           stage.playClip(match, {
             fade: 0,
-            freezeAt: requestedAutoplay ? null : 0,
+            freezeAt: state.autoplay ? null : 0,
           });
-        } else if (!requestedAutoplay) {
+        } else if (!state.autoplay) {
           if (typeof stage.scrubTo === 'function') {
             stage.scrubTo(0);
           } else {
@@ -789,18 +740,46 @@ async function initEmbedPlayer(root) {
     }
   }
 
+  function setPaused(paused) {
+    state.autoplay = !paused;
+    state.stage?.setPaused(paused);
+  }
+
+  function setStyle(style, options) {
+    if (!VALID_STYLES.has(style)) return;
+    state.preferredStyle = style;
+    state.stage?.applyStyleMode(style, options);
+  }
+
+  function setLighting(lighting) {
+    if (!VALID_LIGHTINGS.has(lighting)) return;
+    state.preferredLighting = lighting;
+    state.stage?.applyLighting(lighting);
+  }
+
+  function setTurntable(enabled) {
+    state.preferredTurntable = enabled;
+    state.stage?.setTurntable(enabled);
+  }
+
+  function setParticles(enabled) {
+    state.preferredParticles = enabled;
+    state.stage?.setParticlesEnabled(enabled);
+  }
+
   // Wire controls
   for (const btn of playBtns) {
-    btn.addEventListener('click', () => state.stage?.setPaused(!state.paused));
+    btn.addEventListener('click', () => setPaused(!state.paused));
   }
   animSelect?.addEventListener('change', () => {
     if (animSelect.value) {
       state.anim = animSelect.value;
+      state.autoplay = true;
       state.stage?.playClip(animSelect.value, { fade: 0.2 });
     }
   });
   for (const btn of styleButtons) {
-    btn.addEventListener('click', () => state.stage?.applyStyleMode(btn.dataset.embedStyle, { animate: true }));
+    btn.addEventListener('click', () => setStyle(btn.dataset.embedStyle, { animate: true }));
   }
   for (const btn of lightingButtons) {
     btn.addEventListener('click', () => {
@@ -808,18 +787,19 @@ async function initEmbedPlayer(root) {
       if (preset === 'neutral') {
         if (state.lighting === 'neutral') {
           state.stage?.toggleColorLighting?.();
+          state.preferredLighting = state.lighting;
         } else {
-          state.stage?.applyLighting('neutral');
+          setLighting('neutral');
         }
       } else if (state.lighting === preset) {
-        state.stage?.applyLighting('neutral');
+        setLighting('neutral');
       } else {
-        state.stage?.applyLighting(preset);
+        setLighting(preset);
       }
     });
   }
   for (const btn of spinBtns) {
-    btn.addEventListener('click', () => state.stage?.setTurntable(!state.turntable));
+    btn.addEventListener('click', () => setTurntable(!state.turntable));
   }
   plinthBtn?.addEventListener('click', () => {
     const cur = state.stage?.getPlinthState?.()?.effectiveMode || 'themed';
@@ -828,7 +808,7 @@ async function initEmbedPlayer(root) {
     state.pedestal = next !== 'none';
     state.stage?.setPlinth({ mode: next });
   });
-  fxBtn?.addEventListener('click', () => state.stage?.setParticlesEnabled(!state.particles));
+  fxBtn?.addEventListener('click', () => setParticles(!state.particles));
   function resetCamera() {
     state.camera = 'full';
     state.hasCustomCamera = false;
@@ -869,7 +849,7 @@ async function initEmbedPlayer(root) {
 
   retryBtn?.addEventListener('click', () => {
     const request = state.lastRequest;
-    if (request) loadEmbedModel(request.modelInput, request.opts);
+    if (request) loadEmbedModel(request.modelInput, request);
   });
   canvasHost?.addEventListener('pointerdown', () => {
     if (isMobileControlsOpen()) {
@@ -930,7 +910,7 @@ async function initEmbedPlayer(root) {
     if (event.key === ' ') {
       if (event.target?.closest?.('button, a, summary, [role="button"]')) return;
       event.preventDefault();
-      state.stage?.setPaused(!state.paused);
+      setPaused(!state.paused);
     } else if (event.key === 'r' || event.key === 'R') {
       resetCamera();
     } else if (event.key === 'f' || event.key === 'F') {
@@ -949,32 +929,29 @@ async function initEmbedPlayer(root) {
       case 'setAnimation':
         if (typeof value === 'string' && value.trim()) {
           state.anim = value.trim();
+          state.autoplay = true;
           state.stage?.playClip(state.anim, { fade: 0.2 });
         }
         break;
       case 'setPaused':
-        state.stage?.setPaused(Boolean(value));
+        setPaused(Boolean(value));
         break;
       case 'play':
-        state.stage?.setPaused(false);
+        setPaused(false);
         break;
       case 'pause':
-        state.stage?.setPaused(true);
+        setPaused(true);
         break;
       case 'setStyleMode':
       case 'setStyle': {
         const nextStyle = String(value || '').toLowerCase();
-        if (VALID_STYLES.has(nextStyle)) {
-          state.stage?.applyStyleMode(nextStyle);
-        }
+        setStyle(nextStyle);
         break;
       }
       case 'setLighting': {
         const rawLight = String(value || '').trim().toLowerCase();
         const nextLight = rawLight === 'off' || rawLight === 'none' ? 'neutral' : rawLight;
-        if (VALID_LIGHTINGS.has(nextLight)) {
-          state.stage?.applyLighting(nextLight);
-        }
+        setLighting(nextLight);
         break;
       }
       case 'setBackdrop':
@@ -1017,7 +994,7 @@ async function initEmbedPlayer(root) {
         break;
       }
       case 'setTurntable':
-        state.stage?.setTurntable(Boolean(value));
+        setTurntable(Boolean(value));
         break;
       case 'setPedestalVisible':
       case 'setPedestal':
@@ -1041,7 +1018,7 @@ async function initEmbedPlayer(root) {
       }
       case 'setParticlesEnabled':
       case 'setParticles':
-        state.stage?.setParticlesEnabled(Boolean(value));
+        setParticles(Boolean(value));
         break;
       case 'setSpeed': {
         const rate = Number(value);
@@ -1057,10 +1034,10 @@ async function initEmbedPlayer(root) {
       case 'loadModel':
       case 'setModel':
         if (typeof value === 'string' && value.trim()) {
-          loadEmbedModel(value.trim(), { variant: 0 });
+          loadEmbedModel(value.trim());
         } else if (value && typeof value === 'object' && value.model) {
           loadEmbedModel(value.model, {
-            variant: value.variant != null ? value.variant : 0,
+            variant: value.variant,
             tint: value.tint,
             wield: value.wield,
             anim: value.anim,

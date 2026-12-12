@@ -152,6 +152,24 @@ test('GET and POST round-trip for wowguesser with 0.01 precision and daily/allti
   assert.equal(allTime.entries[0].score, 742.85);
 });
 
+test('the All of Azeroth submission ranks its own pool in the fallback store', async () => {
+  const env = { LEADERBOARD: createMemoryKv() };
+  const base = { game: 'wowguesser', mode: 'classic', difficulty: 'normal' };
+  for (let i = 0; i < MAX_BUCKET_ENTRIES; i++) {
+    await handleLeaderboardRequest(makePost({
+      ...base, variant: 'northrend', score: 500 + i, clientId: `northrend-${i}`,
+    }), env);
+  }
+  const submitted = await (await handleLeaderboardRequest(makePost({
+    ...base, variant: 'all', score: 300, clientId: 'all-azeroth',
+  }), env)).json();
+  assert.equal(submitted.rank, 1);
+  assert.deepEqual(submitted.entries.map(entry => entry.variant), ['all']);
+  const combined = await (await handleLeaderboardRequest(makeGet(base), env)).json();
+  assert.equal(combined.total, MAX_BUCKET_ENTRIES);
+  assert.ok(combined.entries.every(entry => entry.variant === 'northrend'));
+});
+
 test('dedupe/upsert keeps highest score per player+mode+difficulty+variant and caps buckets at 50', async () => {
   const kv = createMemoryKv();
   const env = { LEADERBOARD: kv };
@@ -585,7 +603,7 @@ test('SQLite leaderboard preserves simultaneous scores, seeds KV, and retains fi
     LEADERBOARD_STORE: {
       idFromName: (name) => name,
       get(id) {
-        assert.equal(id, 'boss-quiz');
+        assert.ok(['boss-quiz', 'wowguesser'].includes(id));
         return { fetch: (url, init) => store.fetch(new Request(url, init)) };
       },
     },
@@ -615,6 +633,26 @@ test('SQLite leaderboard preserves simultaneous scores, seeds KV, and retains fi
   assert.ok(combined.entries.every(entry => entry.mode === 'endless'));
   assert.equal(seedReads, 2, 'seed the variant and combined buckets only once');
   assert.deepEqual(kv._dump(), snapshot, 'SQLite submissions leave legacy KV intact');
+
+  const guesser = { game: 'wowguesser', mode: 'classic', difficulty: 'normal' };
+  const existingPool = await (await handleLeaderboardRequest(makePost({
+    ...guesser, variant: 'all', score: 300, clientId: 'legacy-guesser',
+  }), env, opts)).json();
+  assert.equal(existingPool.rank, 1);
+  db.exec("UPDATE entries SET partition_variant = '' WHERE bucket LIKE 'lb:wowguesser:%'");
+  db.exec("DELETE FROM applied_migrations WHERE name = 'categories-by-variant'");
+  const restarted = new LeaderboardStore({ storage }, { LEADERBOARD: kv });
+  env.LEADERBOARD_STORE.get = () => ({ fetch: (url, init) => restarted.fetch(new Request(url, init)) });
+  for (let i = 0; i < MAX_BUCKET_ENTRIES; i++) {
+    await handleLeaderboardRequest(makePost({
+      ...guesser, variant: 'classic', score: 500 + i, clientId: `classic-${i}`,
+    }), env, opts);
+  }
+  const post = await (await handleLeaderboardRequest(makePost({
+    ...guesser, variant: 'all', score: 290, clientId: 'new-guesser',
+  }), env, opts)).json();
+  assert.equal(post.rank, 2, 'the existing All of Azeroth score survives the migration and other pool writes');
+  assert.deepEqual(post.entries.map(entry => entry.score), [300, 290]);
 });
 
 test('KV read errors cannot erase existing leaderboard rows', async () => {

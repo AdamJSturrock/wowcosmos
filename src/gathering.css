@@ -408,6 +408,25 @@
   color: #b7fac8;
 }
 
+.gath-copy-fallback {
+  display: grid;
+  gap: 4px;
+  padding: 4px 8px 8px;
+  font-size: 12px;
+}
+
+.gath-copy-fallback textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px;
+  resize: vertical;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: var(--chrome-ink, #120b1b);
+  color: inherit;
+  font: 13px/1.4 ui-monospace, monospace;
+}
+
 .gath-route-body {
   padding: 2px 8px 8px;
   display: flex;
