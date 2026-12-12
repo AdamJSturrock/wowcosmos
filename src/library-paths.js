@@ -6,6 +6,7 @@ export const faqPath = '/faq/';
 export const dataAtlasPath = '/data/';
 export const questHelpPath = '/quests/';
 export const questChainsPath = '/quest-chains/';
+export const defiasChainPath = editionId => `${questHelpPath}chains/defias-brotherhood/${editionId}/`;
 export const guidesPath = '/guides/';
 export const wowAchievementsPath = '/wow-achievements/';
 export const fieldGuidePath = `${guidesPath}field-guide/`;

@@ -108,6 +108,8 @@ export default {
     "videos.playAria": "Lire {title}"
   },
   "strings": {
+    "Quests": "Quêtes",
+    "Find quests, walkthroughs and waypoints": "Trouvez des quêtes, des guides et des points de passage",
     "Quest Help": "Aide aux quêtes",
     "Close video player": "Fermer le lecteur vidéo",
     "No community artworks yet.": "Pas encore d’œuvres de la communauté.",

@@ -29,7 +29,7 @@ test('quest pages are readable and discoverable in every supported language', ()
       const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
       const guide = questGuides.find(item => item.path === path);
       const copy = questCopy[locale];
-      assert.ok(html.includes('<h1>' + escape(guide ? copy[guide.key + 'Title'] : copy.hub) + '</h1>'));
+      assert.ok(html.includes('<h1>' + escape(guide ? guide.name : copy.hub) + '</h1>'));
       assert.ok(schema['@graph'].some(node => node['@type'] === 'BreadcrumbList'));
       assert.ok(schema['@graph'].some(node => node['@type'] === (guide ? 'Article' : 'CollectionPage')));
       if (guide) {

@@ -108,6 +108,8 @@ export default {
     "videos.playAria": "Riproduci {title}"
   },
   "strings": {
+    "Quests": "Missioni",
+    "Find quests, walkthroughs and waypoints": "Trova missioni, guide e punti di percorso",
     "Quest Help": "Aiuto per le missioni",
     "Close video player": "Chiudi il lettore video",
     "No community artworks yet.": "Non ci sono ancora opere della community.",

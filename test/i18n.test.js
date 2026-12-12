@@ -73,6 +73,8 @@ test('language changes preserve public filters, invitations, model choices and s
     ['/boss-quiz/', '/boss-quiz/?variant=battle-pet&challenge=xyz', '/de/boss-quiz/?variant=battle-pet&challenge=xyz'],
     ['/wowguesser/', '/wowguesser/?challenge=xyz&code=ABCDE', '/de/wowguesser/?challenge=xyz'],
     ['/privacy/', '/es/privacy/#analytics', '/de/privacy/#analytics'],
+    ['/quests/', '/fr/quests/?q=Defias&edition=classic&type=chain&zone=westfall&token=skip#chains',
+      '/de/quests/?q=Defias&edition=classic&type=chain&zone=westfall#chains'],
     ['/', '/fr/not-found/?q=foo', '/de/'],
   ];
   for (const [base, source, expected] of cases) {
@@ -103,7 +105,9 @@ test('atlas, addon and directory links reach the intended page in every language
     assert.ok(footer.includes('href="/faq/" lang="en" hreflang="en"'));
     assert.ok(footer.includes('href="/guides/" lang="en" hreflang="en"'));
     assert.ok(footer.includes('href="/guides/field-guide/" lang="en" hreflang="en"'));
-    for (const englishPath of ['/items/', '/quest-chains/', '/trivia/', '/news/']) {
+    assert.ok(footer.includes(`href="${localizePath('/quests/', locale)}"`));
+    assert.doesNotMatch(footer, /href="\/quest-chains\/"/);
+    for (const englishPath of ['/items/', '/trivia/', '/news/']) {
       assert.ok(footer.includes(`href="${englishPath}" lang="en" hreflang="en"`));
     }
     assert.ok(footer.includes(`href="${localizePath('/midnight/', locale)}"`));

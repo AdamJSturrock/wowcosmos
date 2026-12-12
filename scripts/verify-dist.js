@@ -11,6 +11,7 @@ import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { questChainPaths } from './quest-chains.js';
+import { questCatalogPaths } from './quest-catalog.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemBrowsePaths } from './item-browse-page.js';
 import { itemPaths } from './items-page.js';
@@ -54,6 +55,10 @@ export function expectedDistPaths() {
     '/src/quest-help.css',
     '/src/quest-help.js',
     '/src/quest-help-links.js',
+    '/src/quest-catalog.js',
+    '/src/quest-catalog.css',
+    '/src/quest-art/frontier.webp',
+    ...questCatalogPaths,
     ...LOCALES.flatMap(locale => questHelpPaths.map(path => `${localizePath(path, locale)}index.html`)),
     ...questChainPaths.map(path => `${path}index.html`),
     '/src/quest-chains.css',

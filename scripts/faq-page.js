@@ -104,7 +104,7 @@ export function renderFaqPage(origin) {
         <section class="faq-next" aria-labelledby="faq-next-title">
           <h2 id="faq-next-title">Keep exploring</h2>
           <nav class="faq-categories" aria-label="More WoWCosmos tools">
-            <a href="${questHelpPath}">Quest help</a>
+            <a href="${questHelpPath}">Quests</a>
             <a href="${itemsPath}">Item and mount guides</a>
             <a href="${itemLootPath}">Retail loot lookup</a>
             <a href="${atlasRootPath}">Find a place in the atlas</a>

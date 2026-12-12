@@ -4,7 +4,7 @@ import {
 } from '../src/archives-catalog.js';
 import {
   dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, itemBrowsePath, itemComparePath, itemLootPath, itemsPath,
-  newsPath, questChainsPath, questHelpPath, searchPath, triviaPath, wowAchievementsPath,
+  newsPath, questHelpPath, searchPath, triviaPath, wowAchievementsPath,
 } from '../src/library-paths.js';
 import { questGuides } from '../src/quest-help-links.js';
 import { expansionReleases } from './expansion-release-data.js';
@@ -16,7 +16,7 @@ import { achievementCategories, achievementRecords } from './wow-achievements-da
 const artwork = id => `src/audio-tours/art/${id}.webp`;
 const archiveArt = 'brand/social/library-archive.jpg';
 const guideArt = 'src/home-card-midnight.webp';
-const questArt = artwork('elwynn-forest');
+const questArt = 'src/quest-art/frontier.webp';
 const archivePages = new Set(archivePaths);
 const cardByRoute = new Map();
 
@@ -154,17 +154,17 @@ for (const [route, { edition, guide, fieldGuide, entry }] of guideRoutes) {
 addCard(faqPath, 'World of Warcraft FAQ', 'Answers for new and returning players', artwork('stormwind-city'), {
   theme: 'tide',
 });
-addCard(questChainsPath, 'WoW Quest Chains', 'Quest order & map coordinates', questArt, { theme: 'verdant' });
 for (const edition of editions) {
-  addCard(chainPath(edition), 'The Defias Brotherhood', edition.title, questArt, {
+  addCard(chainPath(edition), 'The Defias Brotherhood', edition.title, artwork('edwin-vancleef'), {
+    slug: `quest-chains-defias-brotherhood-${edition.id}`,
     subtitle: 'From Sentinel Hill to the Deadmines',
     theme: 'ember',
   });
 }
-addCard(questHelpPath, 'WoW Quest Help', 'Objectives, locations & waypoints', questArt, { theme: 'verdant' });
+addCard(questHelpPath, 'WoW Quests', 'Quest search, chains & guides', questArt, { theme: 'verdant' });
 const questHelpArt = {
   barrens: 'src/adventure-kalimdor.webp',
-  westfall: questArt,
+  westfall: artwork('edwin-vancleef'),
   duskwood: artwork('stratholme'),
 };
 for (const { path, name, maps } of questGuides) {

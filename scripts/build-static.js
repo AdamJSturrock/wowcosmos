@@ -18,7 +18,8 @@ import { renderDataAtlasPage } from './data-atlas-page.js';
 import { buildDataAtlasReports } from './data-atlas-reports.js';
 import { questHelpPaths } from './quest-help-content.js';
 import { renderQuestHelpPage } from './quest-help-page.js';
-import { questChainPages } from './quest-chains.js';
+import { questChainPages, questChainRedirects } from './quest-chains.js';
+import { questCatalogShards } from './quest-catalog.js';
 import { renderQuestChainsPage } from './quest-chains-page.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { renderGuidesPage } from './guides-page.js';
@@ -122,7 +123,7 @@ process.once('SIGTERM', () => handleSignal('SIGTERM', 143));
 
 try {
 await rm(output, { recursive: true, force: true });
-await Promise.all(['src/', 'src/addon/', 'src/gathering/', 'src/vendor/', 'src/models/', 'src/space-sim/', 'src/space-sim/ui/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/', 'addon/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
+await Promise.all(['src/', 'src/addon/', 'src/gathering/', 'src/vendor/', 'src/models/', 'src/space-sim/', 'src/space-sim/ui/', 'src/i18n/', 'src/lore/', 'src/instances/', 'src/quest-art/', 'src/audio-tours/', 'src/audio-tours/themes/', 'src/audio-tours/art/', 'src/audio-tours/titles/', 'src/audio-tours/cutouts/', 'src/community/', 'src/digital/', 'brand/', 'social/library/', 'social/tours/', 'covers/', 'tours/', 'videos/', 'merchandise/', 'community/', 'addon/'].map(folder => mkdir(new URL(folder, output), { recursive: true })));
 const sources = await readdir(new URL('src/', project), { withFileTypes: true });
 const addonAssets = await readdir(new URL('src/addon/', project), { withFileTypes: true }).catch(() => []);
 const gatheringFiles = await readdir(new URL('src/gathering/', project), { withFileTypes: true }).catch(() => []);
@@ -140,6 +141,7 @@ const digitalFiles = await readdir(new URL('src/digital/', project), { withFileT
 const i18nSources = await readdir(new URL('src/i18n/', project), { withFileTypes: true }).catch(() => []);
 const loreSources = await readdir(new URL('src/lore/', project), { withFileTypes: true }).catch(() => []);
 const instanceFiles = await readdir(new URL('src/instances/', project), { withFileTypes: true }).catch(() => []);
+const questArt = await readdir(new URL('src/quest-art/', project), { withFileTypes: true });
 const brand = await readdir(new URL('brand/', project), { withFileTypes: true });
 const files = [
   ...sources.filter(asset => asset.isFile() && /^[a-z0-9-]+\.(css|js|mp3|mp4|webm|webp)$/.test(asset.name))
@@ -176,6 +178,8 @@ const files = [
     .map(asset => `src/lore/${asset.name}`),
   ...instanceFiles.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
     .map(asset => `src/instances/${asset.name}`),
+  ...questArt.filter(asset => asset.isFile() && /^[a-z0-9-]+\.webp$/.test(asset.name))
+    .map(asset => `src/quest-art/${asset.name}`),
   ...brand.filter(asset => asset.isFile()).map(asset => `brand/${asset.name}`),
 ];
 await Promise.all(files.map(file => copyFile(new URL(file, project), new URL(file, output))));
@@ -199,6 +203,12 @@ await Promise.all([...questChainPages].map(async ([path, edition]) => {
   const directory = new URL(path.slice(1), output);
   await mkdir(directory, { recursive: true });
   await writeFile(new URL('index.html', directory), renderQuestChainsPage(origin, edition));
+}));
+
+await Promise.all([...questCatalogShards()].map(async ([path, body]) => {
+  const file = new URL(path.slice(1), output);
+  await mkdir(new URL('./', file), { recursive: true });
+  await writeFile(file, body);
 }));
 
 await Promise.all([...guideRoutes.keys()].map(async path => {
@@ -314,6 +324,10 @@ await Promise.all([
     '  Cache-Control: public, max-age=300',
     '  X-Robots-Tag: noindex',
     '',
+    '/quest-catalog/*',
+    '  Cache-Control: public, max-age=300',
+    '  X-Robots-Tag: noindex',
+    '',
     '/covers/*',
     '  Cache-Control: public, max-age=604800',
     '',
@@ -378,7 +392,9 @@ const archiveRedirects = LOCALES.flatMap(locale => [...archiveAliases].flatMap((
   const destination = localizePath(target, locale);
   return [source, source.slice(0, -1)].map(path => `${path} ${destination} 301\n`);
 })).join('');
-await writeFile(new URL('_redirects', output), archiveRedirects + renderCoverFallbackRedirects(libraryBooks, optimizedCovers));
+const questRedirects = [...questChainRedirects].map(([from, to]) => `${from} ${to} 301\n`).join('');
+await writeFile(new URL('_redirects', output),
+  archiveRedirects + questRedirects + renderCoverFallbackRedirects(libraryBooks, optimizedCovers));
 for (const locale of LOCALES) {
   const homeDir = new URL(localizePath('/', locale).slice(1), output);
   if (locale !== 'en') await mkdir(homeDir, { recursive: true });

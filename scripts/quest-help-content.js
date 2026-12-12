@@ -1,8 +1,8 @@
 export { questGuides, questHelpPath, questHelpPaths } from '../src/quest-help-links.js';
 
 const en = {
-  hub: 'Quest Help',
-  intro: 'Find a missing NPC, follow a clue, or get a quest objective to count.',
+  hub: 'Quests',
+  intro: 'Search World of Warcraft quests by name, ID, NPC, or zone. Open them in the atlas, follow quest chains, and find help with tricky objectives.',
   search: 'Search quests',
   noResults: 'No matching quests.',
   atlas: 'Open map',
@@ -36,8 +36,8 @@ const en = {
 export const questCopy = {
   en,
   fr: {
-    hub: 'Aide aux quêtes',
-    intro: 'Retrouvez un PNJ, suivez un indice ou débloquez un objectif de quête.',
+    hub: 'Quêtes',
+    intro: 'Recherchez des quêtes de World of Warcraft par nom, identifiant, PNJ ou zone. Ouvrez-les dans l’atlas, suivez des séries et débloquez des objectifs.',
     search: 'Rechercher une quête',
     noResults: 'Aucune quête ne correspond.',
     atlas: 'Ouvrir la carte',
@@ -68,8 +68,8 @@ export const questCopy = {
     felEnd: 'Approchez-vous pour utiliser l’objet, puis combattez Morbent Fel une fois sa protection dissipée.',
   },
   es: {
-    hub: 'Ayuda con las misiones',
-    intro: 'Encuentra un PNJ, sigue una pista o desbloquea un objetivo de misión.',
+    hub: 'Misiones',
+    intro: 'Busca misiones de World of Warcraft por nombre, ID, PNJ o zona. Ábrelas en el atlas, sigue cadenas y resuelve objetivos complicados.',
     search: 'Buscar misiones',
     noResults: 'No hay misiones que coincidan.',
     atlas: 'Abrir el mapa',
@@ -100,8 +100,8 @@ export const questCopy = {
     felEnd: 'Acércate lo suficiente para usar el objeto y derrota a Morbent Fel cuando quede desprotegido.',
   },
   de: {
-    hub: 'Quest-Hilfe',
-    intro: 'Finde einen NPC, folge einem Hinweis oder löse ein Problem mit einem Questziel.',
+    hub: 'Quests',
+    intro: 'Suche World-of-Warcraft-Quests nach Name, ID, NPC oder Gebiet. Öffne sie im Atlas, folge Questreihen und löse schwierige Ziele.',
     search: 'Quests suchen',
     noResults: 'Keine passenden Quests gefunden.',
     atlas: 'Karte öffnen',
@@ -132,8 +132,8 @@ export const questCopy = {
     felEnd: 'Geh nah genug heran, um den Gegenstand zu benutzen, und besiege Morbent Fel, sobald sein Schutz aufgehoben ist.',
   },
   it: {
-    hub: 'Aiuto per le missioni',
-    intro: 'Trova un PNG, segui un indizio o sblocca un obiettivo della missione.',
+    hub: 'Missioni',
+    intro: 'Cerca le missioni di World of Warcraft per nome, ID, PNG o zona. Aprile nell’atlante, segui le serie e risolvi gli obiettivi difficili.',
     search: 'Cerca missioni',
     noResults: 'Nessuna missione corrisponde alla ricerca.',
     atlas: 'Apri la mappa',

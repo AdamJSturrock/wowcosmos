@@ -1,6 +1,6 @@
 import { atlasTravelAnswers } from '../src/atlas-travel-answers.js';
 import { itemPath, items } from '../src/items-data.js';
-import { bookPath, questChainsPath, storePath } from '../src/library-paths.js';
+import { bookPath, defiasChainPath, storePath } from '../src/library-paths.js';
 import { worldSizeAnswer, worldSizeDetails } from './faq-world-size.js';
 import { questCopy, questGuides } from './quest-help-content.js';
 
@@ -159,7 +159,7 @@ export const faqAnswers = [
     answer: 'The entrance is in Moonbrook in southwestern Westfall. Enter the mine tunnels in town and follow them to the instance portal.',
     terms: 'dungeon location classic retail alliance cave',
     explore: [
-      ['Follow the Defias Brotherhood quest chain', questChainsPath],
+      ['Follow the Defias Brotherhood quest chain', defiasChainPath('classic')],
       ['Westfall in Classic', '/classic/eastern-kingdoms/westfall/'],
       ['Westfall in Retail', '/midnight/eastern-kingdoms/westfall/'],
     ],

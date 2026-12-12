@@ -10,7 +10,6 @@ import {
   communityPath,
   dataAtlasPath,
   faqPath,
-  questChainsPath,
   guidesPath,
   galleryPath,
   itemsPath,
@@ -143,9 +142,9 @@ export const SITE_GAMES_ITEMS = [
 
 export const SITE_TOOLS_ITEMS = [
   {
-    key: 'Quest Help',
-    label: 'Quest Help',
-    desc: 'Find quest objectives and get past stuck steps',
+    key: 'Quests',
+    label: 'Quests',
+    desc: 'Find quests, walkthroughs and waypoints',
     path: questHelpPath,
     icon: 'book',
     accent: 'gold',
@@ -175,15 +174,6 @@ export const SITE_TOOLS_ITEMS = [
     path: wowAchievementsPath,
     englishOnly: true,
     icon: 'trophy',
-    accent: 'gold',
-  },
-  {
-    key: 'Quest Chains',
-    label: 'Quest Chains',
-    desc: 'Follow quests in order and copy in-game waypoints',
-    path: questChainsPath,
-    englishOnly: true,
-    icon: 'book',
     accent: 'gold',
   },
   {

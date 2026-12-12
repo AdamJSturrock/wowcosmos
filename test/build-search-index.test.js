@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LOCALES, localizePath } from '../src/i18n.js';
 import { buildSearchIndexes, indexSearchPage } from '../scripts/build-search-index.js';
+import { chainPath, editions } from '../scripts/quest-chains.js';
+import { renderQuestChainsPage } from '../scripts/quest-chains-page.js';
 import { renderWowAchievementsPage } from '../scripts/wow-achievements-page.js';
 
 const origin = 'https://example.test';
@@ -33,6 +35,20 @@ test('indexes canonical content without hidden scripts, outgoing URLs or noncano
   assert.deepEqual(indexSearchPage('/news/other/', page, origin), []);
   assert.deepEqual(indexSearchPage('/news/story/', html('/news/story/?tab=nav'), origin), []);
   assert.deepEqual(indexSearchPage('/news/story/', html('/news/story/', '<meta name="robots" content="noindex, follow">'), origin), []);
+});
+
+test('indexes quest guides and canonical chain steps by edition', () => {
+  const [hub] = indexSearchPage('/quests/', html('/quests/'), origin);
+  assert.equal(hub.type, 'guide');
+  for (const edition of editions) {
+    const path = chainPath(edition);
+    const [page, ...steps] = indexSearchPage(path, renderQuestChainsPage(origin, edition), origin);
+    assert.equal(page.type, 'guide');
+    assert.equal(page.context, edition.title);
+    assert.deepEqual(steps.map(step => step.url),
+      Array.from({ length: 7 }, (_, index) => `${path}#step-${index + 1}`));
+    assert.ok(steps.every(step => step.title && step.description && step.type === 'guide'));
+  }
 });
 
 test('generates localized indexes with canonical model pages and a labelled English-only deep link', async (t) => {

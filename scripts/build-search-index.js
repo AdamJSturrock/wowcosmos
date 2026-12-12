@@ -7,10 +7,11 @@ import { canonicalModelEntries } from '../src/model-slugs.js';
 import { showcase3DAliases } from '../src/showcase-3d-manifest.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { resolveModelOgMeta } from '../server/model-og.js';
+import { questChainPages } from './quest-chains.js';
 
 const sectionTypes = new Map([
   ['atlas', 'atlas'], ['faq', 'guide'], ['guides', 'guide'], ['expansions', 'guide'],
-  ['quest-chains', 'guide'], ['quest-help', 'guide'], ['wow-achievements', 'guide'], ['gallery', 'gallery'],
+  ['quests', 'guide'], ['wow-achievements', 'guide'], ['gallery', 'gallery'],
   ['models', 'model'], ['videos', 'video'], ['tours', 'tour'], ['library', 'library'],
   ['archives', 'archive'], ['items', 'item'], ['news', 'news'],
 ]);
@@ -129,9 +130,13 @@ function innerResults(page, html, origin) {
       records.push(fragmentRecord(page, id, title, textFrom(body, /<p\b[^>]*>([\s\S]*?)<\/p>/i)));
     }
   }
-  if (path.startsWith('/quest-chains/')) {
-    for (const [, id, title] of html.matchAll(/<li class="qc-step" id="(step-\d+)"[^>]*>\s*<header><h3>([\s\S]*?)<\/h3>/gi)) {
-      records.push(fragmentRecord(page, id, title, '', [page.title, page.context].filter(Boolean).join(' ')));
+  if (questChainPages.has(path)) {
+    for (const [, tag, body] of html.matchAll(/(<li\b[^>]*\sdata-chain-step\s*=[^>]*>)([\s\S]*?)(?=<li\b[^>]*\sdata-chain-step\s*=|$)/gi)) {
+      const { id } = attributes(tag);
+      if (!/^step-\d+$/.test(id)) continue;
+      const title = textFrom(body, /<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/i);
+      const description = textFrom(body, /<p\b[^>]*>([\s\S]*?)<\/p>/i);
+      records.push(fragmentRecord(page, id, title, description, [page.title, page.context].filter(Boolean).join(' ')));
     }
   }
   if (path === '/gallery/') {
@@ -168,9 +173,7 @@ export function indexSearchPage(path, html, origin, atlasEntry, locale = DEFAULT
   if (!title) return [];
 
   const nodes = structuredNodes(head);
-  const questContext = basePath.startsWith('/quest-chains/') && basePath !== '/quest-chains/'
-    ? clean(textFrom(html, /<h1[^>]*>[^<]+<\/h1>\s*<p>([^<]+)<\/p>/i)).split(' · ')[0]
-    : '';
+  const questContext = questChainPages.get(basePath)?.title;
   const context = atlasEntry ? tr(atlasEntry.expansionName, locale) : (questContext || contextFrom(nodes));
   const date = publicationDate(meta.get('article:published_time'), ...nodes.flatMap(node => [node.datePublished, node.uploadDate]));
   const description = clean(meta.get('description') || meta.get('og:description') || '', 220);

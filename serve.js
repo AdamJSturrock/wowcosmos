@@ -47,7 +47,8 @@ import { renderDataAtlasPage } from './scripts/data-atlas-page.js';
 import { buildDataAtlasReports } from './scripts/data-atlas-reports.js';
 import { questHelpPaths } from './scripts/quest-help-content.js';
 import { renderQuestHelpPage } from './scripts/quest-help-page.js';
-import { questChainPages } from './scripts/quest-chains.js';
+import { questChainPages, questChainRedirects } from './scripts/quest-chains.js';
+import { questCatalogPaths, questCatalogShards } from './scripts/quest-catalog.js';
 import { renderQuestChainsPage } from './scripts/quest-chains-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
@@ -141,7 +142,7 @@ const localCascCache = {
     }
   },
 };
-const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/gathering\/[a-z0-9-]+\.(?:json|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/models\/[a-z0-9-]+\.glb|src\/space-sim\/(?:ui\/)?[a-z0-9-]+\.(?:css|js|webp)|src\/instances\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
+const staticAssetPattern = /^(?:src\/(?:(?:audio-tours(?:\/(?:art|titles|cutouts|themes))?|addon|community|digital)\/)?[a-z0-9-]+\.(?:css|js|mp3|mp4|webm|webp)|src\/gathering\/[a-z0-9-]+\.(?:json|webp)|src\/i18n\/[a-z-]+\.js|src\/lore\/[a-z-]+\.js|src\/vendor\/[a-z0-9.-]+\.js|src\/models\/[a-z0-9-]+\.glb|src\/space-sim\/(?:ui\/)?[a-z0-9-]+\.(?:css|js|webp)|src\/(?:instances|quest-art)\/[a-z0-9-]+\.webp|brand\/[a-z0-9-]+\.(?:ico|png|svg|webmanifest))$/;
 const indexTemplateUrl = new URL('index.html', root);
 let indexTemplateCache = { mtimeMs: -1, text: '' };
 
@@ -212,6 +213,11 @@ async function handleRequest(request, response) {
       return JSON.parse(lootShards.get(shardPath));
     });
     response.writeHead(item.status, Object.fromEntries(item.headers)).end(item.body ? await item.text() : undefined);
+    return;
+  }
+  const questRedirect = questChainRedirects.get(path);
+  if (questRedirect) {
+    response.writeHead(301, { Location: questRedirect + url.search }).end();
     return;
   }
   if (/^\/search-thumbnails\/[a-f0-9]{24}\.webp$/.test(path)) {
@@ -457,6 +463,10 @@ async function handleRequest(request, response) {
     } else if (path === dataAtlasPath) {
       const body = renderDataAtlasPage(origin, await buildDataAtlasReports());
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
+    } else if (questCatalogPaths.includes(path)) {
+      const body = questCatalogShards().get(path);
+      const headers = { 'Content-Type': contentTypes.json, 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-cache' };
+      response.writeHead(200, headers).end(body);
     } else if (questHelpPaths.includes(policyPath)) {
       if (!basePath.endsWith('/')) {
         response.writeHead(308, { Location: path + '/' + url.search }).end();
@@ -500,6 +510,10 @@ async function handleRequest(request, response) {
       }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderExpansionReleasePage(policyPath, origin));
     } else if (path === basePath && questChainPages.has(policyPath)) {
+      if (path !== policyPath) {
+        response.writeHead(308, { Location: policyPath + url.search }).end();
+        return;
+      }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestChainsPage(origin, questChainPages.get(policyPath)));
     } else if (path === basePath && guideRoutes.has(policyPath)) {
       if (path !== policyPath) {

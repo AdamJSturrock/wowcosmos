@@ -178,7 +178,7 @@ export const achievementRecords = [
     ],
     links: [
       link('Quest help', '/quests/'),
-      link('Quest chain guides', '/quest-chains/'),
+      link('Quest chains', '/quests/#chains'),
       link('Expansion maps', '/expansions/'),
     ],
     relatedIds: [41, 20596, 46],

@@ -136,7 +136,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     ['play', renderPlayPage(productionOrigin, 'en'), '/wowguesser/'],
     ['faq', renderFaqPage(productionOrigin), '/faq/'],
     ['data atlas', renderDataAtlasPage(productionOrigin, await buildDataAtlasReports()), '/data/'],
-    ['quest help', renderQuestHelpPage('/quests/', productionOrigin), '/quests/'],
+    ['quests', renderQuestHelpPage('/quests/', productionOrigin), '/quests/'],
     ['guides', renderGuidesPage('/guides/', productionOrigin), '/guides/'],
     ['WoW achievements', renderWowAchievementsPage('/wow-achievements/', productionOrigin), '/wow-achievements/'],
     ['trivia', renderTriviaPage(productionOrigin), '/trivia/'],
@@ -177,7 +177,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/guides/', '/news/', '/tours/', '/archives/', '/library/', '/videos/', '/gallery/', '/trivia/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/quests/', '/data/', '/items/', '/wow-achievements/', '/quest-chains/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
+      ['/atlas/', '/guides/', '/news/', '/tours/', '/archives/', '/library/', '/videos/', '/gallery/', '/trivia/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/quests/', '/data/', '/items/', '/wow-achievements/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

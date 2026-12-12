@@ -244,8 +244,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [World of Warcraft Guides](${new URL(guidesPath, origin).href}): Browse game-edition guides and the illustrated Warcraft Field Guide to factions and notable characters.
 - [Azeroth by the Numbers](${new URL(dataAtlasPath, origin).href}): Explore atlas records, modeled settlement populations, expansion history, and the Barrens before and after the Shattering.
 - [World of Warcraft expansion and patch history](${new URL(expansionsPath, origin).href}): Browse the launch timeline and content patches, with playable atlas destinations and additions by release.
-- [Quest help](${new URL(questHelpPath, origin).href}): Find quest objectives, map waypoints, and answers for missing NPCs or blocked steps.
-- [Quest Chains](${new URL(questChainPaths[0], origin).href}): Follow the Defias Brotherhood in Classic Era or WoW: Forever with coordinate maps and in-game waypoints.
+- [Quests](${new URL(questHelpPath, origin).href}): Look up quests, follow quest chains, find missing NPCs, and copy in-game waypoints.
 - [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
 - [WoW Achievements](${new URL(wowAchievementsPath, origin).href}): Browse Retail achievement guides with objectives, points, rewards and related routes.
 - [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.

@@ -1,16 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { formatSingleWaypoint } from '../src/gathering.js';
-import { questChainsPath } from '../src/library-paths.js';
+import { defiasChainPath, questChainsPath, questHelpPath } from '../src/library-paths.js';
 
 export const editions = [
   { id: 'forever', title: 'WoW: Forever', stormwind: 'stormwind' },
   { id: 'classic', title: 'Classic Era', stormwind: 'stormwind-city' },
 ];
 
-const defiasPath = `${questChainsPath}defias-brotherhood/`;
-export const chainPath = edition => `${defiasPath}${edition.id}/`;
-export const questChainPages = new Map([[questChainsPath, null], ...editions.map(edition => [chainPath(edition), edition])]);
+export const chainPath = edition => defiasChainPath(edition.id);
+export const questChainPages = new Map(editions.map(edition => [chainPath(edition), edition]));
 export const questChainPaths = [...questChainPages.keys()];
+export const questChainRedirects = new Map([
+  [questChainsPath, questHelpPath],
+  ...editions.map(edition => [`${questChainsPath}defias-brotherhood/${edition.id}/`, chainPath(edition)]),
+].flatMap(([from, to]) => [[from, to], [from.slice(0, -1), to]]));
 
 const steps = [
   [65, 'Find Wiley in Lakeshire', 'Speak to Gryan Stoutmantle at Sentinel Hill, then find Wiley the Black at the Lakeshire inn.', 'sentinel', 'lakeshire'],

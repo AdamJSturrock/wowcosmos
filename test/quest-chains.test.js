@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chainPath, defiasChain, editions, questChainPaths } from '../scripts/quest-chains.js';
+import { chainPath, defiasChain, editions, questChainPaths, questChainRedirects } from '../scripts/quest-chains.js';
 import { renderQuestChainsPage } from '../scripts/quest-chains-page.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
@@ -31,7 +31,7 @@ test('Defias chain preserves quest order across both editions with local maps', 
 });
 
 test('each edition is crawlable and every map pin points to a step on the page', () => {
-  assert.equal(questChainPaths.length, 3);
+  assert.deepEqual(questChainPaths, editions.map(chainPath));
   for (const edition of editions) {
     const html = renderQuestChainsPage(origin, edition);
     assert.ok(html.includes(`rel="canonical" href="${origin}${chainPath(edition)}"`));
@@ -43,6 +43,17 @@ test('each edition is crawlable and every map pin points to a step on the page',
     const deadminesHash = edition.id === 'classic' ? '#classic/deadmines' : '#deadmines';
     assert.ok(html.includes(`href="/atlas/retail/deadmines/${deadminesHash}"`), edition.id);
   }
-  const index = renderQuestChainsPage(origin);
-  for (const edition of editions) assert.ok(index.includes(`href="${chainPath(edition)}"`));
+});
+
+test('legacy quest-chain URLs lead to the unified hub and the same edition detail', () => {
+  for (const suffix of ['', '/']) {
+    assert.equal(questChainRedirects.get(`/quest-chains${suffix}`), '/quests/');
+    for (const edition of editions) {
+      assert.equal(
+        questChainRedirects.get(`/quest-chains/defias-brotherhood/${edition.id}${suffix}`),
+        `/quests/chains/defias-brotherhood/${edition.id}/`,
+      );
+    }
+  }
+  assert.ok(questChainPaths.every(path => !questChainRedirects.has(path)));
 });

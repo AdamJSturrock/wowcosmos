@@ -108,6 +108,8 @@ export default {
     "videos.playAria": "{title} abspielen"
   },
   "strings": {
+    "Quests": "Quests",
+    "Find quests, walkthroughs and waypoints": "Finde Quests, Anleitungen und Wegpunkte",
     "Quest Help": "Quest-Hilfe",
     "Close video player": "Videoplayer schließen",
     "No community artworks yet.": "Noch keine Werke aus der Community.",

@@ -20,7 +20,7 @@ const atlasResources = [
   ['Interactive Atlas', atlasRootPath, 'Find zones, cities and instance entrances.'],
   ['Warcraft Lore Library', libraryPath, 'Find novels and sourcebooks by era or location.'],
   ['Audio Tours', toursPath, 'Follow Warcraft stories through the places where they happened.'],
-  ['Quest help', questHelpPath, 'Find objectives, missing NPCs and help with quests that get stuck.'],
+  ['Quests', questHelpPath, 'Look up quests, follow a chain in order, or find a missing NPC.'],
   achievementResource,
   ['World of Warcraft FAQ', faqPath, 'Look up editions, travel and questing.'],
 ];
