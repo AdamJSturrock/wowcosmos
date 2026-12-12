@@ -1,11 +1,9 @@
-import { atlasNavigationUrl } from '../src/atlas-url.js';
 import { escape } from '../src/cartography.js';
 import { questHelpPath } from '../src/library-paths.js';
-import { questGuidePathFor } from '../src/quest-help-links.js';
+import { defiasFinalDrop, defiasFinalDropMap, questGuidePathFor } from '../src/quest-help-links.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
-import { questCatalogEntry } from './quest-catalog.js';
 import { chainPath, defiasChain, editions } from './quest-chains.js';
 import { defiasArt } from './quest-hub.js';
 
@@ -30,7 +28,7 @@ function renderStops(zoneId, zone, pins) {
   const points = pins.filter(pin => pin.zone === zoneId);
   return `<section class="qc-zone">
     <div class="quest-chain-zone-heading"><h3>${escape(zone.title)}</h3>
-      <a class="qc-link" href="${zone.path}">Open atlas <span aria-hidden="true">↗</span></a>
+      <a class="qc-link" href="${zone.path}">Explore zone <span aria-hidden="true">↗</span></a>
     </div>
     <ul class="qc-pin-list">${points.map(pin => {
       const steps = [...pin.steps];
@@ -44,18 +42,26 @@ function renderStops(zoneId, zone, pins) {
 
 function renderStep(step, zones, edition, count) {
   const helpPath = questGuidePathFor(step.id, edition.id);
-  const dossier = questCatalogEntry(edition.id, step.id).href;
-  const deadmines = step.indoor && atlasNavigationUrl(edition.id === 'classic' ? '#classic/deadmines' : '#deadmines', '', 'en');
+  const stops = step.points.map(point => {
+    const zone = zones[point.zone];
+    const target = point.item ? `${point.item} from ${point.name}` : point.name;
+    const coordinates = `${formatCoord(point.x)}, ${formatCoord(point.y)}`;
+    return `<li><span>${escape(point.role)}</span> <strong>${escape(target)}</strong>
+      <a href="${escape(zone.path)}?quest=${step.id}" aria-label="Show ${escape(target)} on the map in ${escape(zone.title)} at ${coordinates}">${escape(zone.title)} · ${coordinates} · Map <span aria-hidden="true">↗</span></a></li>`;
+  });
+  if (step.id === defiasFinalDrop.questId) {
+    const { item, source, location } = defiasFinalDrop;
+    stops.splice(1, 0, `<li><span>Item drop</span> <strong>${escape(item)} from ${escape(source)}</strong>
+      <a href="${escape(defiasFinalDropMap(edition.id, 'en'))}" aria-label="Show ${escape(source)} on the map in Ironclad Cove">${escape(location)} · Map <span aria-hidden="true">↗</span></a></li>`);
+  }
   return `<li class="qc-step" id="step-${step.number}" data-chain-step="${step.number}">
     <header><h3>${escape(step.title)}</h3><label data-chain-control hidden><input type="checkbox" data-chain-check="${step.number}"> Done<span class="qc-sr"> with step ${step.number}</span></label></header>
     <p>${escape(step.text)}</p>
-    <ul class="qc-stops">${step.points.map(point => `<li><span>${point.role}</span> <strong>${escape(point.name)}</strong> <a href="${zones[point.zone].path}">${escape(zones[point.zone].title)}</a> <small>${formatCoord(point.x)}, ${formatCoord(point.y)}</small></li>`).join('')}</ul>
-    <div class="quest-chain-dossier">
-      <a class="qc-link" href="${escape(dossier)}">Open quest #${step.id} in atlas</a>
+    <ul class="qc-stops">${stops.join('')}</ul>
+    ${helpPath || step.number < count ? `<div class="quest-chain-dossier">
       ${helpPath ? `<a class="qc-link" href="${escape(helpPath)}">Find the missing Defias Traitor</a>` : ''}
-      ${deadmines ? `<a class="qc-link" href="${escape(deadmines)}">Open the Deadmines map</a>` : ''}
       ${step.number < count ? `<a class="qc-link" href="#step-${step.number + 1}">Next step <span aria-hidden="true">↓</span></a>` : ''}
-    </div>
+    </div>` : ''}
   </li>`;
 }
 

@@ -29,7 +29,7 @@ const locations = {
   sentinel: 'Sentinel Hill',
   lakeshire: 'Lakeshire',
   'old-town': 'Old Town',
-  messenger: 'Messenger sighting',
+  messenger: 'Defias Messenger patrol',
   hideout: 'Defias hideout',
 };
 
@@ -57,10 +57,14 @@ export function defiasChain(edition) {
     if (previous && ![data[previous].next].flat().includes(id) && ![quest.prev].flat().includes(previous)) {
       throw new Error(`Missing ${edition.id} prerequisite for quest ${id}`);
     }
-    const points = [point(quest.s, from, 'Start')];
+    const points = [point(quest.s, from, 'Quest giver')];
     if (via) {
       const objective = quest.o.find(o => o.p);
-      points.push(point([objective.src || locations[via], objective.z, ...objective.p], via, 'Objective'));
+      const item = objective.k === 'item' ? objective.n : null;
+      points.push({
+        ...point([objective.src || locations[via], objective.z, ...objective.p], via, item ? 'Item drop' : 'Objective'),
+        item,
+      });
     }
     points.push(point(quest.e || quest.s, to, 'Turn in'));
     return { id, number: index + 1, title, text, points, indoor: id === 166 };

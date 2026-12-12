@@ -1301,6 +1301,11 @@
   white-space: nowrap;
 }
 
+.gath-qd-map-link {
+  color: #e5caff;
+  text-underline-offset: .15em;
+}
+
 .gath-qd-qty {
   color: #ffd86b;
   font-weight: 700;

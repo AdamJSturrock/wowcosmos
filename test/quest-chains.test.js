@@ -41,7 +41,24 @@ test('each edition is crawlable and every map pin points to a step on the page',
     }
     assert.match(html, /<textarea[^>]*data-waypoints readonly/);
     const deadminesHash = edition.id === 'classic' ? '#classic/deadmines' : '#deadmines';
-    assert.ok(html.includes(`href="/atlas/retail/deadmines/${deadminesHash}"`), edition.id);
+    assert.ok(html.includes(`href="/atlas/retail/deadmines/?floor=2${deadminesHash}"`), edition.id);
+  }
+});
+
+test('each quest stop opens its own map with the correct quest selected', () => {
+  for (const edition of editions) {
+    const html = renderQuestChainsPage(origin, edition);
+    const { route, zones } = defiasChain(edition);
+    for (const step of route) {
+      const start = html.indexOf(`id="step-${step.number}"`);
+      const next = html.indexOf(`id="step-${step.number + 1}"`);
+      const stepHtml = html.slice(start, next === -1 ? undefined : next);
+      for (const { zone } of step.points) {
+        assert.ok(stepHtml.includes(`href="${zones[zone].path}?quest=${step.id}"`), `${edition.id} quest ${step.id} in ${zone}`);
+      }
+    }
+    assert.match(html, /A Mysterious Message from Defias Messenger/);
+    assert.match(html, /Head of VanCleef from Edwin VanCleef/);
   }
 });
 

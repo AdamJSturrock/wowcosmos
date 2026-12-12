@@ -3,9 +3,11 @@
 // Uses authentic Blizzard World of Warcraft icons from /src/gathering/icons-atlas.webp.
 
 import { escape } from './cartography.js';
+import { atlasNavigationUrl } from './atlas-url.js';
 import { itemPageForId } from './items-data.js';
 import { tr } from './i18n.js';
-import { questGuidePathFor } from './quest-help-links.js';
+import { defiasFinalDrop, defiasFinalDropMap, questGuidePathFor } from './quest-help-links.js';
+import { atlasPath, socialDestination } from './social-catalog.js';
 import {
   GATHERING_CATEGORIES,
   GATHERING_CAT_BY_ID,
@@ -31,6 +33,7 @@ import {
   loadPoiShard,
   loadQuestShard,
   matchesPoiFilter,
+  questSharesEndpoint,
   resolveRouteGeometry,
   resolveRoutePlan,
   shardForState,
@@ -1111,6 +1114,15 @@ export function createGatheringController({
     const wayScript = formatQuestWaypoints(quest, null, zoneId => gatheringMapId(info.id, zoneId));
     const questWhUrl = wowheadUrl('quest', questId, state.edition, state.expansion);
 
+    const currentPlace = state.city || state.zone || state.region;
+    const locationLink = (zoneId, text) => {
+      const kind = mapCatalog.zoneById.has(zoneId) ? 'zone' : 'region';
+      const route = zoneId && zoneId !== currentPlace && atlasPath(kind, zoneId, state.edition, state.expansion);
+      if (!route || socialDestination(route).placeId !== zoneId) return escape(text);
+      const href = atlasNavigationUrl(route, `?quest=${questId}`);
+      return `<a class="gath-qd-map-link" href="${escape(href)}">${escape(text)} <span aria-hidden="true">↗</span></a>`;
+    };
+
     const fmtNpcRow = (roleSymbol, roleLabel, arr) => {
       if (!Array.isArray(arr) || arr.length < 4) return '';
       const npcName = arr[0];
@@ -1123,7 +1135,7 @@ export function createGatheringController({
         <span class="gath-qd-badge is-${roleSymbol === '!' ? 'start' : 'end'}">${roleSymbol}</span>
         <div class="gath-qd-step-info">
           <strong>${escape(npcName)}</strong>
-          <small>${escape(roleLabel)} · ${escape(npcZone)} (${coords})</small>
+          <small>${escape(roleLabel)} · ${locationLink(arr[1], `${npcZone} (${coords})`)}</small>
         </div>
         ${slug || npcWh ? `<div class="gath-qd-step-acts">
           ${slug ? `<button type="button" class="gath-3d-mini" data-gath-inspect-3d="${escape(slug)}" data-gath-3d-title="${escape(npcName)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D</button>` : ''}
@@ -1132,12 +1144,11 @@ export function createGatheringController({
       </div>`;
     };
 
-    const sameEnd = !Array.isArray(quest.e) || quest.e.length < 4 ||
-      (quest.s && quest.e[0] === quest.s[0] && quest.e[1] === quest.s[1]);
+    const sameEnd = questSharesEndpoint(quest);
 
     const objKindMeta = {
       kill: { label: 'Slay', cls: 'is-kill' },
-      item: { label: 'Loot', cls: 'is-item' },
+      item: { label: 'Item', cls: 'is-item' },
       obj: { label: 'Interact', cls: 'is-obj' },
       area: { label: 'Explore', cls: 'is-area' },
     };
@@ -1154,22 +1165,28 @@ export function createGatheringController({
         ${quest.o.map(obj => {
           const km = objKindMeta[obj.k] || objKindMeta.kill;
           const ptsCount = Array.isArray(obj.p) ? Math.floor(obj.p.length / 2) : 0;
-          const noCoordsLabel = (obj.k === 'area' || obj.k === 'obj') ? 'Dungeon / interior objective' : 'Required objective';
-          const subLine = obj.src && obj.src !== obj.n
-            ? `Dropped by ${obj.src} · ${ptsCount ? `${ptsCount} spawn${ptsCount === 1 ? '' : 's'} plotted` : 'Required objective'}`
-            : ptsCount
-              ? `${ptsCount} spawn${ptsCount === 1 ? '' : 's'} plotted on map`
-              : noCoordsLabel;
+          const indoorMap = Number(questId) === defiasFinalDrop.questId && obj.n === defiasFinalDrop.item
+            ? defiasFinalDropMap(info.id) : null;
+          const source = indoorMap ? defiasFinalDrop.source : obj.src;
+          const dropSource = source && source !== obj.n ? source : '';
+          const objectiveZone = obj.z || qZoneId;
+          const objectivePlace = mapCatalog.zoneById.get(objectiveZone)?.name || mapCatalog.regionById.get(objectiveZone)?.name;
+          const singlePoint = ptsCount === 1 ? ` (${(obj.p[0] / 10).toFixed(1)}, ${(obj.p[1] / 10).toFixed(1)})` : '';
+          const mapLocation = indoorMap
+            ? `<a class="gath-qd-map-link" href="${escape(indoorMap)}">${escape(defiasFinalDrop.location)} <span aria-hidden="true">↗</span></a>`
+            : ptsCount && objectivePlace ? locationLink(objectiveZone, objectivePlace + singlePoint) : '';
           const qtySuffix = obj.qty && Number(obj.qty) > 1 && !String(obj.n || '').includes(String(obj.qty))
             ? ` <span class="gath-qd-qty">×${escape(String(obj.qty))}</span>`
             : '';
           const objWhKind = obj.id != null ? objWowheadKind(obj.k) : '';
           const objWhUrl = objWhKind ? wowheadUrl(objWhKind, obj.id, state.edition, state.expansion) : '';
           return `<div class="gath-qd-obj">
-            <span class="gath-qd-tag ${km.cls}">${km.label}</span>
+            <span class="gath-qd-tag ${km.cls}">${obj.k === 'item' && dropSource ? 'Loot' : km.label}</span>
             <div class="gath-qd-step-info">
               <strong>${escape(obj.n)}${qtySuffix}</strong>
-              <small>${escape(subLine)}</small>
+              ${dropSource ? `<small>${obj.k === 'item' ? 'Dropped by' : 'Source'} ${escape(dropSource)}</small>` : ''}
+              ${mapLocation ? `<small>${mapLocation}</small>` : ''}
+              ${ptsCount > 1 ? `<small>${ptsCount} locations on map</small>` : ''}
             </div>
             ${obj.m3d || objWhUrl ? `<div class="gath-qd-step-acts">
               ${obj.m3d ? `<button type="button" class="gath-3d-mini" data-gath-inspect-3d="${escape(obj.m3d)}" data-gath-3d-title="${escape(obj.src || obj.n)}" data-gath-3d-sub="${escape(quest.n)}">◈ 3D</button>` : ''}
@@ -1178,7 +1195,8 @@ export function createGatheringController({
           </div>`;
         }).join('')}
       </div>
-    ` : !descLooksAction
+    ` : '';
+    const deliveryNote = !hasObjectives && !descLooksAction
       ? '<div class="gath-qd-note">Delivery / story quest — follow the golden ! → ? path on the map.</div>'
       : '';
 
@@ -1240,10 +1258,11 @@ export function createGatheringController({
       </div>
       <div class="gath-card-body">
         ${metaStripHtml}
-        ${storyHtml ? `<div class="gath-qd-story">${storyHtml}</div>` : ''}
-        ${showDescSummary ? `<div class="gath-qd-desc"><span class="gath-qd-desc-label">Objective</span>${escape(quest.d)}</div>` : ''}
         ${flowHtml}
         ${objectivesHtml}
+        ${showDescSummary ? `<div class="gath-qd-desc"><span class="gath-qd-desc-label">Objective</span>${escape(quest.d)}</div>` : ''}
+        ${storyHtml ? `<div class="gath-qd-story">${storyHtml}</div>` : ''}
+        ${deliveryNote}
         ${chainHtml}
       </div>
       <div class="${actionGridClass(qdActions.length)}">

@@ -34,8 +34,8 @@ function prepareCatalog({ zones, names, rows }) {
   const searchNames = names.map(normalize);
   return {
     zones: places,
-    quests: rows.map(([id, name, zone, start, end, , objectives = []]) => ({
-      id, name, nameSearch: normalize(name), zone: places[zone],
+    quests: rows.map(([id, name, zone, start, end, , objectives = [], giverZone = zone]) => ({
+      id, name, nameSearch: normalize(name), zone: places[zone], giverZone: places[giverZone],
       npc: names[start], npcSearch: [start, end, ...objectives].map(index => searchNames[index]).join(' '),
     })),
   };
@@ -63,9 +63,9 @@ function scoreQuest(quest, search, terms, numericId) {
   if (quest.nameSearch === search) return 5;
   if (quest.nameSearch.startsWith(search)) return 4;
   if (containsTerms(quest.nameSearch, terms)) return 3;
-  if (containsTerms(quest.zone.search, terms)) return 2;
+  if (containsTerms(quest.zone.search, terms) || containsTerms(quest.giverZone.search, terms)) return 2;
   if (containsTerms(quest.npcSearch, terms)) return 2;
-  return containsTerms(`${quest.nameSearch} ${quest.zone.search} ${quest.npcSearch}`, terms) ? 1 : -1;
+  return containsTerms(`${quest.nameSearch} ${quest.zone.search} ${quest.giverZone.search} ${quest.npcSearch}`, terms) ? 1 : -1;
 }
 
 function findQuests(catalogs, selection, compare) {
@@ -97,10 +97,10 @@ function renderQuest({ quest, edition }, locale, editionLabels) {
   const icon = createElement('span', 'quest-result__icon', '!');
   const arrow = createElement('span', 'quest-result__arrow', '↗');
   const body = createElement('span', 'quest-result__body');
-  const context = [quest.zone.title, quest.npc, `#${quest.id}`].filter(Boolean).join(' · ');
+  const context = [quest.giverZone.title, quest.npc, `#${quest.id}`].filter(Boolean).join(' · ');
   const label = createElement('span', 'quest-result__edition', editionLabels.get(edition));
-  const path = localizePath(quest.zone.path, locale);
-  link.href = `${path}?quest=${quest.id}${quest.zone.hash}`;
+  const path = localizePath(quest.giverZone.path, locale);
+  link.href = `${path}?quest=${quest.id}${quest.giverZone.hash}`;
   const name = createElement('span', 'quest-result__name', quest.name);
   name.lang = 'en';
   body.append(name, createElement('span', 'quest-result__context', context));

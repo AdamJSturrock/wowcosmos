@@ -13,11 +13,12 @@ test('quest catalog retains the quest names and mapped destinations for each Atl
     const source = JSON.parse(readFileSync(new URL(`../src/gathering/quests-${id}.json`, import.meta.url)));
     assert.equal(rows.length, count);
     assert.equal(rows.length, Object.keys(source.quests).length);
-    for (const [quest, name, zoneIndex, start, end] of rows) {
+    for (const [quest, name, zoneIndex, start, end, , , giverZone] of rows) {
       assert.equal(name, source.quests[quest].n);
       assert.equal(zones[zoneIndex][0], source.quests[quest].z);
       assert.equal(names[start], source.quests[quest].s?.[0] || '');
       assert.equal(names[end], source.quests[quest].e?.[0] || '');
+      if (giverZone !== undefined) assert.equal(zones[giverZone][0], source.quests[quest].s[1]);
     }
     for (const [placeId, title, path, hash] of zones) {
       const canonical = socialDestinationForPath(path);
@@ -31,6 +32,8 @@ test('quest catalog retains the quest names and mapped destinations for each Atl
 
 test('featured quests use the same locale-aware dossier links as catalog results', () => {
   assert.equal(questCatalogEntry('classic', 155).href, '/classic/eastern-kingdoms/westfall/?quest=155');
+  assert.equal(questCatalogEntry('classic', 132).href, '/classic/eastern-kingdoms/redridge-mountains/?quest=132');
+  assert.equal(questCatalogEntry('forever', 141, 'fr').href, '/fr/forever/eastern-kingdoms/elwynn-forest/stormwind/?quest=141');
   assert.equal(questCatalogEntry('forever', '4921', 'fr').href, '/fr/forever/kalimdor/the-barrens/?quest=4921');
   assert.match(questCatalogEntry('retail', 12806).href, /\?quest=12806#retail\/(?:era\/[^/]+\/)?northrend\/icecrown$/);
   assert.doesNotMatch(questCatalogEntry('tbc-wrath', 12806).href, /#/);

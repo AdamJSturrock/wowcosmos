@@ -607,7 +607,7 @@
     --quest-dossier-bottom: 10px;
     position: absolute;
     bottom: var(--quest-dossier-bottom) !important;
-    max-height: min(76%, calc(100% - var(--mux-below-bar) - var(--quest-dossier-bottom)));
+    max-height: min(44%, calc(100% - var(--mux-below-bar) - var(--quest-dossier-bottom)));
   }
   .workspace[data-mobile-clean="true"] .map-shell > .gathering-node-card.is-quest-dossier {
     --quest-dossier-bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 50px);

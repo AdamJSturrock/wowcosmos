@@ -744,6 +744,11 @@ function questPointMapId(quest, zoneId, fallbackMapId, mapIdForZone) {
   return mapIdForZone(zoneId);
 }
 
+export function questSharesEndpoint(quest) {
+  return !Array.isArray(quest.e) || quest.e.length < 4 ||
+    Boolean(quest.s && quest.e.slice(0, 4).every((part, index) => part === quest.s[index]));
+}
+
 export function formatQuestWaypoints(quest, fallbackMapId = null, mapIdForZone = () => null) {
   if (!quest) return '';
   const lines = [`-- WoWCosmos Quest: ${quest.n || 'Quest'}${quest.l ? ` (Lvl ${quest.l})` : ''}`];
@@ -1764,8 +1769,7 @@ export function createGatheringCanvasRenderer(canvas) {
     const startPt = Array.isArray(quest.s) && quest.s.length >= 4
       ? projectQuestPt(quest.s[1], quest.s[2], quest.s[3])
       : null;
-    const sameEnd = !Array.isArray(quest.e) || quest.e.length < 4 ||
-      (quest.s && quest.e[1] === quest.s[1] && Math.abs(quest.e[2] - quest.s[2]) < 6 && Math.abs(quest.e[3] - quest.s[3]) < 6);
+    const sameEnd = questSharesEndpoint(quest);
     const endRaw = sameEnd ? quest.s : quest.e;
     const endPt = sameEnd
       ? startPt
@@ -1776,6 +1780,24 @@ export function createGatheringCanvasRenderer(canvas) {
       item: { color: '#c87dff', fill: 'rgba(196, 118, 255, 0.22)', stroke: 'rgba(200, 125, 255, 0.85)', bg: '#260d36', badge: '◆' },
       obj: { color: '#5be6a0', fill: 'rgba(91, 230, 160, 0.22)', stroke: 'rgba(91, 230, 160, 0.85)', bg: '#0c2d1f', badge: '✦' },
       area: { color: '#5fd4ff', fill: 'rgba(95, 212, 255, 0.22)', stroke: 'rgba(95, 212, 255, 0.85)', bg: '#0b2533', badge: '◎' },
+    };
+
+    const drawMarkerLabel = (point, text, radius, border) => {
+      ctx.font = '600 11px "DM Sans", system-ui, sans-serif';
+      const labelWidth = Math.round(ctx.measureText(text).width + 14);
+      const left = Math.min(Math.max(point.sx - labelWidth / 2, 8), width - labelWidth - 8);
+      const top = Math.max(8, point.sy - radius - 24);
+      ctx.fillStyle = 'rgba(14, 11, 22, 0.94)';
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(left, top, labelWidth, 20, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff3cf';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, left + 7, top + 10.5);
     };
 
     // Project all objective spawn points & compute per-objective centroids for flow arrows
@@ -1915,6 +1937,9 @@ export function createGatheringCanvasRenderer(canvas) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(style.badge, pt.sx, pt.sy + 0.5);
+      if (obj.k === 'item' && obj.src && (obj.p.length === 2 || isHot)) {
+        drawMarkerLabel(pt, obj.src, rad, style.color);
+      }
       ctx.restore();
 
       lastHits.push({
@@ -1966,25 +1991,7 @@ export function createGatheringCanvasRenderer(canvas) {
       ctx.textBaseline = 'middle';
       ctx.fillText(symbol, pt.sx, pt.sy + 0.8);
 
-      // Compact floating label above starter/turn-in
-      if (labelText) {
-        ctx.font = '600 11px "DM Sans", system-ui, sans-serif';
-        const tw = ctx.measureText(labelText).width;
-        const pw = Math.round(tw + 14);
-        const ph = 20;
-        const px = Math.min(Math.max(pt.sx - pw / 2, 8), width - pw - 8);
-        const py = Math.max(8, pt.sy - rad - 24);
-        ctx.fillStyle = 'rgba(14, 11, 22, 0.94)';
-        ctx.strokeStyle = 'rgba(255, 216, 77, 0.82)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(px, py, pw, ph, 10);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fff3cf';
-        ctx.textAlign = 'left';
-        ctx.fillText(labelText, px + 7, py + ph / 2 + 0.5);
-      }
+      drawMarkerLabel(pt, labelText, rad, 'rgba(255, 216, 77, 0.82)');
       ctx.restore();
 
       lastHits.push({

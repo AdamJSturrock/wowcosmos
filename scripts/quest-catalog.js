@@ -44,6 +44,15 @@ function buildCatalogs() {
     const { quests } = JSON.parse(readFileSync(url, 'utf8'));
     const zones = [];
     const zoneIndices = new Map();
+    const zoneIndex = zoneId => {
+      if (!zoneIndices.has(zoneId)) {
+        const route = routes.get(`${id}/${zoneId}`);
+        if (!route) return undefined;
+        zoneIndices.set(zoneId, zones.length);
+        zones.push([zoneId, route.title, route.path, route.hash]);
+      }
+      return zoneIndices.get(zoneId);
+    };
     const names = [];
     const nameIndices = new Map();
     const npcIndex = (name = '') => {
@@ -54,21 +63,19 @@ function buildCatalogs() {
       return nameIndices.get(name);
     };
     const rows = Object.entries(quests).map(([questId, quest]) => {
-      if (!zoneIndices.has(quest.z)) {
-        const route = routes.get(`${id}/${quest.z}`);
-        if (!route) throw new Error(`No ${id} atlas route for quest ${questId} in ${quest.z}`);
-        zoneIndices.set(quest.z, zones.length);
-        zones.push([quest.z, route.title, route.path, route.hash]);
-      }
+      const primaryZone = zoneIndex(quest.z);
+      if (primaryZone === undefined) throw new Error(`No ${id} atlas route for quest ${questId} in ${quest.z}`);
+      const giverZone = quest.s?.[1] && quest.s[1] !== quest.z ? zoneIndex(quest.s[1]) : undefined;
       const objectives = new Set();
       for (const { k, n, src } of quest.o || []) {
         if (typeof src === 'string' && src) objectives.add(src);
         if ((k === 'kill' || k === 'obj') && n) objectives.add(n);
       }
       return [
-        Number(questId), quest.n, zoneIndices.get(quest.z),
+        Number(questId), quest.n, primaryZone,
         npcIndex(quest.s?.[0]), npcIndex(quest.e?.[0]), quest.r || 0,
-        ...(objectives.size ? [[...objectives].map(npcIndex)] : []),
+        ...(objectives.size || giverZone !== undefined ? [[...objectives].map(npcIndex)] : []),
+        ...(giverZone !== undefined ? [giverZone] : []),
       ];
     });
     catalogs.set(id, { zones, names, rows });
@@ -85,10 +92,11 @@ export function questCatalogEntry(edition, questId, locale = 'en') {
   const catalog = catalogs.get(edition);
   const row = catalog?.rows.find(([id]) => id === Number(questId));
   if (!row) return null;
-  const [id, name, zoneIndex, start, , level] = row;
-  const [zoneId, zone, path, hash] = catalog.zones[zoneIndex];
+  const [id, name, zoneIndex, start, , level, , giverZone = zoneIndex] = row;
+  const [zoneId, zone] = catalog.zones[zoneIndex];
+  const [, giverLocation, path, hash] = catalog.zones[giverZone];
   return {
-    id, name, edition, zone, zoneId, npc: catalog.names[start], level,
+    id, name, edition, zone, zoneId, giverLocation, npc: catalog.names[start], level,
     href: `${localizePath(path, locale)}?quest=${id}${hash}`,
   };
 }

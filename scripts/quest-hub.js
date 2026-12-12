@@ -204,10 +204,10 @@ export function questHubLinks(locale) {
 
 function renderStarterQuests(locale, editionList) {
   return starterQuests.map(([edition, id]) => questCatalogEntry(edition, id, locale)).filter(Boolean)
-    .map(({ id, name, zone, npc, edition, href }) => `
+    .map(({ id, name, giverLocation, npc, edition, href }) => `
     <li class="quest-result"><a class="quest-result__link" href="${escape(href)}">
       <span class="quest-result__icon" aria-hidden="true">!</span>
-      <span class="quest-result__body"><span class="quest-result__name" lang="en">${escape(name)}</span><span class="quest-result__context">${escape([zone, npc, `#${id}`].filter(Boolean).join(' · '))}</span></span>
+      <span class="quest-result__body"><span class="quest-result__name" lang="en">${escape(name)}</span><span class="quest-result__context">${escape([giverLocation, npc, `#${id}`].filter(Boolean).join(' · '))}</span></span>
       <span class="quest-result__edition">${escape(editionList.find(item => item.id === edition).title)}</span>
       <span class="quest-result__arrow" aria-hidden="true">↗</span>
     </a></li>`).join('');

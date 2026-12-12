@@ -1,7 +1,20 @@
+import { atlasNavigationUrl } from './atlas-url.js';
 import { localizePath } from './i18n.js';
 import { questHelpPath } from './library-paths.js';
 
 export { questHelpPath };
+
+export const defiasFinalDrop = {
+  questId: 166,
+  item: 'Head of VanCleef',
+  source: 'Edwin VanCleef',
+  location: 'The Deadmines · Ironclad Cove',
+};
+
+export function defiasFinalDropMap(edition, locale) {
+  if (edition !== 'classic' && edition !== 'forever') return null;
+  return atlasNavigationUrl(edition === 'classic' ? '#classic/deadmines' : '#deadmines', '?floor=2', locale);
+}
 
 export const questGuides = [
   {
