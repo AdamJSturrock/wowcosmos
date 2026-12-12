@@ -17,6 +17,7 @@ import { questHelpPath, questHelpPaths } from './quest-help-content.js';
 import {
   addonPath,
   bossQuizPath,
+  bossQuizPartyPath,
   communityPath,
   dataAtlasPath,
   expansionsPath,
@@ -58,6 +59,7 @@ function canonicalPaths() {
     ...canonicalSocialEntries().map(socialPath),
     playPath,
     bossQuizPath,
+    bossQuizPartyPath,
     spacePath,
     addonPath,
     ...tourPaths,

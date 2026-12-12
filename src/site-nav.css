@@ -1,3 +1,5 @@
+@import "./search-dialog.css";
+
 /* ── Shared Site Masthead & Responsive Navigation ──────────────────────── */
 .site-masthead {
   --nav-text: #eee8f7;

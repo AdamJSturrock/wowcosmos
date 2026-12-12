@@ -51,6 +51,8 @@ import { policyPages, renderPolicyPage } from './policy-pages.js';
 import { renderLandingCard, renderLibraryCard, renderSectionCard, renderSocialCard, renderTourCard, sectionSocialCards } from './render-social-card.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { siteDiscovery } from './site-discovery.js';
+import { buildSearchIndexes } from './build-search-index.js';
+import { renderSearchPage, searchPath } from './search-page.js';
 import { legacyAtlasPaths, productionOrigin, renderSocialPage, socialCards } from './social-pages.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 import { atlasRedirectManifest } from '../server/atlas-redirect.js';
@@ -297,6 +299,13 @@ await Promise.all([
     '/*/models/embed/*',
     '  Content-Security-Policy: frame-ancestors *',
     '',
+    '/search-thumbnails/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/search-index/*',
+    '  Cache-Control: public, max-age=300',
+    '  X-Robots-Tag: noindex',
+    '',
     '/covers/*',
     '  Cache-Control: public, max-age=604800',
     '',
@@ -361,6 +370,9 @@ for (const locale of LOCALES) {
   const homeDir = new URL(localizePath('/', locale).slice(1), output);
   if (locale !== 'en') await mkdir(homeDir, { recursive: true });
   await writeFile(new URL('index.html', homeDir), renderHomePage(origin, locale, optimizedCovers));
+  const searchDirectory = new URL(localizePath(searchPath, locale).slice(1), output);
+  await mkdir(searchDirectory, { recursive: true });
+  await writeFile(new URL('index.html', searchDirectory), renderSearchPage(locale));
 
   await Promise.all(loreVideos.map(async video => {
     const watchDir = new URL(videoWatchPath(video.id, locale).slice(1), output);
@@ -408,6 +420,8 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     await writeFile(new URL(path.slice(1), output), buffer);
   }
 }));
+const searchCounts = await buildSearchIndexes(output, origin);
+console.log(`Built search indexes (${Object.entries(searchCounts).map(([locale, count]) => `${locale}: ${count}`).join(', ')}).`);
 const verified = await verifyDist(output);
 await atomicPublishDist(output, finalOutput);
 published = true;

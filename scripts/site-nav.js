@@ -1,5 +1,7 @@
 import { archivesPath } from '../src/archives-catalog.js';
 import { escape } from '../src/cartography.js';
+import { searchCopy } from '../src/search-copy.js';
+import { renderSearchDialog } from './search-dialog.js';
 import { DEFAULT_LOCALE, localizePath, renderLanguageSwitcher, tr } from '../src/i18n.js';
 import {
   addonPath,
@@ -301,6 +303,11 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
         <ul id="site-nav-menu" class="site-nav-menu" popover="auto">
           ${itemsHtml}
         </ul>
+        <a class="site-search-trigger" data-site-search href="${escape(localizePath('/search/', locale))}" aria-label="${escape(searchCopy(locale).title)}" title="${escape(searchCopy(locale).title)}"${page === 'Search' ? ' aria-current="page"' : ''}>
+          <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.6 12.6 4 4"/></svg>
+          <span data-search-label>${escape(searchCopy(locale).search)}</span>
+          <kbd data-search-shortcut aria-hidden="true"></kbd>
+        </a>
         <button
           type="button"
           class="site-report-issue-btn"
@@ -318,5 +325,6 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
         ${localized ? renderLanguageSwitcher({ basePath, locale, variant: 'catalogue' }) : ''}
       </nav>
     </div>
-  </header>`;
+  </header>
+  ${renderSearchDialog(locale)}`;
 }

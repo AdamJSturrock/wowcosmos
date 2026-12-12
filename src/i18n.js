@@ -87,6 +87,7 @@ export function localizePath(path = '/', locale = activeLocale) {
 // Public state that each page knows how to restore after a language change.
 // Do not forward unrelated parameters, session credentials, or tracking data.
 const languagePageParams = {
+  '/search/': ['q', 'type', 'sort'],
   '/library/': ['q', 'category', 'group', 'sort', 'shelf'],
   '/videos/': ['q', 'creator', 'topic', 'group'],
   '/gallery/': ['q', 'source', 'type'],

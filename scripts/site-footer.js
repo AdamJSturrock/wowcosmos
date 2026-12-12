@@ -1,6 +1,7 @@
 import { archivesPath } from '../src/archives-catalog.js';
 import { atlasNavigationUrl } from '../src/atlas-url.js';
 import { escape } from '../src/cartography.js';
+import { searchCopy } from '../src/search-copy.js';
 import { DEFAULT_LOCALE, localizePath, tr } from '../src/i18n.js';
 import {
   addonPath,
@@ -154,6 +155,7 @@ export function renderSiteFooter({
           ${link('Store', storePath)}
           <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${translate('Report an issue')}</button>
           <nav aria-label="${translate('Site policies')}">
+            ${link(searchCopy(locale).title, '/search/')}
             ${link('Terms', '/terms/')}
             ${link('Privacy', '/privacy/')}
             ${link('Analytics settings', '/privacy/#analytics')}

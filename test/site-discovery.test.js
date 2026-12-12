@@ -20,7 +20,7 @@ import { archivePaths, archiveWorkPath, archiveWorks } from '../src/archives-cat
 import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import { questHelpPaths } from '../src/quest-help-links.js';
 import {
-  addonPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
+  addonPath, bossQuizPath, bossQuizPartyPath, communityPath, dataAtlasPath, faqPath, galleryPath, merchandisePath, modelsEmbedDocsPath, modelsPath,
   playPath, spacePath, storeDigitalPath, storePath, triviaPath, videosPath, videoWatchPath,
 } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
@@ -44,7 +44,7 @@ test('the sitemap index references every per-language sitemap with all canonical
   assert.doesNotMatch(index, /<lastmod\b/);
 
   const basePaths = [
-    '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, spacePath, addonPath,
+    '/', ...canonicalSocialEntries().map(socialPath), playPath, bossQuizPath, bossQuizPartyPath, spacePath, addonPath,
     ...tourPaths, galleryPath, modelsPath, modelsEmbedDocsPath, ...libraryPaths, videosPath,
     ...loreVideos.map(video => videoWatchPath(video.id)), merchandisePath, storePath, storeDigitalPath,
     communityPath, ...archivePaths, ...questHelpPaths, '/terms/', '/privacy/',

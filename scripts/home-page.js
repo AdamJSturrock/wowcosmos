@@ -269,7 +269,7 @@ export function renderHomePage(origin = productionOrigin, locale = DEFAULT_LOCAL
           '@type': 'SearchAction',
           target: {
             '@type': 'EntryPoint',
-            urlTemplate: `${new URL(locLibrary, origin).href}?q={search_term_string}`,
+            urlTemplate: `${new URL(localizePath('/search/', locale), origin).href}?q={search_term_string}`,
           },
           'query-input': 'required name=search_term_string',
         },

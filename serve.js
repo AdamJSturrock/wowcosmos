@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { loadAllLocales, localeFromPath, stripLocalePrefix } from './src/i18n.js';
+import { loadAllLocales, localeFromPath, localizePath, stripLocalePrefix } from './src/i18n.js';
 import { audioResponse } from './server/audio-response.js';
 import { atlasRedirect, legacyAtlasKey, siteAliasPath } from './server/atlas-redirect.js';
 import { CASC_API_RE, handleCascProxyRequest } from './server/casc-proxy.js';
@@ -62,6 +62,7 @@ import {
 } from './src/library-paths.js';
 import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
+import { renderSearchPage, searchPath } from './scripts/search-page.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
 await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio']);
@@ -199,6 +200,26 @@ async function handleRequest(request, response) {
     : `http://127.0.0.1:${request.socket.localPort}`;
   const url = new URL(request.url, localOrigin);
   const path = url.pathname;
+  if (/^\/search-thumbnails\/[a-f0-9]{24}\.webp$/.test(path)) {
+    try {
+      const image = await readFile(new URL(`dist${path}`, root));
+      response.writeHead(200, { 'Content-Type': contentTypes.webp, 'Cache-Control': 'public, max-age=31536000, immutable' }).end(image);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      response.writeHead(404).end();
+    }
+    return;
+  }
+  if (/^\/search-index\/(en|fr|de|es|it)\.json$/.test(path)) {
+    try {
+      const index = await readFile(new URL(`dist${path}`, root));
+      response.writeHead(200, { 'Content-Type': contentTypes.json, 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-cache' }).end(index);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      response.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Run npm run build to generate the search index.');
+    }
+    return;
+  }
   // This module is generated in memory locally. A static lookup would return 404.
   if (path === libraryIndexPath) {
     response.writeHead(200, { 'Content-Type': contentTypes.js, 'Cache-Control': 'no-cache' }).end(renderLibraryIndex());
@@ -427,6 +448,13 @@ async function handleRequest(request, response) {
         return;
       }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestHelpPage(policyPath, origin, locale));
+    } else if (policyPath === searchPath) {
+      const canonicalPath = localizePath(searchPath, locale);
+      if (path !== canonicalPath) {
+        response.writeHead(308, { Location: canonicalPath + url.search }).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderSearchPage(locale));
     } else if (path === faqPath || path === faqPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
     } else if (path === basePath && itemPaths.includes(policyPath)) {
