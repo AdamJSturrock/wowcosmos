@@ -41,7 +41,7 @@ export function itemLootShards() {
         const splitChart = splitChartForInstanceFloor(instance.id, boss.floor);
         const href = maps.get(splitChart) || map;
         encounterIndex.set(encounterKey, encounters.length);
-        encounters.push([instance.name, boss.name, floor || '', href, bossIdToSlug.get(String(boss.id)) || '']);
+        encounters.push([instance.name, boss.name, floor || '', href, bossIdToSlug.get(String(boss.id)) || '', [], boss.id]);
         lootByEncounter.push(new Set());
       }
       const index = encounterIndex.get(encounterKey);
@@ -77,7 +77,7 @@ export function itemLootShards() {
       distinct.push(entry);
       if (distinct.length === 7) break;
     }
-    encounters[index].push(distinct);
+    encounters[index][5] = distinct;
   }
 
   const buckets = new Map();

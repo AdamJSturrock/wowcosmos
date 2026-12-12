@@ -13,6 +13,32 @@ export const FACT_CHECKS = [
   '“My brass scribe just flagged a missing tooltip. Have you tried turning the Azeroth globe off and on again?”',
 ];
 
+const reportIntro = 'Spotted a lore retcon, misplaced raid pin, broken portal, or missing 3D shoulder pad? Step up to the mic and file an issue on GitHub so we can fix it.';
+const correctionIntro = 'Copy the page, record, and game edition for a correction.';
+const correctionContexts = new WeakMap();
+const contextValue = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
+const locationKeys = ['edition', 'boss', 'floor', 'quest', 'difficulty'];
+
+export function formatCorrectionDetails(href, { entity, edition } = {}) {
+  if (!contextValue.test(entity || '')) return '';
+  const current = new URL(href);
+  if (!['https:', 'http:'].includes(current.protocol)) return '';
+  const page = new URL(current.origin);
+  page.pathname = current.pathname;
+  for (const key of locationKeys) {
+    const value = current.searchParams.get(key);
+    if (contextValue.test(value || '')) page.searchParams.set(key, value);
+  }
+  if (contextValue.test(current.hash.slice(1))) page.hash = current.hash;
+  return [
+    `Page: ${page.href}`,
+    `Record: ${entity}`,
+    contextValue.test(edition || '') && `Edition: ${edition}`,
+    '',
+    'What should change?',
+  ].filter(line => line !== false).join('\n');
+}
+
 let supportsDisplayTransition;
 function canTransitionDisplay() {
   if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
@@ -119,7 +145,7 @@ export function createReportIssueDialog(doc = document) {
       <div class="ri-copy-col">
         <p class="ri-kicker"><span class="ri-kicker-dot" aria-hidden="true"></span>Wildhammer Fact-Check Desk</p>
         <h2 id="report-issue-title">Channel Your Inner Red Shirt Guy</h2>
-        <p class="ri-lead">Spotted a lore retcon, misplaced raid pin, broken portal, or missing 3D shoulder pad? Step up to the mic and file an issue on GitHub so we can fix it.</p>
+        <p class="ri-lead" data-ri-intro>${reportIntro}</p>
 
         <div class="ri-quote-box" role="status" aria-live="polite">
           <span class="ri-quote-meta" data-ri-quote-meta>Fact-Checker’s Note #1</span>
@@ -139,6 +165,7 @@ export function createReportIssueDialog(doc = document) {
         <div class="ri-actions">
           <a
             class="ri-primary-btn"
+            data-ri-public-issue
             href="${GITHUB_NEW_ISSUE_URL}"
             target="_blank"
             rel="noopener noreferrer"
@@ -165,7 +192,7 @@ export function createReportIssueDialog(doc = document) {
           </span>
           <button type="button" class="ri-copy-btn" data-ri-copy>Copy link</button>
         </div>
-        <input class="ri-link-fallback" type="text" readonly aria-label="Page link" data-ri-link-fallback hidden>
+        <textarea class="ri-link-fallback" readonly aria-label="Text to copy" data-ri-link-fallback hidden></textarea>
         <div class="ri-status" data-ri-copy-status role="status"></div>
       </div>
     </div>
@@ -229,32 +256,37 @@ export function createReportIssueDialog(doc = document) {
 
   let copyResetTimer;
   copyBtn?.addEventListener('click', async () => {
-    const url = typeof window !== 'undefined' ? window.location.href : '';
-    if (!url) return;
+    const context = correctionContexts.get(dialog);
+    const text = context || (typeof window !== 'undefined' ? window.location.href : '');
+    if (!text) return;
     copyStatus.textContent = '';
     let copied = false;
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(text);
         copied = true;
       } else {
-        copied = copyTextFallback(url);
+        copied = copyTextFallback(text);
       }
     } catch {
-      copied = copyTextFallback(url);
+      copied = copyTextFallback(text);
     }
-    if (!dialog.open) return;
+    if (!dialog.open || correctionContexts.get(dialog) !== context) return;
     copyBtn.textContent = copied ? 'Copied!' : 'Copy failed';
     fallbackLink.hidden = copied;
     if (!copied) {
-      fallbackLink.value = url;
+      fallbackLink.value = text;
       fallbackLink.focus();
       fallbackLink.select();
     }
-    copyStatus.textContent = copied ? 'Link copied.' : 'Copy failed. You can copy the link from the text field.';
+    copyStatus.textContent = copied ? (context ? 'Correction details copied.' : 'Link copied.')
+      : (context ? 'Copy failed. You can copy the details from the text field.'
+        : 'Copy failed. You can copy the link from the text field.');
     clearTimeout(copyResetTimer);
     copyResetTimer = setTimeout(() => {
-      copyBtn.textContent = 'Copy link';
+      if (correctionContexts.get(dialog) === context) {
+        copyBtn.textContent = context ? 'Copy correction details' : 'Copy link';
+      }
     }, 1800);
   });
 
@@ -307,7 +339,7 @@ export function createReportIssueDialog(doc = document) {
   return dialog;
 }
 
-export async function openReportIssueModal() {
+export async function openReportIssueModal(context) {
   if (typeof document === 'undefined' || !document.body) return null;
 
   await ensureStylesheet();
@@ -319,6 +351,19 @@ export async function openReportIssueModal() {
   }
 
   const dialog = createReportIssueDialog(document);
+  const details = context && typeof window !== 'undefined' ? formatCorrectionDetails(window.location.href, context) : '';
+  if (details) correctionContexts.set(dialog, details);
+  else correctionContexts.delete(dialog);
+  const publicIssue = dialog.querySelector('[data-ri-public-issue]');
+  if (publicIssue) publicIssue.hidden = Boolean(details);
+  const intro = dialog.querySelector('[data-ri-intro]');
+  if (intro) intro.textContent = details ? correctionIntro : reportIntro;
+  const copy = dialog.querySelector('[data-ri-copy]');
+  if (copy) copy.textContent = details ? 'Copy correction details' : 'Copy link';
+  const status = dialog.querySelector('[data-ri-copy-status]');
+  if (status) status.textContent = '';
+  const fallback = dialog.querySelector('[data-ri-link-fallback]');
+  if (fallback) fallback.hidden = true;
   const coordEl = dialog.querySelector('[data-ri-coord]');
   if (coordEl && typeof window !== 'undefined') {
     const loc = `${window.location.pathname}${window.location.search}${window.location.hash}` || '/';
@@ -350,7 +395,10 @@ export function initReportIssueModal() {
     if (parentPopover) {
       try { parentPopover.hidePopover?.(); } catch {}
     }
-    openReportIssueModal();
+    openReportIssueModal({
+      entity: trigger.dataset?.correctionEntity,
+      edition: trigger.dataset?.correctionEdition,
+    });
   });
 
   if (typeof window !== 'undefined') {

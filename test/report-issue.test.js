@@ -5,7 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
-  createReportIssueDialog, FACT_CHECKS, GITHUB_NEW_ISSUE_URL, initReportIssueModal, openReportIssueModal,
+  createReportIssueDialog, FACT_CHECKS, formatCorrectionDetails, GITHUB_NEW_ISSUE_URL, initReportIssueModal, openReportIssueModal,
 } from '../src/report-issue.js';
 import { renderHomePage } from '../scripts/home-page.js';
 import { renderNotFoundPage } from '../scripts/not-found-page.js';
@@ -218,3 +218,15 @@ function setGlobals(t, globals) {
     Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
   }
 }
+
+test('contextual corrections copy only the active route and known entity fields', () => {
+  const url = 'https://wowcosmos.com/atlas/retail/deadmines/?boss=49&access=secret&floor=1#encounters';
+  const details = formatCorrectionDetails(url, { entity: 'boss-49', edition: 'retail' });
+  assert.ok(details.includes('/deadmines/?boss=49&floor=1#encounters'));
+  assert.match(details, /Record: boss-49/);
+  assert.match(details, /Edition: retail/);
+  assert.doesNotMatch(details, /access|secret/);
+  assert.equal(formatCorrectionDetails(url, { entity: 'invalid record' }), '');
+  assert.match(formatCorrectionDetails('https://wowcosmos.com//public.example/', { entity: 'boss-49' }),
+    /^Page: https:[/][/]wowcosmos[.]com[/][/]/);
+});

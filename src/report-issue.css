@@ -541,3 +541,5 @@
     width: 100%;
   }
 }
+
+.ri-primary-btn[hidden] { display: none; }
