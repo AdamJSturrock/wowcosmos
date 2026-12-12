@@ -103,6 +103,11 @@ test('atlas, addon and directory links reach the intended page in every language
     assert.ok(footer.includes('href="/faq/" lang="en" hreflang="en"'));
     assert.ok(footer.includes('href="/guides/" lang="en" hreflang="en"'));
     assert.ok(footer.includes('href="/guides/field-guide/" lang="en" hreflang="en"'));
+    for (const englishPath of ['/items/', '/quest-chains/', '/trivia/', '/news/']) {
+      assert.ok(footer.includes(`href="${englishPath}" lang="en" hreflang="en"`));
+    }
+    assert.ok(footer.includes(`href="${localizePath('/midnight/', locale)}"`));
+    assert.ok(footer.includes(`href="${localizePath('/atlas/?sv=ek-stormwind-gates#retail/world', locale)}"`));
     assert.ok(footer.includes(`href="${localizePath('/tours/arthas-menethil/', locale)}"`));
     assert.ok(footer.includes(`href="${localizePath('/privacy/', locale)}#analytics"`));
 

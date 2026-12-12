@@ -78,7 +78,7 @@
 }
 
 .site-footer-group a,
-.site-footer-group .footer-report-issue,
+.site-footer-utilities > :is(a, .footer-report-issue),
 .site-footer-utilities nav a {
   display: inline-flex;
   min-height: 32px;
@@ -90,7 +90,8 @@
   overflow-wrap: anywhere;
 }
 
-.site-footer-group :is(a, .footer-report-issue):is(:hover, :focus-visible),
+.site-footer-group a:is(:hover, :focus-visible),
+.site-footer-utilities > :is(a, .footer-report-issue):is(:hover, :focus-visible),
 .site-footer-utilities nav a:is(:hover, :focus-visible) {
   color: #ffe5b8;
   text-decoration: underline;
@@ -148,7 +149,7 @@
   }
 
   .site-footer-group a,
-  .site-footer-group .footer-report-issue,
+  .site-footer-utilities > :is(a, .footer-report-issue),
   .site-footer-utilities nav a {
     min-height: 36px;
   }
