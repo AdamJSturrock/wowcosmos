@@ -12,11 +12,27 @@ function links(entries) {
   return entries.map(([label, href]) => `<li><a href="${escape(href)}">${escape(label)}</a></li>`).join('');
 }
 
-function renderAnswer({ id, question, answer, terms, explore, actions }) {
+function renderAnswerDetails({ heading, intro, table, notes }) {
+  return `<details class="faq-answer-depth">
+    <summary>${escape(heading)}</summary>
+    <p>${escape(intro)}</p>
+    <div class="faq-table-wrap" tabindex="0" role="region" aria-label="${escape(table.caption)}">
+      <table>
+        <caption>${escape(table.caption)}</caption>
+        <thead><tr>${table.columns.map(column => `<th scope="col">${escape(column)}</th>`).join('')}</tr></thead>
+        <tbody>${table.rows.map(({ label, href, cells }) => `<tr><th scope="row"><a href="${escape(href)}">${escape(label)}</a></th>${cells.map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>
+    ${notes.map(note => `<p>${escape(note)}</p>`).join('')}
+  </details>`;
+}
+
+function renderAnswer({ id, question, answer, terms, explore, actions, details }) {
   return `<details class="faq-answer" id="${escape(id)}" data-faq-answer data-terms="${escape(terms)}">
     <summary>${escape(question)}</summary>
     <div class="faq-answer-copy">
       <p data-faq-text>${escape(answer)}</p>
+      ${details ? renderAnswerDetails(details) : ''}
       ${explore?.length ? `<ul class="faq-explore" aria-label="Explore on WoWCosmos">${links(explore)}</ul>` : ''}
       ${actions?.length ? `<ul class="faq-explore" aria-label="Related actions">${links(actions)}</ul>` : ''}
       <a class="faq-permalink" href="#${escape(id)}">Link to this answer</a>
@@ -52,7 +68,7 @@ export function renderFaqPage(origin) {
             <label for="faq-query">Search questions</label>
             <div class="faq-search-field">
               ${brandIcon('search', { size: 20 })}
-              <input type="search" id="faq-query" placeholder="Try Chromie, /way or Westfall" autocomplete="off" aria-controls="faq-questions">
+              <input type="search" id="faq-query" placeholder="Try Forever subscription, Outland size or /way" autocomplete="off" aria-controls="faq-questions">
             </div>
           </div>
         </div>

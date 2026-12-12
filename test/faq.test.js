@@ -6,7 +6,7 @@ import { itemPaths } from '../scripts/items-page.js';
 import { renderSiteHeader } from '../scripts/site-nav.js';
 import { escape } from '../src/cartography.js';
 import { faqSearchWords } from '../src/faq.js';
-import { faqPath } from '../src/library-paths.js';
+import { bookPath, faqPath, storePath } from '../src/library-paths.js';
 import { canonicalModelEntries } from '../src/model-slugs.js';
 import { canonicalSocialEntries, socialPath } from '../src/social-catalog.js';
 
@@ -16,6 +16,8 @@ test('every FAQ answer is present in the HTML with a stable link and valid atlas
   const canonicalPaths = new Set([
     faqPath,
     '/atlas/',
+    storePath,
+    bookPath('chronicle-volume-1'),
     ...itemPaths,
     ...canonicalSocialEntries().map(socialPath),
     ...canonicalModelEntries.map(entry => `/models/${entry.slug}/`),
@@ -25,7 +27,7 @@ test('every FAQ answer is present in the HTML with a stable link and valid atlas
   assert.ok(html.includes(`rel="canonical" href="${origin}${faqPath}"`));
   assert.ok(html.includes('src="/src/faq.js"'));
   assert.doesNotMatch(html, /class="faq-sources"|aria-label="Sources"/);
-  for (const { id, category, question, answer, explore = [], actions = [] } of faqAnswers) {
+  for (const { id, category, question, answer, explore = [], actions = [], details } of faqAnswers) {
     assert.ok(faqCategories.some(group => group.id === category), category);
     assert.ok(html.includes(`id="${id}" data-faq-answer`), id);
     assert.ok(html.includes(`href="#${id}"`), id);
@@ -35,7 +37,12 @@ test('every FAQ answer is present in the HTML with a stable link and valid atlas
       assert.equal(new URL(href).protocol, 'https:');
       assert.ok(html.includes(`href="${escape(href)}"`), label);
     }
-    for (const [, href] of explore) {
+    if (details) {
+      assert.ok(html.includes(`<summary>${escape(details.heading)}</summary>`));
+      assert.ok(details.table.rows.length >= 12);
+    }
+    const related = [...explore, ...(details?.table.rows.map(row => [row.label, row.href]) || [])];
+    for (const [, href] of related) {
       const url = new URL(href, origin);
       assert.equal(url.origin, origin);
       assert.ok(canonicalPaths.has(url.pathname), href);
