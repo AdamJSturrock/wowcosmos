@@ -15,6 +15,8 @@ import { expansionReleasePaths, renderExpansionReleasePage } from './expansion-p
 import { renderFaqPage } from './faq-page.js';
 import { questHelpPaths } from './quest-help-content.js';
 import { renderQuestHelpPage } from './quest-help-page.js';
+import { questChainPages } from './quest-chains.js';
+import { renderQuestChainsPage } from './quest-chains-page.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { renderGuidesPage } from './guides-page.js';
 import { itemPaths, renderItemsPage } from './items-page.js';
@@ -179,6 +181,12 @@ for (const [path, render] of [[faqPath, renderFaqPage], [triviaPath, renderTrivi
   await mkdir(directory, { recursive: true });
   await writeFile(new URL('index.html', directory), render(origin));
 }
+
+await Promise.all([...questChainPages].map(async ([path, edition]) => {
+  const directory = new URL(path.slice(1), output);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL('index.html', directory), renderQuestChainsPage(origin, edition));
+}));
 
 await Promise.all([...guideRoutes.keys()].map(async path => {
   const directory = new URL(path.slice(1), output);

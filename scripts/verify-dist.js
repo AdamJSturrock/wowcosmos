@@ -9,6 +9,7 @@ import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
+import { questChainPaths } from './quest-chains.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemPaths } from './items-page.js';
 import { itemLootShards } from './item-loot-page.js';
@@ -37,10 +38,15 @@ export function expectedDistPaths() {
     '/src/quest-help.js',
     '/src/quest-help-links.js',
     ...LOCALES.flatMap(locale => questHelpPaths.map(path => `${localizePath(path, locale)}index.html`)),
+    ...questChainPaths.map(path => `${path}index.html`),
+    '/src/quest-chains.css',
+    '/src/quest-chains.js',
     '/src/guides.css',
     '/src/guides.js',
     '/src/guide-class-chooser.css',
     '/src/guide-class-chooser.js',
+    '/src/rogue-talent-planner.css',
+    '/src/rogue-talent-planner.js',
     '/src/guide-links.js',
     ...[...guideRoutes.keys()].map(path => `${path}index.html`),
     ...[...itemPaths, ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),

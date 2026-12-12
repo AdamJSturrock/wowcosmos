@@ -2,28 +2,35 @@ export const retailGuides = [
   {
     slug: 'midnight',
     title: 'WoW Midnight expansion guide',
-    summary: 'Follow the Midnight campaign from Silvermoon to Voidstorm, unlock the Haranir, and choose an endgame path that fits how you play.',
+    summary: 'Start Midnight at level 80, follow the campaign from Silvermoon to Voidstorm, and find the endgame activities you want to unlock.',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Accept Midnight from the Image of Lady Liadrin.',
+      'Use the Silvermoon scouting map to choose your first campaign branch.',
+      'Prioritize Harandar if you want to create a Haranir.',
+      'Pick an endgame activity and check its unlock in the Adventure Guide.',
+    ],
     sections: [
       {
-        heading: 'Start in Eversong Woods',
+        heading: 'Defend the Sunwell and reach Silvermoon',
         paragraphs: [
-          'Midnight takes Retail characters to level 90 and centers on the defense of Quel’Thalas. Start the campaign in Eversong Woods and use Silvermoon as your return point for services. Both factions can use the shared parts of the city. Alliance characters should follow the map and posted boundaries when navigating the capital.',
-          'After Eversong, complete the Zul’Aman story, the Harandar story, and Arator’s Journey in the order you prefer. Voidstorm follows these campaign strands. Harandar is the natural first pick if you want the Haranir allied race. Complete its leveling campaign and follow the unlock quests before returning to character creation.',
+          'The level 80 quest Midnight begins with the Image of Lady Liadrin in your faction capital. Follow the Defense of the Sunwell introduction into Eversong Woods and use rebuilt Silvermoon as your hub. Both factions can visit the shared districts. Alliance players should watch for the marked Horde-only areas.',
+          'After Eversong, choose among Zul’Aman, Harandar, and Arator’s Journey. Finish all three stories to continue into Voidstorm. To unlock the Haranir, follow the Harandar campaign starting in Silvermoon. The allied race can join either faction after you complete that story.',
         ],
       },
       {
-        heading: 'Pick an activity when you reach 90',
+        heading: 'Pick your first activity at level 90',
         bullets: [
-          'Play Delves with Valeera if you want to learn at your own pace or bring a small group.',
-          'Learn a dungeon on a lower difficulty first if your goal is timed Mythic+ runs.',
-          'Try an open Raid Finder wing to see a raid layout and practice its most visible mechanics.',
-          'Look for Prey hunts in Silvermoon if you prefer outdoor combat and want targets that can ambush you during the hunt.',
+          'For solo or small-group play, meet Valeera Sanguinar and learn an entry-level Delve.',
+          'For outdoor combat, speak with Magister Astalor Bloodsworn in Silvermoon’s Murder Row to try Prey hunts. Targets can ambush you while you hunt them.',
+          'For dungeons, start with a difficulty that gives you time to learn each boss. Join a low Keystone when your group is ready for a timer.',
+          'For raiding, pick a Raid Finder wing in the Group Finder or look for a Normal learning group.',
         ],
       },
       {
-        heading: 'Find the latest campaign chapter',
+        heading: 'Catch up to Echoes of the Worldcore',
         paragraphs: [
-          'Open Journeys in the Adventure Guide to see where your character left off and which objectives are available. If you already finished the main campaign and the Coiled Isle chapters, look for The Return to Dornogal from Echoes of the Worldcore. That chapter takes Arator and allies back to the damaged Coreway. Follow the campaign markers in your quest log to pick up any prerequisite you missed.',
+          'Check the campaign section of your quest log for the next chapter, and use Journeys in the Adventure Guide to track activities and progression. Patch 12.1.7 adds The Return to Dornogal, where Arator and High Speaker Brinthe investigate a route through the damaged Coreway. Follow the campaign breadcrumb shown for your character.',
         ],
       },
     ],
@@ -32,27 +39,35 @@ export const retailGuides = [
   {
     slug: 'classes',
     title: 'Choosing a class in WoW Midnight',
-    summary: 'Choose a Retail class by role and playstyle, then test its rotation, movement, and group utility before committing to a main.',
+    summary: 'Choose a Retail class by role and movement style. Compare four specializations and put your first talent loadout through a practice run.',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Choose whether to tank, heal, or deal damage first.',
+      'Check whether the class can switch to the other roles you enjoy.',
+      'Save a talent loadout for the activity you want to practice.',
+      'Bind a personal defensive and a group utility spell.',
+    ],
     sections: [
       {
-        heading: 'Choose the role you want to learn',
-        paragraphs: [
-          'For tanking, Protection Warrior gives you an active shield-based kit to practice around enemy swings. For healing, Holy Priest gives you direct heals you can practice on demand. For ranged damage, Beast Mastery Hunter lets you attack while moving and use a pet to hold enemies during solo play. If you expect to change roles on one character, Paladin and Druid both offer tank, healing, and damage specializations.',
+        heading: 'Match a specialization to your first role',
+        bullets: [
+          'Protection Warrior suits players who want to actively manage incoming hits. Practice using Shield Block before a series of melee swings and learn what Ignore Pain covers.',
+          'Holy Priest suits players who like direct reactive healing. Practice Flash Heal and reserve Holy Word: Serenity for a party member who needs a large single-target heal.',
+          'Beast Mastery Hunter suits players who want ranged damage while moving. Send your pet into combat first when solo and practice using Kill Command and Barbed Shot as you reposition.',
+          'Paladin and Druid both cover tanking, healing, and damage if you expect to swap roles without leveling a second character.',
         ],
       },
       {
-        heading: 'Try the Midnight talent trees',
+        heading: 'Compare Havoc, Vengeance, and Devourer',
         paragraphs: [
-          'Open the current talent tree even if you played that specialization before Midnight. The expansion changed class designs and added Apex Talents. Read what your main resource spender and major cooldown do, then check which talent branches direct you toward one target, multiple targets, or extra utility.',
-          'If a Demon Hunter sounds appealing, compare Havoc’s melee damage, Vengeance’s tanking, and Devourer’s mid-range Void spells. Devourer retains Demon Hunter mobility while giving you a very different range and rhythm.',
+          'Demon Hunter offers Havoc for melee damage, Vengeance for tanking, and Devourer for mid-range Void damage. Try Consume and Reap on Devourer to learn how it builds and collects Soul Fragments. Compare that rhythm with Havoc before choosing a damage specialization.',
+          'Midnight revised class talent trees and introduced Apex Talents. Check the current tooltip for your major cooldown and follow the talent branches that support your activity, such as single-target damage for a raid boss or a stop for dungeon packs.',
         ],
       },
       {
-        heading: 'Give the spec one practice session',
-        steps: [
-          'Set up three reliable keybinds before combat for your interrupt or disruption, personal defensive, and movement ability.',
-          'At a training dummy, practice your resource builder and spender, then repeat while moving out of imaginary hazards.',
-          'Run a low-pressure activity in your intended role. Afterward, note one moment when you ran out of resources, missed a cast, or needed to move. Adjust your binds or talents around that problem before changing classes.',
+        heading: 'Test in the role you plan to play',
+        paragraphs: [
+          'Use a dummy for a short damage or movement drill. For a tank, try a low-tier Delve with Valeera healing and use a defensive before a heavy hit. For a healer, queue an untimed dungeon and practice a single-target heal and a group cooldown. Afterward, change the keybind or talent that would have prevented your first missed mechanic.',
         ],
       },
     ],
@@ -61,28 +76,37 @@ export const retailGuides = [
   {
     slug: 'delves',
     title: 'WoW Midnight Delves and Valeera guide',
-    summary: 'Start Midnight Delves in Silvermoon, set Valeera’s role, and choose the right tier and Bountiful run for your character.',
+    summary: 'Find Valeera in Silvermoon, use Restored Coffer Keys on Bountiful Delves, and choose the right tier for Vault gear or deeper challenges.',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Meet Valeera in Silvermoon and choose Tank, Healer, or Damage.',
+      'Hover a Delve icon to check its active story variant.',
+      'Check the entrance panel for recommended gear and tier unlocks.',
+      'Set a Season 2 goal before committing a Coffer Key.',
+    ],
     sections: [
       {
-        heading: 'Meet Valeera in Silvermoon',
+        heading: 'Find a Delve and set your companion',
         paragraphs: [
-          'Start with Valeera Sanguinar in Silvermoon and use the Delver’s Guide to see which Delves are Bountiful. Map tooltips identify the story variant each Delve is running. That matters when you want a particular variant for an achievement, or when you want to practice the same route a second time.',
-          'Try a nearby Delve such as The Shadow Enclave in Eversong Woods or Twilight Crypts in Zul’Aman. Start at a tier whose recommended gear and mechanics look comfortable.',
+          'Meet Valeera Sanguinar in Silvermoon. The Delver’s Guide shows which Delves are Bountiful, and the map tooltip shows the story variant. The Darkway is in Silvermoon, The Shadow Enclave is in Eversong Woods, and Twilight Crypts is in Zul’Aman. Start with a tier you can clear comfortably and use a familiar variant when trying a higher one.',
         ],
-      },
-      {
-        heading: 'Pick Valeera’s role around how you die',
         bullets: [
-          'Choose healing if you hold enemies comfortably but sustained damage wears you down between pulls.',
-          'Try tanking if you need time to cast or want enemies to face away from you. Let Valeera engage before committing your cooldowns.',
-          'Use damage support if you can handle incoming damage and want to shorten long fights. Revisit your Curios after you change her role.',
+          'Pick Healer if you can manage enemies but lose too much health. Use a personal defensive on the largest hit even with Valeera healing.',
+          'Pick Tank if you want room to cast. Let Valeera engage before using damage cooldowns.',
+          'Pick Damage if you can already survive the pulls. Review her Curios after changing roles.',
         ],
       },
       {
-        heading: 'Work up to Bountiful runs',
+        heading: 'Spend keys and plan Great Vault gear',
         paragraphs: [
-          'Use ordinary runs to learn dangerous casts, boss movement, and what each objective asks you to do. Increase the tier when you can clear it without repeatedly dying to the same pull. Before spending a Restored Coffer Key, confirm the Bountiful status and tier, then check that you have the key for the bonus chest.',
-          'At level 90, compare your Delve progress with the World row in the Great Vault. For a longer run with Valeera, take The Labyrinth from Kul’amara the Fierce at Tokka’s Landing on the Coiled Isle or follow the campaign toward Kindo’jan. The entrance is north of Amani Pass in Eversong Woods. Clear the Chamber of Rites and speak with Kinduru to open the rest of the Labyrinth for your Warband.',
+          'At the end of a Bountiful Delve, a Restored Coffer Key opens the Bountiful Coffer. If you need a key, collect Coffer Key Shards from eligible activities. The game combines 100 shards into a key when you enter a Delve.',
+          'For Midnight Season 2, Tier 8 reaches the Delve item-level ceiling in the Great Vault’s World row. Tier 11 remains useful for Gilded Stashes and its other rewards. You can build Delve Vault progress without spending a Coffer Key. Check the World slot tooltip before running a harder tier for a specific reward.',
+        ],
+      },
+      {
+        heading: 'Unlock the Labyrinth of Kindo’jan',
+        paragraphs: [
+          'For a longer run with Valeera, take The Labyrinth from Kul’amara the Fierce at Tokka’s Landing on the Coiled Isle or follow the campaign breadcrumb. The Labyrinth entrance is north of Amani Pass in Eversong Woods. Complete the Chamber of Rites and speak with Kinduru to open the remaining chambers for your Warband.',
         ],
       },
     ],
@@ -91,25 +115,33 @@ export const retailGuides = [
   {
     slug: 'leveling',
     title: 'WoW Midnight leveling from 80 to 90',
-    summary: 'Use the Midnight campaign to level your first character to 90, with clear priorities for questing, dungeon unlocks, and alts.',
+    summary: 'Level from 80 to 90 through Midnight’s campaign, unlock dungeons along the way, and find the separate intro and campaign skips for alts.',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Complete Defense of the Sunwell on your first character.',
+      'Pick up nearby flight points and bundle quests in the same area.',
+      'Finish remaining campaign chapters even if you reach 90 early.',
+      'Check the relevant skip on your next character.',
+    ],
     sections: [
       {
-        heading: 'Follow the campaign on your first character',
+        heading: 'Use the campaign for your first 80 to 90',
         paragraphs: [
-          'Starting at level 80, take the Midnight introduction into Eversong Woods and follow the campaign shields in your quest log. After Eversong, clear the Zul’Aman and Harandar campaigns and Arator’s Journey in whichever order suits you. Voidstorm comes after those stories. Reaching level 90 and finishing the campaign are separate goals, so finish any remaining campaign chapters on your first character.',
+          'After the Sunwell introduction, use Eversong Woods and Silvermoon to pick up the main campaign. Complete Harandar, Zul’Aman, and Arator’s Journey before following the story into Voidstorm. Pick up side quests when they share a route or objective with your campaign quests, and turn in the cluster together before crossing the zone.',
         ],
       },
       {
-        heading: 'Mix in dungeons without stalling your route',
+        heading: 'Queue for dungeons with a quest or a practice goal',
         paragraphs: [
-          'Some Midnight dungeons open early through their associated story quests. At 90 the expansion’s launch dungeons are available even if you skipped those quests. Run one while leveling if you have the nearby quest or want to practice your class in a group. Keep questing while your queue runs and return to the same campaign cluster afterward.',
-          'On a short session, pick up flight points when you pass them and accept nearby side quests that share the same enemies or objectives. Wait to cross the zone until you have finished the cluster.',
+          'Some launch dungeons become available before level 90 through an associated story quest or a level unlock. Windrunner Spire is an early option at level 81 or after Windrunner Spire: Haunting Melodies. At level 90 the original Midnight dungeons are available even if you skipped their unlock quests.',
+          'Queue while questing if you want to learn your role in a group. When the dungeon ends, return to the same quest cluster. If you have reached a quest that sends you inside that dungeon, pick it up before queueing.',
         ],
       },
       {
-        heading: 'Check unlocks on your next character',
+        heading: 'Handle the two alt skips separately',
         paragraphs: [
-          'Open the Adventure Guide and quest log before repeating the introduction. Use any campaign skip the game offers, then choose a mix of quests and queued activities you can finish consistently. If a dungeon or endgame activity is missing, read its entry requirement and compare it with that character’s campaign progress and level.',
+          'Once your Warband has completed the Sunwell introduction, check the Image of Lady Liadrin for the intro skip when an alt accepts Midnight. That skip brings the alt to Silvermoon. Level through the available campaign branches, dungeons, or eligible outdoor activities.',
+          'If you have finished the Midnight leveling campaign on your main, check Soridormi at the Silvermoon inn on your level 90 alt for the leveling-campaign skip. Read the dialogue to confirm which chapters it covers. Later max-level story chapters have their own progress and prerequisites.',
         ],
       },
     ],
@@ -118,27 +150,34 @@ export const retailGuides = [
   {
     slug: 'mythic-plus',
     title: 'WoW Midnight Mythic+ starter guide',
-    summary: 'Prepare for your first Mythic Keystone, plan enemy count and interrupts, and understand the Great Vault after your run.',
+    summary: 'Get your first +2 Keystone, learn how routes and timers work, and plan your Great Vault using the Midnight Season 2 dungeon rotation.',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Ask Lindormi in Silvermoon for a Keystone if you have none.',
+      'List or join a +2 group with a clear learning or completion goal.',
+      'Check any listed affixes, interrupt assignments, and enemy forces.',
+      'Compare Dungeon row progress with your weekly gear goal.',
+    ],
     sections: [
       {
-        heading: 'Learn the dungeon before starting the timer',
+        heading: 'Start a +2 and set the group’s goal',
         paragraphs: [
-          'Mythic+ is timed five-player dungeon content with scaling Keystone levels. Practice a dungeon from the active pool on Mythic 0 when available, or another untimed difficulty. Find the entrance, learn the bosses, and pick out the dangerous casts from trash packs. For a first group, make the goal explicit in the listing, such as a learning run or a run meant to finish even if the timer expires.',
+          'Get a starter Keystone from Lindormi in Silvermoon or complete a Mythic dungeon to earn one. The Keystone names the dungeon and difficulty. Form a five-player group and enter the matching instance on Mythic, then activate the Keystone at the Font of Power. To join another player’s run, use Premade Groups.',
+          'Practice the dungeon on Mythic 0 or another available untimed difficulty first. For your first listing, tell players whether the plan is to learn and finish or to beat the timer. A run finished overtime can still progress the Great Vault.',
         ],
       },
       {
-        heading: 'Plan enemy count and interrupts',
-        steps: [
-          'Before inserting the Keystone, check the difficulty and listed affixes. Agree on who will lead pulls and which interrupts or stops you will use on repeat casts.',
-          'Keep one personal defensive ready for predictable group damage. If the group wipes, explain the missed mechanic while everyone runs back.',
-          'Check the enemy forces bar before any one-way transition or final boss. Filling the bar along the planned route saves a return trip.',
+        heading: 'Learn two dangerous mechanics before pulling',
+        paragraphs: [
+          'Agree who interrupts the first dangerous cast in a pack and who takes the next. Check enemy forces before a one-way jump or final boss. Extra unplanned packs can cost time, and an unfinished count can force a return trip.',
+          'In Altar of Fangs, agree on beam assignments before Zul’jan. Intercept the beams during Ritual of the Fang and plan to clear Ritual Venom with the boss’s Bloodletting mechanic. Review the Mythic version in the Adventure Guide before entering at a higher key.',
         ],
       },
       {
-        heading: 'Check the rotation and weekly rewards',
+        heading: 'Track the rotation and rewards',
         paragraphs: [
-          'Midnight Season 2 includes Altar of Fangs, Murder Row, Den of Nalorakk, The Blinding Vale, Voidscar Arena, Kings’ Rest, Temple of Sethraliss, and Ruby Life Pools. Check the Mythic+ interface for the active pool whenever a new season opens.',
-          'Check the Dungeon row in the Great Vault after finishing a run. Use the slot tooltips to decide whether another clear will unlock a new choice or whether to try a higher key. You choose one item across your available Vault options after the weekly reset.',
+          'Season 2’s pool is Altar of Fangs, Murder Row, Den of Nalorakk, The Blinding Vale, Voidscar Arena, Kings’ Rest, Temple of Sethraliss, and Ruby Life Pools. Check the Mythic+ panel when a new season opens.',
+          'The Great Vault’s Dungeon row unlocks choices at 1, 4, and 8 eligible clears. For Keystone rewards, those slots use your highest, fourth-highest, and eighth-highest qualifying runs. At reset, select one of your available weekly rewards.',
         ],
       },
     ],
@@ -147,26 +186,34 @@ export const retailGuides = [
   {
     slug: 'professions',
     title: 'WoW Midnight professions and crafting orders',
-    summary: 'Choose a Midnight profession, spend Knowledge toward a useful goal, and place crafting orders with the right quality and materials.',
+    summary: 'Find the Silvermoon crafting clerks, spend Knowledge on recipes you will use, and commission gear with the correct quality and reagents.',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Train the Midnight version of your chosen profession.',
+      'Pick a recipe family before spending Knowledge.',
+      'Check the Personal order’s materials, rank, and commission.',
+      'Preview the item level and optional reagents before submitting.',
+    ],
     sections: [
       {
-        heading: 'Pick a profession around what you need',
+        heading: 'Choose a profession and check your market',
         paragraphs: [
-          'Mining and Herbalism suit players who already spend time questing outdoors and want materials to sell or pass to another character. Alchemy suits a regular group player who wants to make consumables. Blacksmithing, Leatherworking, and Tailoring suit players who want to specialize in pieces of equipment. Visit the trainer and open the Midnight recipe list before spending gold on materials.',
+          'Mining and Herbalism pair well with outdoor questing if you want materials to sell or send to an alt. Alchemy can supply regular dungeon or raid consumables. Blacksmithing, Leatherworking, and Tailoring suit players who want to make particular equipment. At a trainer, check which recipes are available immediately and which require skill, a specialization, or a separate unlock.',
         ],
       },
       {
-        heading: 'Plan your first specialization',
+        heading: 'Earn Knowledge with early crafts and orders',
         paragraphs: [
-          'Pick a recipe or material you want to produce often. Read the Knowledge nodes that improve your result for that item, then focus your first points on that branch. Keep some gold free for profession equipment and recipe materials. In Midnight, stackable reagents and consumables have two quality ranks. Compare the cost of the higher-quality inputs with what the profession preview says they add.',
+          'Pick one recipe family before buying materials or spending Knowledge. For a crafter, start with inexpensive recipes still marked for a First Craft bonus, then check Patron orders at your bench. Compare any materials you must supply with the Knowledge or other rewards listed for the order.',
+          'Rated stackable reagents and consumables have two quality ranks in Midnight. Compare the cost of higher-rank materials with the craft preview. A crafter may be able to use Concentration for one higher quality rank, so ask about the difference before buying extra materials.',
         ],
       },
       {
-        heading: 'Set up a crafting order for gear you will keep',
+        heading: 'Place the order and check the preview',
         steps: [
-          'Find the exact recipe in Crafting Orders and check its armor type, slot, optional reagents, and Spark requirement.',
-          'For a specific quality, agree on rank, materials, and commission with a crafter before sending a personal order. Set the minimum quality where the order form allows it.',
-          'Before committing your Spark or another scarce reagent, compare the result with your equipped piece, likely dungeon or raid drops, and the cost of recrafting later.',
+          'Visit the Crafting Order clerks in the Bazaar in Silvermoon. Search for the exact slot and armor type, then review the Spark and optional reagent fields for the recipe.',
+          'For a guaranteed minimum quality, agree on the rank, required materials, and commission with a crafter. Choose Personal, enter the crafter’s name, and set Minimum Quality.',
+          'Check the finished item preview for item level, stats, and embellishment. If you are improving an item you already own, look for the recrafting option to reuse the original item.',
         ],
       },
     ],
@@ -175,27 +222,33 @@ export const retailGuides = [
   {
     slug: 'raids',
     title: 'WoW Midnight raids and progression guide',
-    summary: 'Find Midnight raids by season, choose a difficulty, and prepare for your first pulls with the Adventure Guide.',
+    summary: 'Find the Midnight raids by season, choose Raid Finder, Story Mode, or a premade group, and plan weekly boss kills for the Great Vault.',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Open the Adventure Guide on the difficulty you will play.',
+      'Queue for a Raid Finder wing or find a Normal learning group.',
+      'Confirm your first mechanic assignment before the pull.',
+      'Check the Raids row after your first two eligible boss kills.',
+    ],
     sections: [
       {
-        heading: 'Find the raid you want to run',
+        heading: 'Find the raid for your season',
         paragraphs: [
-          'Midnight Season 1 opened The Voidspire in Voidstorm, The Dreamrift in Harandar, and March on Quel’Danas in Eversong Woods. The Dreamrift is a single-boss raid and a manageable place to start if you are revisiting the launch encounters.',
-          'Season 2 brought The Venomous Abyss to the Coiled Isle, followed by The Unbinding of Kith’ix, a single-boss encounter in the 12.1.5 update. Check the Adventure Guide for the exact instance name, entrance, and difficulty before joining a group. The launch raids and Season 2 raids have separate encounter lists and loot.',
+          'Season 1 opened The Voidspire in Voidstorm, the single-boss Dreamrift in Harandar, and March on Quel’Danas in Eversong Woods. These are the launch story raids.',
+          'Season 2 added The Venomous Abyss, an eight-boss raid on the Coiled Isle, followed by The Unbinding of Kith’ix, a separate single-boss raid below it. For your first run, queue for the opening wing of The Venomous Abyss after checking its item-level requirement. Premade groups enter through the Vaults of Atal’Utek and head north inside the complex.',
         ],
       },
       {
-        heading: 'Choose a difficulty with a clear goal',
+        heading: 'Choose between story, practice, and progress',
         paragraphs: [
-          'Queue for an available Raid Finder wing to see the room and main abilities or try Story Mode where available to see the finale. Join a Normal learning group when you want coordinated assignments. On Heroic, review the additional mechanics for your role and agree on who takes each interrupt, dispel, or defensive assignment.',
+          'Story Mode, where offered, lets you see the finale. Use Raid Finder to practice with a group and gain eligible Vault credit, or join a Normal group to practice coordinated assignments. Story Mode kills do not count toward the Great Vault. In Season 2, the Raids row unlocks options at 2, 4, and 6 qualifying boss kills.',
         ],
       },
       {
-        heading: 'Prepare for one boss at a time',
-        steps: [
-          'Open the encounter in the Adventure Guide and select your difficulty. Read your role’s highlighted abilities and learn which cast or movement cue matters most.',
-          'At the entrance, confirm the group’s strategy and check your gear durability, consumables, and loot specialization.',
-          'After a wipe, identify the first missed mechanic and change that one assignment for the next pull. Check raid progress in the Great Vault before planning your remaining weekly runs.',
+        heading: 'Prepare for the next boss you will pull',
+        paragraphs: [
+          'Select your raid difficulty in the Adventure Guide and read the highlighted abilities for your role. In The Venomous Abyss, use Ula’tek’s wing movement to read which venom wave is coming. Confirm your group’s positioning or soak assignment before the pull, since mechanics and responsibilities vary by difficulty.',
+          'After the fight, check which mechanic caused the first death and agree on one change for the next attempt. Check your raid lockout and Vault progress before signing up for another reset run.',
         ],
       },
     ],

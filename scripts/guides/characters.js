@@ -1,6 +1,7 @@
 export const characterEntries = [
   {
     slug: 'lorthemar-theron',
+    reviewed: '2026-12-12',
     title: 'Lor’themar Theron',
     summary: 'The former Farstrider became Regent Lord of Quel’Thalas after the Scourge invasion and leads Silvermoon’s defence in Midnight.',
     sections: [
@@ -8,7 +9,7 @@ export const characterEntries = [
         heading: 'From ranger to regent',
         paragraphs: [
           'Lor’themar served in the Farstriders under Ranger-General Sylvanas Windrunner. He saw Arthas Menethil’s army break through Quel’Thalas and leave the Sunwell corrupted. Prince Kael’thas Sunstrider put Lor’themar in charge of Silvermoon while the prince looked abroad for a way to help his people.',
-          'The temporary appointment became a permanent responsibility after Kael’thas turned to the Burning Legion and fell. Lor’themar stayed Regent Lord as the blood elves rebuilt their capital and found a place in the Horde.',
+          'The blood elves joined the Horde while Kael’thas was in Outland. After the prince turned to the Burning Legion and fell, Lor’themar’s temporary appointment became a permanent responsibility.',
         ],
       },
       {
@@ -28,6 +29,7 @@ export const characterEntries = [
   },
   {
     slug: 'khadgar',
+    reviewed: '2026-12-12',
     title: 'Khadgar',
     summary: 'Medivh’s former apprentice becomes a Kirin Tor archmage who helps adventurers in Outland and brings rival factions together against the Burning Legion.',
     sections: [
@@ -41,7 +43,7 @@ export const characterEntries = [
       {
         heading: 'Meet him in Outland',
         paragraphs: [
-          'In The Burning Crusade, look for Khadgar and the naaru A’dal at the Terrace of Light in Shattrath City. In City of Light, a magical servant he summons takes you around Shattrath. The tour introduces the Aldor and the Scryers before you choose a side in their rivalry.',
+          'In The Burning Crusade, look for Khadgar and the naaru A’dal at the Terrace of Light in Shattrath City. Khadgar’s servant guides you through the city in the quest City of Light. The tour introduces the Aldor, an order of draenei priests, and the Scryers, blood elves who broke with Kael’thas.',
           'In Legion, Khadgar brings the Alliance and Horde together to recover the Pillars of Creation and seal the breach at the Tomb of Sargeras. His quest introductions in Shattrath and the Legion campaign show the same recurring role, connecting groups that have good reasons to distrust one another.',
         ],
       },
@@ -54,6 +56,7 @@ export const characterEntries = [
   },
   {
     slug: 'chen-stormstout',
+    reviewed: '2026-12-12',
     title: 'Chen Stormstout',
     summary: 'The wandering pandaren brewmaster grew up on the Wandering Isle and travels with his niece Li Li to discover the family’s roots in Pandaria.',
     sections: [
@@ -61,7 +64,7 @@ export const characterEntries = [
         heading: 'A wanderer from the back of a turtle',
         paragraphs: [
           'Chen grew up on the Wandering Isle, the settlement carried by the giant sea turtle Shen-zin Su. His people descend from pandaren who followed Liu Lang away from their ancestral homeland. Chen makes a practice of learning from the people he meets as he travels, an approach he teaches Li Li as the Wanderer’s Way.',
-          'This background explains why Chen is also a newcomer in the Valley of the Four Winds. He knows the stories his family carried away from Pandaria and gets to compare them with the places and people they describe.',
+          'Chen and Li Li come from the branch of the family that settled on the turtle. The brewery belongs to the branch that remained in Pandaria. For Chen, finding it is a chance to meet relatives separated for generations.',
         ],
       },
       {
@@ -81,6 +84,7 @@ export const characterEntries = [
   },
   {
     slug: 'onyxia',
+    reviewed: '2026-12-12',
     title: 'Onyxia',
     summary: 'Deathwing’s daughter used the name Lady Katrana Prestor to influence Stormwind before adventurers confronted her in Dustwallow Marsh.',
     sections: [
@@ -88,13 +92,13 @@ export const characterEntries = [
         heading: 'The adviser in Stormwind',
         paragraphs: [
           'Onyxia is a black dragon, the daughter of Deathwing and younger sister of Nefarian. She takes human form as Lady Katrana Prestor and becomes a trusted figure in Stormwind’s court while King Varian Wrynn is missing and his young son Anduin wears the crown.',
-          'The Alliance quest chain turns a military investigation into a hunt for an infiltrator. Follow Marshal Windsor’s story from Blackrock Depths to Stormwind to see how the city’s outward order hides Onyxia’s influence.',
+          'The Alliance quest chain begins with a military investigation in the Burning Steppes. Follow Marshal Windsor from Blackrock Depths to Stormwind Keep to see how he exposes Prestor in The Great Masquerade.',
         ],
       },
       {
         heading: 'Her brood in Dustwallow Marsh',
         paragraphs: [
-          'Across the sea in Kalimdor, Onyxia guards her brood in a cavern in Dustwallow Marsh. The court story and the lair show different parts of the same threat: one is a dragon’s influence over human politics, the other her direct control of the black dragon brood.',
+          'Across the sea in Kalimdor, Onyxia guards her brood in a cavern in Dustwallow Marsh. The lair is in the Wyrmbog in the south of the zone. The confrontation starts on the ground, takes to the air and returns to the cavern floor for its final phase.',
           'Forever players can follow their faction’s path to earn the Drakefire Amulet before entering the lair. To hear the story before running the encounter, use the Onyxia’s Lair tour, which follows the conspiracy from the swamp to the brood cavern.',
         ],
       },

@@ -3,6 +3,7 @@ import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, models
 import { renderCataloguePage } from './catalogue-page.js';
 import { guideEditions, guideRoutes } from './guide-catalogue.js';
 import { renderGuideClassChooser } from './guide-class-chooser.js';
+import { renderRogueTalentPlanner } from './rogue-talent-planner-page.js';
 
 const siteName = 'WoWCosmos';
 const hubTitle = 'World of Warcraft Guides';
@@ -42,25 +43,34 @@ function renderCard(edition) {
   </article>`;
 }
 
+function renderGuideSearch(editions) {
+  return `<form class="guide-controls" data-guide-search hidden role="search">
+    <label class="guide-search-field" for="guide-query">Search guides
+      <input id="guide-query" name="q" type="search" maxlength="140" placeholder="Try Mythic+, Skyborne or attunements" autocomplete="off" aria-controls="guide-results">
+    </label>
+    ${editions.length > 1 ? `<label for="guide-filter">Game edition
+      <select id="guide-filter" name="edition" aria-controls="guide-results">
+        <option value="">All editions</option>
+        ${editions.map(edition => `<option value="${edition.id}">${escape(edition.title)}</option>`).join('')}
+      </select>
+    </label>` : ''}
+    <button type="submit" class="guide-find-button">Find guides</button>
+  </form>`;
+}
+
 function renderGuideIndex(editions, allEditions = false) {
   return `<section class="guide-wrap guide-section" id="topics" aria-labelledby="guide-topics">
     <div class="guide-section-head">
-      <h2 id="guide-topics">${allEditions ? 'Browse by topic' : 'Explore the guides'}</h2>
-      <div class="guide-controls" data-guide-search hidden role="search">
-        <label for="guide-query">Search guides</label>
-        <input id="guide-query" type="search" placeholder="Try leveling or raids" autocomplete="off" aria-controls="guide-results">
-        ${allEditions ? `<label for="guide-filter">Game edition</label>
-        <select id="guide-filter" aria-controls="guide-results">
-          <option value="">All editions</option>
-          ${editions.map(edition => `<option value="${edition.id}">${escape(edition.title)}</option>`).join('')}
-        </select>` : ''}
-      </div>
+      <h2 id="guide-topics" tabindex="-1">${allEditions ? 'Browse by topic' : 'Explore the guides'}</h2>
+      ${allEditions ? '' : renderGuideSearch(editions)}
     </div>
     <p class="guide-search-status" data-guide-status role="status" hidden></p>
     <div id="guide-results">
       ${editions.map(edition => `<section class="guide-topic-group" data-guide-edition="${edition.id}" aria-label="${escape(edition.title)}">
         ${allEditions ? `<h3><a href="${edition.path}">${escape(edition.title)}</a></h3>` : ''}
-        <ul class="guide-topic-list">${edition.guides.map(guide => `<li class="guide-topic" data-guide-topic data-keywords="${escape(`${edition.title} ${guide.topic} ${guide.keywords}`)}">
+        <ul class="guide-topic-list">${edition.guides.map(guide => `<li class="guide-topic" data-guide-topic data-keywords="${escape([
+          edition.title, guide.topic, guide.keywords, ...guide.sections.map(section => section.heading), ...(guide.checklist ?? []),
+        ].join(' '))}">
           <a href="${guide.path}">${escape(guide.title)} <span aria-hidden="true">→</span></a>
           <p>${escape(guide.summary)}</p>
         </li>`).join('')}</ul>
@@ -73,7 +83,7 @@ function renderGuideIndex(editions, allEditions = false) {
   </section>`;
 }
 
-function renderHero({ title, description, crumbs, edition, field = false }) {
+function renderHero({ title, description, crumbs, edition, field = false, search = '' }) {
   return `<header class="guide-hero${edition ? ' guide-hero--edition' : ''}"${edition ? ` data-edition="${edition.id}"` : ''}>
     <img class="guide-hero-image" src="${edition?.art ?? (field ? '/src/social-azeroth-forever.webp' : '/src/social-galaxy-midnight.webp')}" alt="" fetchpriority="high">
     <div class="guide-wrap guide-hero-content">
@@ -82,16 +92,17 @@ function renderHero({ title, description, crumbs, edition, field = false }) {
       <p>${escape(description)}</p>
       ${edition ? `<a class="guide-button" href="${edition.atlas[1]}">${escape(edition.atlas[0])} <span aria-hidden="true">↗</span></a>`
         : `<div class="guide-hero-actions">
-          <a class="guide-button" href="#topics">${field ? 'Explore entries' : 'Find a guide'} <span aria-hidden="true">↓</span></a>
+          <a class="guide-button" href="#topics"${field ? '' : ' data-guide-browse'}>${field ? 'Explore entries' : 'Find a guide'} <span aria-hidden="true">↓</span></a>
           ${field ? '' : `<a class="guide-hero-secondary" href="${fieldGuidePath}">Warcraft Field Guide <span aria-hidden="true">→</span></a>`}
         </div>`}
+      ${search}
     </div>
   </header>`;
 }
 
 function renderHub(crumbs, fieldGuide) {
-  return `${renderHero({ title: hubTitle, description: hubDescription, crumbs })}
-    <section class="guide-wrap guide-section" aria-labelledby="guide-editions">
+  return `${renderHero({ title: hubTitle, description: hubDescription, crumbs, search: renderGuideSearch(guideEditions) })}
+    <section class="guide-wrap guide-section" aria-labelledby="guide-editions" data-guide-edition-cards>
       <div class="guide-section-head"><h2 id="guide-editions">Choose your game edition</h2></div>
       <div class="guide-edition-grid">${guideEditions.map(renderCard).join('')}</div>
     </section>
@@ -121,21 +132,48 @@ function renderList(items, tag) {
   return items?.length ? `<${tag}>${items.map(item => `<li>${escape(item)}</li>`).join('')}</${tag}>` : '';
 }
 
-function renderArticle({ title, summary, sections, crumbs, edition, art, beforeSections = '', afterSections = '' }) {
+function renderChecklist(checklist) {
+  return `<section class="guide-checklist" id="guide-start" aria-labelledby="guide-start-title" data-guide-checklist>
+    <div class="guide-checklist-header">
+      <h2 id="guide-start-title">Start here</h2>
+      <p data-guide-progress role="status" hidden></p>
+    </div>
+    <ol>${checklist.map(step => `<li><label>
+      <input type="checkbox" data-guide-step hidden>
+      <span>${escape(step)}</span>
+    </label></li>`).join('')}</ol>
+    <button type="button" data-guide-reset-checklist hidden>Reset checklist</button>
+  </section>`;
+}
+
+function renderArticle({ title, summary, sections, checklist, crumbs, edition, art, quickLink, planner = false, beforeSections = '', afterSections = '' }) {
   const outline = sections.map((section, index) => ({ ...section, id: sectionId(section.heading, index) }));
+  const jumpLinks = [
+    ...(checklist?.length ? [{ id: 'guide-start', heading: 'Start here' }] : []),
+    ...(planner ? [{ id: 'rogue-talent-planner', heading: 'Plan your Rogue talents' }] : []),
+    ...outline,
+  ];
   return `<article class="guide-article"${edition ? ` data-edition="${edition.id}"` : ''}>
     <header class="guide-article-head">
       ${edition ? `<img class="guide-hero-image" src="${edition.art}" alt="" fetchpriority="high">` : ''}
       <div class="guide-wrap guide-article-intro">${renderBreadcrumbs(crumbs)}
         <h1>${escape(title)}</h1><p>${escape(summary)}</p>
+        ${edition?.scope ? `<p class="guide-version">${escape(edition.scope)}</p>` : ''}
       </div>
     </header>
     <div class="guide-wrap guide-reading-layout">
-      <nav class="guide-toc" aria-label="On this page">
-        <h2>On this page</h2>
-        <ul>${outline.map(section => `<li><a href="#${section.id}">${escape(section.heading)}</a></li>`).join('')}</ul>
-      </nav>
+      <aside class="guide-rail">
+        <nav class="guide-toc" aria-label="On this page">
+          <details open data-guide-outline>
+            <summary>On this page</summary>
+            <ul>${jumpLinks.map(section => `<li><a href="#${section.id}">${escape(section.heading)}</a></li>`).join('')}</ul>
+          </details>
+        </nav>
+        ${quickLink ? `<a class="guide-map-shortcut" href="${escape(quickLink[1])}">${escape(quickLink[0])} <span aria-hidden="true">↗</span></a>` : ''}
+      </aside>
       <div class="guide-prose">
+        ${checklist?.length ? renderChecklist(checklist) : ''}
+        ${planner ? renderRogueTalentPlanner() : ''}
         ${art ? `<figure class="guide-figure">
           <img src="${escape(art.src)}" alt="${escape(art.caption)}" width="800" height="450" decoding="async">
           <figcaption>${escape(art.caption)} · ${escape(art.credit)}</figcaption>
@@ -163,7 +201,13 @@ function renderGuide(edition, guide, crumbs, fieldGuide) {
   const resources = [...(edition.links[guide.slug] ?? []), edition.atlas];
   if (guide.slug === 'reputation' || guide.slug === 'classes' || guide.slug === 'raids') resources.push(fieldGuide);
 
-  return renderArticle({ ...guide, crumbs, edition, beforeSections: guide.slug === 'classes' ? renderGuideClassChooser(edition.id) : '', afterSections: `
+  const quickLink = resources.find(([label]) => label.endsWith('map')) ?? edition.atlas;
+  const featured = guide.slug === 'classes' && edition.guides.find(item => item.slug === edition.classFeature);
+  const classChooser = guide.slug === 'classes'
+    ? `${featured ? `<p class="guide-feature"><a href="${featured.path}">${escape(featured.title)} <span aria-hidden="true">→</span></a></p>` : ''}
+      ${renderGuideClassChooser(edition.id)}`
+    : '';
+  return renderArticle({ ...guide, crumbs, edition, quickLink, planner: guide.slug === 'rogue-talents', beforeSections: classChooser, afterSections: `
     <section class="guide-connected" aria-labelledby="related-guides">
       <h2 id="related-guides">Keep reading</h2>
       ${renderLinks(related)}
@@ -229,6 +273,7 @@ export function renderGuidesPage(path, origin) {
           headline: title, image,
           author: { '@type': 'Organization', name: siteName, url: new URL('/', origin).href },
           mainEntityOfPage: canonical,
+          ...((guide ?? entry).reviewed ? { dateModified: (guide ?? entry).reviewed } : {}),
         } : { name: title }),
         url: canonical,
         description,
@@ -265,7 +310,8 @@ export function renderGuidesPage(path, origin) {
       <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`,
     assets: `<link rel="stylesheet" href="/src/guides.css">
       <script type="module" src="/src/guides.js"></script>
-      ${guide?.slug === 'classes' ? '<link rel="stylesheet" href="/src/guide-class-chooser.css"><script type="module" src="/src/guide-class-chooser.js"></script>' : ''}`,
+      ${guide?.slug === 'classes' ? '<link rel="stylesheet" href="/src/guide-class-chooser.css"><script type="module" src="/src/guide-class-chooser.js"></script>' : ''}
+      ${guide?.slug === 'rogue-talents' ? '<link rel="stylesheet" href="/src/rogue-talent-planner.css"><script type="module" src="/src/rogue-talent-planner.js"></script>' : ''}`,
     body: `<div class="guide-page">${body}</div>`,
   });
 }

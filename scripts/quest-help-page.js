@@ -1,7 +1,7 @@
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml } from '../src/i18n.js';
-import { faqPath } from '../src/library-paths.js';
+import { faqPath, questChainsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { questHelpPath, questHelpPaths, questGuides, questCopy } from './quest-help-content.js';
 
@@ -110,7 +110,7 @@ function renderDetail(guide, copy, locale, crumbs) {
       </section>
       <nav class="quest-help-panel quest-help-related" aria-labelledby="quest-help-related">
         <h2 id="quest-help-related">${escape(copy.related)}</h2>
-        <ul>${related}</ul>
+        <ul>${related}${guide.id === 155 ? `<li><a href="${questChainsPath}" lang="en" hreflang="en">The Defias Brotherhood Quest Chain</a></li>` : ''}</ul>
         ${faqLink(copy, locale)}
       </nav>
     </div>
