@@ -22,6 +22,7 @@ const launchDetails = {
     instances: [['molten-core', 'Molten Core', '#retail/molten-core'], ['stratholme-main-gate', 'Stratholme', '#retail/stratholme-main-gate']],
   },
   'burning-crusade': {
+    bookId: 'illidan',
     date: '2007-01-16',
     summary: 'The Burning Crusade reopened the Dark Portal and sent players to Outland, the remnants of Draenor. Blood elves and draenei joined the playable roster, the level cap rose to 70, and flying opened new routes across Outland.',
     highlights: [
@@ -34,6 +35,7 @@ const launchDetails = {
     instances: [['karazhan', 'Karazhan'], ['the-blood-furnace', 'The Blood Furnace']],
   },
   wrath: {
+    bookId: 'arthas-rise-of-the-lich-king',
     date: '2008-11-13',
     summary: 'Wrath of the Lich King took the war against the Scourge to Northrend. Players sailed to Borean Tundra or Howling Fjord, unlocked the death knight hero class, and reached level 80 before tackling the launch raid tier.',
     highlights: [
@@ -58,6 +60,7 @@ const launchDetails = {
     instances: [['blackwing-descent', 'Blackwing Descent'], ['the-bastion-of-twilight', 'The Bastion of Twilight']],
   },
   mists: {
+    bookId: 'pearl-of-pandaria',
     date: '2012-09-25',
     summary: 'Mists of Pandaria brought the Alliance and Horde to Pandaria, where their war fed the Sha. The expansion introduced the pandaren and monk class, with new ways to play through scenarios, pet battles, and Challenge Mode dungeons.',
     highlights: [
@@ -70,6 +73,7 @@ const launchDetails = {
     instances: [['temple-of-the-jade-serpent', 'Temple of the Jade Serpent'], ['mogushan-vaults', 'Mogu’shan Vaults']],
   },
   warlords: {
+    bookId: 'war-crimes',
     date: '2014-11-13',
     summary: 'Warlords of Draenor sent players to an alternate Draenor before it became Outland. After the fight at the Dark Portal, each faction established a garrison and pushed back against the Iron Horde on the road to level 100.',
     highlights: [
@@ -94,6 +98,7 @@ const launchDetails = {
     instances: [['eye-of-azshara-dungeon', 'Eye of Azshara', '#retail/eye-of-azshara-dungeon'], ['the-emerald-nightmare', 'The Emerald Nightmare']],
   },
   'battle-for-azeroth': {
+    bookId: 'before-the-storm',
     date: '2018-08-14',
     summary: 'Battle for Azeroth renewed the Alliance–Horde war. Alliance players looked for allies in Kul Tiras while Horde players sought a fleet in Zandalar. Both sides carried the Heart of Azeroth and fought over the resources of a wounded world.',
     highlights: [
@@ -107,6 +112,7 @@ const launchDetails = {
     stats: [{ label: 'Launch zones', value: 6 }],
   },
   shadowlands: {
+    bookId: 'shadows-rising',
     date: '2020-11-23',
     summary: 'Shadowlands sent players through the shattered veil into Warcraft’s afterlife. A campaign through four Covenant realms led to level 60, then to a Covenant choice, Torghast, and the first raid in Revendreth.',
     highlights: [
@@ -120,6 +126,7 @@ const launchDetails = {
     stats: [{ label: 'Covenants', value: 4 }],
   },
   dragonflight: {
+    bookId: 'war-of-the-scaleborn',
     date: '2022-11-28',
     summary: 'Dragonflight returned the dragonflights and players to the Dragon Isles. Dragonriding changed how the new continent was explored, while dracthyr Evokers and rebuilt talent and profession systems reshaped how players advanced.',
     highlights: [
@@ -146,6 +153,7 @@ const launchDetails = {
     stats: [{ label: 'Launch zones', value: 4 }, { label: 'Launch dungeons', value: 8 }],
   },
   midnight: {
+    bookId: 'blood-ties',
     date: '2026-03-02',
     summary: 'Midnight brought the Worldsoul Saga to Quel’Thalas as Xal’atath’s Void forces threatened the Sunwell. The campaign moves from Silvermoon and Eversong Woods into Amani territory, Harandar, and the Voidstorm.',
     highlights: [

@@ -49,6 +49,7 @@ export const characterEntries = [
       },
     ],
     links: [
+      ['Read The Last Guardian', '/library/the-last-guardian/', 'Follow Khadgar’s apprenticeship under Medivh at Karazhan.'],
       ['See Khadgar in 3D', '/models/khadgar/'],
       ['Find Shattrath City in Outland', '/burning-crusade/outland/terokkar-forest/shattrath-city/'],
       ['Watch Khadgar return to Karazhan', '/videos/UW5IYrgOgYU/'],
@@ -76,6 +77,7 @@ export const characterEntries = [
       },
     ],
     links: [
+      ['Read Pearl of Pandaria', '/library/pearl-of-pandaria/', 'Join Li Li as she leaves the Wandering Isle in search of her uncle Chen.'],
       ['See Chen Stormstout in 3D', '/models/chen-stormstout/'],
       ['Map of the Wandering Isle', '/mists-of-pandaria/the-wandering-isle/'],
       ['Explore the Valley of the Four Winds', '/mists-of-pandaria/pandaria/valley-of-the-four-winds/'],
@@ -104,6 +106,7 @@ export const characterEntries = [
       },
     ],
     links: [
+      ['Read World of Warcraft: Book Two', '/library/wow-comic-2/', 'Follow Varian Wrynn’s return to Stormwind and Onyxia’s plot against the crown.'],
       ['See Onyxia in 3D', '/models/onyxia/'],
       ['Stormwind at the start of Forever', '/forever/eastern-kingdoms/elwynn-forest/stormwind/'],
       ['Find Dustwallow Marsh', '/forever/kalimdor/dustwallow-marsh/'],

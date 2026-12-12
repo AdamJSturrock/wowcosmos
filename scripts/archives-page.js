@@ -1,7 +1,12 @@
 import {
-  archiveCollections, archiveCollectionPath, archiveExhibits, archiveExhibitPath,
+  archiveCollections, archiveCollectionPath, archiveDestinationPath, archiveExhibits, archiveExhibitPath,
   archivesPath, archiveWorkById, archiveWorkPath, archiveWorks, archiveWorksForCollection,
 } from '../src/archives-catalog.js';
+import { compareMachinima, machinimaSortLabels } from '../src/archives-machinima-order.js';
+import { archiveWorkThumbnail } from '../src/archive-work-thumbnail.js';
+import { bookPath } from '../src/library-paths.js';
+import { booksById } from './library-catalog.js';
+import { renderBookThumbnail } from './library-cover-sources.js';
 import { brandIcon } from '../src/brand-icons.js';
 import { escape } from '../src/cartography.js';
 import { alternateLinksHtml, DEFAULT_LOCALE, localizePath, ogLocaleMetaHtml, tr } from '../src/i18n.js';
@@ -10,6 +15,17 @@ import { archiveBrowseData, archiveExhibitData, archiveWorkData } from './archiv
 import { renderCataloguePage } from './catalogue-page.js';
 
 const archiveSocialArt = '/src/archives-cover.webp';
+
+const readingByWork = {
+  'black-temple-2020': ['illidan'],
+  'naxxramas-2017': ['arthas-rise-of-the-lich-king'],
+  'three-sisters': ['sylvanas'],
+  reunion: ['jaina-proudmoore-tides-of-war'],
+  'tides-of-war-machinima': ['jaina-proudmoore-tides-of-war'],
+  'li-lis-travel-journal': ['pearl-of-pandaria'],
+  'the-burdens-of-shaohao': ['exploring-azeroth-pandaria'],
+  'warcraft-iii-campaign-history': ['arthas-rise-of-the-lich-king'],
+};
 
 const actionDetails = {
   watch: ['Watch at source', 'play'],
@@ -28,7 +44,9 @@ const placeLabels = {
 };
 
 function artPath(path) {
-  return typeof path === 'string' && /^\/(?:src|brand|social)\/[a-z0-9/_.-]+$/i.test(path) ? path : '';
+  if (typeof path !== 'string') return '';
+  return /^\/(?:src|brand|social)\/[a-z0-9/_.-]+$/i.test(path)
+    || /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/hqdefault\.jpg$/.test(path) ? path : '';
 }
 
 function linkUrl(url, locale) {
@@ -121,7 +139,7 @@ function workDuration(work) {
 }
 
 function workCard(work, locale, filter = false) {
-  const { id, kind, origin, series, credit, year, issue, places = [] } = work;
+  const { kind, origin, series, credit, year, issue, places = [] } = work;
   const title = archiveText(work.title, locale);
   const summary = tr(work.description, locale);
   const displayKind = kindLabel(kind, locale);
@@ -130,11 +148,15 @@ function workCard(work, locale, filter = false) {
   const detail = issue && series
     ? [`${tr(series, locale)} #${issue}`, year]
     : [credit || (series && tr(series, locale)), duration || year];
-  const image = artPath(work.image);
+  const image = artPath(archiveWorkThumbnail(work));
   const index = [title, work.title, displayKind, displayOrigin, series, credit, year, summary, ...places.map(place => place.label || place.id.replaceAll('-', ' '))]
     .filter(Boolean).join(' ');
-  return `<li${filter ? ` data-archive-item data-kind="${escape(kind)}" data-origin="${escape(origin || '')}" data-search="${escape(index)}"` : ''}>
-    <a class="archive-work-card${image ? ' archive-work-card-illustrated' : ''}" data-format="${escape(kind)}" href="${escape(archiveWorkPath(id, locale))}">
+  const metrics = kind === 'machinima' && machinimaMetrics(work, locale);
+  const attributes = { kind, origin, search: index, title, creator: credit, published: work.published, views: work.viewCount };
+  const filters = Object.entries(attributes).filter(([, value]) => value != null)
+    .map(([key, value]) => ` data-${key}="${escape(value)}"`).join('');
+  return `<li${filter ? ` data-archive-item${filters}` : ''}>
+    <a class="archive-work-card${image ? ' archive-work-card-illustrated' : ''}" data-format="${escape(kind)}" href="${escape(archiveDestinationPath(work, locale))}">
       ${image ? `<span class="archive-work-thumb">${art(image)}</span>`
         : `<span class="archive-work-icon">${brandIcon(archiveKindIcon(kind), { size: 20 })}</span>`}
       <span class="archive-work-caption">
@@ -142,6 +164,7 @@ function workCard(work, locale, filter = false) {
         <span class="archive-work-title">${escape(title)}</span>
         ${detail.some(Boolean) ? `<span class="archive-work-meta">${detail.filter(Boolean).map(escape).join(' · ')}</span>` : ''}
         <span class="archive-work-summary">${escape(summary)}</span>
+        ${metrics ? `<span class="archive-work-meta">${metrics}</span>` : ''}
       </span>
       <span class="archive-arrow" aria-hidden="true">→</span>
     </a>
@@ -152,13 +175,13 @@ function selectFilter(id, title, defaultOption, options, locale) {
   if (options.length < 2) return '';
   return `<label for="archive-${id}">${escape(archiveText(title, locale))}
     <select id="archive-${id}" name="${id}">
-      <option value="">${escape(archiveText(defaultOption, locale))}</option>
+      ${defaultOption ? `<option value="">${escape(archiveText(defaultOption, locale))}</option>` : ''}
       ${options.map(([value, label]) => `<option value="${escape(value)}">${escape(label)}</option>`).join('')}
     </select>
   </label>`;
 }
 
-function catalogueFilters(works, locale) {
+function catalogueFilters(works, locale, { machinima = false } = {}) {
   if (!works.length) return '';
   const collator = new Intl.Collator(locale);
   function options(key, label) {
@@ -168,7 +191,10 @@ function catalogueFilters(works, locale) {
   const filters = [
     selectFilter('kind', 'Format', 'All formats', options('kind', kindLabel), locale),
     selectFilter('origin', 'Type', 'All types', options('origin', originLabel), locale),
-  ].join('');
+    machinima && selectFilter('creator', 'Creator', 'All creators', options('credit', credit => credit), locale),
+    machinima && selectFilter('sort', 'Sort by', '', Object.entries(machinimaSortLabels)
+      .map(([value, label]) => [value, archiveText(label, locale)]), locale),
+  ].filter(Boolean).join('');
   return `<form class="archive-filters archive-search-form" role="search" data-archive-search-form hidden>
     <div class="archive-search-main">
       <label for="archive-search">${escape(archiveText('Search the Archives', locale))}
@@ -183,23 +209,23 @@ function catalogueFilters(works, locale) {
   </form>`;
 }
 
-function catalogue(works, locale) {
+function catalogue(works, locale, title = 'Browse the Archives') {
   if (!works.length) return '';
   return `<section class="archive-section archive-catalogue" id="browse" aria-labelledby="archive-browse-title" data-archive-catalogue>
     <div class="archive-section-header">
-      <h2 id="archive-browse-title" tabindex="-1">${escape(archiveText('Browse the Archives', locale))}</h2>
+      <h2 id="archive-browse-title" tabindex="-1">${escape(archiveText(title, locale))}</h2>
       <p class="archive-result-count" aria-live="polite" data-archive-status lang="${escape(locale)}" data-match-one="${escape(archiveText('{count} result', locale))}" data-match-many="${escape(archiveText('{count} results', locale))}" data-batch="${escape(archiveText('Showing {visible} of {count} results', locale))}" hidden></p>
     </div>
-    <ul class="archive-work-grid">${works.map(work => workCard(work, locale, true)).join('')}</ul>
+    <ul class="archive-work-grid" data-archive-results>${works.map(work => workCard(work, locale, true)).join('')}</ul>
     <p class="archive-empty" data-archive-empty hidden>${escape(archiveText('No works match these filters.', locale))}</p>
     <button type="button" class="archive-button archive-show-more" data-archive-more hidden>${escape(archiveText('Show more', locale))} <span aria-hidden="true">↓</span></button>
   </section>`;
 }
 
 function filmSpotlight(work, locale) {
-  const image = artPath(work.editorial?.spotlightImage || work.image);
+  const image = artPath(work.editorial?.spotlightImage || archiveWorkThumbnail(work));
   const duration = workDuration(work);
-  return `<a class="archive-spotlight" href="${escape(archiveWorkPath(work.id, locale))}">
+  return `<a class="archive-spotlight" href="${escape(archiveDestinationPath(work, locale))}">
     ${image ? `<span class="archive-spotlight-media">${art(image, { eager: true })}</span>` : ''}
     <span class="archive-spotlight-copy">
       <span class="archive-spotlight-kicker">${escape(archiveText('Featured film', locale))}${duration ? ` <span>${escape(duration)}</span>` : ''}</span>
@@ -213,7 +239,7 @@ function filmSpotlight(work, locale) {
 const hubLeadIds = [
   'three-sisters', 'black-temple-2020', 'a-thousand-years-of-war',
   'dark-legacy-comics', 'harbingers-illidan', 'warcraft-orcs-and-humans',
-  'azeroth-housing-soundtrack', 'student-art-contest-2025', 'li-lis-travel-journal',
+  'the-burdens-of-shaohao', 'azeroth-housing-soundtrack', 'student-art-contest-2025', 'li-lis-travel-journal',
 ];
 const hubLeadSet = new Set(hubLeadIds);
 const hubWorks = [
@@ -266,9 +292,16 @@ export function renderArchivesPage(origin, locale = DEFAULT_LOCALE) {
 }
 
 export function renderArchiveCollectionPage(collection, origin, locale = DEFAULT_LOCALE) {
-  const title = archiveText(collection.title, locale);
-  const summary = archiveText(collection.description, locale);
+  const machinima = collection.id === 'machinima';
+  const title = archiveText(machinima ? 'WoW Machinima Library' : collection.title, locale);
+  const summary = archiveText(machinima
+    ? 'Watch fan-made raid trailers, comedy, music videos, and long-form films from across the history of World of Warcraft.'
+    : collection.description, locale);
   const works = archiveWorksForCollection(collection.id);
+  if (machinima) {
+    const collator = new Intl.Collator(locale);
+    works.sort((left, right) => compareMachinima(left, right, 'newest', collator));
+  }
   return renderPage({
     origin, locale, path: archiveCollectionPath(collection.id, DEFAULT_LOCALE), title, summary,
     image: collection.image,
@@ -281,7 +314,7 @@ export function renderArchiveCollectionPage(collection, origin, locale = DEFAULT
           ${breadcrumbs([{ title }], locale)}
           <h1>${escape(title)}</h1>
           <p>${escape(summary)}</p>
-          ${catalogueFilters(works, locale)}
+          ${catalogueFilters(works, locale, { machinima })}
           ${collectionNav(availableCollections, locale, collection.id)}
           ${collection.id === 'community' ? `<div class="archive-actions">
             ${action(localizePath('/archives/submit/', locale), archiveText('Suggest a work', locale))}
@@ -292,7 +325,7 @@ export function renderArchiveCollectionPage(collection, origin, locale = DEFAULT
         ${artPath(collection.image) ? `<div class="archive-collection-portrait">${art(collection.image, { eager: true })}</div>` : ''}
       </div>
     </header>
-    <div class="archive-shell">${catalogue(works, locale)}</div>`,
+    <div class="archive-shell">${catalogue(works, locale, machinima ? 'Browse films' : 'Browse the Archives')}</div>`,
   });
 }
 
@@ -319,14 +352,14 @@ function exhibitStops(exhibit, locale) {
     const work = archiveWorkById.get(step.workId);
     const title = tr(step.title || work?.title || '', locale);
     const description = tr(step.description || work?.description || '', locale);
-    const href = work ? archiveWorkPath(work.id, locale) : linkUrl(step.href, locale);
+    const href = work ? archiveDestinationPath(work, locale) : linkUrl(step.href, locale);
     return title && href ? [{ id: `archive-stop-${index + 1}`, work, title, description, href }] : [];
   });
 }
 
 function exhibitStep({ id, work, title, description, href }, index, locale) {
   const kind = work ? kindLabel(work.kind, locale) : archiveText('View on the atlas', locale);
-  const thumbnail = detailImage(work?.image, { position: work?.imagePosition });
+  const thumbnail = detailImage(work && archiveWorkThumbnail(work), { position: work?.imagePosition });
   return `<li id="${id}">
     <article class="archive-stop archive-stop-editorial${thumbnail ? ' archive-stop-illustrated' : ''}">
       <span class="archive-stop-marker" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
@@ -413,7 +446,7 @@ function workMetadata(work, locale) {
     work.series && ['Series', tr(work.series, locale)],
     work.issue && ['Issue', work.issue],
     work.credit && ['Credit', work.credit],
-    work.year && ['Release year', work.year],
+    work.kind !== 'machinima' && work.year && ['Release year', work.year],
     work.language && ['Original language', displayLanguage(work.language, locale)],
   ].filter(Boolean).map(([label, value]) => `<div><dt>${escape(archiveText(label, locale))}</dt><dd>${escape(value)}</dd></div>`).join('');
 }
@@ -426,9 +459,64 @@ function seriesNavigation(work, locale) {
   if (!previous && !next) return '';
   return `<nav class="archive-issue-nav" id="archive-issues" aria-label="${escape(archiveText('Issue navigation', locale))}">
     ${[[previous, 'Previous issue'], [next, 'Next issue']].map(([item, label]) => item
-      ? `<a href="${escape(archiveWorkPath(item.id, locale))}"><span>${escape(archiveText(label, locale))}</span><strong>${escape(archiveText(item.title, locale))}</strong></a>`
+      ? `<a href="${escape(archiveDestinationPath(item, locale))}"><span>${escape(archiveText(label, locale))}</span><strong>${escape(archiveText(item.title, locale))}</strong></a>`
       : '').join('')}
   </nav>`;
+}
+
+function machinimaMetrics(work, locale) {
+  const date = Date.parse(work.published || '');
+  const dateLabel = Number.isFinite(date) ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date) : '';
+  const count = work.viewCount;
+  const viewLabel = Number.isInteger(count) && count >= 0
+    ? archiveText('{count} views', locale).replace('{count}', new Intl.NumberFormat(locale, { notation: 'compact' }).format(count))
+    : '';
+  return [dateLabel && `<time datetime="${escape(work.published)}">${escape(dateLabel)}</time>`, escape(viewLabel)]
+    .filter(Boolean).join(' <span aria-hidden="true">·</span> ');
+}
+
+function relatedWorkCard(work, locale) {
+  const { kind, credit, year } = work;
+  const image = art(archiveWorkThumbnail(work));
+  const hasVideo = work.destinations.some(destination => destination.videoId);
+  return `<li><a class="archive-related-card" href="${escape(archiveDestinationPath(work, locale))}">
+    <span class="archive-related-visual${image ? ' archive-related-illustrated' : ''}" aria-hidden="true">
+      ${image || brandIcon(archiveKindIcon(kind), { size: 34 })}
+      ${image && hasVideo ? `<span class="archive-related-play">${brandIcon('play', { size: 17 })}</span>` : ''}
+    </span>
+    <span class="archive-related-copy">
+      <span class="archive-card-meta">${escape(kindLabel(kind, locale))}</span>
+      <strong>${escape(tr(work.title, locale))}</strong>
+      <span>${escape(tr(work.description, locale))}</span>
+      ${credit || year ? `<small>${[credit, year].filter(Boolean).map(escape).join(' · ')}</small>` : ''}
+      <span class="archive-arrow" aria-hidden="true">↗</span>
+    </span>
+  </a></li>`;
+}
+
+function relatedReading(books, locale) {
+  if (!books.length) return '';
+  return `<section class="archive-section archive-reading" aria-labelledby="archive-reading-title">
+    <h2 id="archive-reading-title">${escape(archiveText('Related reading', locale))}</h2>
+    <ul>${books.map(book => `<li><a href="${escape(bookPath(book.id, locale))}">
+      <span class="archive-reading-cover">${renderBookThumbnail(book) || brandIcon('scroll', { size: 24 })}</span>
+      <span><strong>${escape(tr(book.title, locale))}</strong><small>${escape(book.authors.join(', '))}</small></span>
+      <span class="archive-arrow" aria-hidden="true">↗</span>
+    </a></li>`).join('')}</ul>
+  </section>`;
+}
+
+function episodeList(episodes, intro, locale) {
+  if (!episodes.length) return '';
+  return `<section class="archive-episodes" aria-labelledby="archive-episodes-title">
+    <h2 id="archive-episodes-title">${escape(archiveText('Watch the series', locale))}</h2>
+    ${intro ? `<p>${escape(tr(intro, locale))}</p>` : ''}
+    <ol role="list">${episodes.map(episode => `<li><a href="${escape(episode.href)}">
+      ${brandIcon('play', { size: 17 })}
+      <span><strong>${escape(episode.title)}</strong>${episode.summary ? `<span>${escape(episode.summary)}</span>` : ''}</span>
+      <span class="archive-arrow" aria-hidden="true">→</span>
+    </a></li>`).join('')}</ol>
+  </section>`;
 }
 
 function workNotes(work) {
@@ -447,7 +535,11 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
     { title },
   ], locale);
   const video = (work.destinations || []).find(destination => destination.type === 'watch' && /^[A-Za-z0-9_-]{11}$/.test(destination.videoId ?? ''));
-  const actions = (work.destinations || []).map(destination => {
+  const episodes = (work.episodes || []).map(episode => ({
+    title: tr(episode.title, locale), summary: tr(episode.description, locale), href: linkUrl(episode.url, locale),
+  })).filter(episode => episode.href);
+  const actions = episodes.length ? action('#archive-episodes-title', archiveText('Watch the series', locale), { icon: 'play', primary: true })
+    : (work.destinations || []).map(destination => {
     const [label, icon] = actionDetails[destination.type] || actionDetails.details;
     const localized = destination.locales?.[locale];
     const language = !localized && destination.language && destination.language !== locale
@@ -461,6 +553,9 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
   const places = workPlaces(work.places || [], locale);
   const related = [...new Set([...(work.editorial?.relatedIds || []), ...(work.relatedIds || [])])]
     .filter(id => id !== work.id).map(id => archiveWorkById.get(id)).filter(Boolean).slice(0, 6);
+  const relatedPaths = new Set(related.map(item => archiveDestinationPath(item, locale)));
+  const books = (readingByWork[work.id] || []).map(id => booksById.get(id))
+    .filter(book => book && !relatedPaths.has(bookPath(book.id, locale)));
   const exhibits = archiveExhibits.filter(exhibit => work.editorial?.exhibitIds?.includes(exhibit.id)
     || exhibit.steps.some(step => step.workId === work.id));
   const metadata = workMetadata(work, locale);
@@ -475,22 +570,29 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
     return { ...note, title, text, language };
   });
   const editorial = notes.map(section => `<section id="${escape(section.id)}" lang="${escape(section.language)}"><h3>${escape(section.title)}</h3><p>${escape(section.text)}</p></section>`).join('');
-  const image = detailImage(work.image, {
-    alt: work.imageAlt, position: work.imagePosition, caption: work.imageCaption && archiveText(work.imageCaption, locale), eager: true,
+  const thumbnail = archiveWorkThumbnail(work);
+  const illustrated = thumbnail && thumbnail === work.image;
+  const image = detailImage(thumbnail, {
+    alt: illustrated ? work.imageAlt : '', position: illustrated ? work.imagePosition : '',
+    caption: illustrated && work.imageCaption ? archiveText(work.imageCaption, locale) : '', eager: true,
   });
+  const metrics = work.kind === 'machinima' && machinimaMetrics(work, locale);
   const contents = [
+    episodes.length && { id: 'archive-episodes-title', label: archiveText('Watch the series', locale) },
     !notes.length && metadata && { id: 'archive-overview', label: archiveText('About this work', locale) },
     ...notes.map(note => ({ id: note.id, label: note.title, lang: note.language })),
     places && { id: 'archive-map', label: archiveText('On the map', locale) },
     issueLinks && { id: 'archive-issues', label: archiveText('Issue navigation', locale) },
     exhibits.length > 0 && { id: 'archive-in-exhibit', label: archiveText('Continue the exhibit', locale) },
     related.length > 0 && { id: 'archive-related-works', label: archiveText('Related works', locale) },
+    books.length > 0 && { id: 'archive-reading-title', label: archiveText('Related reading', locale) },
   ].filter(Boolean);
   return renderPage({
-    origin, locale, path: archiveWorkPath(work.id, DEFAULT_LOCALE), title, summary: intro, image: work.image,
+    origin, locale, path: archiveWorkPath(work.id, DEFAULT_LOCALE), title, summary: intro, image: thumbnail,
     linkedData: archiveWorkData({
       origin, locale, path: archiveWorkPath(work.id), title, description: intro,
-      work, collection, image: work.image,
+      work, collection, image: thumbnail,
+      links: episodes.map(({ href, title }) => ({ path: href, title })),
     }),
     body: `<article class="archive-detail-record"${video ? ' data-archive-player' : ''}>
       <header class="archive-record archive-record-v2">
@@ -498,7 +600,7 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
           ${breadcrumb}
           <div class="archive-record-lead${image ? ' archive-record-illustrated' : ''}">
             <div class="archive-record-heading">
-              <p class="archive-work-kind">${[kindLabel(work.kind, locale), work.origin && originLabel(work.origin, locale), work.year].filter(Boolean).map(escape).join(' · ')}</p>
+              <p class="archive-work-kind">${[kindLabel(work.kind, locale), work.origin && originLabel(work.origin, locale), !metrics && work.year].filter(Boolean).map(escape).join(' · ')}${metrics ? ` <span aria-hidden="true">·</span> ${metrics}` : ''}</p>
               <h1>${escape(title)}</h1>
               <p class="archive-record-summary"${introLanguage}>${escape(intro)}</p>
               ${actions || video ? `<div class="archive-actions">${video ? playAction(video.videoId, title, locale) : ''}${actions}</div>` : ''}
@@ -511,7 +613,8 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
       <div class="archive-shell">
         ${detailContents(contents, locale)}
         <div class="archive-detail-reading${places ? ' archive-detail-with-map' : ''}">
-          ${editorial || metadata || issueLinks || creator ? `<div class="archive-reading-main">
+          ${editorial || metadata || issueLinks || creator || episodes.length ? `<div class="archive-reading-main">
+            ${episodeList(episodes, work.episodesIntro, locale)}
             ${editorial || metadata ? `<section id="archive-overview" aria-labelledby="archive-overview-title">
               <h2 id="archive-overview-title">${escape(archiveText('About this work', locale))}</h2>
               ${editorial ? `<div class="archive-editorial">${editorial}</div>` : ''}
@@ -525,7 +628,8 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
         ${exhibits.length ? `<section class="archive-section" aria-labelledby="archive-in-exhibit"><h2 id="archive-in-exhibit">${escape(archiveText('Continue the exhibit', locale))}</h2>
           <ul class="archive-exhibit-grid">${exhibits.map(exhibit => exhibitCard(exhibit, locale)).join('')}</ul></section>` : ''}
         ${related.length ? `<section class="archive-section" aria-labelledby="archive-related-works"><h2 id="archive-related-works">${escape(archiveText('Related works', locale))}</h2>
-          <ul class="archive-work-grid">${related.map(item => workCard(item, locale)).join('')}</ul></section>` : ''}
+          <ul class="archive-related-grid">${related.map(item => relatedWorkCard(item, locale)).join('')}</ul></section>` : ''}
+        ${relatedReading(books, locale)}
       </div>
     </article>`,
   });

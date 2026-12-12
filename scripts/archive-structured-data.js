@@ -1,4 +1,4 @@
-import { archiveCollectionPath, archivesPath, archiveWorkPath } from '../src/archives-catalog.js';
+import { archiveCollectionPath, archiveDestinationPath, archivesPath } from '../src/archives-catalog.js';
 import { archiveText } from '../src/archives-copy.js';
 import { DEFAULT_LOCALE, localizePath } from '../src/i18n.js';
 import { youtubePlayerUrl, youtubeThumbUrl } from '../src/lore-videos.js';
@@ -94,7 +94,7 @@ function finishGraph(page, mainEntities, trail) {
 
 export function archiveBrowseData({ origin, locale = DEFAULT_LOCALE, path, title, description, works = [], links = [], image }) {
   const page = pageData({ origin, locale, path, title, description, image }, 'CollectionPage');
-  const workEntries = works.map(work => ({ path: archiveWorkPath(work.id), title: archiveText(work.title, locale) }));
+  const workEntries = works.map(work => ({ path: archiveDestinationPath(work, locale), title: archiveText(work.title, locale) }));
   const lists = [
     itemList(page, workEntries, origin, locale, 'works'),
     itemList(page, links, origin, locale, 'browse-links'),
@@ -121,6 +121,13 @@ function videoFields(work) {
     thumbnailUrl: youtubeThumbUrl(watch.videoId),
     embedUrl: youtubePlayerUrl(watch.videoId),
     ...(Number.isInteger(duration) && duration > 0 ? { duration: `PT${duration}S` } : {}),
+    ...(Number.isSafeInteger(work.viewCount) && work.viewCount > 0 ? {
+      interactionStatistic: {
+        '@type': 'InteractionCounter',
+        interactionType: { '@type': 'WatchAction' },
+        userInteractionCount: work.viewCount,
+      },
+    } : {}),
   };
 }
 
@@ -137,10 +144,11 @@ function workActions(work, origin, locale) {
   });
 }
 
-export function archiveWorkData({ origin, locale = DEFAULT_LOCALE, path, title, description, work, collection, image }) {
+export function archiveWorkData({ origin, locale = DEFAULT_LOCALE, path, title, description, work, collection, image, links = [] }) {
   const page = pageData({ origin, locale, path, title, description, image }, 'WebPage');
   const video = videoFields(work);
-  const type = video ? 'VideoObject' : workType(work);
+  const episodes = itemList(page, links, origin, locale, 'episodes');
+  const type = video ? 'VideoObject' : episodes ? 'CreativeWorkSeries' : workType(work);
   const actions = workActions(work, origin, locale);
   const entity = {
     '@type': type,
@@ -151,14 +159,14 @@ export function archiveWorkData({ origin, locale = DEFAULT_LOCALE, path, title, 
     mainEntityOfPage: { '@id': page['@id'] },
     ...(work.credit ? { creditText: work.credit } : {}),
     ...(work.language ? { inLanguage: work.language } : {}),
-    ...(work.series ? {
+    ...(work.series && !episodes ? {
       isPartOf: { '@type': type === 'ComicIssue' ? 'ComicSeries' : 'CreativeWorkSeries', name: work.series },
     } : {}),
     ...(type === 'ComicIssue' ? { issueNumber: work.issue } : {}),
     ...(actions.length ? { potentialAction: actions } : {}),
     ...video,
   };
-  return finishGraph(page, [entity], breadcrumbs(page, origin, locale, collection));
+  return finishGraph(page, episodes ? [entity, episodes] : [entity], breadcrumbs(page, origin, locale, collection));
 }
 
 export function archiveExhibitData({ origin, locale = DEFAULT_LOCALE, path, title, description, steps, image }) {

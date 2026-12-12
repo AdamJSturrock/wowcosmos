@@ -1,5 +1,6 @@
 import { brandIcon } from '../src/brand-icons.js';
-import { archiveCollectionPath, archiveWorkPath, archiveWorksForCollection } from '../src/archives-catalog.js';
+import { archiveCollectionPath, archiveDestinationPath, archiveWorksForCollection } from '../src/archives-catalog.js';
+import { archiveWorkThumbnail } from '../src/archive-work-thumbnail.js';
 import { archiveKindIcon, archiveText, kindLabel } from '../src/archives-copy.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, tr } from '../src/i18n.js';
@@ -8,7 +9,7 @@ const shelves = {
   machinima: {
     title: 'Machinima & fan films',
     description: 'Raid trailers, comedy and stories made by Warcraft players.',
-    action: 'Browse all fan films',
+    action: 'Browse the Machinima library',
     lead: ['black-temple-2020', 'warsong-gulch-experience', 'ulduar-2026'],
   },
   comics: {
@@ -48,12 +49,12 @@ function renderShelfWork(work, locale) {
   const runtime = seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '';
   const context = work.series ? tr(work.series, locale) : work.credit || kindLabel(work.kind, locale);
   const detail = [context, issue, runtime].filter(Boolean).join(' · ');
-  const image = typeof work.image === 'string' ? work.image : work.image?.src;
-  const visual = image?.startsWith('/src/')
+  const image = archiveWorkThumbnail(work);
+  const visual = image
     ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async" width="320" height="180">`
     : brandIcon(archiveKindIcon(work.kind), { size: 20 });
   return `<li>
-    <a class="archives-shelf-work" href="${escape(archiveWorkPath(work.id, locale))}">
+    <a class="archives-shelf-work" href="${escape(archiveDestinationPath(work, locale))}">
       <span class="archives-shelf-art" aria-hidden="true">${visual}</span>
       <span class="archives-shelf-work-copy">
         <strong>${escape(archiveText(work.title, locale))}</strong>

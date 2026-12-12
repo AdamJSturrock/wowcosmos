@@ -110,7 +110,7 @@ export function languagePagePath(basePath, locale, current) {
   const source = new URLSearchParams(current.search);
   const videoWatch = /^\/videos\/[A-Za-z0-9_-]{11}\/$/.test(base);
   const archiveBrowse = /^\/archives\/(?:collections\/[a-z0-9-]+\/)?$/.test(base);
-  const supportedParams = videoWatch ? ['t'] : archiveBrowse ? ['q', 'kind', 'origin', 'page'] : languagePageParams[base] || [];
+  const supportedParams = videoWatch ? ['t'] : archiveBrowse ? ['q', 'kind', 'origin', 'creator', 'sort', 'page'] : languagePageParams[base] || [];
   for (const key of supportedParams) {
     const value = source.get(key);
     if (!value) continue;

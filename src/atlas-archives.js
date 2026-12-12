@@ -1,4 +1,5 @@
 import { archiveKindIcon, archiveText, kindLabel, originLabel } from './archives-copy.js';
+import { archiveWorkThumbnail } from './archive-work-thumbnail.js';
 import { brandIcon } from './brand-icons.js';
 import { escape } from './cartography.js';
 import { getLocale, localizePath } from './i18n.js';
@@ -12,10 +13,11 @@ export function atlasArchiveShelf(catalog, placeId, { edition, expansion, locale
   const title = archiveText('Azeroth Archives', locale);
   const items = works.map(work => {
     const icon = archiveKindIcon(work.kind);
+    const thumbnail = work.kind === 'machinima' && archiveWorkThumbnail(work);
     const details = [originLabel(work.origin, locale), kindLabel(work.kind, locale)].filter(Boolean).join(' · ');
     return `<li>
-      <a class="atlas-archive-shelf-work" href="${escape(catalog.archiveWorkPath(work.id, locale))}">
-        <span class="atlas-archive-shelf-icon">${brandIcon(icon, { size: 18 })}</span>
+      <a class="atlas-archive-shelf-work" href="${escape(catalog.archiveDestinationPath(work, locale))}">
+        ${thumbnail ? `<img class="atlas-archive-shelf-thumbnail" src="${escape(thumbnail)}" alt="" loading="lazy" decoding="async" width="64" height="36">` : `<span class="atlas-archive-shelf-icon" aria-hidden="true">${brandIcon(icon, { size: 18 })}</span>`}
         <span class="atlas-archive-shelf-copy">
           <strong>${escape(archiveText(work.title, locale))}</strong>
           ${details ? `<span>${escape(details)}</span>` : ''}

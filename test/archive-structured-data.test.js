@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { archiveBrowseData, archiveExhibitData, archiveWorkData } from '../scripts/archive-structured-data.js';
-import { archiveCollectionById, archiveWorkById, archiveWorkPath } from '../src/archives-catalog.js';
+import { archiveCollectionById, archiveDestinationPath, archiveWorkById, archiveWorkPath } from '../src/archives-catalog.js';
 
 const origin = 'https://wowcosmos.test';
 const node = (data, type) => data['@graph'].find(item => item['@type'] === type);
 const film = archiveWorkById.get('black-temple-2020');
 const comic = archiveWorkById.get('three-sisters');
+const harbingers = archiveWorkById.get('harbingers-illidan');
 
 function workData(work, locale = 'en', collection) {
   return archiveWorkData({
@@ -18,7 +19,7 @@ function workData(work, locale = 'en', collection) {
 test('the Archives hub links ordered, localized collections and works to its CollectionPage', () => {
   const data = archiveBrowseData({
     origin, locale: 'fr', path: '/archives/', title: 'Archives d’Azeroth', description: 'Des histoires de Warcraft.',
-    works: [film, comic], links: [{ path: '/fr/archives/collections/comics/', title: 'BD et mangas' }],
+    works: [film, comic, harbingers], links: [{ path: '/fr/archives/collections/comics/', title: 'BD et mangas' }],
     image: '/src/archives-cover.webp',
   });
   assert.equal(data['@context'], 'https://schema.org');
@@ -32,6 +33,7 @@ test('the Archives hub links ordered, localized collections and works to its Col
   assert.deepEqual(lists[0].itemListElement.map(({ position, item }) => [position, item.name, item.url]), [
     [1, film.title, `${origin}${archiveWorkPath(film.id, 'fr')}`],
     [2, 'Retrouvailles', `${origin}${archiveWorkPath(comic.id, 'fr')}`],
+    [3, harbingers.title, `${origin}${archiveDestinationPath(harbingers, 'fr')}`],
   ]);
   assert.equal(lists[1].itemListElement[0].item.url, `${origin}/fr/archives/collections/comics/`);
 });
@@ -65,6 +67,13 @@ test('a verified film supplies video metadata and a link-only or disputed work c
   assert.equal(video.uploadDate, film.published);
   assert.equal(video.duration, `PT${film.durationSeconds}S`);
   assert.equal(video.contentUrl, undefined);
+  assert.deepEqual(video.interactionStatistic, {
+    '@type': 'InteractionCounter', interactionType: { '@type': 'WatchAction' },
+    userInteractionCount: film.viewCount,
+  });
+  for (const viewCount of [undefined, 0, -1, NaN, 2.4]) {
+    assert.equal(node(workData({ ...film, viewCount }), 'VideoObject').interactionStatistic, undefined);
+  }
 
   for (const work of [
     { ...film, published: undefined },
@@ -97,4 +106,21 @@ test('an exhibit preserves the visible path through work and map pages', () => {
   assert.deepEqual(node(data, 'BreadcrumbList').itemListElement.map(item => item.item), [
     `${origin}/de/archives/`, `${origin}/de${path}`,
   ]);
+});
+
+test('a video series declares its linked episodes without claiming a single on-page video', () => {
+  const work = archiveWorkById.get('the-burdens-of-shaohao');
+  const locale = 'de';
+  const data = archiveWorkData({
+    origin, locale, path: archiveWorkPath(work.id), title: work.title, description: work.description, work,
+    links: work.episodes.map(episode => ({ title: episode.title, path: episode.url })),
+  });
+  const page = node(data, 'WebPage');
+  const series = node(data, 'CreativeWorkSeries');
+  const episodes = node(data, 'ItemList');
+  assert.deepEqual(page.mainEntity, [{ '@id': series['@id'] }, { '@id': episodes['@id'] }]);
+  assert.equal(series.isPartOf, undefined);
+  assert.deepEqual(episodes.itemListElement.map(entry => entry.item.url),
+    work.episodes.map(episode => `${origin}/de${episode.url}`));
+  assert.equal(node(data, 'VideoObject'), undefined);
 });
