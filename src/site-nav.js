@@ -1,4 +1,5 @@
 import './report-issue.js';
+import './search-dialog.js';
 import { syncLanguageSwitcher } from './i18n.js';
 import { installPopoverFallback } from './popover-fallback.js';
 

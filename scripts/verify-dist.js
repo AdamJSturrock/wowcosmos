@@ -18,6 +18,7 @@ import { newsImagePaths, newsPaths } from './atlas-news-page.js';
 import { questHelpPaths } from './quest-help-content.js';
 import { sectionSocialCards } from './render-social-card.js';
 import { siteDiscovery } from './site-discovery.js';
+import { searchPath } from './search-page.js';
 import { socialCards } from './social-pages.js';
 import { tourCards, tourSocialImagePath } from './tours-page.js';
 
@@ -37,6 +38,13 @@ export function expectedDistPaths() {
     '/src/data-atlas.js',
     '/src/data-atlas-signals.js',
     '/src/data-atlas-observatory.webp',
+    ...LOCALES.flatMap(locale => [`${localizePath(searchPath, locale)}index.html`, `/search-index/${locale}.json`]),
+    '/src/search-copy.js',
+    '/src/search-dialog.css',
+    '/src/search-dialog.js',
+    '/src/search-page.css',
+    '/src/search-page.js',
+    '/src/site-search.js',
     `${faqPath}index.html`,
     '/src/faq.css',
     '/src/faq.js',
@@ -62,6 +70,7 @@ export function expectedDistPaths() {
     ...itemLootShards().keys(),
     '/src/items.css',
     '/src/atlas-news.css',
+    '/src/atlas-news.js',
     ...newsImagePaths,
     '/src/expansion-pages.css',
     `${triviaPath}index.html`,

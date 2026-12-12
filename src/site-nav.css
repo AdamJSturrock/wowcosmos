@@ -1,3 +1,5 @@
+@import "./search-dialog.css";
+
 /* ── Shared Site Masthead & Responsive Navigation ──────────────────────── */
 .site-masthead {
   --nav-text: #eee8f7;
@@ -597,7 +599,7 @@
   gap: 12px;
 }
 
-/* Wide layout: Lore & Tools dropdowns render as crisp vertical icon-card lists */
+/* Wide layout: horizontal icon cards for Lore and Tools. */
 .site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] {
   inline-size: min(92vw, 356px);
   padding: 10px;
@@ -607,6 +609,18 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 7px;
+}
+
+.site-masthead.is-wide #site-tools-menu[popover] {
+  inline-size: min(92vw, 720px);
+}
+
+.site-masthead.is-wide #site-tools-menu[popover]:is(:popover-open, .\:popover-open) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.site-masthead.is-wide #site-tools-menu[popover] > li {
+  display: grid;
 }
 
 .site-masthead.is-wide .site-nav-dropdown-list[data-dropdown-layout="list"][popover] a.site-nav-dropdown-link {

@@ -7,6 +7,7 @@ import {
   tr,
 } from '../src/i18n.js';
 import { formatTemplate } from './catalogue-page.js';
+import { searchCopy } from '../src/search-copy.js';
 import * as archiveCatalog from '../src/archives-catalog.js';
 import { archiveText } from '../src/archives-copy.js';
 import { bookPath } from '../src/library-paths.js';
@@ -396,6 +397,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
   }
   return html
     .replace('<!--ATLAS_SEO_CONTENT-->', () => atlasSeoContent)
+    .replace('<!--SITE_SEARCH_LINK-->', () => `<a href="${escapeHtml(localizePath('/search/', locale))}">${escapeHtml(searchCopy(locale).title)}</a>`)
     .replace('<h1 id="map-title"></h1>', () => `<h1 id="map-title">${escapeHtml(isHome ? tr('Great Dark Beyond', locale) : entryTitle)}</h1>`)
     .replace('<p id="map-description"></p>', () => `<p id="map-description">${escapeHtml(description)}</p>`)
     .replace('aria-label="Map location"></nav>', () => `aria-label="${escapeHtml(tr('Map location', locale))}">${breadcrumbs}</nav>`)
