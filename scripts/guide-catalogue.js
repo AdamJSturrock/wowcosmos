@@ -7,11 +7,15 @@ import { foreverGuides } from './guides/forever.js';
 import { mopGuides } from './guides/mop.js';
 import { retailGuides } from './guides/retail.js';
 import { tbcGuides } from './guides/tbc.js';
+import { rogueTalentGuide } from './guides/rogue.js';
+import { specializationGuide } from './guides/specialization.js';
 
 const topics = {
   attunements: ['Attunements', 'entry requirements access unlock heroic keys'],
   classes: ['Classes', 'specializations roles specs builds talents'],
   'challenge-modes': ['Challenge Modes', 'timed dungeon gold silver bronze'],
+  'beast-mastery-hunter': ['Beast Mastery Hunter', 'bm hunter specialization rotation boss opener hunter talents build pet'],
+  'rogue-talents': ['Rogue Talent Planner', 'talent calculator rogue rogue talents build pve pvp glyphs assassination combat subtlety'],
   delves: ['Delves', 'solo bountiful keys vault'],
   dungeons: ['Dungeons', 'instances party heroic normal'],
   gearing: ['Gearing', 'best in slot bis armor weapons pre raid loot upgrades'],
@@ -42,6 +46,7 @@ function tour(label, slug) {
 const editions = [
   {
     id: 'retail', title: 'Retail · Midnight', short: 'Retail', art: '/src/home-card-midnight.webp',
+    scope: 'Midnight Season 2 · Patch 12.1.7',
     description: 'Follow the Midnight campaign, prepare your character, and step into Delves, Mythic+ and raids.',
     atlas: ['Quel’Thalas map', '/midnight/quelthalas/'],
     cinematic: ['Midnight cinematic', videoWatchPath('SiIjThwKLaE')],
@@ -60,10 +65,12 @@ const editions = [
         model('Inspect Belo’ren in 3D', 'beloren-child-of-alar'),
       ],
     },
-    guides: retailGuides,
+    classFeature: specializationGuide.slug,
+    guides: [...retailGuides, specializationGuide],
   },
   {
     id: 'forever', title: 'WoW Forever', short: 'Forever', art: '/src/home-card-forever.webp',
+    scope: 'Forever · Phase 1',
     description: 'Find your footing in the reimagined Azeroth, from Zephras Isle and the Skyborne to Legacy progression and classic raids.',
     atlas: ['Forever world map', '/forever/'],
     cinematic: ['WoW Forever cinematic', videoWatchPath('xXaXYxcbA6A')],
@@ -84,6 +91,7 @@ const editions = [
   },
   {
     id: 'tbc-classic', title: 'Burning Crusade Classic', short: 'Burning Crusade', art: '/src/adventure-outland.webp',
+    scope: 'Anniversary realms · Zul’Aman phase',
     description: 'Cross the Dark Portal and plan your Outland quests, dungeon runs, reputation and raid preparation.',
     atlas: ['Outland map', '/burning-crusade/outland/'],
     cinematic: ['The Burning Crusade cinematic', videoWatchPath('IBHL_-biMrQ')],
@@ -108,6 +116,7 @@ const editions = [
   },
   {
     id: 'mop-classic', title: 'Mists of Pandaria Classic', short: 'Mists of Pandaria', art: '/src/adventure-pandaria.webp',
+    scope: 'Mists of Pandaria Classic · Siege of Orgrimmar',
     description: 'Explore Pandaria through story quests, Scenarios, Pet Battles, raids and timed Challenge Modes.',
     atlas: ['Pandaria map', '/mists-of-pandaria/pandaria/'],
     cinematic: ['Mists of Pandaria cinematic', videoWatchPath('wvYXoyxLv64')],
@@ -127,7 +136,8 @@ const editions = [
       ],
       reputation: [['Valley of the Four Winds map', '/mists-of-pandaria/pandaria/valley-of-the-four-winds/']],
     },
-    guides: mopGuides,
+    classFeature: rogueTalentGuide.slug,
+    guides: [...mopGuides, rogueTalentGuide],
   },
 ];
 

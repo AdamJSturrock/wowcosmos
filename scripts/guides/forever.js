@@ -1,6 +1,12 @@
 export const foreverGuides = [
   {
     slug: 'overview',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Check that your launcher is showing Forever before creating a character.',
+      'Match your friends’ ruleset and faction.',
+      'Choose Classic or Enhanced as your starting interface.',
+    ],
     title: 'Getting started in WoW Forever',
     summary: 'Set up World of Warcraft: Forever, pick a ruleset you can play with friends, and plan your first evening in Azeroth.',
     sections: [
@@ -15,7 +21,7 @@ export const foreverGuides = [
         heading: 'Agree on a ruleset and faction',
         paragraphs: [
           'Choose Normal if your group wants to quest without the regular threat of open-world PvP. Choose PvP if your group wants that danger. Roleplay and Roleplay-PvP add roleplaying conventions to their respective styles of play.',
-          'Characters must have the same ruleset and faction to quest, join a guild or run instances together. Agree on both before anyone invests time in a character. A character cannot simply switch rulesets for a dungeon run.',
+          'Characters must share a ruleset and faction to form a party, join the same guild or run instances together. Agree on both before anyone invests time in a character. If your friends are on another ruleset, create a character there to join their group.',
         ],
       },
       {
@@ -31,13 +37,19 @@ export const foreverGuides = [
   },
   {
     slug: 'classes',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Decide if you want to fight at range, in melee or as a healer.',
+      'Look at available races on your group’s faction.',
+      'Check your trainer for early quests that unlock a pet or class ability.',
+    ],
     title: 'WoW Forever class choice by playstyle',
     summary: 'Choose a Forever class based on how you like to level, which roles you want in a group, and which race combinations are available.',
     sections: [
       {
         heading: 'Choose how you want to fight',
         bullets: [
-          'Hunter suits ranged solo play if you want a pet to hold enemies away from you. Keep room to move between pulls and check pet abilities as you level.',
+          'Hunter suits ranged solo play if you want a pet to hold enemies away from you. Visit your trainer at level 10 for the taming chain and finish the follow-up training that teaches you to feed your pet.',
           'Mage suits ranged spellcasting. Try slowing an enemy and using the room you gain to cast before it reaches you.',
           'Rogue suits melee players who like choosing when and where a fight starts. Use Stealth to avoid fights that would put you between multiple enemies.',
           'Warlock also fights at range with a pet. Try it if you enjoy managing damage over time while dividing attention between your character and a summon.',
@@ -54,7 +66,7 @@ export const foreverGuides = [
         heading: 'Check the race and faction combinations',
         paragraphs: [
           'Forever adds Alliance options such as Human Hunter, Gnome Priest and Dwarf Shaman, and Horde options such as Orc Mage, Troll Warlock and Forsaken Paladin. The character creation screen shows the choices for your selected race and faction.',
-          'Give a new class long enough to learn what you picked it for. For a Hunter, that means trying combat with a pet. For a Druid, it means testing the form or role you plan to play.',
+          'Try your intended role before deciding whether to reroll. If you are a Druid learning to tank, practice holding one enemy in Bear Form before pulling a whole group in a dungeon.',
         ],
       },
     ],
@@ -62,6 +74,12 @@ export const foreverGuides = [
   },
   {
     slug: 'professions',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Choose two primary professions that suit how you play.',
+      'Train Cooking for Basic Campfire.',
+      'Open the profession panel before buying a stack of materials.',
+    ],
     title: 'WoW Forever professions and camping',
     summary: 'Pick two primary professions, learn useful camp features, and decide when gathering, crafting or selling materials serves you best.',
     sections: [
@@ -87,11 +105,24 @@ export const foreverGuides = [
           'Craft a small batch and check the sale price before using a full stack of materials. Tailoring can turn cloth into bags, but the same cloth can train First Aid. Reserve what you need for your own bandages and bag upgrades before selling or crafting the rest.',
         ],
       },
+      {
+        heading: 'Unlock recipes through supply factions',
+        paragraphs: [
+          'The Azeroth Commerce Authority serves Alliance crafters and Durotar Supply & Logistics serves the Horde. Complete Shipping Label, then take You’re Hired! and turn in three stocked Waylaid Crates. The next quest, Special Deliveries, rewards you for completing three Craftsman’s Writs.',
+          'Check the writ’s hand-in location and item cost before buying materials. Turning in a writ is a one-time quest, so look for an unfinished order you can bundle with your next trip.',
+        ],
+      },
     ],
     related: ['systems', 'leveling', 'dungeons'],
   },
   {
     slug: 'dungeons',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Pick an instance inside your group’s level range.',
+      'Agree on an outdoor meeting point and check for faction access quests.',
+      'Pick up dungeon quests and clear bag space before travelling.',
+    ],
     title: 'WoW Forever dungeons by level',
     summary: 'Find all nine new Forever five-player dungeons by level and zone, with advice on entrances, party roles and first runs.',
     sections: [
@@ -100,8 +131,8 @@ export const foreverGuides = [
         bullets: [
           'Hall of Thanes, 13–18. Start in Ironforge. Horde groups should plan an approach through Alliance territory.',
           'Ruins of Lordaeron, 15–20. Meet at the ruined city above the Undercity in Tirisfal Glades. Alliance groups should plan for the trip into Horde territory.',
-          'Excavation Site, 24–29. Look in the Wetlands near Thelgen Rock and Dun Algaz, above Whelgar’s Excavation.',
-          'City of Dalaran, 28–33. Enter through the sewers in the Alterac Mountains after attuning. Alliance players start An Alarming Request with Emissary Jacques in Southshore. Horde players visit Magus Wordeen Voidglare in Tarren Mill for Key to the City and Prison Break-In.',
+          'Excavation Site, 24–29. Look near Thelgen Rock and Dun Algaz in the Wetlands. Pick up quests from level 24, and consider waiting until level 26 or later to run it with a new group. The last boss is level 31.',
+          'City of Dalaran, 28–33. Reach the sewers in the Alterac Mountains and have one player open the gate with a Dalaran Sewer Key.',
         ],
       },
       {
@@ -115,11 +146,18 @@ export const foreverGuides = [
         ],
       },
       {
+        heading: 'Get the Dalaran Sewer Key',
+        paragraphs: [
+          'Alliance players should take An Alarming Request from Emissary Jacques in Southshore and turn it in to the Image of Archmage Modera at the sewer entrance. Talk to her for the key.',
+          'Horde players start with Magus Wordeen Voidglare in Tarren Mill. At level 30, take Prison Break In along with Key to the City, then follow his quests through Blood in the Streets. The Image of Archmage Modera supplies the key when you take Heart of Disruption.',
+        ],
+      },
+      {
         heading: 'Prepare for a five-player run',
         steps: [
-          'Recruit one tank, one healer and three damage dealers in your faction and ruleset. Aim for the middle of the suggested range if the group is learning.',
+          'Recruit one tank, one healer and three damage dealers from your faction and ruleset. If the party is new to the dungeon, use the upper half of the suggested range as your starting point.',
           'Confirm an outdoor meeting point, especially if the entrance is in enemy territory or offshore. Pick up any dungeon quests you plan to finish before travelling.',
-          'Let the tank start pulls. Ask who will interrupt dangerous casts, and give the healer time to recover mana between difficult packs.',
+          'Let the tank start pulls, agree on who interrupts dangerous casts and give the healer time to recover mana between difficult packs.',
           'For Legacy challenges, check the exact boss checklist in the Legacy panel. The dungeon level ranges here help you pick a run, while the checklist tells you which clears earn credit.',
         ],
       },
@@ -128,13 +166,19 @@ export const foreverGuides = [
   },
   {
     slug: 'systems',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Reach level 25 or skill 150 in a primary crafting profession.',
+      'Open Legacy with Y and check which challenges are within reach.',
+      'Spend points separately on each character’s usual activities.',
+    ],
     title: 'WoW Forever Legacy Points, perks and rewards',
     summary: 'Unlock the Legacy panel, earn your first Legacy Points, and spend them on perks for each character’s usual activities.',
     sections: [
       {
         heading: 'Earn your first Legacy Point',
         paragraphs: [
-          'Reaching level 25 on a class earns a Legacy Point and opens the Legacy panel. You can unlock it earlier by hitting 150 skill in a primary crafting profession. After unlocking it, use Y or select the shield icon in the menu.',
+          'Reaching level 25 on a class earns a Legacy Point and opens the Legacy panel. Reaching 150 skill in a primary crafting profession is another way to unlock it. After earning a point, use Y or select the shield icon in the menu.',
           'For an early progression plan, level one character toward 45, train a crafting profession you already use and check your dungeon checklist before organising repeated runs. Completing an entire dungeon bracket counts toward a challenge. Use the panel to identify the exact remaining bosses.',
         ],
       },
@@ -149,8 +193,8 @@ export const foreverGuides = [
       {
         heading: 'Separate challenges, perks and account rewards',
         paragraphs: [
-          'Points earned through Challenges are shared across your characters across ordinary rulesets. You assign Perks separately on each character, so your gatherer can take a different path from your dungeon character.',
-          'Cumulative Legacy Points also advance an account reward track. Open that track to see the next unlock. If you want a specific reward, compare the remaining point requirement with challenges you are close to finishing.',
+          'Challenges award points shared across characters on the standard rulesets. Each character chooses their own perks in Professions, Adventure and Resourcefulness and can spend up to 16 points. Your gatherer can take a different path from your dungeon character.',
+          'Total Legacy Points also advance an account reward track with collectibles, including the Spectral Bear Cub and the Spectral Bear mount. If you want one of those rewards, compare the points left with the challenges you are close to finishing.',
         ],
       },
     ],
@@ -158,15 +202,21 @@ export const foreverGuides = [
   },
   {
     slug: 'raids',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Choose the raid you have players for and confirm the entrance.',
+      'Find someone with the Seal of Ascension for Upper Blackrock Spire.',
+      'For Onyxia, confirm each player has the Drakefire Amulet in their bags.',
+    ],
     title: 'WoW Forever raids and Onyxia attunement',
     summary: 'Plan a level 60 run of Barrow Deeps, Hyjal Summit or Onyxia’s Lair, and see where to start the Drakefire Amulet quest for both factions.',
     sections: [
       {
         heading: 'Choose a raid that fits your group',
         bullets: [
-          'Barrow Deeps takes 10 players and has eight bosses. Agree on one entrance before setting off. Routes connect through Mount Hyjal, Winterspring and Blackmaw Hold.',
+          'Barrow Deeps takes 10 players and has eight bosses. Pick the Mount Hyjal, Winterspring or Blackmaw Hold entrance before travelling. The first five bosses drop fragments for the Brooch of the Wardens. The brooch and reputation with the Watchers are needed to open the way to the last three.',
           'Hyjal Summit takes 20 players and has 13 bosses. Meet near Nordrassil on Mount Hyjal and agree on a route through the raid after the opening guardian.',
-          'Onyxia’s Lair takes 40 players. Meet in Dustwallow Marsh after verifying that each raider has the Drakefire Amulet in their bags.',
+          'Onyxia’s Lair takes 40 players. Meet at the Wyrmbog in southern Dustwallow Marsh after checking that each raider has the Drakefire Amulet in their bags.',
         ],
       },
       {
@@ -174,21 +224,24 @@ export const foreverGuides = [
         steps: [
           'Start Dragonkin Menace with Helendis Riverhorn in the Burning Steppes. Follow The True Masters to Marshal Maxwell at Morgan’s Vigil and locate Marshal Windsor in Blackrock Depths.',
           'After turning in Abandoned Hope, loot A Crumpled Up Note from Anvilrage dwarves in Blackrock Depths. Bring it to Windsor, recover his information from Golem Lord Argelmach and General Angerforge, and complete Jail Break!',
-          'Follow Windsor’s chain through Stormwind and The Dragon’s Eye. Collect the Blood of the Black Dragon Champion from General Drakkisath in Upper Blackrock Spire and finish the Drakefire Amulet quest.',
+          'Meet Squire Rowe at the Stormwind gates and escort Windsor through The Great Masquerade. Take The Dragon’s Eye from Bolvar Fordragon to Haleh. Reach her using the rune inside the Mazthoril cave in Winterspring.',
+          'Accept Drakefire Amulet from Haleh before your Upper Blackrock Spire run. Loot the Blood of the Black Dragon Champion from General Drakkisath and return to Haleh.',
         ],
       },
       {
         heading: 'Horde route to the Drakefire Amulet',
         steps: [
-          'Talk to Warlord Goretooth in Kargath, Badlands. Start Blood and Thunder and follow Warlord’s Command through Blackrock Spire and the quest chain with Thrall.',
-          'Find Rexxar on the roads of Desolace. Follow the chain through Myranda the Hag in the Western Plaguelands, then use her disguise to approach Emberstrife in Dustwallow Marsh.',
-          'Finish Emberstrife’s skull trials, return to Rexxar, then take the blood from General Drakkisath in Upper Blackrock Spire. Return to Rexxar for the amulet.',
+          'Begin Blood and Thunder with Warlord Goretooth at Kargath in the Badlands. For Warlord’s Command, kill Omokk, Voone and Wyrmthalak in Lower Blackrock Spire and check the floor for the Important Blackrock Documents.',
+          'Speak with Eitrigg and Thrall in Orgrimmar. Bring back Rend Blackhand’s head for For the Horde! and listen to Thrall during What the Wind Carries. Then look for Rexxar on the roads through Desolace.',
+          'Take Rexxar’s testament to Myranda the Hag near Chillwind Camp. Collect Black Dragonspawn Eyes in Upper Blackrock Spire for Oculus Illusions, then use the disguise she grants inside Emberstrife’s den in Dustwallow Marsh.',
+          'Complete the first three skull trials against Chronalis in Tanaris, Scryer in Winterspring and Somnus in the Swamp of Sorrows. Return to Emberstrife to unlock the last trial against Axtroz in the Wetlands.',
+          'Bring the Dull Drakefire Amulet to Rexxar. Take his quest for the blood of General Drakkisath in Upper Blackrock Spire and return to Rexxar for the finished amulet.',
         ],
       },
       {
         heading: 'Do a readiness check before raid night',
         paragraphs: [
-          'Have each player test their role in a level 60 dungeon. Confirm who handles interrupts and dispels, and set a rendezvous point before the raid splits up to travel. For Onyxia, discuss fire resistance and check that the attunement amulet is in each character’s inventory.',
+          'Try a level 60 dungeon as a group before your first raid. For the attunement runs, bring someone with the Seal of Ascension to open Upper Blackrock Spire. For Onyxia, discuss fire resistance and have each player confirm the amulet is in their bags.',
         ],
       },
     ],
@@ -196,6 +249,12 @@ export const foreverGuides = [
   },
   {
     slug: 'leveling',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Take quests that share a camp, road or destination.',
+      'Open Legacy at level 25 and check for useful leveling perks.',
+      'Choose a late-game dungeon and begin attunement before your first raid.',
+    ],
     title: 'WoW Forever leveling from 1 to 60',
     summary: 'Build efficient quest loops, use early dungeons, and plan your route from a starting zone to the level 60 endgame.',
     sections: [
@@ -218,7 +277,7 @@ export const foreverGuides = [
         bullets: [
           'Set aside travel money and check your trainer for spells you rely on. Train a gathering profession along the way if you want a way to earn gold while travelling.',
           'Save long loops or a dungeon for a longer session. On an evening with only 20 minutes, clear one cluster around your current inn or train a profession.',
-          'Look at Blackmaw Hold from the mid-50s and Shaper’s Terrace around 58–60. If you want to raid at 60, start your faction’s Onyxia questline when it becomes available.',
+          'Look at Blackmaw Hold from the mid-50s and Shaper’s Terrace around 58–60. Most level 48 and higher quests now also reward gold, so turn them in as you go. Start your faction’s Onyxia questline when it becomes available if you want to raid at 60.',
         ],
       },
     ],
@@ -226,6 +285,12 @@ export const foreverGuides = [
   },
   {
     slug: 'skyborne',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Check your account for a Forever upgrade that includes Skyborne.',
+      'Select your friends’ ruleset and faction in character creation.',
+      'Play through Zephras Isle before planning the next zone.',
+    ],
     title: 'WoW Forever Skyborne unlock, classes and starting zone',
     summary: 'See how to unlock the Skyborne, choose High Order or Windshaper for your class, and start questing on Zephras Isle.',
     sections: [
@@ -242,14 +307,14 @@ export const foreverGuides = [
           'High Order is the Alliance option. Choose it to play a Skyborne Mage.',
           'Windshaper is the Horde option. Choose it to play a Skyborne Shaman.',
           'Druid, Hunter, Rogue and Warrior are available on either side. Pick your friends’ faction first if one of those four classes is your goal.',
-          'Both factions have Walk on Air for gliding downwards. Windshapers have Skysight for movement speed. High Order characters can use Read Ley Line for regeneration.',
+          'Both factions share the Walk on Air glide, plus the Wind Blessed and Elemental Insight passives. Windshapers also have Skysight for movement speed. High Order characters can read a ley line for health and mana regeneration.',
         ],
       },
       {
         heading: 'Start on Zephras Isle',
         paragraphs: [
           'Zephras Isle is the Skyborne starting area for levels 1–12. The settlement quests follow a community whose protective wind spirits have vanished. Follow the quest chain through the island before planning a mainland leveling route.',
-          'Try Walk on Air in a low-risk area while learning how it handles. When you reach the mainland, learn the local flight path and bind your Hearthstone if you plan to quest nearby.',
+          'Try Walk on Air in a low-risk area while learning how it handles. If you plan to leave Zephras Isle by boat, Valanaar has a route to Dalaran in the Alterac Mountains. Visit a flight master and bind your Hearthstone where you plan to quest next.',
         ],
       },
     ],
@@ -257,6 +322,12 @@ export const foreverGuides = [
   },
   {
     slug: 'world-map',
+    reviewed: '2026-12-12',
+    checklist: [
+      'Use the Forever map layer for routes and new zones.',
+      'Check which dock or flight master serves your destination.',
+      'Share a landmark at the entrance when organising a group.',
+    ],
     title: 'WoW Forever map and travel guide',
     summary: 'Find Zephras Isle, the Riverglades, Shen’dralas and Mount Hyjal, and plan when to use a flight path or bind your Hearthstone.',
     sections: [
@@ -264,7 +335,7 @@ export const foreverGuides = [
         heading: 'Find the new areas by what you want to do',
         bullets: [
           'Zephras Isle is where Skyborne characters begin. Use the island map during the level 1–12 quest chain and switch to the relevant continent map when you move to the mainland.',
-          'The Riverglades borders Redridge Mountains and the Badlands. Look here for mid-30s to mid-40s quests and the Krol’dok Stronghold dungeon. Travellers coming from Kalimdor can take the Steamwheedle route from Tanaris to Powderfuse Port.',
+          'The Riverglades has roads in from northern Redridge Mountains and southern Badlands. Farholde Keep is the Alliance hub and Rog’mar is the Horde hub. Travellers from Kalimdor can sail from Steamwheedle Port in Tanaris to Powderfuse Port.',
           'Shen’dralas is between Mulgore and Desolace in Kalimdor. Try the approach from Desolace through the Valley of Bones for stories tied to the Shen’dralar and Eldre’Thalas.',
           'Mount Hyjal is in Kalimdor. Use the zone map to orient yourself before a Hyjal Summit or Barrow Deeps run. Ask which approach a Barrow Deeps group is using before travelling.',
         ],

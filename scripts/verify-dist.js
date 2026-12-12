@@ -36,6 +36,8 @@ export function expectedDistPaths() {
     '/src/guides.js',
     '/src/guide-class-chooser.css',
     '/src/guide-class-chooser.js',
+    '/src/rogue-talent-planner.css',
+    '/src/rogue-talent-planner.js',
     '/src/guide-links.js',
     ...[...guideRoutes.keys()].map(path => `${path}index.html`),
     ...[...itemPaths, ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),
