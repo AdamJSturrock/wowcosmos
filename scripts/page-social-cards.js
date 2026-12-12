@@ -4,7 +4,7 @@ import {
 } from '../src/archives-catalog.js';
 import {
   dataAtlasPath, expansionsPath, faqPath, fieldGuidePath, galleryPath, guidesPath, itemLootPath, itemsPath,
-  newsPath, questChainsPath, questHelpPath, triviaPath,
+  newsPath, questChainsPath, questHelpPath, searchPath, triviaPath,
 } from '../src/library-paths.js';
 import { questGuides } from '../src/quest-help-links.js';
 import { expansionReleases } from './expansion-release-data.js';
@@ -170,6 +170,10 @@ for (const { path, name, maps } of questGuides) {
 addCard(`${newsPath}talebound-december-11-hotfix/`, 'Talebound hotfixes', 'World of Warcraft news', 'src/lore-silvermoon.webp', {
   subtitle: 'The Silvermoon reward route',
   theme: 'gilded',
+});
+addCard(searchPath, 'Search WoWCosmos', 'Explore the Warcraft atlas', 'src/home-hero-cosmos.webp', {
+  subtitle: 'Places, guides, lore and more',
+  theme: 'astral',
 });
 addCard(newsPath, 'World of Warcraft News', 'Raid updates & hotfixes', 'src/news-forever-raids-wide.webp', {
   theme: 'ember',

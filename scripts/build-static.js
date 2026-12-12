@@ -385,7 +385,7 @@ for (const locale of LOCALES) {
   await writeFile(new URL('index.html', homeDir), renderHomePage(origin, locale, optimizedCovers));
   const searchDirectory = new URL(localizePath(searchPath, locale).slice(1), output);
   await mkdir(searchDirectory, { recursive: true });
-  await writeFile(new URL('index.html', searchDirectory), renderSearchPage(locale));
+  await writeFile(new URL('index.html', searchDirectory), renderSearchPage(locale, origin));
 
   await Promise.all(loreVideos.map(async video => {
     const watchDir = new URL(videoWatchPath(video.id, locale).slice(1), output);

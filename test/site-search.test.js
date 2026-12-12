@@ -50,7 +50,8 @@ test('search state validates parameters, generates share links and sorts stably'
 test('all pages link to localized search and internal search stays outside the sitemap', () => {
   assert.match(renderSiteHeader({ locale: 'fr' }), /data-site-search href="\/fr\/search\//);
   const html = renderSearchPage('fr');
-  assert.match(html, /<meta name="robots" content="noindex,follow">/);
+  assert.match(html, /<meta name="robots" content="noindex, follow">/);
+  assert.match(html, /rel="canonical" href="https:\/\/wowcosmos\.com\/fr\/search\/"/);
   assert.match(html, /<form class="search-form"[^>]+action="\/fr\/search\/"/);
   assert.doesNotMatch(siteDiscovery.get('/sitemap-fr.xml').render('https://wowcosmos.com'), /\/fr\/search\//);
 });

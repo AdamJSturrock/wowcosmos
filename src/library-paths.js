@@ -16,6 +16,7 @@ export const itemBrowsePath = `${itemsPath}browse/`;
 export const itemRecordRoot = `${itemsPath}id/`;
 export const itemRecordPath = id => `${itemRecordRoot}${id}/`;
 export const newsPath = '/news/';
+export const searchPath = '/search/';
 export const triviaPath = '/trivia/';
 export const playPath = '/wowguesser/';
 export const bossQuizPath = '/boss-quiz/';

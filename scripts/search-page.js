@@ -1,10 +1,13 @@
 import { escape } from '../src/cartography.js';
 import { localizePath } from '../src/i18n.js';
+import { searchPath } from '../src/library-paths.js';
+import { renderEditorialHead } from './editorial-seo.js';
+import { pageSocialCard } from './page-social-cards.js';
 import { searchCopy, searchTypeLabel } from '../src/search-copy.js';
 import { renderSiteFooter } from './site-footer.js';
 import { renderSiteHeader } from './site-nav.js';
 
-export const searchPath = '/search/';
+export { searchPath };
 export const searchIcon = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.25 4.25"/></svg>';
 
 const browseLinks = [
@@ -14,7 +17,7 @@ const browseLinks = [
 ];
 const suggested = ['Silvermoon', 'Arthas', 'Icecrown Citadel', 'Black Temple'];
 
-export function renderSearchPage(locale = 'en') {
+export function renderSearchPage(locale = 'en', origin = 'https://wowcosmos.com') {
   const copy = searchCopy(locale);
   const path = localizePath(searchPath, locale);
   const t = key => escape(copy[key]);
@@ -25,8 +28,14 @@ export function renderSearchPage(locale = 'en') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#100e18">
-  <meta name="robots" content="noindex,follow">
-  <title>${t('title')} · WoWCosmos</title>
+  ${renderEditorialHead({
+    origin, path: searchPath, locale, localized: true, noindex: true,
+    title: `${copy.title} · WoWCosmos`, description: copy.summary,
+    schemaName: copy.title, pageType: 'SearchResultsPage',
+    image: pageSocialCard(searchPath),
+    keywords: [copy.title, 'WoWCosmos', 'World of Warcraft'],
+    breadcrumbs: [{ name: 'WoWCosmos', path: localizePath('/', locale) }, { name: copy.title, path }],
+  })}
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/src/site-nav.css">
   <link rel="stylesheet" href="/src/site-footer.css">

@@ -469,7 +469,7 @@ async function handleRequest(request, response) {
         response.writeHead(308, { Location: canonicalPath + url.search }).end();
         return;
       }
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderSearchPage(locale));
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderSearchPage(locale, origin));
     } else if (path === faqPath || path === faqPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
     } else if (path === basePath && wowAchievementPaths.includes(policyPath)) {
