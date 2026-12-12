@@ -36,10 +36,12 @@ if (existing && Array.isArray(existing.items)) {
   const completed = existing.items.filter((item) => item.status === 'rendered' || item.status === 'uploaded');
   const byId = new Map(completed.map((item) => [item.id, item]));
   const plannedIds = new Set(fresh.items.map((item) => item.id));
-  const completedOutsidePlan = completed.filter((item) => !plannedIds.has(item.id));
+  const retainedOutsidePlan = existing.items.filter((item) => !plannedIds.has(item.id)
+    && (existing.season || byId.has(item.id)));
   fresh.createdAt = existing.createdAt ?? fresh.createdAt;
+  if (existing.season) fresh.season = existing.season;
   fresh.items = [
-    ...completedOutsidePlan,
+    ...retainedOutsidePlan,
     ...fresh.items.map((item) => byId.get(item.id) ?? item),
   ];
   const summaryKeyByFormat = {
@@ -48,6 +50,9 @@ if (existing && Array.isArray(existing.items)) {
     'short-gauntlet': 'shortGauntlet',
     'video-daily': 'videoDaily',
     'video-ranked': 'videoRanked',
+    'lore-short': 'loreShort',
+    'lore-tour': 'loreTour',
+    'lore-event': 'loreEvent',
   };
   fresh.summary.total = fresh.items.length;
   for (const key of Object.values(summaryKeyByFormat)) fresh.summary[key] = 0;

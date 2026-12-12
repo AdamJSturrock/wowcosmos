@@ -16,6 +16,32 @@ import {
 import { decodeBossChallengeParams } from '../src/boss-quiz-logic.js';
 import { hasRecordedQuizNameAudio } from '../src/boss-quiz-audio.js';
 import { buildRoundChapters, withRoundChapters } from '../scripts/youtube/lib/chapters.mjs';
+import { buildLoreVideos } from '../scripts/youtube/lib/lore-catalog.mjs';
+import { LEAD_MS, SLOT_MS, planReleaseSlots } from '../scripts/youtube/lib/release-calendar.mjs';
+
+test('the release calendar alternates formats, skips occupied slots and separates related videos', () => {
+  const start = Date.parse('2026-12-12T12:00:00Z');
+  const items = buildLoreVideos();
+  const plan = planReleaseSlots(items, { start, end: start + 9 * SLOT_MS, now: start - LEAD_MS });
+  assert.equal(plan.length, 9);
+  assert.equal(new Set(plan.map(slot => slot.id)).size, plan.length);
+  for (const [index, slot] of plan.entries()) {
+    assert.equal(Date.parse(slot.publishAt), start + index * SLOT_MS);
+    assert.equal(slot.isShort, index % 2 === 0);
+    if (index) {
+      const preceding = items.find(item => item.id === plan[index - 1].id);
+      const current = items.find(item => item.id === slot.id);
+      if (preceding.source.tourId) assert.notEqual(current.source.tourId, preceding.source.tourId);
+    }
+  }
+  const first = items.find(item => item.id === plan[0].id);
+  first.status = 'uploaded';
+  first.scheduledPublishAt = plan[0].publishAt;
+  const retry = planReleaseSlots(items, { start, end: start + 9 * SLOT_MS, now: start - LEAD_MS, limit: 2 });
+  assert.equal(retry.length, 2);
+  assert.equal(Date.parse(retry[0].publishAt), start + SLOT_MS);
+  assert.ok(retry.every(slot => slot.id !== first.id));
+});
 
 test('chapters follow the filmed round boundaries without revealing answers', () => {
   const rounds = [0, 30, 60, 90, 120].map((startSec) => ({ startSec, name: 'Hidden boss' }));

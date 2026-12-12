@@ -18,7 +18,8 @@
     "youtube:auth": "node scripts/youtube/upload-youtube.mjs --auth",
     "youtube:status": "node scripts/youtube/upload-youtube.mjs --status",
     "youtube:upload": "node scripts/youtube/upload-youtube.mjs",
-    "youtube:autopilot": "node scripts/youtube/autopilot.mjs"
+    "youtube:autopilot": "node scripts/youtube/autopilot.mjs",
+    "youtube:season": "node scripts/youtube/season.mjs"
   },
   "engines": {
     "node": ">=20.9.0"

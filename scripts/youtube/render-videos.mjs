@@ -10,6 +10,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { BOSS_QUIZ_DIFFICULTIES, encodeBossChallengeUrl } from '../../src/boss-quiz-logic.js';
 import { mixQuizAudio } from './lib/audio-mixer.mjs';
 import { buildRoundChapters, withRoundChapters } from './lib/chapters.mjs';
+import { renderLoreVideo } from './lib/lore-renderer.mjs';
 import { renderOverlaysForJob } from './lib/overlays.mjs';
 import {
   EXPORT_ROOT,
@@ -34,6 +35,7 @@ const hasFlag = (name) => args.includes(`--${name}`);
 
 const countLimit = Number(flagVal('count', '2'));
 const targetId = flagVal('id', null);
+const targetIds = new Set(flagVal('ids', '').split(',').filter(Boolean));
 const filterFormat = flagVal('format', null);
 const filterVariant = flagVal('variant', null);
 const filterDifficulty = flagVal('difficulty', null);
@@ -656,6 +658,7 @@ if (!queue || !Array.isArray(queue.items)) {
 const candidates = queue.items.filter((item) => {
   if (item.format === 'trailer') return false;
   if (targetId) return item.id === targetId;
+  if (targetIds.size && !targetIds.has(item.id)) return false;
   if (!forceRerender && (item.status === 'rendered' || item.status === 'uploaded')) return false;
   if (filterFormat && item.format !== filterFormat) return false;
   if (filterVariant && item.variant !== filterVariant) return false;
@@ -663,7 +666,7 @@ const candidates = queue.items.filter((item) => {
   return true;
 });
 
-const batch = targetId ? candidates : candidates.slice(0, countLimit);
+const batch = targetId || targetIds.size ? candidates : candidates.slice(0, countLimit);
 if (!batch.length) {
   console.log('No matching pending videos to render.');
   process.exit(0);
@@ -695,7 +698,9 @@ let renderedErr = 0;
 try {
   for (const job of batch) {
     try {
-      const stats = await renderJob(browser, overlayPage, job);
+      const stats = job.source
+        ? await renderLoreVideo({ browser, page: overlayPage, job, origin: filmOrigin, recordFrames: recordFramesToMp4 })
+        : await renderJob(browser, overlayPage, job);
       job.status = 'rendered';
       job.renderedAt = new Date().toISOString();
       job.durationSec = stats.durationSec;

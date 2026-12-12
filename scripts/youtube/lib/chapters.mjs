@@ -4,6 +4,10 @@ export function buildRoundChapters(rounds, durationSec, { includeReveals = false
     const chapter = { start: Math.ceil(startSec), title };
     return includeReveals ? [chapter, { start: Math.ceil(revealSec), title: `${title} Reveal` }] : [chapter];
   });
+  return formatVideoChapters(chapters, durationSec);
+}
+
+export function formatVideoChapters(chapters, durationSec) {
   if (
     chapters.length < 3 ||
     chapters[0].start !== 0 ||

@@ -55,6 +55,10 @@ const scheduleHours = Number(flagVal('schedule-hours', '0'));
 const startInHours = Number(flagVal('start-in-hours', '1'));
 const targetId = flagVal('id', null);
 const filterFormat = flagVal('format', null);
+const exactPublishAt = flagVal('publish-at', null);
+if (exactPublishAt && (!targetId || !(Date.parse(exactPublishAt) > Date.now()))) {
+  throw new Error('--publish-at needs a single --id and a future publish time.');
+}
 
 function loadClientSecret() {
   if (!fs.existsSync(CLIENT_SECRET_PATH)) {
@@ -237,6 +241,7 @@ async function fetchMyChannel(accessToken) {
 }
 
 async function uploadVideoResumable(accessToken, { filePath, meta, privacyStatus, publishAt }) {
+  if (exactPublishAt && !publishAt) throw new Error('The required calendar slot was rejected.');
   const stat = fs.statSync(filePath);
   const statusObj = {
     privacyStatus: publishAt ? 'private' : privacyStatus,
@@ -295,7 +300,7 @@ async function uploadVideoResumable(accessToken, { filePath, meta, privacyStatus
   const putJson = await putRes.json();
   if (!putRes.ok || !putJson.id) {
     const err = new Error(`Upload transfer failed (${putRes.status}): ${JSON.stringify(putJson)}`);
-    err.isQuota = JSON.stringify(putJson).includes('quotaExceeded');
+    err.isQuota = /quotaExceeded|uploadLimitExceeded/.test(JSON.stringify(putJson));
     throw err;
   }
   return putJson;
@@ -359,8 +364,8 @@ async function ensurePlaylist(accessToken, title, description, cache) {
 }
 
 async function addVideoToPlaylist(accessToken, playlistId, videoId) {
-  if (!playlistId) return;
-  await fetch('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet', {
+  if (!playlistId) throw new Error('Playlist could not be found or created.');
+  const response = await fetch('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -373,6 +378,7 @@ async function addVideoToPlaylist(accessToken, playlistId, videoId) {
       },
     }),
   });
+  if (!response.ok) throw new Error('Playlist add failed (' + response.status + ').');
 }
 
 function printStatus(queue) {
@@ -424,7 +430,8 @@ if (doStatus) {
 }
 
 const uploadCandidates = queue.items.filter((item) => {
-  if (targetId) return item.id === targetId;
+  if (targetId && item.id !== targetId) return false;
+  if (targetId && !exactPublishAt) return true;
   if (item.status !== 'rendered') return false;
   if (filterFormat && item.format !== filterFormat) return false;
   const mp4 = path.resolve(EXPORT_ROOT, item.outputPath);
@@ -439,6 +446,7 @@ if (!batch.length) {
 
 const nowMs = Date.now();
 const computePublishAt = (idx) => {
+  if (exactPublishAt) return exactPublishAt;
   if (scheduleHours <= 0) return null;
   const ms = nowMs + (startInHours + idx * scheduleHours) * 3600 * 1000;
   return new Date(ms).toISOString();
@@ -490,31 +498,45 @@ for (let i = 0; i < batch.length; i++) {
       : `https://www.youtube.com/watch?v=${vid}`;
     console.log(`  ✓ LIVE/QUEUED: ${url}${publishAt ? ` (scheduled ${publishAt})` : ` (${res.status?.privacyStatus})`}`);
 
+    item.status = 'uploaded';
+    item.youtubeVideoId = vid;
+    item.youtubeUrl = url;
+    item.uploadedAt = new Date().toISOString();
+    const acceptedSchedule = res.status?.publishAt;
+    item.scheduledPublishAt = acceptedSchedule ? new Date(acceptedSchedule).toISOString() : (exactPublishAt ? null : publishAt);
+    saveQueue(queue);
+    uploadedCount++;
+    if (exactPublishAt && (res.status?.privacyStatus !== 'private' || Date.parse(acceptedSchedule) !== Date.parse(exactPublishAt))) {
+      throw new Error('YouTube accepted the upload without confirming its required private schedule.');
+    }
+
     if (!item.meta.isShort && item.thumbnailPath) {
       await uploadThumbnail(accessToken, vid, path.resolve(EXPORT_ROOT, item.thumbnailPath));
     }
 
     if (addPlaylists) {
-      const plTitle = item.meta.isShort
+      const plTitle = item.meta.playlist ?? (item.meta.isShort
         ? "Who's That Raid Boss?! — YouTube Shorts"
-        : "Who's That Raid Boss?! — Full Silhouette Challenges";
-      const plDesc = "Play Who's That Raid Boss?! free in your browser at https://wowcosmos.com/boss-quiz/";
-      const plId = await ensurePlaylist(accessToken, plTitle, plDesc, playlistCache);
-      await addVideoToPlaylist(accessToken, plId, vid);
+        : "Who's That Raid Boss?! — Full Silhouette Challenges");
+      const plDesc = item.meta.playlist ? 'Explore the atlas at https://wowcosmos.com/'
+        : "Play Who's That Raid Boss?! free in your browser at https://wowcosmos.com/boss-quiz/";
+      try {
+        const plId = await ensurePlaylist(accessToken, plTitle, plDesc, playlistCache);
+        await addVideoToPlaylist(accessToken, plId, vid);
+      } catch (playlistError) {
+        console.warn('  [warn] ' + playlistError.message + ' Video ' + vid + ' remains uploaded.');
+      }
     }
-
-    item.status = 'uploaded';
-    item.youtubeVideoId = vid;
-    item.youtubeUrl = url;
-    item.uploadedAt = new Date().toISOString();
-    item.scheduledPublishAt = publishAt;
-    saveQueue(queue);
-    uploadedCount++;
   } catch (err) {
     console.error(`  ✗ Upload error for ${item.id}:`, err.message);
     if (err.isQuota) {
-      console.warn('\nYouTube Data API daily quota reached (default 10,000 units/day ≈ 6 uploads/day).');
+      if (exactPublishAt) process.exitCode = 1;
+      console.warn('\nYouTube reported an upload limit or API quota error.');
       console.warn('Progress has been saved. Run again tomorrow (or schedule via autopilot) to continue automatically!');
+      break;
+    }
+    if (exactPublishAt) {
+      process.exitCode = 1;
       break;
     }
   }
