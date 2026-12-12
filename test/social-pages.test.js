@@ -73,6 +73,32 @@ test('a classic region opens the correct map and serves an absolute social image
   assert.match(frPage, /href="\/fr\/store\/"/);
 });
 
+test('canonical instance pages describe their map, image, and one geographic breadcrumb trail', () => {
+  for (const [id, name, kind] of [
+    ['lower-blackrock-spire', 'Lower Blackrock Spire', 'Donjon'],
+    ['molten-core', 'Molten Core', 'Raid'],
+  ]) {
+    const path = `/atlas/retail/${id}/`;
+    const entry = socialPageForPath(path);
+    const html = renderSocialPage(template, entry, 'https://preview.example', 'fr');
+    const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+    const page = graph.find(node => node['@type'] === 'WebPage');
+    const place = graph.find(node => node['@id'] === page.mainEntity['@id']);
+    const preview = graph.find(node => node['@id'] === page.primaryImageOfPage['@id']);
+    const crumbs = graph.find(node => node['@type'] === 'BreadcrumbList').itemListElement;
+    assert.equal(page.url, `https://preview.example/fr${path}`);
+    assert.equal(place.name, name);
+    assert.equal(place.additionalProperty[0].value, kind);
+    assert.equal(preview.contentUrl, `https://preview.example/social/retail--${id}.png`);
+    assert.deepEqual([preview.width, preview.height], [1200, 630]);
+    assert.equal(crumbs.filter(crumb => crumb.item === 'https://preview.example/fr/atlas/').length, 1);
+    assert.equal(crumbs.at(-1).item, page.url);
+    assert.equal(new Set(crumbs.map(crumb => crumb.item)).size, crumbs.length);
+    assert.ok(crumbs.every(crumb => crumb.item.startsWith('https://preview.example/fr/')));
+    assert.match(html, /<nav id="breadcrumbs"[^>]*>.*?href="\/fr\/atlas\/"/);
+  }
+});
+
 test('authored travel answers use canonical map URLs and survive client navigation', () => {
   assert.equal(atlasTravelAnswers.size, 8);
   for (const [path, travelAnswer] of atlasTravelAnswers) {

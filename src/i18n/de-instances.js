@@ -75,6 +75,7 @@ export default {
     "Explode floors": "Ebenen auseinanderziehen",
     "Pan map": "Karte verschieben",
     "Drag to pan": "Zum Verschieben ziehen",
+    "Raid guide": "Schlachtzugsführer",
     "Dungeon guide": "Dungeon-Guide",
     "Route": "Route",
     "Start": "Start",

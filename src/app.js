@@ -922,6 +922,8 @@ const instancesFilterEl = document.querySelector('#instances-filter');
 const instanceFloorBar = document.querySelector('#instance-floor-bar');
 const instanceFloorList = instanceFloorBar?.querySelector('.instance-floor-list');
 const instanceStackButton = document.querySelector('#instance-stack-open');
+const instanceGuideButton = document.querySelector('#instance-guide-open');
+const atlasLoreIndex = document.querySelector('#atlas-lore-index');
 const instanceEncountersButton = document.querySelector('#instance-encounters-open');
 const instanceFloorDialog = document.querySelector('#instance-floor-view');
 const instanceHubPopover = document.querySelector('#instance-hub-popover');
@@ -1972,6 +1974,7 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   state.instanceFloor = nextFloor;
   if (locationChanged) {
     closeInstanceHub();
+    if (atlasLoreIndex?.hasAttribute('data-instance-open')) closeAtlasLoreIndex(false);
     if (!lorePanel.hidden) setPlaceLore(false, false);
   }
   if (updateBrowserUrl) {
@@ -2269,9 +2272,21 @@ function renderContext() {
     parentZone && [parentZone.name, pathFor('zone', parentZone.id)],
     zone && zone.id !== region?.id && [zone.name, pathFor('zone', zone.id)],
     city && [city.name, pathFor('city', city.id)]].filter(Boolean);
-  document.querySelector('#breadcrumbs').innerHTML = trail.map(([itemLabel, url], index) =>
-    index === trail.length - 1 ? `<span aria-current="page">${escape(label(itemLabel))}</span>` :
-      `${url ? `<a ${routeLink(url)}>${escape(label(itemLabel))}</a>` : `<span>${escape(label(itemLabel))}</span>`}<span aria-hidden="true">›</span>`).join('');
+  const instance = activeInstanceChart(state, { includeOverview: true });
+  const instanceEntrance = instance && (parentAnchor || parentZone || parent);
+  const mapTrail = instance
+    ? [
+      ['Atlas', null, localizePath('/atlas/', activeLocale)],
+      instanceEntrance && [instanceEntrance.name, pathFor(instanceEntrance === parent ? 'region' : 'zone', instanceEntrance.id)],
+      [name],
+    ].filter(Boolean)
+    : trail;
+  document.querySelector('#breadcrumbs').innerHTML = mapTrail.map(([itemLabel, route, href], index) =>
+    index === mapTrail.length - 1 ? `<span aria-current="page">${escape(label(itemLabel))}</span>` :
+      `${route ? `<a ${routeLink(route)}>${escape(label(itemLabel))}</a>` :
+        href ? `<a href="${escape(href)}">${escape(label(itemLabel))}</a>` :
+          `<span>${escape(label(itemLabel))}</span>`}<span aria-hidden="true">›</span>`
+  ).join('');
   const chartContext = region?.encounterEra || ((region?.id === cavernsOfTimeHub.id ||
     region?.id === 'helheim' || region?.orderHallClass) && region.subtitle);
   document.querySelector('#map-kicker').textContent = state.worlds ? '' :
@@ -2941,7 +2956,13 @@ function renderInstanceFloorBar() {
     instanceSidebar.replaceChildren();
     return;
   }
-  const { chart } = stack;
+  const { chart, instance } = stack;
+  if (instanceGuideButton) {
+    const guideKind = instance?.kind || chart.instanceKind || chart.instanceBossKind;
+    instanceGuideButton.textContent = label(guideKind === 'raid' ? 'Raid guide' : 'Dungeon guide');
+    const hasPage = atlasLoreIndex?.querySelector('#instance-overview')?.dataset.instanceRoute === atlasRoute();
+    instanceGuideButton.setAttribute('aria-controls', hasPage ? 'atlas-lore-index' : 'location-lore');
+  }
   const floors = activeInstanceChart(state)?.instanceFloors || [];
   const active = instanceFloorFor(chart, state.instanceFloor);
   state.instanceFloor = active.floor;
@@ -4110,39 +4131,87 @@ timeline.addEventListener('click', event => {
   if (launchEventController.isActive()) launchEventController.close({ silent: true });
   followAtlasLink(event);
 });
-document.querySelector('#breadcrumbs').addEventListener('click', followAtlasLink);
+document.querySelector('#breadcrumbs').addEventListener('click', event => {
+  if (event.target.closest('a[data-atlas-route]')) followAtlasLink(event);
+});
 locationLoreElement.addEventListener('click', event => {
   if (event.target.closest('a[data-atlas-route]')) followAtlasLink(event);
 });
-const atlasLoreIndex = document.querySelector('#atlas-lore-index');
+function closeAtlasLoreIndex(restoreFocus = true) {
+  const wasGuide = atlasLoreIndex.hasAttribute('data-instance-open');
+  atlasLoreIndex.setAttribute('hidden', 'until-found');
+  atlasLoreIndex.removeAttribute('data-instance-open');
+  atlasLoreIndex.removeAttribute('role');
+  atlasLoreIndex.removeAttribute('aria-modal');
+  atlasLoreIndex.removeAttribute('aria-labelledby');
+  delete atlasLoreIndex.dataset.findRevealed;
+  if (restoreFocus && wasGuide) instanceGuideButton?.focus({ preventScroll: true });
+}
+
+instanceGuideButton?.addEventListener('click', () => {
+  const overview = atlasLoreIndex?.querySelector('#instance-overview');
+  if (overview?.dataset.instanceRoute !== atlasRoute()) {
+    openLocationLore();
+    return;
+  }
+  atlasLoreIndex.dataset.instanceOpen = '';
+  atlasLoreIndex.setAttribute('role', 'dialog');
+  atlasLoreIndex.setAttribute('aria-modal', 'true');
+  if (overview.querySelector('#instance-overview-title')) {
+    atlasLoreIndex.setAttribute('aria-labelledby', 'instance-overview-title');
+  }
+  atlasLoreIndex.removeAttribute('hidden');
+  atlasLoreIndex.scrollTop = 0;
+  atlasLoreIndex.querySelector('.atlas-lore-index-close')?.focus({ preventScroll: true });
+});
+
 if (atlasLoreIndex) {
-  const closeAtlasLoreIndex = () => {
-    atlasLoreIndex.setAttribute('hidden', 'until-found');
-  };
   atlasLoreIndex.addEventListener('beforematch', () => {
     atlasLoreIndex.dataset.findRevealed = 'true';
   });
-  atlasLoreIndex.querySelector('.atlas-lore-index-close')?.addEventListener('click', () => {
-    delete atlasLoreIndex.dataset.findRevealed;
-    closeAtlasLoreIndex();
-  });
+  atlasLoreIndex.querySelector('.atlas-lore-index-close')?.addEventListener('click', () => closeAtlasLoreIndex());
   atlasLoreIndex.addEventListener('click', event => {
     if (event.target === atlasLoreIndex) {
-      delete atlasLoreIndex.dataset.findRevealed;
       closeAtlasLoreIndex();
       return;
     }
-    if (event.target.closest('a[data-atlas-route]')) {
-      delete atlasLoreIndex.dataset.findRevealed;
+    if (event.target.closest('[data-instance-open-floor-atlas]')) {
+      closeAtlasLoreIndex(false);
+      instanceStackButton?.focus({ preventScroll: true });
+      openCurrentInstanceStack();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const floorLink = event.target.closest('a[data-instance-floor-link]');
+    const floor = floorLink && currentInstanceStack()?.floors.find(candidate =>
+      String(candidate.floor) === floorLink.dataset.instanceFloorLink);
+    if (floor && atlasLoreIndex.hasAttribute('data-instance-open')) {
+      event.preventDefault();
       closeAtlasLoreIndex();
+      showInstanceFloor(floor);
+      return;
+    }
+    if (event.target.closest('a[data-atlas-route]')) {
+      closeAtlasLoreIndex(false);
       followAtlasLink(event);
     }
   });
-  window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !atlasLoreIndex.hasAttribute('hidden')) {
-      delete atlasLoreIndex.dataset.findRevealed;
-      closeAtlasLoreIndex();
+  atlasLoreIndex.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || !atlasLoreIndex.hasAttribute('data-instance-open')) return;
+    const items = [...atlasLoreIndex.querySelectorAll('a[href], button:not(:disabled)')]
+      .filter(item => item.getClientRects().length > 0);
+    const first = items[0];
+    const last = items.at(-1);
+    if (event.shiftKey && event.target === first && last) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && event.target === last && first) {
+      event.preventDefault();
+      first.focus();
     }
+  });
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !atlasLoreIndex.hasAttribute('hidden')) closeAtlasLoreIndex();
   });
 }
 timelineScroll.addEventListener('scroll', updateTimelineControls, { passive: true });

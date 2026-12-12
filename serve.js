@@ -58,7 +58,7 @@ import { policyPages, renderPolicyPage } from './scripts/policy-pages.js';
 import { siteDiscovery } from './scripts/site-discovery.js';
 import { legacyAtlasPaths, renderSocialPage, socialCardForPath, socialPageForPath } from './scripts/social-pages.js';
 
-await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio']);
+await loadAllLocales(['core', 'lore', 'catalogue', 'videos', 'community', 'audio', 'instances']);
 
 const root = new URL('./', import.meta.url);
 const contentTypes = {

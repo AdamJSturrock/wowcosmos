@@ -75,6 +75,7 @@ export default {
     "Explode floors": "Écarter les étages",
     "Pan map": "Déplacer la carte",
     "Drag to pan": "Glisser pour déplacer",
+    "Raid guide": "Guide du raid",
     "Dungeon guide": "Guide du donjon",
     "Route": "Itinéraire",
     "Start": "Départ",

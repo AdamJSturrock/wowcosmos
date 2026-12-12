@@ -1080,6 +1080,30 @@
   align-items: flex-start;
   pointer-events: auto;
 }
+.atlas-lore-index[data-instance-open] {
+  background: rgb(11 8 22 / 78%);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+
+.atlas-lore-index[data-instance-open] .atlas-lore-index-inner {
+  width: min(920px, calc(100% - 24px));
+}
+
+.atlas-lore-index[data-instance-open] .atlas-lore-index-bar {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  height: 0;
+  margin-bottom: 0;
+}
+
+.atlas-lore-index[data-instance-open] .atlas-lore-index-close {
+  min-width: 40px;
+  min-height: 40px;
+  background: var(--chrome-panel, #21192d);
+}
+
 .atlas-lore-index-inner {
   width: min(760px, calc(100% - 32px));
   margin: 24px auto;

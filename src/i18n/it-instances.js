@@ -75,6 +75,7 @@ export default {
     "Explode floors": "Separa i piani",
     "Pan map": "Sposta la mappa",
     "Drag to pan": "Trascina per spostare",
+    "Raid guide": "Guida dell’incursione",
     "Dungeon guide": "Guida alla spedizione",
     "Route": "Percorso",
     "Start": "Partenza",

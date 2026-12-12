@@ -488,13 +488,16 @@
       <div class="tour-fade" aria-hidden="true"></div>
       <div id="detail" class="detail" hidden aria-live="polite"></div>
       <nav id="instance-floor-bar" class="instance-floor-bar" aria-label="Instance floors" hidden>
-        <button type="button" id="instance-stack-open" class="instance-floor-btn instance-view-btn" aria-haspopup="dialog" aria-controls="instance-floor-view">
-          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
-            <path d="M8 1.5 15 5 8 8.5 1 5zM1 8l7 3.5L15 8M1 11l7 3.5 7-3.5" />
-          </svg>
-          <span>3D floor view</span>
-        </button>
-        <button type="button" id="instance-encounters-open" class="instance-floor-btn" aria-controls="index" aria-expanded="false">Encounters</button>
+        <div class="instance-floor-actions">
+          <button type="button" id="instance-stack-open" class="instance-floor-btn instance-view-btn" aria-haspopup="dialog" aria-controls="instance-floor-view">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
+              <path d="M8 1.5 15 5 8 8.5 1 5zM1 8l7 3.5L15 8M1 11l7 3.5 7-3.5" />
+            </svg>
+            <span>3D floor view</span>
+          </button>
+          <button type="button" id="instance-encounters-open" class="instance-floor-btn" aria-controls="index" aria-expanded="false">Encounters</button>
+          <button type="button" id="instance-guide-open" class="instance-floor-btn instance-guide-btn" aria-haspopup="dialog" aria-controls="location-lore">Dungeon guide</button>
+        </div>
         <div class="instance-floor-list"></div>
       </nav>
       <div id="instance-hub-popover" class="instance-hub-popover" role="dialog" aria-labelledby="instance-hub-title" hidden>

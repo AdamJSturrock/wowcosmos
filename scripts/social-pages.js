@@ -232,19 +232,38 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
         ? formatTemplate('site.imageAlt.panorama', '{title} in {expansion} on WoWCosmos', { title: entryTitle, expansion: expansionName }, locale)
         : formatTemplate('site.imageAlt.default', '{title} on the WoWCosmos atlas', { title: cardTitle }, locale);
   const placeName = isHome ? lore.title : entryTitle;
+  const instancePage = Boolean(entry.instanceId && lore.instanceMeta);
 
-  const ancestors = ['/atlas/'];
+  if (instancePage) {
+    pageTitle = formatTemplate(
+      'instances.metaTitle',
+      '{name} · {kind} Map & Bosses · WoWCosmos',
+      { name: entryTitle, kind: lore.instanceMeta.kindLabel },
+      locale,
+    );
+  }
+
+  const ancestors = new Set(['/atlas/']);
   const segments = basePath.split('/').filter(Boolean);
-  for (let depth = 1; depth < segments.length; depth++) ancestors.push('/' + segments.slice(0, depth).join('/') + '/');
+  for (let depth = 1; depth < segments.length; depth++) {
+    ancestors.add(`/${segments.slice(0, depth).join('/')}/`);
+  }
+
   const breadcrumbEntries = [];
-  const breadcrumbs = isHome ? '' : ancestors.map(path => {
+  for (const path of ancestors) {
     const ancestor = socialDestinationForPath(path);
-    if (!ancestor) return '';
-    const label = tr(ancestor.hash ? ancestor.title : 'Worlds', locale);
+    if (!ancestor || path === basePath) continue;
+    const name = tr(path === '/atlas/' ? 'Atlas' : ancestor.title, locale);
     const href = localizePath(path, locale);
-    breadcrumbEntries.push({ name: label, url: new URL(href, origin).href });
-    return `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a><span aria-hidden="true">›</span>`;
-  }).join('') + `<span aria-current="page">${escapeHtml(entryTitle)}</span>`;
+    breadcrumbEntries.push({ name, href, url: new URL(href, origin).href });
+  }
+  const entrance = instancePage ? lore.instanceMeta.entrance : null;
+  if (entrance?.href && entrance.name && !breadcrumbEntries.some(item => item.href === entrance.href)) {
+    breadcrumbEntries.push({ name: entrance.name, href: entrance.href, url: new URL(entrance.href, origin).href });
+  }
+  const breadcrumbs = isHome ? '' : breadcrumbEntries.map(({ name, href }) =>
+    `<a href="${escapeHtml(href)}">${escapeHtml(name)}</a><span aria-hidden="true">›</span>`
+  ).join('') + `<span aria-current="page">${escapeHtml(entryTitle)}</span>`;
 
   const jsonLdBreadcrumbs = [
     { name: 'WoWCosmos', url: siteHomeUrl },
@@ -264,10 +283,10 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
         inLanguage: locale,
       },
       {
-        '@type': isHome ? 'WebPage' : ['WebPage', 'Article'],
+        '@type': isHome || instancePage ? 'WebPage' : ['WebPage', 'Article'],
         '@id': `${canonical}#webpage`,
         name: pageTitle,
-        headline: isHome ? title : `${entryTitle} · ${expansionName}`,
+        headline: instancePage ? entryTitle : isHome ? title : `${entryTitle} · ${expansionName}`,
         description,
         url: canonical,
         image,
@@ -316,7 +335,26 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     ],
   };
 
+  if (instancePage) {
+    const page = linkedData['@graph'][1];
+    const place = { ...page.about, '@id': `${canonical}#instance` };
+    const preview = {
+      '@type': 'ImageObject',
+      '@id': `${canonical}#map-preview`,
+      contentUrl: image,
+      caption: imageAlt,
+      width: socialCardWidth,
+      height: socialCardHeight,
+    };
+    page.about = { '@id': place['@id'] };
+    page.mainEntity = { '@id': place['@id'] };
+    page.primaryImageOfPage = { '@id': preview['@id'] };
+    place.mainEntityOfPage = { '@id': page['@id'] };
+    linkedData['@graph'].push(place, preview);
+  }
+
   const meta = (attribute, name, value) => `  <meta ${attribute}="${name}" content="${escapeHtml(value)}">`;
+  const shareTitle = instancePage ? pageTitle : title;
   const socialHead = [
     `  <title>${escapeHtml(pageTitle)}</title>`,
     meta('name', 'description', description),
@@ -326,7 +364,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     meta('property', 'og:type', 'website'),
     meta('property', 'og:site_name', 'WoWCosmos'),
     ...ogLocaleMetaHtml(locale),
-    meta('property', 'og:title', title),
+    meta('property', 'og:title', shareTitle),
     meta('property', 'og:description', description),
     meta('property', 'og:url', canonical),
     meta('property', 'og:image', image),
@@ -335,7 +373,7 @@ export function renderSocialPage(template, entry = socialDestination(''), origin
     meta('property', 'og:image:height', String(socialCardHeight)),
     meta('property', 'og:image:alt', imageAlt),
     meta('name', 'twitter:card', 'summary_large_image'),
-    meta('name', 'twitter:title', title),
+    meta('name', 'twitter:title', shareTitle),
     meta('name', 'twitter:description', description),
     meta('name', 'twitter:image', image),
     meta('name', 'twitter:image:alt', imageAlt),

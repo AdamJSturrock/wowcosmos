@@ -75,6 +75,7 @@ export default {
     "Explode floors": "Separar plantas",
     "Pan map": "Desplazar el mapa",
     "Drag to pan": "Arrastra para desplazar",
+    "Raid guide": "Guía de la banda",
     "Dungeon guide": "Guía de la mazmorra",
     "Route": "Ruta",
     "Start": "Inicio",

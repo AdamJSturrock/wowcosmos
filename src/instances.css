@@ -330,16 +330,28 @@
   scrollbar-width: thin;
 }
 
+.instance-floor-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
 .instance-floor-btn.instance-view-btn {
-  border-color: rgba(135, 211, 217, .5);
-  background: rgba(103, 190, 198, .12);
-  color: #c5f2f2;
-  font-weight: 700;
+  border-color: color-mix(in srgb, var(--gold) 68%, #6751aa);
+  background: linear-gradient(110deg, #ebc680, #d9aa64);
+  color: #231829;
+  font-weight: 750;
 }
 
 .instance-floor-btn.instance-view-btn:hover {
-  background: rgba(103, 190, 198, .25);
-  color: #edffff;
+  background: #ffe0a0;
+  color: #17101c;
+}
+
+.instance-floor-btn.instance-guide-btn {
+  border-color: var(--chrome-edge);
+  background: color-mix(in srgb, var(--chrome-hover, #33404b) 70%, transparent);
+  font-weight: 650;
 }
 
 @media (min-width: 781px) {
@@ -1563,11 +1575,23 @@
 @media (max-width: 780px) {
   .instance-floor-bar {
     bottom: 64px;
+    width: max-content;
     max-width: calc(100% - 20px);
+    flex-direction: column;
+    align-items: stretch;
     white-space: nowrap;
   }
 
-  .instance-floor-list { scrollbar-width: none; }
+  .instance-floor-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .instance-floor-actions .instance-floor-btn {
+    padding-inline: clamp(6px, 2.4vw, 12px);
+  }
+
+  .instance-floor-list { max-width: 100%; scrollbar-width: none; }
 
   .instance-floor-list::-webkit-scrollbar {
     display: none;
