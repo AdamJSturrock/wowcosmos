@@ -5,6 +5,7 @@ import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
 import { faqAnswers, faqCategories } from './faq-data.js';
+import { externalLinkAttributes } from './site-identity.js';
 
 const title = 'World of Warcraft FAQ · WoWCosmos';
 const description = 'Find answers about World of Warcraft editions, map coordinates, questing, characters and the size of Azeroth.';
@@ -46,7 +47,7 @@ function renderEditionChoices() {
 }
 
 function links(entries) {
-  return entries.map(([label, href]) => `<li><a href="${escape(href)}">${escape(label)}</a></li>`).join('');
+  return entries.map(([label, href]) => `<li><a href="${escape(href)}"${externalLinkAttributes(href)}>${escape(label)}</a></li>`).join('');
 }
 
 function renderAnswerDetails({ heading, intro, table, notes }) {

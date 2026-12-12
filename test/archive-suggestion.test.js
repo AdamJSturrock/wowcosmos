@@ -40,7 +40,7 @@ test('the submission page and Gallery entry points resolve in every site languag
     assert.match(form, /name="title" type="text" required/);
     assert.match(form, /name="url" type="url" inputmode="url" required/);
     assert.match(form, /aria-describedby="archive-posting-note"/);
-    assert.match(form, /data-archive-fallback href="https:\/\/github\.com\/AdamJSturrock\/wowcosmos\/issues\/new"/);
+    assert.match(form, /data-archive-fallback href="https:\/\/github\.com\/AdamJSturrock\/wowcosmos\/issues\/new" target="_blank" rel="noopener noreferrer"/);
 
     const gallery = renderGalleryPage(origin, locale);
     assert.ok(gallery.includes(`href="${submitPath}"`));

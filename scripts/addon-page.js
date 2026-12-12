@@ -177,7 +177,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
         </ul>
       </div>
       <footer>
-        <a class="addon-btn ${pack.id === 'core' ? 'addon-btn--primary' : 'addon-btn--secondary'}" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/${pack.zipFile}`)}" download>${pack.id === 'core' ? 'Download Core Addon' : 'Download Audio Pack'}</a>
+        <a class="addon-btn ${pack.id === 'core' ? 'addon-btn--primary' : 'addon-btn--secondary'}" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/${pack.zipFile}`)}" target="_blank" rel="noopener noreferrer" download>${pack.id === 'core' ? 'Download Core Addon' : 'Download Audio Pack'}</a>
       </footer>
     </article>
   `).join('');
@@ -218,7 +218,7 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
       </div>
 
       <div class="addon-hero-actions">
-        <a class="addon-btn addon-btn--primary" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/WoWCosmos-${ADDON_RELEASE_VERSION}.zip`)}" download>Download Core Add-on</a>
+        <a class="addon-btn addon-btn--primary" href="${escape(`${ADDON_GITHUB_RELEASE_BASE}/WoWCosmos-${ADDON_RELEASE_VERSION}.zip`)}" target="_blank" rel="noopener noreferrer" download>Download Core Add-on</a>
         <a class="addon-btn addon-btn--secondary" href="#addon-downloads-heading">Choose audio packs</a>
         <a class="addon-btn addon-btn--secondary" href="#addon-install-heading">Installation by client</a>
         <a class="addon-btn addon-btn--crimson" href="#whos-that-raid-boss">New: Who’s That Raid Boss?! Addon</a>
@@ -242,8 +242,8 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
         ${packCardsHtml}
       </div>
       <div class="addon-directories">
-        <a href="${escape(ADDON_GITHUB_RELEASE_PAGE)}">Release files on GitHub</a>
-        <a href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon">Source code</a>
+        <a href="${escape(ADDON_GITHUB_RELEASE_PAGE)}" target="_blank" rel="noopener noreferrer">Release files on GitHub</a>
+        <a href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon" target="_blank" rel="noopener noreferrer">Source code</a>
       </div>
       <p class="addon-note"><strong>Important audio tip:</strong> WoW only indexes newly added <code>.mp3</code> sound files on a cold client start. After extracting an Audio Pack into <code>Interface/AddOns/</code>, fully quit and relaunch World of Warcraft (a simple <code>/reload</code> will not register brand-new audio files).</p>
     </section>
@@ -261,11 +261,11 @@ export function renderAddonPage(origin = 'https://wowcosmos.com', locale = DEFAU
       <img class="addon-hero-banner" src="/src/addon/wtrb-banner-1200x400.webp" alt="Who’s That Raid Boss?! standalone World of Warcraft addon banner" width="1200" height="400" loading="lazy" decoding="async">
 
       <div class="addon-hero-actions">
-        <a class="addon-btn addon-btn--crimson" href="${escape(`${WTRB_GITHUB_RELEASE_BASE}/${WTRB_ZIP_FILE}`)}" download>Download Who’s That Raid Boss?! (v${escape(WTRB_RELEASE_VERSION)})</a>
+        <a class="addon-btn addon-btn--crimson" href="${escape(`${WTRB_GITHUB_RELEASE_BASE}/${WTRB_ZIP_FILE}`)}" target="_blank" rel="noopener noreferrer" download>Download Who’s That Raid Boss?! (v${escape(WTRB_RELEASE_VERSION)})</a>
         <a class="addon-btn addon-btn--secondary" href="${escape(localizePath(bossQuizPath, locale))}">Play in Browser Now →</a>
-        <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_GITHUB_RELEASE_PAGE)}">Release on GitHub</a>
-        <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_CURSEFORGE_PROJECT)}">View on CurseForge</a>
-        <a class="addon-btn addon-btn--secondary" href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon/WhosThatRaidBoss">View Addon Source</a>
+        <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_GITHUB_RELEASE_PAGE)}" target="_blank" rel="noopener noreferrer">Release on GitHub</a>
+        <a class="addon-btn addon-btn--secondary" href="${escape(WTRB_CURSEFORGE_PROJECT)}" target="_blank" rel="noopener noreferrer">View on CurseForge</a>
+        <a class="addon-btn addon-btn--secondary" href="https://github.com/AdamJSturrock/wowcosmos/tree/main/addon/WhosThatRaidBoss" target="_blank" rel="noopener noreferrer">View Addon Source</a>
       </div>
 
       <div class="addon-wtrb-grid">

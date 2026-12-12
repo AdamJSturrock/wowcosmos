@@ -177,6 +177,14 @@ test('/addon/ web page renders download packs, slash command table, and appears 
   assert.match(html, new RegExp(WTRB_ZIP_FILE.replaceAll('.', '\\.')));
   assert.match(html, /\/wtrb/);
 
+  const outbound = [...html.matchAll(/<a\b[^>]*\bhref="https:[^"]+"[^>]*>/g)];
+  assert.ok(outbound.some(([tag]) => /\sdownload>/.test(tag)));
+  for (const [tag] of outbound) {
+    assert.match(tag, /\btarget="_blank"/);
+    assert.match(tag, /\brel="[^"]*\bnoopener\b/);
+  }
+
+
   const sitemapEn = siteDiscovery.get('/sitemap-en.xml').render(origin);
   assert.ok(sitemapEn.includes(`<loc>${origin}${addonPath}</loc>`), 'sitemap-en.xml includes /addon/');
 

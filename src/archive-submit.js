@@ -48,7 +48,7 @@ if (form) {
       sourceInput.reportValidity();
       return;
     }
-    window.location.assign(draftUrl);
+    window.open(draftUrl, '_blank', 'noopener,noreferrer');
   });
   form.hidden = false;
   document.querySelector('[data-archive-fallback]').hidden = true;

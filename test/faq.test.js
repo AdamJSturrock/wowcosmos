@@ -39,7 +39,7 @@ test('every FAQ answer is present in the HTML with a stable link and valid atlas
     assert.ok(html.includes(`<p data-faq-text>${escape(answer)}</p>`), id);
     for (const [label, href] of actions) {
       assert.equal(new URL(href).protocol, 'https:');
-      assert.ok(html.includes(`href="${escape(href)}"`), label);
+      assert.ok(html.includes(`href="${escape(href)}" target="_blank" rel="noopener noreferrer"`), label);
     }
     if (details) {
       assert.ok(html.includes(`<summary>${escape(details.heading)}</summary>`));

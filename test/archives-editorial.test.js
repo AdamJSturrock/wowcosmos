@@ -40,6 +40,12 @@ test('archive hub links directly to canonical works in HTML and structured data'
     .some(list => itemUrls(list).includes(origin + '/fr/videos/mUfOIvlC6Eo/')));
 });
 
+test('archive source actions open a new tab and reading links stay in the current tab', () => {
+  const html = renderArchiveRoute('/archives/three-sisters/', origin, 'fr');
+  assert.match(html, /<a class="archive-button[^"]*" href="https:[^"]+" target="_blank" rel="noopener noreferrer">/);
+  assert.ok(html.includes('<a class="archive-related-card" href="/fr/library/sylvanas/">'));
+});
+
 test('Shaohao preserves its whole series on a distinct page with localized episodes', () => {
   const html = renderArchiveRoute('/archives/the-burdens-of-shaohao/', origin, 'de');
   const graph = schema(html);

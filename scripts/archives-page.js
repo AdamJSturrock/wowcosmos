@@ -19,6 +19,7 @@ import { archiveBrowseData, archiveExhibitData, archiveWorkData } from './archiv
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
+import { externalLinkAttributes } from './site-identity.js';
 
 const archiveSocialArt = '/src/archives-cover.webp';
 
@@ -107,7 +108,8 @@ function breadcrumbs(items, locale) {
 
 function action(href, label, { icon = '', primary = false } = {}) {
   if (!href) return '';
-  return `<a class="archive-button${primary ? ' archive-button-primary' : ''}" href="${escape(href)}">${icon ? brandIcon(icon) : ''}${escape(label)}${href.startsWith('https:') ? brandIcon('external', { size: 14 }) : ''}</a>`;
+  const external = externalLinkAttributes(href);
+  return `<a class="archive-button${primary ? ' archive-button-primary' : ''}" href="${escape(href)}"${external}>${icon ? brandIcon(icon) : ''}${escape(label)}${external ? brandIcon('external', { size: 14 }) : ''}</a>`;
 }
 
 function exhibitCard(exhibit, locale) {
@@ -394,7 +396,7 @@ function exhibitStep({ id, work, title, description, href }, index, locale) {
       <span class="archive-stop-marker" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
       <div class="archive-stop-copy">
         <p class="archive-stop-format">${brandIcon(work ? archiveKindIcon(work.kind) : 'pin', { size: 15 })}${escape(kind)}${work?.year ? ` <span aria-hidden="true">·</span> ${escape(work.year)}` : ''}</p>
-        <h2><a href="${escape(href)}">${escape(title)} <span aria-hidden="true">→</span></a></h2>
+        <h2><a href="${escape(href)}"${externalLinkAttributes(href)}>${escape(title)} <span aria-hidden="true">→</span></a></h2>
         ${description ? `<p>${escape(description)}</p>` : ''}
       </div>
       ${thumbnail}
@@ -543,7 +545,7 @@ function episodeList(episodes, intro, locale) {
   return `<section class="archive-episodes" aria-labelledby="archive-episodes-title">
     <h2 id="archive-episodes-title">${escape(archiveText('Watch the series', locale))}</h2>
     ${intro ? `<p>${escape(tr(intro, locale))}</p>` : ''}
-    <ol role="list">${episodes.map(episode => `<li><a href="${escape(episode.href)}">
+    <ol role="list">${episodes.map(episode => `<li><a href="${escape(episode.href)}"${externalLinkAttributes(episode.href)}>
       ${brandIcon('play', { size: 17 })}
       <span><strong>${escape(episode.title)}</strong>${episode.summary ? `<span>${escape(episode.summary)}</span>` : ''}</span>
       <span class="archive-arrow" aria-hidden="true">→</span>

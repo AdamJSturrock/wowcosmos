@@ -66,7 +66,7 @@ export function renderArchiveSubmitPage(origin, locale = DEFAULT_LOCALE) {
             <button type="submit" class="library-button" aria-describedby="archive-posting-note">${escape(copy.submit)} <span aria-hidden="true">↗</span></button>
           </form>
           <p id="archive-posting-note">${escape(copy.disclosure)}</p>
-          <a class="archive-submit-fallback" data-archive-fallback href="${escape(GITHUB_NEW_ISSUE_URL)}">${escape(copy.fallback)} <span aria-hidden="true">↗</span></a>
+          <a class="archive-submit-fallback" data-archive-fallback href="${escape(GITHUB_NEW_ISSUE_URL)}" target="_blank" rel="noopener noreferrer">${escape(copy.fallback)} <span aria-hidden="true">↗</span></a>
         </div>
       </div>`,
   });
