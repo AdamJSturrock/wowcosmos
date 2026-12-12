@@ -9,13 +9,14 @@ import { itemBrowsePaths } from './item-browse-page.js';
 import { newsPaths } from './atlas-news-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
+import { classPaths } from './class-catalogue.js';
 import { itemPaths } from './items-page.js';
 import { questChainPaths } from './quest-chains.js';
 import { questHelpPaths } from './quest-help-content.js';
 import { wowAchievementPaths } from './wow-achievements-page.js';
 
 const editorialPaths = [
-  dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...guideRoutes.keys(),
+  dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...guideRoutes.keys(), ...classPaths,
   ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...wowAchievementPaths,
 ];
 const localizedPaths = [

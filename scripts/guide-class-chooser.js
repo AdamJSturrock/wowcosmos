@@ -1,5 +1,6 @@
 import { escape } from '../src/cartography.js';
 import { guideClassProfiles } from './guide-class-profiles.js';
+import { classPath, guideClassAnchor } from '../src/library-paths.js';
 
 const roles = { tank: 'Tank', healer: 'Healer', damage: 'Damage' };
 const ranges = { melee: 'Melee', ranged: 'Ranged', 'mid-range': 'Mid-range', flexible: 'Flexible' };
@@ -83,12 +84,13 @@ export function renderGuideClassChooser(editionId, guides) {
     <ul class="guide-class-list" id="${listId}" role="list">
       ${classes.map(({ name, color, specs }) => {
         const classRoles = Object.keys(roles).filter(role => specs.some(spec => spec.role === role));
-        return `<li class="guide-class-card" style="--class-accent:${color}" data-guide-class-roles="${classRoles.join(' ')}">
+        return `<li class="guide-class-card" id="${guideClassAnchor(makeId(name), editionId)}" style="--class-accent:${color}" data-guide-class-roles="${classRoles.join(' ')}">
           <details>
             <summary>
               <span class="guide-class-name">${escape(name)}</span>
               <span class="guide-class-roles">${classRoles.map(roleBadge).join('')}</span>
             </summary>
+            <a class="guide-class-deep-link" href="${classPath(makeId(name))}#play-${editionId}">Explore the ${escape(name)} class <span aria-hidden="true">→</span></a>
             <ul class="guide-class-spec-list" role="list">${specs.map(renderProfile).join('')}</ul>
             ${guides.filter(guide => guide.className === name).map(guide => `<a class="guide-class-deep-link" href="${escape(guide.path)}">${escape(guide.topic)} <span aria-hidden="true">→</span></a>`).join('')}
           </details>

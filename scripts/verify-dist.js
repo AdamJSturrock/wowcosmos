@@ -10,6 +10,7 @@ import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
+import { classArtPath, classPaths, classes } from './class-catalogue.js';
 import { mopTalentGuides } from './guides/mop-talent-planners.js';
 import { mopClassArt, mopTalentArt } from './mop-talent-planner-page.js';
 import { questChainPaths } from './quest-chains.js';
@@ -72,6 +73,11 @@ export function expectedDistPaths() {
     '/src/guides.js',
     '/src/guide-class-chooser.css',
     '/src/guide-class-chooser.js',
+    '/src/classes.css',
+    '/src/classes.js',
+    ...classPaths.map(path => path + 'index.html'),
+    ...['classes', ...classes.map(entry => entry.id)].flatMap(id =>
+      ['hero', 'medium', 'portrait', 'card'].map(size => classArtPath(id, size))),
     '/src/mop-talent-planner.css',
     '/src/mop-talent-planner.js',
     mopClassArt,

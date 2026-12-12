@@ -11,6 +11,7 @@ import {
   dataAtlasPath,
   faqPath,
   guidesPath,
+  classesPath,
   galleryPath,
   itemsPath,
   libraryPath,
@@ -216,6 +217,7 @@ export const SITE_TOOLS_ITEMS = [
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
   { key: 'WoW Guides', label: 'Guides', path: guidesPath, englishOnly: true },
+  { key: 'Classes', label: 'Classes', path: classesPath, englishOnly: true },
   { key: 'Lore', label: 'Lore', id: 'site-lore-menu', layout: 'list', children: SITE_LORE_ITEMS },
   { key: 'Games', label: 'Games', id: 'site-games-menu', layout: 'games', children: SITE_GAMES_ITEMS },
   { key: 'Tools', label: 'Tools', id: 'site-tools-menu', layout: 'list', children: SITE_TOOLS_ITEMS },

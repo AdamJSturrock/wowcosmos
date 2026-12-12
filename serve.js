@@ -53,6 +53,8 @@ import { questIdFromPath } from './src/quest-record-links.js';
 import { handleQuestRecord } from './server/quest-record.js';
 import { renderQuestChainsPage } from './scripts/quest-chains-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
+import { classPaths } from './scripts/class-catalogue.js';
+import { renderClassesPage } from './scripts/classes-page.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
 import { itemBrowsePaths, renderItemBrowsePage } from './scripts/item-browse-page.js';
 import { handleItemRecord } from './server/item-record.js';
@@ -523,6 +525,12 @@ async function handleRequest(request, response) {
         return;
       }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestChainsPage(origin, questChainPages.get(policyPath)));
+    } else if (path === basePath && classPaths.includes(policyPath)) {
+      if (path !== policyPath) {
+        response.writeHead(308, { Location: policyPath + url.search }).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderClassesPage(policyPath, origin));
     } else if (path === basePath && guideRoutes.has(policyPath)) {
       if (path !== policyPath) {
         response.writeHead(308, { Location: policyPath + url.search }).end();

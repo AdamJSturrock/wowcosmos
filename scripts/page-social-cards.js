@@ -9,6 +9,7 @@ import {
 import { questGuides } from '../src/quest-help-links.js';
 import { expansionReleases } from './expansion-release-data.js';
 import { guideRoutes } from './guide-catalogue.js';
+import { classArtPath, classes, classesPath } from './class-catalogue.js';
 import { chainPath, editions } from './quest-chains.js';
 import { itemBrowsePreview } from './item-browse-preview.js';
 import { achievementCategories, achievementRecords } from './wow-achievements-data.js';
@@ -34,6 +35,11 @@ function addCard(route, title, kicker, backdrop, options = {}) {
     layout: 'editorial',
     ...details,
   });
+}
+
+addCard(classesPath, 'World of Warcraft Classes', 'Races, talents and lore', classArtPath('classes').slice(1));
+for (const entry of classes) {
+  addCard(entry.path, entry.name, entry.places[0][0], classArtPath(entry.id).slice(1));
 }
 
 addCard(archivesPath, 'Azeroth Archives', 'Warcraft culture & history', 'src/archives-cover.webp', {

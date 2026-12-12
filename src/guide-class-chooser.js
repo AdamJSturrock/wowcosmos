@@ -120,7 +120,14 @@ for (const chooser of document.querySelectorAll('[data-guide-class-chooser]')) {
     search.focus();
   });
 
+  function openLinkedClass() {
+    const card = cards.find(({ element }) => element.id === location.hash.slice(1));
+    if (card) card.details.open = true;
+  }
+
   showClasses();
+  openLinkedClass();
+  window.addEventListener('hashchange', openLinkedClass);
   controls.hidden = false;
   status.hidden = false;
   startComparison(chooser, new Map(cards.flatMap(card => card.specs.map(spec => [spec.id, spec]))));

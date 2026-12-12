@@ -9,6 +9,7 @@ import { DEFAULT_LOCALE, LOCALES, localizePath, tr } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
+import { classPaths, classesPath } from './class-catalogue.js';
 import { questChainPaths } from './quest-chains.js';
 import { questRecordIds } from './quest-catalog.js';
 import { questRecordPath } from '../src/quest-record-links.js';
@@ -133,7 +134,7 @@ function renderSitemapIndex(origin) {
 
 function renderLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, canonicalPaths(),
-    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
+    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...classPaths] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
@@ -245,6 +246,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 
 ## Games, guides and tools
 
+- [World of Warcraft Classes](${new URL(classesPath, origin).href}): Compare classes across game versions, see their Legion artifacts, and discover their stories and creators.
 - [World of Warcraft Guides](${new URL(guidesPath, origin).href}): Browse game-edition guides and the illustrated Warcraft Field Guide to factions and notable characters.
 - [Azeroth by the Numbers](${new URL(dataAtlasPath, origin).href}): Explore atlas records, modeled settlement populations, expansion history, and the Barrens before and after the Shattering.
 - [World of Warcraft expansion and patch history](${new URL(expansionsPath, origin).href}): Browse the launch timeline and content patches, with playable atlas destinations and additions by release.

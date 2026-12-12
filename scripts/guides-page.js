@@ -1,5 +1,5 @@
 import { escape } from '../src/cartography.js';
-import { atlasRootPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, questHelpPath, toursPath, wowAchievementsPath } from '../src/library-paths.js';
+import { atlasRootPath, classPath, classesPath, faqPath, fieldGuidePath, guidesPath, libraryPath, modelsPath, questHelpPath, toursPath, wowAchievementsPath } from '../src/library-paths.js';
 import { renderCataloguePage } from './catalogue-page.js';
 import { renderEditorialHead } from './editorial-seo.js';
 import { pageSocialCard } from './page-social-cards.js';
@@ -18,6 +18,7 @@ const formatDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZ
 const achievementResource = ['WoW Achievements', wowAchievementsPath, 'Find points, rewards and objectives for Retail achievements.'];
 const atlasResources = [
   ['Interactive Atlas', atlasRootPath, 'Find zones, cities and instance entrances.'],
+  ['World of Warcraft Classes', classesPath, 'Compare races and talents, and explore class lore, Legion order halls and creators.'],
   ['Warcraft Lore Library', libraryPath, 'Find novels and sourcebooks by era or location.'],
   ['Audio Tours', toursPath, 'Follow Warcraft stories through the places where they happened.'],
   ['Quests', questHelpPath, 'Look up quests, follow a chain in order, or find a missing NPC.'],
@@ -347,11 +348,21 @@ function renderGuide(edition, guide, crumbs, tool) {
   });
 }
 
+const fieldGuideClassLinks = {
+  khadgar: ['Mage', classPath('mage')],
+  'chen-stormstout': ['Monk', classPath('monk')],
+  'taran-zhu': ['Monk', classPath('monk')],
+  'lady-liadrin': ['Paladin', classPath('paladin')],
+  'lorthemar-theron': ['Hunter traditions', classPath('hunter')],
+};
+
 function renderFieldGuide(crumbs, fieldGuide, entry, collection) {
   if (entry) {
+    const classLink = fieldGuideClassLinks[entry.slug];
+    const links = classLink ? [...entry.links, classLink] : entry.links;
     return renderArticle({
       ...entry, crumbs, topic: collection.title, quickLink: entry.links.find(([label]) => /map\b/i.test(label)),
-      connections: [{ id: 'linked-atlas', heading: 'Explore on WoWCosmos', links: entry.links }],
+      connections: [{ id: 'linked-atlas', heading: 'Explore on WoWCosmos', links }],
     });
   }
   return `${renderHero({ title: fieldGuide.title, description: fieldGuide.description, crumbs, field: true })}

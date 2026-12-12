@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { libraryPaths } from '../scripts/library-catalog.js';
 import { expansionReleasePaths } from '../scripts/expansion-pages.js';
 import { guideRoutes } from '../scripts/guide-catalogue.js';
+import { classPaths } from '../scripts/class-catalogue.js';
 import { questChainPaths } from '../scripts/quest-chains.js';
 import { bossQuizSocialImagePath, renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { pageSocialCard } from '../scripts/page-social-cards.js';
@@ -61,7 +62,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
     if (locale === 'en') {
-      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
+      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, itemBrowsePath, ...wowAchievementPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys(), ...classPaths].map(path => new URL(path, productionOrigin).href));
     }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);

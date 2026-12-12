@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { libraryPaths } from '../scripts/library-catalog.js';
+import { classPaths } from '../scripts/class-catalogue.js';
 import { guideLegacyAnchors } from '../scripts/guide-legacy-anchors.js';
 import { questChainPaths } from '../scripts/quest-chains.js';
 import { guideEditions, guideRoutes } from '../scripts/guide-catalogue.js';
@@ -25,7 +26,7 @@ const knownPaths = new Set([
   ...audioTours.map(tour => `/tours/${tour.id}/`),
   ...loreVideos.map(video => `/videos/${video.id}/`),
   ...canonicalModelEntries.map(model => `/models/${model.slug}/`),
-  ...guideRoutes.keys(),
+  ...guideRoutes.keys(), ...classPaths,
 ]);
 
 test('every guide is reachable from a static index and renders its canonical page', () => {

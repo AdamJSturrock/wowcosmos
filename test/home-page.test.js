@@ -8,6 +8,7 @@ import { renderFaqPage } from '../scripts/faq-page.js';
 import { renderDataAtlasPage } from '../scripts/data-atlas-page.js';
 import { buildDataAtlasReports } from '../scripts/data-atlas-reports.js';
 import { renderGuidesPage } from '../scripts/guides-page.js';
+import { renderClassesPage } from '../scripts/classes-page.js';
 import { renderWowAchievementsPage } from '../scripts/wow-achievements-page.js';
 import { renderQuestHelpPage } from '../scripts/quest-help-page.js';
 import { renderTriviaPage } from '../scripts/trivia-page.js';
@@ -138,6 +139,8 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     ['data atlas', renderDataAtlasPage(productionOrigin, await buildDataAtlasReports()), '/data/'],
     ['quests', renderQuestHelpPage('/quests/', productionOrigin), '/quests/'],
     ['guides', renderGuidesPage('/guides/', productionOrigin), '/guides/'],
+    ['classes', renderClassesPage('/classes/', productionOrigin), '/classes/'],
+    ['class detail', renderClassesPage('/classes/paladin/', productionOrigin), '/classes/'],
     ['WoW achievements', renderWowAchievementsPage('/wow-achievements/', productionOrigin), '/wow-achievements/'],
     ['trivia', renderTriviaPage(productionOrigin), '/trivia/'],
     ['boss quiz', renderBossQuizPage(productionOrigin, 'en'), '/boss-quiz/'],
@@ -177,7 +180,7 @@ test('every non-atlas website page shares the same site-masthead nav without Dig
     const hrefs = [...navMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     assert.deepEqual(
       hrefs,
-      ['/atlas/', '/guides/', '/news/', '/tours/', '/archives/', '/library/', '/videos/', '/gallery/', '/trivia/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/quests/', '/data/', '/items/', '/wow-achievements/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
+      ['/atlas/', '/guides/', '/classes/', '/news/', '/tours/', '/archives/', '/library/', '/videos/', '/gallery/', '/trivia/', '/atlas/?hunt=1#retail/worlds', '/wowguesser/', '/boss-quiz/', '/space/', '/quests/', '/data/', '/items/', '/wow-achievements/', '/faq/', '/models/', '/models/embed-docs/', '/addon/', '/community/', '/store/'],
       `${label} nav links match exactly and omit Digital & Merchandise`,
     );
     if (activeHref) {

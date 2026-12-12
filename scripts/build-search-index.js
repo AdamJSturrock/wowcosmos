@@ -10,7 +10,7 @@ import { resolveModelOgMeta } from '../server/model-og.js';
 import { questChainPages } from './quest-chains.js';
 
 const sectionTypes = new Map([
-  ['atlas', 'atlas'], ['faq', 'guide'], ['guides', 'guide'], ['expansions', 'guide'],
+  ['atlas', 'atlas'], ['faq', 'guide'], ['guides', 'guide'], ['classes', 'guide'], ['expansions', 'guide'],
   ['quests', 'guide'], ['wow-achievements', 'guide'], ['gallery', 'gallery'],
   ['models', 'model'], ['videos', 'video'], ['tours', 'tour'], ['library', 'library'],
   ['archives', 'archive'], ['items', 'item'], ['news', 'news'],
