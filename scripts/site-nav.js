@@ -141,78 +141,91 @@ export const SITE_GAMES_ITEMS = [
   },
 ];
 
-export const SITE_TOOLS_ITEMS = [
+const SITE_TOOLS_GROUPS = [
   {
-    key: 'Quests',
-    label: 'Quests',
-    desc: 'Find quests, walkthroughs and waypoints',
-    path: questHelpPath,
-    icon: 'book',
-    accent: 'gold',
-  },
-  {
-    key: 'Azeroth by the Numbers',
-    label: 'Azeroth by the Numbers',
-    desc: 'Explore city populations, world records and changes across eras',
-    path: dataAtlasPath,
-    englishOnly: true,
-    icon: 'book',
-    accent: 'violet',
-  },
-  {
-    key: 'Items',
-    label: 'Items & Mounts',
-    desc: 'Find loot sources, routes and 3D appearances',
-    path: itemsPath,
-    englishOnly: true,
-    icon: 'cube',
-    accent: 'gold',
-  },
-  {
-    key: 'WoW Achievements',
-    label: 'WoW Achievements',
-    desc: 'Look up in-game objectives, points and rewards',
-    path: wowAchievementsPath,
-    englishOnly: true,
-    icon: 'trophy',
-    accent: 'gold',
-  },
-  {
-    key: 'WoW FAQ',
-    label: 'WoW FAQ',
-    desc: 'Find answers about quests, maps and Warcraft lore',
-    path: faqPath,
-    englishOnly: true,
-    icon: 'book',
-    accent: 'violet',
-  },
-  {
-    key: '3D Models',
-    label: '3D Model Viewer',
-    desc: 'Inspect 5,000+ live 3D raid bosses, heroes, mounts & pets',
-    path: modelsPath,
-    icon: 'cube',
+    id: 'models',
+    label: '3D Models',
     accent: 'cyan',
+    items: [
+      {
+        key: '3D Models',
+        label: '3D Model Viewer',
+        desc: 'Inspect 5,000+ live 3D raid bosses, heroes, mounts & pets',
+        path: modelsPath,
+        icon: 'cube',
+      },
+      {
+        key: '3D Model Embed',
+        label: '3D Model Embeds',
+        desc: 'Embed live 3D Warcraft models on websites, wikis & guides',
+        path: modelsEmbedDocsPath,
+        icon: 'code',
+      },
+    ],
   },
   {
-    key: '3D Model Embed',
-    label: '3D Model Embeds',
-    desc: 'Embed live 3D Warcraft models on websites, wikis & guides',
-    path: modelsEmbedDocsPath,
-    icon: 'code',
-    badge: 'Docs',
-    accent: 'violet',
-  },
-  {
-    key: 'WoW Addon',
-    label: 'WoW Addons',
-    desc: 'In-game Atlas, Audio Tours & Who’s That Raid Boss?!',
-    path: addonPath,
-    icon: 'addon',
-    badge: 'New',
+    id: 'gameplay',
+    label: 'Gameplay',
     accent: 'gold',
+    items: [
+      {
+        key: 'Items',
+        label: 'Items & Mounts',
+        desc: 'Find loot sources, routes and 3D appearances',
+        path: itemsPath,
+        englishOnly: true,
+        icon: 'cube',
+      },
+      {
+        key: 'Quests',
+        label: 'Quests',
+        desc: 'Find quests, walkthroughs and waypoints',
+        path: questHelpPath,
+        icon: 'book',
+      },
+      {
+        key: 'WoW Achievements',
+        label: 'WoW Achievements',
+        desc: 'Look up in-game objectives, points and rewards',
+        path: wowAchievementsPath,
+        englishOnly: true,
+        icon: 'trophy',
+      },
+      {
+        key: 'WoW Addon',
+        label: 'WoW Addons',
+        desc: 'In-game Atlas, Audio Tours & Who’s That Raid Boss?!',
+        path: addonPath,
+        icon: 'addon',
+      },
+    ],
+  },
+  {
+    id: 'reference',
+    label: 'Reference',
+    accent: 'violet',
+    items: [
+      {
+        key: 'WoW FAQ',
+        label: 'WoW FAQ',
+        desc: 'Find answers about quests, maps and Warcraft lore',
+        path: faqPath,
+        englishOnly: true,
+        icon: 'book',
+      },
+      {
+        key: 'Azeroth by the Numbers',
+        label: 'Azeroth by the Numbers',
+        desc: 'Explore city populations, world records and changes across eras',
+        path: dataAtlasPath,
+        englishOnly: true,
+        icon: 'book',
+      },
+    ],
   },
 ];
+
+export const SITE_TOOLS_ITEMS = SITE_TOOLS_GROUPS.flatMap(group => group.items);
 
 export const SITE_NAV_ITEMS = [
   { key: 'Atlas', label: 'Interactive Atlas', path: atlasRootPath, cta: true },
@@ -220,7 +233,7 @@ export const SITE_NAV_ITEMS = [
   { key: 'Classes', label: 'Classes', path: classesPath, englishOnly: true },
   { key: 'Lore', label: 'Lore', id: 'site-lore-menu', layout: 'list', children: SITE_LORE_ITEMS },
   { key: 'Games', label: 'Games', id: 'site-games-menu', layout: 'games', children: SITE_GAMES_ITEMS },
-  { key: 'Tools', label: 'Tools', id: 'site-tools-menu', layout: 'list', children: SITE_TOOLS_ITEMS },
+  { key: 'Tools', label: 'Tools', id: 'site-tools-menu', layout: 'list', children: SITE_TOOLS_ITEMS, groups: SITE_TOOLS_GROUPS },
   { key: 'Community', label: 'Community', path: communityPath },
   { key: 'Store', label: 'Store', path: storePath },
 ];
@@ -232,13 +245,13 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
       const submenuId = item.id || 'site-games-menu';
       const layout = item.layout || 'games';
       const hasCurrent = item.children.some((child) => child.key === page);
-      const childrenHtml = item.children.map((child) => {
+      const renderChild = (child) => {
         const href = child.englishOnly ? child.path : localizePath(child.path, locale);
         const languageAttr = child.englishOnly ? ' lang="en" hreflang="en"' : '';
         const currentAttr = page === child.key ? ' aria-current="page"' : '';
         const accentAttr = child.accent ? ` data-game-accent="${escape(child.accent)}"` : '';
         const badgeHtml = child.badge
-          ? `<span class="site-nav-game-badge${child.badge === 'New' ? ' site-nav-game-badge--new' : ''}">${escape(tr(child.badge, locale))}</span>`
+          ? `<span class="site-nav-game-badge">${escape(tr(child.badge, locale))}</span>`
           : '';
         const mediaHtml = child.logo
           ? `<span class="site-nav-game-logo-wrap" aria-hidden="true"><img class="site-nav-game-logo" src="${escape(child.logo)}" alt="" width="220" height="120" loading="lazy" decoding="async"></span>`
@@ -255,7 +268,18 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
                 ${badgeHtml}
               </a>
             </li>`;
-      }).join('\n            ');
+      };
+      const childrenHtml = item.groups
+        ? item.groups.map((group) => {
+          const labelId = `${submenuId}-${group.id}`;
+          return `<li class="site-nav-tool-group" data-game-accent="${escape(group.accent)}">
+              <p class="site-nav-tool-label" id="${escape(labelId)}">${escape(tr(group.label, locale))}</p>
+              <ul class="site-nav-tool-links" aria-labelledby="${escape(labelId)}">
+                ${group.items.map(renderChild).join('\n                ')}
+              </ul>
+            </li>`;
+        }).join('\n            ')
+        : item.children.map(renderChild).join('\n            ');
 
       return `<li class="site-nav-dropdown" data-nav-dropdown>
             <button

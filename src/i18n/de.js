@@ -1317,6 +1317,8 @@ export default {
     "The Story of Arthas": "Die Geschichte von Arthas",
     "Gallery": "Galerie",
     "Report an issue": "Problem melden",
+    "Gameplay": "Im Spiel",
+    "Reference": "Nachschlagewerk",
     "3D Model Embeds": "3D-Modelle einbetten",
     "Draenei Ship Hunt": "Draenei-Schiffssuche",
     "Analytics settings": "Analyse-Einstellungen",

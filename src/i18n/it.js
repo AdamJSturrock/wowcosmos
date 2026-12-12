@@ -1343,6 +1343,8 @@ export default {
     "The Story of Arthas": "La storia di Arthas",
     "Gallery": "Galleria",
     "Report an issue": "Segnala un problema",
+    "Gameplay": "In gioco",
+    "Reference": "Riferimenti",
     "3D Model Embeds": "Incorpora modelli 3D",
     "Draenei Ship Hunt": "Caccia alle navi draenei",
     "Analytics settings": "Impostazioni di analisi",
