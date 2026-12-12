@@ -9,6 +9,7 @@ import {
   OG_SHOWCASE,
   OG_SUBMODELS,
 } from './model-og-index.js';
+import { modelAtlasPath } from '../src/library-paths.js';
 
 export const CANONICAL_ORIGIN = 'https://wowcosmos.com';
 export const MODEL_OG_CDN_BASE = 'https://models.wowcosmos.com/og';
@@ -334,9 +335,7 @@ function formatHeightDisplay(meters) {
  */
 export function renderModelDossierHtml(meta, dossier, { localePrefix = '', origin = CANONICAL_ORIGIN } = {}) {
   const modelsBase = `${localePrefix}/models/`;
-  const atlasHref = dossier?.atlas
-    ? `${localePrefix}/atlas/${dossier.atlas}`
-    : `${localePrefix}/atlas/`;
+  const atlasHref = modelAtlasPath(dossier, localePrefix.slice(1));
   const tourHref = dossier?.tourId ? `${localePrefix}/tours/${encodeURIComponent(dossier.tourId)}/` : '';
   const wikiUrl = dossier?.wiki
     ? `https://warcraft.wiki.gg/wiki/${encodeURIComponent(dossier.wiki)}`

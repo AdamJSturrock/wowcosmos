@@ -17,7 +17,7 @@ import {
 import { instanceById } from './instances-data.js';
 import { expansionById } from './expansion-timeline.js';
 import { audioTourById } from './audio-tours-data.js';
-import { tourPath } from './library-paths.js';
+import { modelAtlasPath, tourPath } from './library-paths.js';
 import { canonicalSlugForModelParam, modelVariantFromSelection, resolveModelPathSlug } from './model-slugs.js';
 import { modelAppearance, readCompareAppearance, writeComparison } from './models-view-state.js';
 import { bossRowKey, showcaseRowKey, visibleShardCount } from './model-catalog-counts.js';
@@ -1945,10 +1945,9 @@ async function initModelsStudio(root) {
 
     if (dossierLinksEl) {
       const linksFrag = document.createDocumentFragment();
-      const atlasRoute = dossier?.atlas || item.atlasRoute || '';
       const atlasLink = document.createElement('a');
       atlasLink.className = 'model-dossier-action model-dossier-action--primary';
-      atlasLink.href = atlasRoute ? `${atlasHref}${atlasRoute}` : atlasHref;
+      atlasLink.href = modelAtlasPath(dossier, locale, item.atlasRoute);
       const atlasText = document.createElement('span');
       atlasText.textContent = d.labelViewAtlas || 'View in Atlas';
       const atlasArrow = document.createElement('span');
@@ -2139,6 +2138,7 @@ async function initModelsStudio(root) {
       const entry = (canonSlug && dossiers && Object.hasOwn(dossiers, canonSlug))
         ? dossiers[canonSlug]
         : null;
+      if (atlasLinkEl) atlasLinkEl.href = modelAtlasPath(entry, locale, item.atlasRoute);
       renderModelDossier(item, entry, resolved, loaded);
     });
   }
@@ -2974,7 +2974,7 @@ async function initModelsStudio(root) {
       expEl.textContent = item.expansionName || '';
       expEl.hidden = !item.expansionName;
     }
-    if (atlasLinkEl) {
+    if (atlasLinkEl && !isSameItem) {
       atlasLinkEl.href = item.atlasRoute ? `${atlasHref}${item.atlasRoute}` : atlasHref;
     }
     renderEraSwitcher(item);

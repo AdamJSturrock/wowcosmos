@@ -8,7 +8,7 @@ import {
   ogLocaleMetaHtml,
   tr,
 } from '../src/i18n.js';
-import { atlasRootPath, modelsEmbedDocsPath, modelsEmbedPath, modelsPath, tourPath, toursPath } from '../src/library-paths.js';
+import { atlasRootPath, modelAtlasPath, modelsEmbedDocsPath, modelsEmbedPath, modelsPath, tourPath, toursPath } from '../src/library-paths.js';
 import { expansions } from '../src/expansion-timeline.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
@@ -87,7 +87,7 @@ function dossierCategoryLabel(cat, locale) {
   return tr('Dungeon Boss', locale);
 }
 
-function renderDefaultModelDossier(locale, { locAtlas, locModels }) {
+function renderDefaultModelDossier(locale, locModels) {
   const manifestEntry = showcase3DManifest[DEFAULT_DOSSIER_SLUG] || {};
   const fallbackLore = getShowcaseLore(DEFAULT_DOSSIER_SLUG) || {};
   const rec = defaultDossierRecord || {
@@ -122,7 +122,7 @@ function renderDefaultModelDossier(locale, { locAtlas, locModels }) {
   const emittersText = emitters > 0
     ? `${emitters} ${tr(emitters === 1 ? 'emitter' : 'emitters', locale)}`
     : tr('None', locale);
-  const atlasUrl = rec.atlas ? `${locAtlas}${rec.atlas}` : locAtlas;
+  const atlasUrl = modelAtlasPath(rec, locale);
   const wikiSlug = String(rec.wiki || '').trim();
   const tourId = String(rec.tourId || '').trim();
   const related = Array.isArray(rec.related) ? rec.related : [];
@@ -1408,7 +1408,7 @@ ${ogLocaleMetaHtml(locale).join('\n')}
     </dialog>
   </main>
 
-  ${renderDefaultModelDossier(locale, { locAtlas, locModels })}
+  ${renderDefaultModelDossier(locale, locModels)}
 </body>
 </html>\n`;
 }

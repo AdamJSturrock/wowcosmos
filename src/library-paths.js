@@ -24,6 +24,11 @@ export const tourPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${toursPa
 export const bookPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${libraryPath}${id}/`, locale);
 export const videoWatchPath = (id, locale = DEFAULT_LOCALE) => localizePath(`${videosPath}${id}/`, locale);
 
+export function modelAtlasPath(dossier, locale = DEFAULT_LOCALE, fallbackRoute = '') {
+  const path = dossier?.atlasPath || `${atlasRootPath}${dossier?.atlas || fallbackRoute}`;
+  return localizePath(path, locale);
+}
+
 export const AWIN_PUBLISHER_ID = '3173066';
 export const AWIN_MERCHANTS = {
   g2aUk: '15562',

@@ -19,6 +19,8 @@ import { audioTourById } from '../src/audio-tours-data.js';
 import { bossIdToSlug, canonicalModelEntries, SHOWCASE_CANONICAL_OVERRIDES } from '../src/model-slugs.js';
 import { getBossLore, getShowcaseLore } from '../src/model-lore.js';
 import { BOSS_SPLASH_CURATED, SHOWCASE_SPLASH_CURATED } from '../src/splash-curated.js';
+import { atlasNavigationUrl } from '../src/atlas-url.js';
+import { socialDestination } from '../src/social-catalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -135,6 +137,15 @@ function findMatchingTour(idOrSlug, instanceId = '') {
   return null;
 }
 
+function dossierAtlasFields(atlas) {
+  const hashStart = atlas.indexOf('#');
+  if (hashStart < 0) return { atlas };
+  const search = atlas.slice(0, hashStart);
+  const hash = atlas.slice(hashStart);
+  if ((search && !search.startsWith('?')) || socialDestination(hash).hash !== hash) return { atlas };
+  return { atlas, atlasPath: atlasNavigationUrl(hash, search, 'en') };
+}
+
 export function buildModelDossierData() {
   // Index bosses by instance for fast related-boss lookups
   const bossesByInstance = new Map();
@@ -207,7 +218,7 @@ export function buildModelDossierData() {
         anims: Array.isArray(entry.animations) ? entry.animations : [],
         emitters: Number(entry.m2Emitters || 0),
         file: entry.file || '',
-        atlas: entry.atlasRoute || SHOWCASE_ROUTES[slug] || '',
+        ...dossierAtlasFields(entry.atlasRoute || SHOWCASE_ROUTES[slug] || ''),
         tourId: tour?.id || '',
         tourTitle: tour?.title || '',
         related: related.slice(0, 6),
@@ -243,7 +254,7 @@ export function buildModelDossierData() {
         anims: Array.isArray(entry.animations) ? entry.animations : [],
         emitters: Number(entry.m2Emitters || 0),
         file: entry.file || '',
-        atlas: entry.instanceId ? `#retail/${entry.instanceId}` : '',
+        ...dossierAtlasFields(entry.instanceId ? `#retail/${entry.instanceId}` : ''),
         tourId: tour?.id || '',
         tourTitle: tour?.title || '',
         related,
