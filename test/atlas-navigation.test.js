@@ -61,6 +61,11 @@ test('Street View clears stale camera and 3D links, preserving unrelated options
   assert.equal(streetViewSearch(pano, 'other'), '?ref=link&sv=other');
   assert.equal(streetViewSearch(pano), '?ref=link');
   assert.equal(streetViewSearch('?sv3d=spot&sv=old'), '');
+  const entrance = new URLSearchParams(streetViewSearch('?sv=molten-core&sv3d=spot&yaw=40&ref=link', 'molten-core'));
+  assert.equal(entrance.get('sv'), 'molten-core');
+  assert.equal(entrance.has('sv3d'), false);
+  assert.equal(entrance.get('yaw'), '40');
+  assert.equal(entrance.get('ref'), 'link');
 });
 
 test('a rejected or stalled artwork request releases navigation and can still finish later', async () => {

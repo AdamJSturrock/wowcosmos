@@ -1,3 +1,5 @@
+import { cutawaySlabDepth, cutawayWallHeight } from './instance-floor-layout.js';
+
 const geometryCache = new WeakMap();
 
 const brass = {
@@ -120,8 +122,8 @@ function projectedModel(floor, wallHeightScale) {
   if (!scale || !contours?.length) return null;
   const tilt = clamp(Math.hypot(b, d) / scale, 0, 1);
   const elevationScale = Math.sqrt(1 - tilt * tilt);
-  const wallHeight = clamp(scale * 42, 8, 28) * elevationScale * wallHeightScale;
-  const slabHeight = clamp(scale * 16, 4, 11) * elevationScale;
+  const wallHeight = scale * cutawayWallHeight * elevationScale * wallHeightScale;
+  const slabHeight = scale * cutawaySlabDepth * elevationScale;
   const outline = new Path2D();
   const base = new Path2D();
   const caps = new Path2D();
@@ -269,7 +271,8 @@ export function createInstanceCutawayScene(canvas) {
       paintConnections(context, connections.filter(link => !link.highlighted));
 
       models = [];
-      for (const floor of floors) {
+      // Paint the selected room last so an above-floor silhouette cannot obscure its walkable area.
+      for (const floor of [...floors.filter(item => !item.selected), ...floors.filter(item => item.selected)]) {
         const model = projectedModel(floor, wallHeightScale);
         if (!model) continue;
         paintCutaway(context, floor, model, ratio);
