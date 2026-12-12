@@ -30,7 +30,7 @@ import {
   videosPath,
   wowAchievementsPath,
 } from '../src/library-paths.js';
-import { CHANNEL_URL } from './youtube/lib/paths.mjs';
+import { CHANNEL_URL } from './site-identity.js';
 
 const footerGroups = [
   {
