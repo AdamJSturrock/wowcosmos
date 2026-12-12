@@ -80,10 +80,31 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
     await nextTrigger.press('Enter');
     await page.waitForFunction(() => window.navCapture.frames.length > 2);
     await finishSample('Opening with the keyboard');
+
+    const games = next.locator('#site-games-menu');
+    await games.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    const cards = await games.locator('a').evaluateAll(links => links.map(link => {
+      const card = link.getBoundingClientRect();
+      const centerY = rect => rect.top + rect.height / 2;
+      return {
+        left: card.left,
+        top: card.top,
+        bottom: card.bottom,
+        offsets: [...link.querySelectorAll('img, .site-nav-game-copy, .site-nav-game-badge')]
+          .map(part => centerY(part.getBoundingClientRect()) - centerY(card)),
+      };
+    }));
+    assert.equal(cards.length, 5);
+    for (const [index, card] of cards.entries()) {
+      assert.equal(card.left, cards[0].left, 'Games cards share a single column');
+      if (index > 0) assert.ok(card.top > cards[index - 1].bottom, 'Games cards stack vertically');
+      assert.ok(card.offsets.every(offset => Math.abs(offset) <= 1), 'Games logos, text, and badges are centered');
+    }
+
     await nextTrigger.press('Escape');
     await next.locator('.site-nav-dropdown-list').waitFor({ state: 'hidden' });
     assert.deepEqual(errors, []);
-    console.log(`PASS ${name} homepage dropdowns stay beside their trigger on hover, close and keyboard open`);
+    console.log(`PASS ${name} homepage dropdown placement, keyboard interaction, and Games card alignment`);
   } finally {
     await browser.close();
   }

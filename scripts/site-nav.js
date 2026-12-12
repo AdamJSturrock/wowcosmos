@@ -245,12 +245,12 @@ export function renderSiteHeader({ page, basePath = '/', locale = DEFAULT_LOCALE
             : '');
         return `<li>
               <a class="site-nav-dropdown-link" href="${escape(href)}"${languageAttr}${currentAttr}${accentAttr}>
-                ${badgeHtml}
                 ${mediaHtml}
                 <span class="site-nav-game-copy">
                   <span class="site-nav-game-title">${escape(tr(child.label, locale))}</span>
                   ${child.desc ? `<span class="site-nav-game-desc">${escape(tr(child.desc, locale))}</span>` : ''}
                 </span>
+                ${badgeHtml}
               </a>
             </li>`;
       }).join('\n            ');
