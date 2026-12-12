@@ -4,7 +4,7 @@ import {
   archivesPath, archiveWorkById, archiveWorkPath, archiveWorks, archiveWorksForCollection,
 } from '../src/archives-catalog.js';
 import { compareMachinima, machinimaSortLabels } from '../src/archives-machinima-order.js';
-import { archiveWorkThumbnail } from '../src/archive-work-thumbnail.js';
+import { archiveWorkIllustration, archiveWorkThumbnail } from '../src/archive-work-thumbnail.js';
 import { bookPath, tourPath } from '../src/library-paths.js';
 import { videoById, youtubeThumbUrl } from '../src/lore-videos.js';
 import { publisherVideoMetadata } from './video-watch-metadata.js';
@@ -149,7 +149,7 @@ function workCard(work, locale, { comics = false } = {}) {
   const detail = issue && series
     ? [`${tr(series, locale)} #${issue}`, year]
     : [credit || (series && tr(series, locale)), duration || year];
-  const image = artPath(work.cover) || (!comics && artPath(archiveWorkThumbnail(work)));
+  const image = artPath(work.cover) || artPath(archiveWorkThumbnail(work));
   const visual = `<span class="${comics ? 'archive-comic-cover' : 'archive-work-icon archive-work-thumb'}" aria-hidden="true" data-archive-card-image>
       ${brandIcon(archiveKindIcon(kind), { size: comics ? 36 : 26 })}
       ${art(image)}
@@ -344,13 +344,13 @@ function detailContents(links, locale, label = 'On this page') {
   </nav>`;
 }
 
-function detailImage(image, { alt = '', position = '', caption = '', eager = false, cover = false } = {}) {
+function detailImage(image, { alt = '', position = '', caption = '', captionLanguage = 'en', eager = false, variant = '' } = {}) {
   const source = artPath(image);
   if (!source) return '';
   const validPosition = /^(?:(?:100|[1-9]?[0-9])%|center|left|right|top|bottom)(?: (?:(?:100|[1-9]?[0-9])%|center|left|right|top|bottom))?$/.test(position);
-  return `<figure class="archive-detail-figure${cover ? ' archive-detail-cover' : ''}">
+  return `<figure class="archive-detail-figure${variant ? ` archive-detail-${variant}` : ''}">
     <div><img src="${escape(source)}" alt="${escape(alt)}"${validPosition ? ` style="object-position: ${escape(position)}"` : ''} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></div>
-    ${caption ? `<figcaption lang="en">${escape(caption)}</figcaption>` : ''}
+    ${caption ? `<figcaption lang="${escape(captionLanguage)}">${escape(caption)}</figcaption>` : ''}
   </figure>`;
 }
 
@@ -696,10 +696,12 @@ export function renderArchiveWorkPage(work, origin, locale = DEFAULT_LOCALE) {
   const editorial = notes.map(section => `<section id="${escape(section.id)}" lang="${escape(section.language)}"><h3>${escape(section.title)}</h3><p>${escape(section.text)}</p></section>`).join('');
   const thumbnail = archiveWorkThumbnail(work) || artPath(work.cover);
   const illustrated = thumbnail && thumbnail === work.image;
+  const contextual = thumbnail && thumbnail === archiveWorkIllustration(work);
   const image = detailImage(thumbnail, {
-    cover: Boolean(thumbnail && thumbnail === work.cover),
+    variant: contextual ? 'illustration' : thumbnail && thumbnail === work.cover ? 'cover' : '',
     alt: illustrated ? work.imageAlt : '', position: illustrated ? work.imagePosition : '',
-    caption: illustrated && work.imageCaption ? archiveText(work.imageCaption, locale) : '', eager: true,
+    caption: contextual ? archiveText('Illustration', locale) : illustrated && work.imageCaption ? archiveText(work.imageCaption, locale) : '',
+    captionLanguage: contextual ? locale : 'en', eager: true,
   });
   const metrics = work.kind === 'machinima' && machinimaMetrics(work, locale);
   const contents = [

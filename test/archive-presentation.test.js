@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { renderArchiveRoute } from '../scripts/archive-routes.js';
-import { archiveDestinationPath, archiveExhibits, archivePaths, archiveWorkById, archiveWorksForCollection } from '../src/archives-catalog.js';
+import { archiveCollections, archiveDestinationPath, archiveExhibits, archivePaths, archiveWorkById, archiveWorks, archiveWorksForCollection } from '../src/archives-catalog.js';
 import { languagePagePath, loadAllLocales } from '../src/i18n.js';
 
 const origin = 'https://wowcosmos.com';
@@ -25,17 +25,32 @@ test('Archives offers search, real collection links and a watchable feature befo
   assert.equal(graphFor(html)[0]['@type'], 'CollectionPage');
 });
 
-test('the archive catalogue reuses work covers and provides a format icon for every card', () => {
-  const html = renderArchiveRoute('/archives/', origin, 'en');
-  const cards = [...html.matchAll(/<li data-archive-item[\s\S]*?<\/li>/g)].map(([card]) => card);
-  const comic = cards.find(card => card.includes('/archives/guldan-and-the-stranger/'));
-  const game = cards.find(card => card.includes('/archives/warcraft-rumble/'));
-  assert.match(comic, /<svg[\s\S]*?src="\/src\/archive-cover-guldan-and-the-stranger\.webp"/);
-  assert.match(game, /data-archive-card-image>[\s\S]*?<svg/);
-  assert.doesNotMatch(game, /<img\b/);
+test('every Archive catalogue card renders a distinct thumbnail and retains an icon fallback', () => {
+  const catalogues = [
+    ['/archives/', archiveWorks],
+    ...archiveCollections.map(({ id }) => [`/archives/collections/${id}/`, archiveWorksForCollection(id)]),
+  ];
+  for (const [path, works] of catalogues) {
+    const html = renderArchiveRoute(path, origin, 'en');
+    const cards = [...html.matchAll(/<li data-archive-item[\s\S]*?<\/li>/g)];
+    const images = cards.map(([card]) => {
+      assert.match(card, /data-archive-card-image>[\s\S]*?<svg/, card.match(/href="([^"]+)"/)?.[1]);
+      const image = card.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1];
+      assert.ok(image, `Missing artwork for ${card.match(/href="([^"]+)"/)?.[1]}`);
+      if (image.startsWith('/src/')) assert.ok(existsSync(new URL('..' + image, import.meta.url)), image);
+      return image;
+    });
+    assert.equal(images.length, works.length, path);
+    assert.equal(new Set(images).size, works.length, path);
+  }
+});
 
-  const detail = renderArchiveRoute('/archives/guldan-and-the-stranger/', origin, 'en');
-  assert.match(detail, /class="archive-detail-figure archive-detail-cover">\s*<div><img src="\/src\/archive-cover-guldan-and-the-stranger\.webp"/);
+test('Archive records distinguish contextual illustrations from work covers', () => {
+  const comic = renderArchiveRoute('/archives/guldan-and-the-stranger/', origin, 'en');
+  assert.match(comic, /class="archive-detail-figure archive-detail-cover">\s*<div><img src="\/src\/archive-cover-guldan-and-the-stranger\.webp"/);
+  const game = renderArchiveRoute('/archives/warcraft-rumble/', origin, 'fr');
+  assert.match(game, /class="archive-detail-figure archive-detail-illustration">\s*<div><img src="\/src\/archive-illustration-warcraft-rumble\.webp"/);
+  assert.match(game, /<figcaption lang="fr">Illustration<\/figcaption>/);
 });
 
 test('the comics collection renders local covers and keeps every work searchable and linked', () => {
