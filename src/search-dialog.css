@@ -36,7 +36,7 @@
 }
 
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
-  .site-masthead.is-wide .site-search-trigger [data-search-shortcut] {
+  .site-masthead.is-wide .site-search-trigger [data-search-shortcut]:not(:empty) {
     display: inline-block;
     padding: 4px 5px;
     border: 1px solid #57496b;
@@ -171,8 +171,13 @@
   font: 550 16px/1.2 'DM Sans', system-ui, sans-serif;
 }
 
-.site-search-quick-form input:focus-visible {
-  outline-offset: 0;
+@supports selector(:has(input:focus-visible)) {
+  .site-search-quick-form:has(input:focus-visible) {
+    outline: 2px solid var(--site-search-focus);
+    outline-offset: 2px;
+  }
+
+  .site-search-quick-form input:focus-visible { outline: none; }
 }
 
 .site-search-quick-form input::placeholder {

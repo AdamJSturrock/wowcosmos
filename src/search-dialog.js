@@ -214,7 +214,10 @@ function installQuickSearch(dialog) {
     return true;
   }
 
+  const platform = navigator.userAgentData?.platform ?? navigator.platform;
   for (const trigger of triggers) {
+    const shortcut = trigger.querySelector('[data-search-shortcut]');
+    if (shortcut) shortcut.textContent = /mac/i.test(platform) ? '⌘ K' : 'Ctrl K';
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-controls', dialog.id);
     trigger.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
