@@ -38,6 +38,7 @@ test('the sitemap index references every per-language sitemap with all canonical
       ...LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
       ...LOCALES.map(locale => new URL(`/sitemap-models-${locale}.xml`, productionOrigin).href),
       `${productionOrigin}/sitemap-videos.xml`,
+      `${productionOrigin}/sitemap-gallery.xml`,
     ],
   );
   assert.doesNotMatch(index, /<lastmod\b/);
@@ -212,6 +213,7 @@ test('section social cards render valid 1200x630 PNG images for all hub sections
   assert.deepEqual(
     sectionSocialCards.map(card => card.path),
     [
+      '/social/gallery.png',
       '/social/models.png',
       '/social/models-embed-docs.png',
       '/social/videos.png',

@@ -3,12 +3,55 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { renderGalleryPage } from '../scripts/gallery-page.js';
+import { siteDiscovery } from '../scripts/site-discovery.js';
 import { productionOrigin } from '../scripts/social-pages.js';
 import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
+import { escape } from '../src/cartography.js';
+import { loadAllLocales, LOCALES, localizePath } from '../src/i18n.js';
 import { audioTours } from '../src/audio-tours-data.js';
 import { createAudioTourStage, resolveStageCue, STAGE_CORNERS } from '../src/audio-tour-stage.js';
 
 const projectRoot = new URL('../', import.meta.url);
+
+test('gallery publishes localized search metadata and a sitemap matching the artwork in its HTML', async () => {
+  await loadAllLocales(['core', 'catalogue', 'audio']);
+  const catalog = getArtworkGalleryCatalog();
+  const { contentType, render } = siteDiscovery.get('/sitemap-gallery.xml');
+  const sitemap = render(productionOrigin);
+  assert.equal(contentType, 'application/xml; charset=utf-8');
+  assert.match(sitemap, /xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"/);
+  assert.ok(sitemap.includes(`<loc>${productionOrigin}/gallery/</loc>`));
+  const urls = [...sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(([, url]) => url);
+  assert.deepEqual(urls, catalog.map(({ src }) => escape(new URL(src, productionOrigin).href)));
+  assert.equal(new Set(urls).size, urls.length);
+  assert.ok(urls.length <= 1000, 'Google allows up to 1,000 images per landing page in an image sitemap');
+
+  const titles = new Set();
+  const descriptions = new Set();
+  for (const locale of LOCALES) {
+    const html = renderGalleryPage(productionOrigin, locale);
+    const galleryUrl = new URL(localizePath('/gallery/', locale), productionOrigin).href;
+    titles.add(html.match(/<title>([^<]+)<\/title>/)[1]);
+    descriptions.add(html.match(/<meta name="description" content="([^"]+)">/)[1]);
+    assert.ok(html.includes(`<link rel="canonical" href="${galleryUrl}">`));
+    assert.ok(html.includes(`<meta property="og:image" content="${productionOrigin}/social/gallery.png">`));
+    assert.match(html, /<meta name="robots" content="max-image-preview:large">/);
+    const images = [...html.matchAll(/<img class="gallery-card-img" src="([^"]+)" alt="([^"]+)"[^>]+>/g)];
+    assert.deepEqual(images.map(([, src]) => escape(new URL(src, productionOrigin).href)), urls);
+    assert.equal(images.filter(([tag]) => tag.includes('loading="eager"')).length, 1);
+    const { '@graph': [gallery, image, breadcrumb] } =
+      JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    assert.equal(gallery['@type'], 'ImageGallery');
+    assert.equal(gallery.url, galleryUrl);
+    assert.equal(gallery.mainEntity.numberOfItems, urls.length);
+    assert.equal(gallery.primaryImageOfPage['@id'], image['@id']);
+    assert.equal(image.contentUrl, urls[0]);
+    assert.equal(gallery.breadcrumb['@id'], breadcrumb['@id']);
+    assert.equal(breadcrumb.itemListElement.at(-1).item, galleryUrl);
+  }
+  assert.equal(titles.size, LOCALES.length);
+  assert.equal(descriptions.size, LOCALES.length);
+});
 
 test('artwork gallery catalog covers official, WoWCosmos concept, and atlas art with valid files on disk and honest attribution', () => {
   const catalog = getArtworkGalleryCatalog();

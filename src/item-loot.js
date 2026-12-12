@@ -19,10 +19,26 @@ function textElement(tag, text) {
   return element;
 }
 
+const normalizeLootName = name => name.toLowerCase().replace(/[’‘]/g, "'");
+
+export function matchingLootNames(names, query) {
+  const words = normalizeLootName(query).trim().split(/\s+/);
+  const exactName = words.join(' ');
+  if (words.join('').length < 2) return [];
+  const prefix = [];
+  const partial = [];
+  for (const entry of names) {
+    const name = normalizeLootName(entry[1]);
+    if (name === exactName) prefix.unshift(entry);
+    else if (name.startsWith(exactName)) prefix.push(entry);
+    else if (words.every(word => name.includes(word))) partial.push(entry);
+  }
+  return [...prefix, ...partial];
+}
+
 async function searchItemNames(page, query) {
   const status = page.querySelector('[data-loot-status]');
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.join('').length < 2) {
+  if (query.replace(/\s/g, '').length < 2) {
     status.textContent = 'Enter at least two characters to search item names.';
     return;
   }
@@ -32,10 +48,7 @@ async function searchItemNames(page, query) {
     const response = await fetch(itemLootNamesPath);
     if (!response.ok) throw new Error('Item names unavailable');
     const names = await response.json();
-    const matches = names.filter(([, name]) => {
-      const lowerName = name.toLowerCase();
-      return words.every(word => lowerName.includes(word));
-    });
+    const matches = matchingLootNames(names, query);
     status.textContent = matches.length > 30 ? `Showing 30 of ${matches.length} items`
       : matches.length === 1 ? '1 item found' : `${matches.length} items found`;
     if (!matches.length) return;
@@ -65,7 +78,7 @@ async function lookupItem(page) {
   const itemId = parseLootItemId(query);
   if (!itemId) {
     input.value = query.slice(0, 100);
-    if (params.has('id') || /^\d+$/.test(query)) status.textContent = 'Enter a valid numeric item ID.';
+    if (!params.has('q') || /^\d+$/.test(query)) status.textContent = 'Enter a valid numeric item ID.';
     else await searchItemNames(page, input.value);
     return;
   }
@@ -73,74 +86,81 @@ async function lookupItem(page) {
   input.value = String(itemId);
   status.textContent = 'Looking up item…';
 
+  const guide = itemGuides.find(entry => entry.id === itemId && entry.editions.includes('retail'));
+  let encounters = [];
+  let item;
   try {
     const response = await fetch(itemLootDataPath(itemId));
     if (!response.ok) throw new Error('Item lookup unavailable');
-    const { encounters, items } = await response.json();
-    const item = items[itemId];
-    if (!item) {
-      status.textContent = `No Retail encounter loot found for item ${itemId}.`;
+    const shard = await response.json();
+    encounters = shard.encounters;
+    item = shard.items[itemId];
+  } catch {
+    if (!guide) {
+      status.textContent = 'Item lookup is unavailable. Try again in a moment.';
       return;
     }
+  }
 
-    const [storedName, sourceIds] = item;
-    const name = storedName || `Item ${itemId}`;
-    const guide = itemGuides.find(entry => entry.id === itemId && entry.editions.includes('retail'));
-    const card = page.querySelector('[data-loot-item]');
-    const summary = card.querySelector('[data-loot-summary]');
-    const guideLink = card.querySelector('[data-loot-guide]');
-    const results = page.querySelector('[data-loot-results]');
-    const list = results.querySelector('ul');
+  if (!item && !guide) {
+    status.textContent = `No Retail encounter loot found for item ${itemId}.`;
+    return;
+  }
 
-    document.title = `${name} · Retail loot · WoWCosmos`;
-    page.querySelector('h1').textContent = name;
-    page.querySelector('[data-loot-intro]').hidden = true;
-    card.hidden = false;
-    const firstSource = encounters[sourceIds[0]];
-    summary.textContent = guide?.summary || (sourceIds.length === 1
-      ? `Drops from ${firstSource[1]} in ${firstSource[0]}.`
-      : `Retail encounter loot · Item ${itemId}`);
-    if (guide) {
-      guideLink.href = itemPath(guide);
-      guideLink.textContent = `Read the ${name} guide`;
-      guideLink.hidden = false;
+  const [storedName, sourceIds] = item ?? [guide.name, []];
+  const name = guide?.name || storedName || `Item ${itemId}`;
+  const card = page.querySelector('[data-loot-item]');
+  const summary = card.querySelector('[data-loot-summary]');
+  const guideLink = card.querySelector('[data-loot-guide]');
+  const results = page.querySelector('[data-loot-results]');
+  const list = results.querySelector('ul');
+
+  document.title = `${name} · Retail loot · WoWCosmos`;
+  page.querySelector('h1').textContent = name;
+  page.querySelector('[data-loot-intro]').hidden = true;
+  card.hidden = false;
+  const firstSource = encounters[sourceIds[0]];
+  summary.textContent = guide?.summary || (sourceIds.length === 1
+    ? `Drops from ${firstSource[1]} in ${firstSource[0]}.`
+    : `Retail encounter loot · Item ${itemId}`);
+  if (guide) {
+    guideLink.href = itemPath(guide);
+    guideLink.textContent = `Read the ${name} guide`;
+    guideLink.hidden = false;
+  }
+  results.querySelector('h2').textContent = 'Where it drops';
+  results.hidden = sourceIds.length === 0;
+  status.textContent = sourceIds.length || guide ? '' : 'No dungeon or raid drop is listed for this item.';
+  for (const index of sourceIds) {
+    const [instance, encounter, floor, href, model] = encounters[index];
+    const row = document.createElement('li');
+    const map = textElement('a', `Open ${instance} map`);
+    map.href = href;
+    const links = document.createElement('div');
+    links.className = 'item-loot-links';
+    links.append(map);
+    row.append(textElement('h3', encounter), textElement('span', floor ? `${instance} · ${floor}` : instance), links);
+    if (guide?.encounter?.title === encounter) {
+      row.append(textElement('p', guide.encounter.description));
     }
-    results.querySelector('h2').textContent = 'Where it drops';
-    results.hidden = sourceIds.length === 0;
-    status.textContent = sourceIds.length ? '' : 'No dungeon or raid drop is listed for this item.';
-    for (const index of sourceIds) {
-      const [instance, encounter, floor, href, model] = encounters[index];
-      const row = document.createElement('li');
-      const map = textElement('a', `Open ${instance} map`);
-      map.href = href;
-      const links = document.createElement('div');
-      links.className = 'item-loot-links';
-      links.append(map);
-      row.append(textElement('h3', encounter), textElement('span', floor ? `${instance} · ${floor}` : instance), links);
-      if (guide?.encounter?.title === encounter) {
-        row.append(textElement('p', guide.encounter.description));
-      }
-      if (model) {
-        const slug = encodeURIComponent(model);
-        const view = textElement('a', 'Open model viewer');
-        view.href = `${modelsPath}${slug}/`;
-        links.append(view);
-        const preview = document.createElement('details');
-        preview.append(textElement('summary', `Inspect ${encounter} in 3D`));
-        preview.addEventListener('toggle', () => {
-          if (!preview.open || preview.querySelector('iframe')) return;
-          const frame = document.createElement('iframe');
-          frame.title = `${encounter} in 3D`;
-          frame.src = `${modelsEmbedPath}?model=${slug}&controls=minimal`;
-          frame.allowFullscreen = true;
-          preview.append(frame);
-        });
-        row.append(preview);
-      }
-      list.append(row);
+    if (model) {
+      const slug = encodeURIComponent(model);
+      const view = textElement('a', 'Open model viewer');
+      view.href = `${modelsPath}${slug}/`;
+      links.append(view);
+      const preview = document.createElement('details');
+      preview.append(textElement('summary', `Inspect ${encounter} in 3D`));
+      preview.addEventListener('toggle', () => {
+        if (!preview.open || preview.querySelector('iframe')) return;
+        const frame = document.createElement('iframe');
+        frame.title = `${encounter} in 3D`;
+        frame.src = `${modelsEmbedPath}?model=${slug}&controls=minimal`;
+        frame.allowFullscreen = true;
+        preview.append(frame);
+      });
+      row.append(preview);
     }
-  } catch {
-    status.textContent = 'Item lookup is unavailable. Try again in a moment.';
+    list.append(row);
   }
 }
 
