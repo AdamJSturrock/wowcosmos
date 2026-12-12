@@ -8,14 +8,142 @@ local UI = {}
 WTRB.UI = UI
 
 local LETTERS = { "A", "B", "C", "D" }
+local WINDOW_WIDTH, WINDOW_HEIGHT = 1060, 698
+local MIN_WIDTH, MIN_HEIGHT = 700, 572
+local MARGIN, GAP, SIDEBAR_WIDTH = 18, 8, 260
 
--- Size-class camera distance tuning so colossal dragons and tiny pets both frame perfectly
-local SIZE_CAM_SCALE = {
-  colossal = 1.48,
-  large    = 1.28,
-  medium   = 1.12,
-  small    = 0.96,
-}
+local function Clamp(value, minValue, maxValue)
+  return math.max(minValue, math.min(maxValue, value))
+end
+
+function UI:FitWindow()
+  local frame = self.frame
+  local availableWidth = math.max(1, UIParent:GetWidth() - 24)
+  local availableHeight = math.max(1, UIParent:GetHeight() - 24)
+  local scale = math.min(1, availableWidth / MIN_WIDTH, availableHeight / MIN_HEIGHT)
+  local maxWidth = math.max(MIN_WIDTH, availableWidth / scale)
+  local maxHeight = math.max(MIN_HEIGHT, availableHeight / scale)
+  frame:SetScale(scale)
+  if frame.SetResizeBounds then
+    frame:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT, maxWidth, maxHeight)
+  else
+    frame:SetMinResize(MIN_WIDTH, MIN_HEIGHT)
+    frame:SetMaxResize(maxWidth, maxHeight)
+  end
+  frame:SetSize(
+    Clamp(tonumber(WTRB.db.windowWidth) or WINDOW_WIDTH, MIN_WIDTH, maxWidth),
+    Clamp(tonumber(WTRB.db.windowHeight) or WINDOW_HEIGHT, MIN_HEIGHT, maxHeight)
+  )
+end
+
+function UI:SetPanelsOpen(open)
+  self.panelsOpen = open
+  self:LayoutWindow()
+end
+
+function UI:LayoutWindow()
+  local frame = self.frame
+  local width, height = frame:GetSize()
+  local docked = self.panelsOpen and width >= 920
+  local contentWidth = width - 2 * MARGIN - (docked and SIDEBAR_WIDTH + GAP or 0)
+  local function Place(region, x, y, newWidth)
+    region:ClearAllPoints()
+    region:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y)
+    if newWidth then region:SetWidth(newWidth) end
+  end
+
+  local variantWidth = (contentWidth - 3 * GAP) / 4
+  for i, variant in ipairs(Engine.VARIANT_ORDER) do
+    Place(self.variantBtns[variant], MARGIN + (i - 1) * (variantWidth + GAP), 84, variantWidth)
+  end
+  local controlGap = 5
+  local controlWidth = (contentWidth - 8 * controlGap - GAP) / 8
+  for i, mode in ipairs(Engine.MODE_ORDER) do
+    Place(self.modeBtns[mode], MARGIN + (i - 1) * (controlWidth + controlGap), 116, controlWidth)
+  end
+  for i, difficulty in ipairs(Engine.DIFFICULTY_ORDER) do
+    local x = MARGIN + contentWidth - (5 - i) * controlWidth - (4 - i) * controlGap
+    Place(self.diffBtns[difficulty], x, 116, controlWidth)
+  end
+
+  local stageHeight = height - 264
+  self.stage:SetSize(contentWidth, stageHeight)
+  local artRatio = contentWidth / stageHeight
+  local xCrop = math.max(0, (1 - artRatio / 2) / 2)
+  local yCrop = math.max(0, 1 - 2 / artRatio)
+  self.sunburst:SetTexCoord(xCrop, 1 - xCrop, yCrop, 1)
+  self.revealBackdrop:SetTexCoord(xCrop, 1 - xCrop, yCrop, 1)
+  self.timerWrap:SetWidth(math.min(560, contentWidth - 32))
+  self:SetTimerFraction(self.timerFraction or 1)
+  self.revealBar:SetWidth(contentWidth - 16)
+
+  local lifelineWidth, answerHeight = 68, 42
+  local deckY = height - 112
+  local answerWidth = (contentWidth - 2 * lifelineWidth - 3 * GAP) / 2
+  Place(self.fiftyBtn, MARGIN, deckY, lifelineWidth)
+  Place(self.hintBtn, MARGIN + contentWidth - lifelineWidth, deckY, lifelineWidth)
+  for i, plaque in ipairs(self.plaques) do
+    Place(plaque, MARGIN + lifelineWidth + GAP + ((i - 1) % 2) * (answerWidth + GAP),
+      deckY + math.floor((i - 1) / 2) * (answerHeight + GAP), answerWidth)
+  end
+
+  local medalWidth = (contentWidth - 60) / 3
+  for i, card in ipairs(self.podMedalCards) do
+    card:ClearAllPoints()
+    card:SetPoint("TOPLEFT", 16 + (i - 1) * (medalWidth + GAP), -28)
+    card:SetWidth(medalWidth)
+    card.nameFs:SetWidth(medalWidth - 14)
+  end
+  local standingsWidth = math.floor((contentWidth - 52) * 0.43)
+  self.podBoard:SetWidth(standingsWidth)
+  self.podAwards:SetWidth(contentWidth - 52 - standingsWidth)
+  for _, row in ipairs(self.podRankRows) do
+    row:SetWidth(standingsWidth - 16)
+    row.leftFs:SetWidth(standingsWidth - 108)
+  end
+  for _, row in ipairs(self.podAwardRows) do
+    row:SetWidth(contentWidth - 68 - standingsWidth)
+  end
+
+  self.ladderCard:SetShown(self.panelsOpen)
+  self.rivalCard:SetShown(self.panelsOpen and height >= 635)
+  self.panelsButton:SetText(self.panelsOpen and "Hide Panels" or "Panels")
+end
+
+function UI:SetTimerFraction(fraction)
+  self.timerFraction = fraction
+  self.timerFill:SetWidth(math.max(2, (self.timerWrap:GetWidth() - 4) * fraction))
+end
+
+local FALLBACK_CAMERA_DISTANCE = { colossal = 0.92, large = 0.84, medium = 0.73, small = 0.62 }
+
+local function ApplyFittedCamera(model)
+  local bounds = model.quizBounds
+  if not bounds or not model.MakeCurrentCameraCustom or not model.SetCameraPosition or not model.SetCameraTarget then
+    return false
+  end
+  local aspect = math.max(0.35, model:GetWidth() / math.max(1, model:GetHeight()))
+  local zoom = model.quizZoom or 1
+  -- Frame the standing model for a full rotation, with room for the reveal animation.
+  local distance = (bounds.radius * 0.65 + math.max(bounds.halfHeight, bounds.radius / aspect) * 3.5) * zoom
+  local ok = pcall(function()
+    model:MakeCurrentCameraCustom()
+    model:SetCameraPosition(distance, 0, bounds.centerZ)
+    model:SetCameraTarget(0, 0, bounds.centerZ)
+  end)
+  return ok
+end
+
+local function ReadModelBounds(actor)
+  local p1, p2 = actor:GetActiveBoundingBox()
+  if not p1 or not p2 then return end
+  local minX, minY, minZ = p1:GetXYZ()
+  local maxX, maxY, maxZ = p2:GetXYZ()
+  local height = maxZ - minZ
+  local radius = math.max(math.abs(minX), math.abs(maxX), math.abs(minY), math.abs(maxY))
+  if not (height > 0 and height < 1000 and radius > 0 and radius < 1000) then return end
+  return { halfHeight = height * 0.5, centerZ = (minZ + maxZ) * 0.5, radius = radius }
+end
 
 local function ApplySilhouetteLighting(model)
   -- Triple-layered true silhouette: zero light + tight near/far black fog + full desaturation + particles off!
@@ -59,28 +187,38 @@ end
 
 local function ApplyModelCamera(model, item, facing)
   if not item then return end
-  if model.SetCamera then pcall(model.SetCamera, model, 0) end
-  if model.RefreshCamera then pcall(model.RefreshCamera, model) end
-  if model.SetPortraitZoom then pcall(model.SetPortraitZoom, model, 0) end
-  if model.SetCamDistanceScale then
-    pcall(model.SetCamDistanceScale, model, SIZE_CAM_SCALE[item.sc] or 1.15)
+  if not ApplyFittedCamera(model) then
+    if model.RefreshCamera then pcall(model.RefreshCamera, model) end
+    if model.SetPortraitZoom then pcall(model.SetPortraitZoom, model, 0.35) end
+    if model.SetCamDistanceScale then
+      local distance = FALLBACK_CAMERA_DISTANCE[item.sc] or FALLBACK_CAMERA_DISTANCE.medium
+      pcall(model.SetCamDistanceScale, model, distance * (model.quizZoom or 1))
+    end
   end
-  if model.SetPosition then pcall(model.SetPosition, model, 0, 0, -0.08) end
   if model.SetFacing then pcall(model.SetFacing, model, facing or 0.25) end
 end
 
 local function LoadEntryIntoModel(model, item, facing)
+  model.quizBounds, model.quizZoom = nil, 1
+  model.quizEntry = item
   model:ClearModel()
-  local loaded = false
+  local boundsActor = model.quizBoundsActor
+  model.quizBoundsTime = nil
+  if boundsActor then boundsActor:ClearModel() end
   if item.d and item.d > 0 then
     pcall(model.SetDisplayInfo, model, item.d)
-    loaded = true
+    if boundsActor and boundsActor.SetModelByCreatureDisplayID then
+      local ok, accepted = pcall(boundsActor.SetModelByCreatureDisplayID, boundsActor, item.d)
+      if ok and accepted ~= false then model.quizBoundsTime = 2 end
+    end
   elseif item.m and item.m > 0 then
     pcall(model.SetModel, model, item.m)
-    loaded = true
+    if boundsActor and boundsActor.SetModelByFileID then
+      local ok, accepted = pcall(boundsActor.SetModelByFileID, boundsActor, item.m)
+      if ok and accepted ~= false then model.quizBoundsTime = 2 end
+    end
   end
   ApplyModelCamera(model, item, facing)
-  return loaded
 end
 
 -- ── Queue Toast Popup ───────────────────────────────────────────────────────
@@ -233,10 +371,11 @@ function UI:CreateMainFrame()
   if self.frame then return self.frame end
 
   local f = CreateFrame("Frame", "WhosThatRaidBossFrame", UIParent)
-  f:SetSize(948, 656)
+  f:SetSize(WINDOW_WIDTH, WINDOW_HEIGHT)
   f:SetPoint("CENTER")
   f:SetFrameStrata("HIGH")
   f:SetMovable(true)
+  f:SetResizable(true)
   f:EnableMouse(true)
   f:SetClampedToScreen(true)
   f:RegisterForDrag("LeftButton")
@@ -256,12 +395,13 @@ function UI:CreateMainFrame()
   self.lastCursorX = 0
   self.lastTickSecond = -1
   self.sidebarTab = "ladder"
+  self.panelsOpen = WTRB.db.panelsOpen == true
 
   -- ── Top Crest Header ──────────────────────────────────────────────────────
   -- Top-Left Queue Status Pill
   local queuePill = CreateFrame("Frame", nil, f)
-  queuePill:SetSize(218, 28)
-  queuePill:SetPoint("TOPLEFT", 32, -24)
+  queuePill:SetSize(198, 24)
+  queuePill:SetPoint("TOPLEFT", MARGIN, -18)
   Skin.Panel(queuePill, true)
   local qDot = queuePill:CreateTexture(nil, "OVERLAY")
   qDot:SetSize(10, 10)
@@ -276,35 +416,18 @@ function UI:CreateMainFrame()
   self.queueDot = qDot
   self.queueText = qText
 
-  -- Center Variant Mashup Logo Crest (preserves exact 1.53:1 Pokémon x WoW logo proportions, 10px clearance above tabs!)
+  -- Keep the variant crest inside the draggable header on every screen.
   local logoTex = f:CreateTexture(nil, "OVERLAY", nil, 6)
-  logoTex:SetSize(218, 142)
-  logoTex:SetPoint("TOP", f, "TOP", -14, 54)
+  logoTex:SetSize(132, 90)
+  logoTex:SetPoint("TOP", f, "TOP", 0, 8)
   logoTex:SetTexture(Skin.MEDIA .. "LogoRaidBoss")
   logoTex:SetTexCoord(0, 1, 0.16, 0.84)
   self.logoTex = logoTex
 
-  -- Bottom Footer Info Pill + WoWCosmos official brand badge
-  local footerPill = CreateFrame("Frame", nil, f)
-  footerPill:SetSize(530, 22)
-  footerPill:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 96, 20)
-  Skin.Panel(footerPill, false)
-  local footerFs = footerPill:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  footerFs:SetPoint("CENTER", 0, 0)
-  footerFs:SetTextColor(0.82, 0.77, 0.89)
-  footerFs:SetText(string.format("%d+ Native In-Game 3D Models · Retail & Classic · /wtrb", (WTRB.Data.Stats and WTRB.Data.Stats.total) or 3550))
-
-  local brandTex = f:CreateTexture(nil, "OVERLAY", nil, 5)
-  brandTex:SetSize(86, 28)
-  brandTex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -68, 17)
-  brandTex:SetTexture(Skin.MEDIA .. "BrandMasthead")
-  brandTex:SetAlpha(0.90)
-  self.brandTex = brandTex
-
   -- Top-Right Controls: Streak Pill + SFX + Web + Close
   local closeBtn = Skin.Button(f, nil, "crimson")
   closeBtn:SetSize(26, 26)
-  closeBtn:SetPoint("TOPRIGHT", -28, -24)
+  closeBtn:SetPoint("TOPRIGHT", -MARGIN, -18)
   closeBtn:SetText("X")
   closeBtn:SetScript("OnClick", function()
     WTRB:PlaySFX("close")
@@ -312,7 +435,7 @@ function UI:CreateMainFrame()
   end)
 
   local webBtn = Skin.Button(f, nil, "ghost")
-  webBtn:SetSize(56, 26)
+  webBtn:SetSize(42, 26)
   webBtn:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
   webBtn:SetText("Web")
   webBtn:SetScript("OnClick", function()
@@ -320,7 +443,7 @@ function UI:CreateMainFrame()
   end)
 
   local sfxBtn = Skin.Button(f, nil, "ghost")
-  sfxBtn:SetSize(46, 26)
+  sfxBtn:SetSize(44, 26)
   sfxBtn:SetPoint("RIGHT", webBtn, "LEFT", -6, 0)
   sfxBtn:SetScript("OnClick", function()
     WTRB.db.soundEnabled = not WTRB.db.soundEnabled
@@ -329,9 +452,19 @@ function UI:CreateMainFrame()
   end)
   self.sfxBtn = sfxBtn
 
+  local panelsButton = Skin.Button(f, nil, "ghost")
+  panelsButton:SetSize(76, 26)
+  panelsButton:SetPoint("RIGHT", sfxBtn, "LEFT", -6, 0)
+  panelsButton:SetScript("OnClick", function()
+    UI:SetPanelsOpen(not UI.panelsOpen)
+    WTRB.db.panelsOpen = UI.panelsOpen
+    UI:RefreshSidebar()
+  end)
+  self.panelsButton = panelsButton
+
   local streakPill = CreateFrame("Frame", nil, f)
-  streakPill:SetSize(124, 28)
-  streakPill:SetPoint("RIGHT", sfxBtn, "LEFT", -8, 0)
+  streakPill:SetSize(96, 22)
+  streakPill:SetPoint("TOPLEFT", queuePill, "BOTTOMLEFT", 0, -5)
   Skin.Panel(streakPill, true)
   local streakFs = streakPill:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   streakFs:SetPoint("CENTER", 0, 0)
@@ -348,10 +481,9 @@ function UI:CreateMainFrame()
     ["hero"]       = "Hero",
     ["battle-pet"] = "Battle Pet",
   }
-  for idx, vid in ipairs(Engine.VARIANT_ORDER) do
+  for _, vid in ipairs(Engine.VARIANT_ORDER) do
     local b = Skin.Button(f, nil, "tab")
-    b:SetSize(148, 28)
-    b:SetPoint("TOPLEFT", 32 + (idx - 1) * 154, -98)
+    b:SetHeight(26)
     b:SetText(variantLabels[vid])
     b:SetScript("OnClick", function()
       WTRB:PlaySFX("click")
@@ -373,10 +505,9 @@ function UI:CreateMainFrame()
 
   -- ── Mode & Difficulty Controls Bar ────────────────────────────────────────
   self.modeBtns = {}
-  for idx, mid in ipairs(Engine.MODE_ORDER) do
+  for _, mid in ipairs(Engine.MODE_ORDER) do
     local b = Skin.Button(f, nil, "ghost")
-    b:SetSize(74, 22)
-    b:SetPoint("TOPLEFT", 32 + (idx - 1) * 78, -132)
+    b:SetHeight(24)
     b:SetText(Engine.MODES[mid].label)
     b:SetScript("OnClick", function()
       WTRB:PlaySFX("click")
@@ -391,10 +522,9 @@ function UI:CreateMainFrame()
   end
 
   self.diffBtns = {}
-  for idx, did in ipairs(Engine.DIFFICULTY_ORDER) do
+  for _, did in ipairs(Engine.DIFFICULTY_ORDER) do
     local b = Skin.Button(f, nil, "ghost")
-    b:SetSize(64, 22)
-    b:SetPoint("TOPLEFT", 376 + (idx - 1) * 68, -132)
+    b:SetHeight(24)
     b:SetText(Engine.DIFFICULTIES[did].label)
     b:SetScript("OnClick", function()
       WTRB:PlaySFX("click")
@@ -416,16 +546,21 @@ function UI:CreateMainFrame()
 
   -- ── Main Spotlight Stage (610 x 324) ──────────────────────────────────────
   local stage = CreateFrame("Frame", nil, f)
-  stage:SetSize(610, 324)
-  stage:SetPoint("TOPLEFT", 32, -162)
+  stage:SetPoint("TOPLEFT", MARGIN, -148)
   Skin.Panel(stage, true)
   self.stage = stage
 
   local sunburst = stage:CreateTexture(nil, "BACKGROUND", nil, -4)
   sunburst:SetPoint("TOPLEFT", 2, -2)
   sunburst:SetPoint("BOTTOMRIGHT", -2, 2)
-  sunburst:SetTexture(Skin.MEDIA .. "StageSunburst")
+  sunburst:SetTexture(Skin.MEDIA .. "StageComic")
   self.sunburst = sunburst
+
+  local revealBackdrop = stage:CreateTexture(nil, "BACKGROUND", nil, -3)
+  revealBackdrop:SetAllPoints(sunburst)
+  revealBackdrop:SetTexture(Skin.MEDIA .. "StageComicReveal")
+  revealBackdrop:Hide()
+  self.revealBackdrop = revealBackdrop
 
   -- Dark radial vignette edges
   local shadeBot = stage:CreateTexture(nil, "BACKGROUND", nil, -2)
@@ -440,13 +575,37 @@ function UI:CreateMainFrame()
 
   -- Live 3D PlayerModel Viewport!
   local model = CreateFrame("PlayerModel", nil, stage)
-  model:SetPoint("TOPLEFT", 18, -28)
-  model:SetPoint("BOTTOMRIGHT", -18, 44)
+  model:SetPoint("TOPLEFT", 10, -28)
+  model:SetPoint("BOTTOMRIGHT", -10, 55)
   model:EnableMouse(true)
   model:EnableMouseWheel(true)
   model:SetScript("OnModelLoaded", function(selfModel)
     UI:SyncModelAppearance(selfModel)
   end)
+  model:SetScript("OnSizeChanged", ApplyFittedCamera)
+  -- The PlayerModel draws the silhouette. A transparent ModelScene actor supplies its bounds.
+  local sceneOK, boundsScene = pcall(CreateFrame, "ModelScene", nil, stage)
+  if sceneOK and boundsScene.CreateActor then
+    boundsScene:SetSize(1, 1)
+    boundsScene:SetPoint("BOTTOMLEFT")
+    boundsScene:SetAlpha(0)
+    local actorOK, actor = pcall(boundsScene.CreateActor, boundsScene)
+    if actorOK and actor and actor.GetActiveBoundingBox and actor.ClearModel then
+      model.quizBoundsActor = actor
+      boundsScene:SetScript("OnUpdate", function(_, elapsed)
+        if not model.quizBoundsTime then return end
+        model.quizBoundsTime = model.quizBoundsTime - elapsed
+        local ok, bounds = pcall(ReadModelBounds, actor)
+        if ok and bounds then
+          model.quizBounds = bounds
+          model.quizBoundsTime = nil
+          ApplyFittedCamera(model)
+        elseif model.quizBoundsTime <= 0 then
+          model.quizBoundsTime = nil
+        end
+      end)
+    end
+  end
   model:SetScript("OnMouseDown", function(_, button)
     local revealedSolo = (not UI:IsPartyActive()) and UI.match and UI.match.current and UI.match.current.answered
     local revealedParty = UI:IsPartyActive() and WTRB.Party.session and WTRB.Party.session.currentRound and WTRB.Party.session.currentRound.revealed
@@ -460,13 +619,10 @@ function UI:CreateMainFrame()
     UI.draggingModel = false
   end)
   model:SetScript("OnMouseWheel", function(selfModel, delta)
-    local revealedSolo = (not UI:IsPartyActive()) and UI.match and UI.match.current and UI.match.current.answered
-    local revealedParty = UI:IsPartyActive() and WTRB.Party.session and WTRB.Party.session.currentRound and WTRB.Party.session.currentRound.revealed
-    if (revealedSolo or revealedParty) and selfModel.GetCamDistanceScale then
-      local curScale = selfModel:GetCamDistanceScale() or 1.15
-      local nextScale = math.max(0.65, math.min(2.2, curScale - delta * 0.10))
-      pcall(selfModel.SetCamDistanceScale, selfModel, nextScale)
-    end
+    if not selfModel.quizEntry then return end
+    selfModel.quizZoom = Clamp((selfModel.quizZoom or 1) * 0.88 ^ delta, 0.52, 1.65)
+    local facing = selfModel.GetFacing and selfModel:GetFacing()
+    ApplyModelCamera(selfModel, selfModel.quizEntry, facing)
   end)
   self.model = model
 
@@ -524,7 +680,7 @@ function UI:CreateMainFrame()
   local timerFill = timerWrap:CreateTexture(nil, "ARTWORK")
   timerFill:SetPoint("TOPLEFT", 2, -2)
   timerFill:SetPoint("BOTTOMLEFT", 2, 2)
-  timerFill:SetWidth(388)
+  timerFill:SetWidth(1)
   timerFill:SetColorTexture(0.98, 0.76, 0.22, 0.95)
   local timerFs = timerWrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   timerFs:SetPoint("CENTER", 0, 0)
@@ -725,6 +881,7 @@ function UI:CreateMainFrame()
   podBoard:SetSize(242, 166)
   podBoard:SetPoint("TOPLEFT", 16, -88)
   Skin.Panel(podBoard, false)
+  self.podBoard = podBoard
 
   local podBoardHdr = podBoard:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   podBoardHdr:SetPoint("TOPLEFT", 8, -6)
@@ -758,6 +915,7 @@ function UI:CreateMainFrame()
   podAwards:SetSize(316, 166)
   podAwards:SetPoint("TOPRIGHT", -16, -88)
   Skin.Panel(podAwards, false)
+  self.podAwards = podAwards
 
   local podAwardsHdr = podAwards:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   podAwardsHdr:SetPoint("TOPLEFT", 8, -6)
@@ -819,11 +977,8 @@ function UI:CreateMainFrame()
   end)
   self.podLeaveBtn = podLeaveBtn
 
-  -- ── Answer Deck & Lifelines (Bottom Left) ─────────────────────────────────
-  local deckY = -498
-
+  -- ── Answer Deck & Lifelines ──────────────────────────────────────────────
   local fiftyBtn = Skin.LifelineButton(f, "50/50", "Cut 2")
-  fiftyBtn:SetPoint("TOPLEFT", 32, deckY)
   fiftyBtn:SetScript("OnClick", function()
     if UI:IsPartyActive() then return end
     if UI.match and Engine.ApplyFiftyFifty(UI.match) then
@@ -834,13 +989,9 @@ function UI:CreateMainFrame()
   self.fiftyBtn = fiftyBtn
 
   self.plaques = {}
-  local plaqueW, plaqueH = 216, 44
   for i = 1, 4 do
-    local col = (i - 1) % 2
-    local row = math.floor((i - 1) / 2)
     local p = Skin.AnswerPlaque(f, LETTERS[i])
-    p:SetSize(plaqueW, plaqueH)
-    p:SetPoint("TOPLEFT", 116 + col * (plaqueW + 10), deckY - row * (plaqueH + 8))
+    p:SetHeight(42)
     p:SetScript("OnClick", function()
       if UI:IsPartyActive() then
         UI:OnPickPartyAnswer(i)
@@ -852,7 +1003,6 @@ function UI:CreateMainFrame()
   end
 
   local hintBtn = Skin.LifelineButton(f, "HINT", "Lore Clue")
-  hintBtn:SetPoint("TOPLEFT", 568, deckY)
   hintBtn:SetScript("OnClick", function()
     if UI:IsPartyActive() then return end
     if UI.match and Engine.ApplyHint(UI.match) then
@@ -864,13 +1014,14 @@ function UI:CreateMainFrame()
   self.hintBtn = hintBtn
 
   -- ── Right Sidebar (Guild Queue Ladder + Live 3D Lore Rival) ───────────────
-  local sideX = 656
-  local sideW = 260
+  local sideW = SIDEBAR_WIDTH
 
   -- Top Sidebar Card: Guild Queue Ladder / My Stats / Options
   local ladderCard = CreateFrame("Frame", nil, f)
   ladderCard:SetSize(sideW, 258)
-  ladderCard:SetPoint("TOPLEFT", sideX, -98)
+  ladderCard:SetPoint("TOPRIGHT", -MARGIN, -84)
+  ladderCard:SetFrameLevel(model:GetFrameLevel() + 30)
+  ladderCard:EnableMouse(true)
   Skin.Panel(ladderCard, true)
   self.ladderCard = ladderCard
 
@@ -1302,7 +1453,9 @@ function UI:CreateMainFrame()
   -- Bottom Sidebar Card: Lore Rival Speech Bubble + LIVE 3D Rival Portrait!
   local rivalCard = CreateFrame("Frame", nil, f)
   rivalCard:SetSize(sideW, 232)
-  rivalCard:SetPoint("TOPLEFT", sideX, -364)
+  rivalCard:SetPoint("TOP", ladderCard, "BOTTOM", 0, -GAP)
+  rivalCard:SetFrameLevel(ladderCard:GetFrameLevel())
+  rivalCard:EnableMouse(true)
   Skin.Panel(rivalCard, true)
   self.rivalCard = rivalCard
 
@@ -1409,7 +1562,7 @@ function UI:CreateMainFrame()
       if not UI.paused and ps and not ps.pausedForEncounter and ps.phase == "playing" and pcur and not pcur.revealed then
         pcur.timeLeft = math.max(0, pcur.timeLeft - elapsed)
         local frac = math.max(0, math.min(1, pcur.timeLeft / math.max(1, pcur.timerSec)))
-        UI.timerFill:SetWidth(math.max(2, 388 * frac))
+        UI:SetTimerFraction(frac)
         if pcur.lockedIn then
           UI.timerFs:SetText(string.format("LOCKED IN · %.1fs", pcur.timeLeft))
           UI.timerFill:SetColorTexture(0.22, 0.85, 0.56, 0.90)
@@ -1442,7 +1595,7 @@ function UI:CreateMainFrame()
       if not UI.paused and not inAnyParty and match and cur and not cur.answered and cur.isTimed then
         cur.timeLeft = math.max(0, cur.timeLeft - elapsed)
         local frac = math.max(0, math.min(1, cur.timeLeft / cur.timerSec))
-        UI.timerFill:SetWidth(math.max(2, 388 * frac))
+        UI:SetTimerFraction(frac)
         UI.timerFs:SetText(string.format("%.1fs", cur.timeLeft))
 
         if cur.timeLeft <= 5 then
@@ -1466,6 +1619,50 @@ function UI:CreateMainFrame()
     end
   end)
 
+  local grip = Skin.Button(f, nil, "ghost")
+  grip:SetSize(56, 18)
+  grip:SetPoint("BOTTOMRIGHT", -3, 2)
+  grip:SetText("Resize")
+  grip:EnableMouse(true)
+  grip:SetScript("OnEnter", function(button)
+    GameTooltip:SetOwner(button, "ANCHOR_TOPRIGHT")
+    GameTooltip:SetText("Drag to resize")
+    GameTooltip:AddLine("Right-click to reset window size.", 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+  local function StopSizing()
+    if not UI.resizing then return end
+    UI.resizing = false
+    f:StopMovingOrSizing()
+    WTRB.db.windowWidth, WTRB.db.windowHeight = f:GetSize()
+  end
+  grip:SetScript("OnMouseDown", function(_, button)
+    if button == "LeftButton" then
+      GameTooltip:Hide()
+      UI.resizing = true
+      f:StartSizing("BOTTOMRIGHT")
+    elseif button == "RightButton" then
+      WTRB.db.windowWidth, WTRB.db.windowHeight = nil, nil
+      f:ClearAllPoints()
+      f:SetPoint("CENTER")
+      UI:FitWindow()
+      UI:LayoutWindow()
+    end
+  end)
+  grip:SetScript("OnMouseUp", StopSizing)
+  f:HookScript("OnHide", StopSizing)
+  f:SetScript("OnSizeChanged", function() UI:LayoutWindow() end)
+  f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+  f:RegisterEvent("UI_SCALE_CHANGED")
+  f:SetScript("OnEvent", function()
+    StopSizing()
+    UI:FitWindow()
+    UI:LayoutWindow()
+  end)
+  self:FitWindow()
+  self:LayoutWindow()
   return f
 end
 
@@ -1902,6 +2099,7 @@ function UI:PresentRound()
   if self.partyPodium then self.partyPodium:Hide() end
   if self.partyLeadBanner then self.partyLeadBanner:Hide() end
   self.revealBar:Hide()
+  self.revealBackdrop:Hide()
   self.timerWrap:Show()
   self.revealSpin = false
   self.draggingModel = false
@@ -1939,11 +2137,11 @@ function UI:PresentRound()
   self.scoreFs:SetText(string.format("%d PTS", match.score))
 
   if cur.isTimed then
-    self.timerFill:SetWidth(388)
+    self:SetTimerFraction(1)
     self.timerFill:SetColorTexture(0.98, 0.78, 0.24, 0.95)
     self.timerFs:SetText(string.format("%.1fs", cur.timerSec))
   else
-    self.timerFill:SetWidth(388)
+    self:SetTimerFraction(1)
     self.timerFill:SetColorTexture(0.24, 0.78, 0.95, 0.75)
     self.timerFs:SetText("QUEUE CHILL · NO TIMER")
   end
@@ -1960,6 +2158,7 @@ function UI:OnPickAnswer(choiceIndex)
   if not cur or cur.answered then return end
 
   Engine.SubmitAnswer(match, choiceIndex)
+  self.revealBackdrop:Show()
 
   -- EPIC REVEAL: Clear silhouette fog, restore studio lights, trigger flash burst & Roar animation!
   ApplyRevealLighting(self.model)
@@ -2069,6 +2268,7 @@ function UI:PresentPartyRound(cur)
   self.partyPodium:Hide()
   self.partyLeadBanner:Hide()
   self.revealBar:Hide()
+  self.revealBackdrop:Hide()
   self.timerWrap:Show()
   self.revealSpin = false
   self.draggingModel = false
@@ -2092,7 +2292,7 @@ function UI:PresentPartyRound(cur)
   self.roundFs:SetText(string.format("PARTY RND %d / %d", cur.roundIdx, cur.totalRounds))
   self.scoreFs:SetText(string.format("%d PTS", myScore))
 
-  self.timerFill:SetWidth(388)
+  self:SetTimerFraction(1)
   self.timerFill:SetColorTexture(0.98, 0.78, 0.24, 0.95)
   self.timerFs:SetText(string.format("%.1fs", cur.timerSec))
 
@@ -2165,6 +2365,7 @@ function UI:ShowPartyReveal(rev)
   local s = WTRB.Party and WTRB.Party.session
 
   -- Full 3D Reveal + Battle Roar + Flash Burst!
+  self.revealBackdrop:Show()
   ApplyRevealLighting(self.model)
   if self.model.SetAnimation then
     pcall(self.model.SetAnimation, self.model, 55)
@@ -2337,6 +2538,7 @@ function WTRB:OpenPartyTab()
   UI.paused = false
   UI.pauseReason = nil
   UI.sidebarTab = "party"
+  UI:SetPanelsOpen(true)
   f:Show()
   if UI.needsSoloRestore and not UI:IsPartyActive() then
     UI:RestoreSoloStage()
@@ -2389,6 +2591,7 @@ function WTRB:OpenAndStart(variantId, modeId, difficultyId)
     WTRB:Print("You are currently in a live Party Match — finish or leave the party before starting a solo run!")
     f:Show()
     UI.sidebarTab = "party"
+    UI:SetPanelsOpen(true)
     UI:RefreshSidebar()
     return
   end

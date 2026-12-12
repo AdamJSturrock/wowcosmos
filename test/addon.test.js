@@ -224,6 +224,8 @@ test('WhosThatRaidBoss standalone WoW addon has valid TOCs, Lua modules, 3,500+ 
   const expectedTgas = [
     ['StageFrame.tga', 1024, 1024],
     ['StageSunburst.tga', 1024, 512],
+    ['StageComic.tga', 1024, 512],
+    ['StageComicReveal.tga', 1024, 512],
     ['AddonIcon.tga', 256, 256],
     ['BrandMasthead.tga', 256, 128],
     ['LogoRaidBoss.tga', 512, 512],

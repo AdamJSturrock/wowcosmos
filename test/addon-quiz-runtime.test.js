@@ -6,6 +6,73 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const lua = ['lua5.1', 'lua', 'luajit'].find(bin => spawnSync(bin, ['-v']).status === 0);
 
+test('quiz stage and answers reflow when players resize or open panels', { skip: !lua && 'Lua unavailable' }, () => {
+  const result = spawnSync(lua, ['-'], { cwd: root, encoding: 'utf8', input: `
+    local methods = {}
+    local function Frame(_, name)
+      return setmetatable({ name = name, scripts = {}, points = {}, width = 0, height = 0 }, {
+        __index = function(_, key) return methods[key] or function() end end,
+      })
+    end
+    CreateFrame = Frame
+    UIParent, UISpecialFrames, SlashCmdList = Frame(), {}, {}
+    GameTooltip = Frame()
+    tinsert = table.insert
+    methods.CreateFontString, methods.CreateTexture = Frame, Frame
+    function methods:SetScript(event, handler) self.scripts[event] = handler end
+    function methods:SetSize(width, height)
+      self.width, self.height = width, height
+      if self.scripts.OnSizeChanged then self.scripts.OnSizeChanged(self, width, height) end
+    end
+    function methods:GetSize() return self.width, self.height end
+    function methods:SetWidth(width) self.width = width end
+    function methods:SetHeight(height) self.height = height end
+    function methods:GetWidth() return self.width end
+    function methods:GetHeight() return self.height end
+    function methods:GetFrameLevel() return 1 end
+    function methods:SetShown(shown) self.shown = shown end
+    function methods:SetText(text) self.text = text end
+    function methods:SetScale(scale) self.scale = scale end
+    function methods:SetPoint(...) table.insert(self.points, { ... }) end
+    function methods:ClearAllPoints() self.points = {} end
+    function methods:StartSizing(point) self.sizingPoint = point end
+    function methods:StopMovingOrSizing() self.sizingPoint = false end
+
+    UIParent:SetSize(1440, 900)
+    local ns = {}
+    for _, file in ipairs({ "Core", "Skin", "Engine", "UI" }) do
+      assert(loadfile("addon/WhosThatRaidBoss/" .. file .. ".lua"))("WhosThatRaidBoss", ns)
+    end
+    local addon = ns.Addon
+    addon:InitDB()
+    local ui = addon.UI
+    local frame = ui:CreateMainFrame()
+    local width, height = frame:GetSize()
+    local stageWidth = ui.stage:GetWidth()
+    assert(width == 1060 and height == 698 and stageWidth == 1024)
+    assert(not ui.ladderCard.shown)
+    ui:SetPanelsOpen(true)
+    assert(ui.ladderCard.shown and ui.rivalCard.shown and ui.stage:GetWidth() < stageWidth)
+    ui:SetTimerFraction(0.5)
+    assert(ui.timerFill:GetWidth() == (ui.timerWrap:GetWidth() - 4) / 2)
+
+    frame:SetSize(700, 572)
+    assert(ui.stage:GetWidth() == 664 and ui.stage:GetHeight() == 308)
+    assert(ui.ladderCard.shown and not ui.rivalCard.shown)
+    local answer = ui.plaques[4]
+    local anchor = answer.points[1]
+    assert(anchor[4] + answer:GetWidth() < 700)
+    assert(-anchor[5] + answer:GetHeight() < 572)
+
+    UIParent:SetSize(640, 500)
+    frame.scripts.OnEvent()
+    assert(frame.scale < 1)
+    assert(frame.width * frame.scale <= UIParent.width - 24)
+    assert(frame.height * frame.scale <= UIParent.height - 24)
+  ` });
+  assert.equal(result.status, 0, result.stderr || result.error?.message);
+});
+
 test('addon progress and model filtering work with the Lua runtime', { skip: !lua && 'Lua unavailable' }, () => {
   const source = `
     SlashCmdList = {}
