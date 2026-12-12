@@ -1,5 +1,6 @@
 import { archivePaths, archivesPath, archiveWorkPath, archiveWorks } from '../src/archives-catalog.js';
 import { audioTours } from '../src/audio-tours-data.js';
+import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { boss3DManifest } from '../src/boss-3d-manifest.js';
 import { escape as escapeXml } from '../src/cartography.js';
 import { showcase3DManifest } from '../src/showcase-3d-manifest.js';
@@ -8,6 +9,7 @@ import { DEFAULT_LOCALE, LOCALES, localizePath, tr } from '../src/i18n.js';
 import { libraryPaths } from './library-catalog.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
+import { questChainPaths } from './quest-chains.js';
 import { itemPaths } from './items-page.js';
 import { newsPaths } from './atlas-news-page.js';
 import { policyPages } from './policy-pages.js';
@@ -40,6 +42,7 @@ import { tourPaths } from './tours-page.js';
 import { canonicalSocialEntries, socialDestination, socialPath } from '../src/social-catalog.js';
 
 const videoSitemapPath = '/sitemap-videos.xml';
+const gallerySitemapPath = '/sitemap-gallery.xml';
 
 const totalUnique3DModels = new Set([
   ...Object.values(boss3DManifest).map(entry => entry.file),
@@ -100,6 +103,7 @@ function renderSitemapIndex(origin) {
     ...LOCALES.map(locale => `/sitemap-${locale}.xml`),
     ...LOCALES.map(locale => `/sitemap-models-${locale}.xml`),
     videoSitemapPath,
+    gallerySitemapPath,
   ];
   const sitemaps = paths.map(path => {
     const loc = escapeXml(new URL(path, origin).href);
@@ -116,11 +120,26 @@ function renderSitemapIndex(origin) {
 
 function renderLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, canonicalPaths(),
-    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
+    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, modelDetailPaths);
+}
+
+function renderGallerySitemap(origin) {
+  const images = getArtworkGalleryCatalog().map(({ src }) =>
+    `    <image:image><image:loc>${escapeXml(new URL(src, origin).href)}</image:loc></image:image>`);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    '  <url>',
+    `    <loc>${escapeXml(new URL(galleryPath, origin).href)}</loc>`,
+    ...images,
+    '  </url>',
+    '</urlset>',
+    '',
+  ].join('\n');
 }
 
 function renderVideoSitemap(origin) {
@@ -216,6 +235,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 - [World of Warcraft Guides](${new URL(guidesPath, origin).href}): Browse game-edition guides and the illustrated Warcraft Field Guide to factions and notable characters.
 - [Azeroth by the Numbers](${new URL(dataAtlasPath, origin).href}): Explore atlas records, modeled settlement populations, expansion history, and the Barrens before and after the Shattering.
 - [World of Warcraft expansion and patch history](${new URL(expansionsPath, origin).href}): Browse the launch timeline and content patches, with playable atlas destinations and additions by release.
+- [Quest Chains](${new URL(questChainPaths[0], origin).href}): Follow the Defias Brotherhood in Classic Era or WoW: Forever with coordinate maps and in-game waypoints.
 - [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
 - [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.
 - [Warcraft News](${new URL(newsPath, origin).href}): Read player-facing game updates with links to affected atlas locations.
@@ -251,6 +271,7 @@ export const siteDiscovery = new Map([
     { contentType: 'application/xml; charset=utf-8', render: origin => renderModelsLocaleSitemap(origin, locale) },
   ]),
   [videoSitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderVideoSitemap }],
+  [gallerySitemapPath, { contentType: 'application/xml; charset=utf-8', render: renderGallerySitemap }],
   ['/robots.txt', {
     contentType: 'text/plain; charset=utf-8',
     render: origin => `User-agent: *\nAllow: /\nDisallow: /atlas-redirects.json\nDisallow: /models-dossier.json\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`,

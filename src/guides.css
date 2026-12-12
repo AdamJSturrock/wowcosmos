@@ -145,3 +145,82 @@
 .guide-figure figcaption, .guide-art-credit { color: var(--guide-muted); font-size: .8rem; line-height: 1.45; }
 .guide-figure figcaption { margin-top: .45rem; }
 .guide-art-credit { margin-top: auto; }
+
+/* Guide search and reading controls */
+.guide-hero .guide-controls {
+  width: min(740px, 100%);
+  margin-top: 1.1rem;
+  padding: .75rem;
+  border: 1px solid #5a4c65;
+  border-radius: 12px;
+  background: #13101df2;
+}
+.guide-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.guide-controls:has(select) { grid-template-columns: minmax(0, 1fr) minmax(170px, .65fr) auto; }
+.guide-controls label { display: grid; gap: .25rem; }
+.guide-controls :is(input, select) { width: 100%; min-height: 44px; }
+.guide-find-button, .guide-checklist button {
+  min-height: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--guide-border);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--guide-text);
+  background: var(--guide-panel);
+  font: inherit;
+  font-weight: 700;
+}
+.guide-hero .guide-find-button { background: var(--guide-accent); color: var(--guide-bg); }
+.guide-find-button:hover, .guide-checklist button:not(:disabled):hover { border-color: var(--guide-accent); }
+.guide-hero-secondary { align-self: start; margin-top: .75rem; }
+
+.guide-article-intro > .guide-version {
+  display: inline-block;
+  font-size: .86rem;
+  font-weight: 700;
+  margin-top: 1.1rem;
+  padding: .35rem .6rem;
+  border: 1px solid var(--guide-dim);
+  border-radius: 6px;
+  color: var(--guide-accent);
+  background: #100d1abf;
+}
+.guide-rail { position: sticky; top: 5.5rem; align-self: start; max-height: calc(100vh - 7rem); overflow: auto; padding: 0 4px 4px; }
+.guide-toc { position: static; max-height: none; overflow: visible; }
+.guide-toc summary { color: var(--guide-text); cursor: pointer; font: 800 1rem/1.3 'DM Sans', system-ui, sans-serif; }
+.guide-toc a { min-height: 26px; }
+.guide-map-shortcut { display: block; padding: .66rem .7rem; background: var(--guide-panel); border: 1px solid var(--guide-border); border-radius: 8px; font-size: .9rem; text-underline-offset: .18em; }
+
+.guide-checklist {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--guide-border);
+  border-radius: 12px;
+  background: linear-gradient(115deg, var(--guide-dim), transparent 90%), var(--guide-panel);
+}
+.guide-checklist-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem .9rem; }
+.guide-checklist-header h2 { margin-bottom: .24rem; }
+.guide-checklist-header p { color: var(--guide-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.guide-checklist ol { margin: .4rem 0 .7rem; }
+.guide-checklist ol:has(input:not([hidden])) { list-style: none; padding: 0; }
+.guide-checklist label { display: flex; gap: .58rem; align-items: baseline; padding-block: .22rem; }
+.guide-checklist label:has(input:not([hidden])) { cursor: pointer; }
+.guide-checklist input { flex: none; accent-color: var(--guide-accent); width: 1.12rem; height: 1.12rem; margin: 0; transform: translateY(.16em); }
+.guide-checklist input:checked + span { color: var(--guide-muted); }
+.guide-checklist button { font-size: .88rem; }
+.guide-checklist button:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 760px) {
+  .guide-rail { position: static; max-height: initial; overflow: visible; margin: 0 0 1.25rem; padding: 0; }
+  .guide-toc { margin: 0 0 .8rem; }
+  .guide-toc a { min-height: 34px; }
+}
+@media (max-width: 540px) {
+  .guide-controls, .guide-controls:has(select) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.guide-prose > .guide-feature { padding: .8rem .9rem; margin: 0 0 1.25rem; border-inline-start: 3px solid var(--guide-accent); background: var(--guide-panel); }
+.guide-feature a { font-weight: 700; text-underline-offset: .2em; }

@@ -3,24 +3,25 @@ export const factionEntries = [
     slug: 'silvermoon-blood-elves',
     title: 'The Blood Elves of Silvermoon',
     summary: 'The sin’dorei rebuilt Quel’Thalas after the Scourge and now defend the restored Sunwell from the forces of the Void.',
+    reviewed: '2026-12-12',
     sections: [
       {
         heading: 'A kingdom built around the Sunwell',
         paragraphs: [
           'The Sunwell on the Isle of Quel’Danas sustained the high elves for generations. When the Scourge marched on Quel’Thalas, it devastated Silvermoon and corrupted the well. Prince Kael’thas named the survivors sin’dorei, or blood elves, in memory of those they had lost.',
-          'The renewed Sunwell is a source of both arcane power and Holy Light. That history explains why its defense is inseparable from Silvermoon’s survival, and why Midnight opens with Xal’atath attacking its light.',
+          'At the end of The Burning Crusade, Prophet Velen used the essence of the naaru M’uru to restore the Sunwell. Its renewed waters carry both arcane power and Holy Light. Midnight returns to that same site when Xal’atath’s forces lay siege to the well.',
         ],
       },
       {
         heading: 'The regent and the Blood Knights',
         paragraphs: [
-          'Regent Lord Lor’themar Theron leads the blood elves of Quel’Thalas. Lady Liadrin leads the Blood Knights, the order of paladins she helped establish after the Scourge invasion. Their stories meet at the well. Lor’themar had to protect a kingdom in crisis, while Liadrin’s order had to decide what it meant to draw power from the Light.',
+          'Regent Lord Lor’themar Theron leads the blood elves of Quel’Thalas. Lady Liadrin founded the Blood Knights, an order of blood elf paladins. The early order drew holy power from the captive M’uru. After the Sunwell was restored, Liadrin and her order found a new relationship with the Light.',
         ],
       },
       {
         heading: 'Explore Silvermoon across eras',
         paragraphs: [
-          'Visit the Burning Crusade map for the older layout, when the city still reflected the damage of the Third War. In Midnight, start in the shared parts of rebuilt Silvermoon and follow the campaign through Eversong Woods. The two versions show the same capital at very different moments in its history.',
+          'Start in the Burning Crusade map to see how the Dead Scar divided the older capital. Then open Midnight’s rebuilt Silvermoon. Both factions use its shared districts, including the Bazaar, while some sections remain reserved for the Horde.',
         ],
       },
     ],
@@ -35,6 +36,7 @@ export const factionEntries = [
     slug: 'aldor',
     title: 'The Aldor of Shattrath',
     summary: 'A draenei priesthood based at Aldor Rise, the Aldor offers Burning Crusade Classic players a choice of allegiance and reputation rewards.',
+    reviewed: '2026-12-12',
     sections: [
       {
         heading: 'A draenei order in a divided city',
@@ -45,13 +47,13 @@ export const factionEntries = [
       {
         heading: 'Choose a side at the Terrace of Light',
         paragraphs: [
-          'Start with the Shattrath introduction around A’dal and Khadgar, then compare the Aldor and Scryer reputation rewards before accepting an allegiance quest. Shoulder inscriptions and profession recipes are good reasons to check both vendors. The better fit depends on the character you are building.',
+          'Meet A’dal and Khadgar at the Terrace of Light and complete City of Light, the introduction to Shattrath. Compare the two sides’ profession recipes and shoulder inscriptions before accepting your allegiance quest. The allegiance quests and reputation turn-ins reduce standing with the rival faction, so decide before buying a supply of reputation items.',
         ],
       },
       {
         heading: 'Turn in the right Legion tokens',
         paragraphs: [
-          'After siding with the Aldor, look for Adyen the Lightwarden on Aldor Rise. Marks of Kil’jaeden work before Honored. Marks of Sargeras remain usable through later ranks. Bring Fel Armaments to Ishanah for Holy Dust, which can be used for Aldor shoulder inscriptions. Check your current standing before buying a stack of marks.',
+          'After siding with the Aldor, turn in Marks of Kil’jaeden to Adyen the Lightwarden on Aldor Rise until Honored. Use Marks of Sargeras for later ranks. Ishanah accepts Fel Armaments in exchange for reputation and Holy Dust. Bring the dust to an Aldor inscription vendor and check the standing required for your desired shoulder enchant.',
         ],
       },
     ],
@@ -66,6 +68,7 @@ export const factionEntries = [
     slug: 'shado-pan',
     title: 'The Shado-Pan of Pandaria',
     summary: 'Taran Zhu’s order defends Pandaria from the sha and threats beyond the Serpent’s Spine. Follow its story from Kun-Lai Summit to Townlong Steppes.',
+    reviewed: '2026-12-12',
     sections: [
       {
         heading: 'The defenders of the Serpent’s Spine',
@@ -82,7 +85,7 @@ export const factionEntries = [
       {
         heading: 'Two reputations with related names',
         paragraphs: [
-          'For Shado-Pan reputation in Mists of Pandaria Classic, follow the order’s quests and check what is available at Shado-Pan Garrison. The Shado-Pan Assault is a separate reputation associated with the Isle of Thunder and Throne of Thunder. Check the faction name in your reputation panel before planning which objectives to do.',
+          'For the main Shado-Pan reputation in Mists of Pandaria Classic, follow the Townlong quests and visit Rushi the Fox at Shado-Pan Garrison. Check the available dailies there. If you want the faction’s riding tigers, work toward Exalted and check Rushi’s stock. The Shado-Pan Assault has separate quartermasters and earns reputation primarily through Throne of Thunder.',
         ],
       },
     ],
@@ -97,6 +100,7 @@ export const factionEntries = [
     slug: 'darkspear',
     title: 'The Darkspear Trolls',
     summary: 'The Darkspear joined Thrall’s Horde and built a home off the coast of Durotar. Their story runs from Sen’jin and Vol’jin to Rokhan.',
+    reviewed: '2026-12-12',
     sections: [
       {
         heading: 'From exile to the Echo Isles',
@@ -107,13 +111,13 @@ export const factionEntries = [
       {
         heading: 'Vol’jin and the return to Durotar',
         paragraphs: [
-          'The witch doctor Zalazane drove the Darkspear from their islands. Vol’jin led the effort to reclaim them, a turning point that explains why the mainland village and the island home both matter to Darkspear history. He later led the Horde and died after the battle at the Broken Shore. In Retail, the shadow hunter Rokhan leads the tribe and represents it on the Horde council.',
+          'The witch doctor Zalazane drove the Darkspear from their islands. Vol’jin led the effort to reclaim them, then later became Warchief of the Horde. He died after the Battle for the Broken Shore. In Retail, the shadow hunter Rokhan leads the Darkspear and represents the tribe on the Horde council.',
         ],
       },
       {
         heading: 'Find the tribe on a Kalimdor map',
         paragraphs: [
-          'Open Durotar and trace its coast southeast toward the Echo Isles. For a Classic-era visit, look for Sen’jin Village on the mainland. In the Cataclysm-era story, the reclaimed islands become the playable troll starting area. Compare the map eras to see why accounts of the Darkspear begin in different places.',
+          'On the Classic Durotar map, follow the road from the Valley of Trials toward Sen’jin Village on the south coast, then look offshore for the Echo Isles. The Valley of Trials is the original starting area for playable trolls. In Cataclysm, the reclaimed islands became their starting area.',
         ],
       },
     ],

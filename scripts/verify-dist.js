@@ -3,12 +3,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { archivePaths } from '../src/archives-catalog.js';
+import { getArtworkGalleryCatalog } from '../src/artwork-gallery-data.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
-import { dataAtlasPath, faqPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
+import { dataAtlasPath, faqPath, galleryPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
 import { guideRoutes } from './guide-catalogue.js';
+import { questChainPaths } from './quest-chains.js';
 import { libraryCardPath, libraryCards } from './library-metadata.js';
 import { itemPaths } from './items-page.js';
 import { itemLootShards } from './item-loot-page.js';
@@ -37,10 +39,15 @@ export function expectedDistPaths() {
     `${faqPath}index.html`,
     '/src/faq.css',
     '/src/faq.js',
+    ...questChainPaths.map(path => `${path}index.html`),
+    '/src/quest-chains.css',
+    '/src/quest-chains.js',
     '/src/guides.css',
     '/src/guides.js',
     '/src/guide-class-chooser.css',
     '/src/guide-class-chooser.js',
+    '/src/rogue-talent-planner.css',
+    '/src/rogue-talent-planner.js',
     '/src/guide-links.js',
     ...[...guideRoutes.keys()].map(path => `${path}index.html`),
     ...[...itemPaths, ...newsPaths, ...expansionReleasePaths].map(path => `${path}index.html`),
@@ -76,6 +83,10 @@ export function expectedDistPaths() {
     '/src/gathering/quests-tbc-wrath.json',
     '/src/gathering/quests-retail.json',
     ...siteDiscovery.keys(),
+    ...LOCALES.map(locale => `${localizePath(galleryPath, locale)}index.html`),
+    ...getArtworkGalleryCatalog().map(item => item.src),
+    '/src/gallery-page.js',
+    '/src/gallery.css',
     ...LOCALES.flatMap(locale => archivePaths.map(path => `${localizePath(path, locale)}index.html`)),
     '/src/archives.css',
     '/src/archives-page.js',

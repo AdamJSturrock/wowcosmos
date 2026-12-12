@@ -8,6 +8,7 @@ import {
   communityPath,
   dataAtlasPath,
   faqPath,
+  questChainsPath,
   guidesPath,
   galleryPath,
   itemsPath,
@@ -152,6 +153,15 @@ export const SITE_TOOLS_ITEMS = [
     path: itemsPath,
     englishOnly: true,
     icon: 'cube',
+    accent: 'gold',
+  },
+  {
+    key: 'Quest Chains',
+    label: 'Quest Chains',
+    desc: 'Follow quests in order and copy in-game waypoints',
+    path: questChainsPath,
+    englishOnly: true,
+    icon: 'book',
     accent: 'gold',
   },
   {

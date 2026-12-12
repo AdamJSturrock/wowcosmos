@@ -36,7 +36,7 @@ import { renderPlayPage } from './scripts/play-page.js';
 import { renderSpacePage } from './scripts/space-page.js';
 import { renderNotFoundPage } from './scripts/not-found-page.js';
 import { renderToursPage, tourCardForPath, tourForPath } from './scripts/tours-page.js';
-import { renderGalleryPage } from './scripts/gallery-page.js';
+import { gallerySocialCard, renderGalleryPage } from './scripts/gallery-page.js';
 import { renderTriviaPage } from './scripts/trivia-page.js';
 import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
@@ -44,6 +44,8 @@ import { expansionReleasePaths, renderExpansionReleasePage } from './scripts/exp
 import { renderFaqPage } from './scripts/faq-page.js';
 import { renderDataAtlasPage } from './scripts/data-atlas-page.js';
 import { buildDataAtlasReports } from './scripts/data-atlas-reports.js';
+import { questChainPages } from './scripts/quest-chains.js';
+import { renderQuestChainsPage } from './scripts/quest-chains-page.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
 import { itemPaths, renderItemsPage } from './scripts/items-page.js';
@@ -431,6 +433,8 @@ async function handleRequest(request, response) {
         return;
       }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderExpansionReleasePage(policyPath, origin));
+    } else if (path === basePath && questChainPages.has(policyPath)) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderQuestChainsPage(origin, questChainPages.get(policyPath)));
     } else if (path === basePath && guideRoutes.has(policyPath)) {
       if (path !== policyPath) {
         response.writeHead(308, { Location: policyPath + url.search }).end();
@@ -442,6 +446,10 @@ async function handleRequest(request, response) {
     } else if (path === homeSocialImagePath) {
       const { renderLandingCard } = await import('./scripts/render-social-card.js');
       const buffer = await renderLandingCard(root);
+      response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
+    } else if (path === gallerySocialCard.path) {
+      const { renderSectionCard } = await import('./scripts/render-social-card.js');
+      const buffer = await renderSectionCard(gallerySocialCard, root);
       response.writeHead(200, { 'Content-Type': 'image/png' }).end(buffer);
     } else if (policyPages.has(policyPath)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPolicyPage(policyPath, origin, locale));

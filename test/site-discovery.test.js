@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { libraryPaths } from '../scripts/library-catalog.js';
 import { expansionReleasePaths } from '../scripts/expansion-pages.js';
 import { guideRoutes } from '../scripts/guide-catalogue.js';
+import { questChainPaths } from '../scripts/quest-chains.js';
 import { bossQuizSocialImagePath, renderBossQuizPage } from '../scripts/boss-quiz-page.js';
 import { playSocialImagePath, renderPlayPage } from '../scripts/play-page.js';
 import { renderPolicyPage } from '../scripts/policy-pages.js';
@@ -36,6 +37,7 @@ test('the sitemap index references every per-language sitemap with all canonical
       ...LOCALES.map(locale => new URL(`/sitemap-${locale}.xml`, productionOrigin).href),
       ...LOCALES.map(locale => new URL(`/sitemap-models-${locale}.xml`, productionOrigin).href),
       `${productionOrigin}/sitemap-videos.xml`,
+      `${productionOrigin}/sitemap-gallery.xml`,
     ],
   );
   assert.doesNotMatch(index, /<lastmod\b/);
@@ -52,7 +54,7 @@ test('the sitemap index references every per-language sitemap with all canonical
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
     const expected = basePaths.map(path => new URL(localizePath(path, locale), productionOrigin).href);
     if (locale === 'en') {
-      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
+      expected.push(...[dataAtlasPath, faqPath, triviaPath, ...questChainPaths, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()].map(path => new URL(path, productionOrigin).href));
     }
     assert.deepEqual(urls, expected);
     assert.equal(new Set(urls).size, urls.length);
@@ -210,6 +212,7 @@ test('section social cards render valid 1200x630 PNG images for all hub sections
   assert.deepEqual(
     sectionSocialCards.map(card => card.path),
     [
+      '/social/gallery.png',
       '/social/models.png',
       '/social/models-embed-docs.png',
       '/social/videos.png',
