@@ -1685,8 +1685,9 @@ export function createStreetViewViewer({
       }
       const curStage = activeStage();
       const orient = curStage?.getOrientation?.() || { yawDeg: 0, pitchDeg: 0, fov: 70 };
+      const isDungeonOrRaid = currentNode.category === 'dungeon' || currentNode.category === 'raid';
 
-      if (viewMode === 'live3d') {
+      if (viewMode === 'live3d' && !isDungeonOrRaid) {
         const pos = liveStage?.getWorldPosition?.() || liveWorldPos;
         const nav = liveStage?.getNavMode?.() || liveNavMode || 'walk';
         const regionId = pos?.regionId || currentNode.regionId || 'eastern-kingdoms';
@@ -1714,7 +1715,9 @@ export function createStreetViewViewer({
         url.searchParams.set('yaw', String(Math.round(orient.yawDeg || 0)));
         url.searchParams.set('pitch', String(Math.round(orient.pitchDeg || 0)));
         url.searchParams.set('fov', String(Math.round(orient.fov || 70)));
-        copyToClipboard(url.toString(), `Copied Street View URL for ${currentNode.name}`);
+        copyToClipboard(url.toString(), isDungeonOrRaid && viewMode === 'live3d'
+          ? `Copied Street View entrance URL for ${currentNode.name}`
+          : `Copied Street View URL for ${currentNode.name}`);
       }
     });
     gyroBtnEl?.addEventListener('click', async () => {
