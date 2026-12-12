@@ -543,9 +543,11 @@
 }
 
 .floor-atlas-boss-section {
-  flex: 0 1 auto;
+  flex: none;
   border-block-start: 1px solid var(--floor-line);
 }
+
+.floor-atlas-boss-list { max-block-size: 240px; }
 
 .floor-atlas-passages {
   flex: none;
