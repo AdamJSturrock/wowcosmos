@@ -1189,6 +1189,12 @@
   background: var(--chrome-hover);
   color: var(--chrome-accent);
 }
+.atlas-archive-shelf-thumbnail {
+  width: 64px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 5px;
+}
 .atlas-archive-shelf-copy {
   display: grid;
   gap: 2px;

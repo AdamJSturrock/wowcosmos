@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { libraryPaths } from '../scripts/library-catalog.js';
 import { guideEditions, guideRoutes } from '../scripts/guide-catalogue.js';
 import { renderGuidesPage } from '../scripts/guides-page.js';
 import { renderSocialPage, productionOrigin } from '../scripts/social-pages.js';
@@ -15,7 +16,7 @@ import { canonicalSocialEntries, socialDestinationForPath, socialPath } from '..
 const root = new URL('../', import.meta.url);
 const atlasPaths = canonicalSocialEntries().map(socialPath);
 const knownPaths = new Set([
-  '/', '/atlas/', '/faq/', questHelpPath, '/items/', '/library/', '/models/', '/news/', '/tours/',
+  '/', '/atlas/', '/faq/', questHelpPath, '/items/', ...libraryPaths, '/models/', '/news/', '/tours/',
   ...atlasPaths,
   ...audioTours.map(tour => `/tours/${tour.id}/`),
   ...loreVideos.map(video => `/videos/${video.id}/`),

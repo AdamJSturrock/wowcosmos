@@ -7,6 +7,7 @@ import { alternateLinksHtml, DEFAULT_LOCALE, localeFlagSvg, localizePath, ogLoca
 import { amazonListing, atlasRootPath, audibleListing, storeDigitalPath, tourPath, toursPath } from '../src/library-paths.js';
 import { raidResourceLinks } from '../src/raid-resource-links.js';
 import { socialDestination, socialPath } from '../src/social-catalog.js';
+import { archiveContextForPath, renderArchiveExhibitLink } from './archive-destination-context.js';
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
 import { booksById } from './library-catalog.js';
 import { productionOrigin, socialCardHeight, socialCardWidth } from './social-pages.js';
@@ -362,6 +363,7 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
   const heroStyle = `--tour-accent: ${presentation.accent}; --tour-glow: ${presentation.glow};`;
   const related = relatedToursFor(tour, 3);
   const raidResources = raidResourceLinks(tour.raidId, locale);
+  const { exhibit } = archiveContextForPath(tourPath(tour.id));
 
   return `
     <header class="tours-hero tours-hero--detail${hasCutout ? ' tours-hero--has-character' : ''}" style="${escape(heroStyle)}">
@@ -395,6 +397,7 @@ function renderTourDetail(tour, locale = DEFAULT_LOCALE) {
               ${escape(tr('Start Audio Tour in Atlas', locale))}
             </a>
             <a class="tours-cta-secondary" href="#chapters">${escape(tr('Browse Chapters', locale))} (${tour.stops.length})</a>
+            ${renderArchiveExhibitLink(exhibit, locale)}
           </div>
           <div class="tours-preview-bar" data-tour-preview="${escape(firstStop.audio)}" data-tour-id="${escape(tour.id)}">
             <button type="button" class="tours-preview-btn" data-preview-play aria-pressed="false" aria-label="${escape(tr('Play chapter preview', locale))}"

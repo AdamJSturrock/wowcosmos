@@ -1,4 +1,5 @@
 import { formatTemplate, renderCataloguePage } from './catalogue-page.js';
+import { archiveContextForPath, renderArchiveExhibitLink } from './archive-destination-context.js';
 import { renderArchivesShelf } from './archives-shelf.js';
 import { escape } from '../src/cartography.js';
 import { DEFAULT_LOCALE, localeMeta, localizePath, tr } from '../src/i18n.js';
@@ -378,7 +379,13 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
   const { amazonName } = localeMeta(locale);
   const listing = amazonListing(book, locale);
   const audible = audibleListing(book, locale);
-  const places = placesForBook(book).map(place => ({
+  const { work: archiveWork, exhibit } = archiveContextForPath(bookPath(book.id));
+  const bookPlaces = placesForBook(book);
+  const placeHrefs = new Set(bookPlaces.map(place => place.href));
+  const archivePlaces = (archiveWork?.places || [])
+    .filter(place => !placeHrefs.has(place.path))
+    .map(place => ({ name: place.label, href: place.path, note: '' }));
+  const places = [...archivePlaces, ...bookPlaces].map(place => ({
     ...place,
     name: tr(place.name, locale),
     note: tr(place.note, locale),
@@ -422,6 +429,7 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
           <h1>${escape(tr(book.title, locale))}</h1>
           ${bookRating(book, locale)}
           ${book.description ? `<p class="book-description">${escape(tr(book.description, locale))}</p>` : ''}
+          ${renderArchiveExhibitLink(exhibit, locale)}
           <dl class="book-edition">
             ${book.authors.length ? `<div><dt>${escape(tr(book.authors.length > 1 ? 'Authors' : 'Author', locale))}</dt><dd>${book.authors.map(author => browseShelf('author', author, locale, false)).join(', ')}</dd></div>` : ''}
             ${credits.map(([key, value]) => `<div><dt>${escape(key)}</dt><dd>${escape(value)}</dd></div>`).join('')}
@@ -463,7 +471,7 @@ function bookDetail(book, optimizedCovers, locale = DEFAULT_LOCALE) {
       </section>` : ''}
       ${places.length ? `<section class="book-places" aria-labelledby="book-places-title">
         <h2 id="book-places-title">${escape(tr('Places in this book', locale))}</h2>
-        <ul>${places.map(({ name, href, note }) => `<li><a href="${escape(href)}">${escape(name)} <span aria-hidden="true">↗</span></a><p>${escape(note)}</p></li>`).join('')}</ul>
+        <ul>${places.map(({ name, href, note }) => `<li><a href="${escape(href)}">${escape(name)} <span aria-hidden="true">↗</span></a>${note ? `<p>${escape(note)}</p>` : ''}</li>`).join('')}</ul>
       </section>` : ''}
     </div>`;
 }

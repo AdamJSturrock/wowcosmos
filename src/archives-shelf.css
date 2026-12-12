@@ -19,6 +19,8 @@
 }
 
 .archives-shelf--machinima {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
   --shelf-edge: #80636a;
   --shelf-glow: #8c648a42;
   --shelf-art: #4a334e;
@@ -26,10 +28,57 @@
   margin-block-end: clamp(24px, 4vw, 44px);
 }
 
+.archives-shelf--machinima .archives-shelf-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 20px;
+}
+
+.archives-shelf--machinima .archives-shelf-intro p {
+  max-width: none;
+  margin: 6px 0 0;
+}
+
+.archives-shelf--machinima .archives-shelf-link {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.archives-shelf--machinima .archives-shelf-works {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 24px);
+}
+
+.archives-shelf--machinima .archives-shelf-work {
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
 .archives-shelf--machinima .archives-shelf-art {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 9;
   display: grid;
   place-items: center;
+  border-radius: 0;
   color: var(--gold);
+}
+
+.archives-shelf--machinima .archives-shelf-art img {
+  object-position: center;
+}
+
+.archives-shelf--machinima .archives-shelf-work-copy {
+  padding: 12px;
+}
+
+.archives-shelf--machinima .archives-shelf-arrow {
+  padding: 12px 12px 0 0;
 }
 
 .archives-shelf--community {
@@ -135,6 +184,15 @@
 .archives-shelf-arrow { color: var(--gold); text-align: end; }
 
 @media (max-width: 650px) {
+  .archives-shelf--machinima .archives-shelf-intro { display: block; }
+  .archives-shelf--machinima .archives-shelf-works { grid-template-columns: minmax(0, 1fr); }
+  .archives-shelf--machinima .archives-shelf-work {
+    grid-template-columns: clamp(96px, 30%, 164px) minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    align-items: center;
+  }
+  .archives-shelf--machinima .archives-shelf-art { grid-column: 1; }
+  .archives-shelf--machinima .archives-shelf-arrow { padding-top: 0; }
   .archives-shelf { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .archives-shelf-work { grid-template-columns: 54px minmax(0, 1fr) 1rem; gap: 10px; min-height: 56px; }
 }
