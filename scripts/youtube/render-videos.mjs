@@ -281,10 +281,10 @@ async function clickCorrectChoice(page, roundInfo) {
   }
 }
 
-async function recordFramesToMp4(page, cdp, outMp4, width, height, totalFrames, onFrame) {
+async function recordFramesToMp4(page, cdp, outMp4, width, height, totalFrames, onFrame, frameRate = FPS) {
   const ff = spawn('ffmpeg', [
     '-y', '-loglevel', 'warning',
-    '-f', 'image2pipe', '-vcodec', 'mjpeg', '-r', String(FPS), '-i', '-',
+    '-f', 'image2pipe', '-vcodec', 'mjpeg', '-r', String(frameRate), '-i', '-',
     '-vf', `scale=${width}:${height}:flags=lanczos`,
     '-c:v', 'libx264', '-preset', 'fast', '-crf', '13', '-pix_fmt', 'yuv420p',
     outMp4,

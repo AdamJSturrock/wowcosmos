@@ -92,6 +92,7 @@ async function renderTour(page, job, work, output, thumbnail) {
 }
 
 async function renderEvent(browser, job, work, output, thumbnail, origin, recordFrames) {
+  const captureFps = 15;
   const event = loreEventsById.get(job.source.eventId);
   if (!event) throw new Error(`Unknown Atlas event ${job.source.eventId}.`);
   const narrated = audioTours.flatMap(tour => tour.stops).find(stop => stop.launchEventId === event.id);
@@ -121,7 +122,7 @@ async function renderEvent(browser, job, work, output, thumbnail, origin, record
       .workspace,.map-panel{display:block!important}
       .launch-event-bar,.map-navigation,.map-title,.map-tools,.map-actions,.map-controls,.atlas-header-button,
       .era-timeline,.place-lore-dock,#index{display:none!important}
-      #video-event-caption{position:fixed!important;top:77vh!important;left:13vw!important;width:74vw!important;
+      #video-event-caption{position:fixed!important;top:63vh!important;left:13vw!important;width:74vw!important;
         box-sizing:border-box;margin:0!important;z-index:99999!important;padding:16px 23px;border-radius:10px;
         border:1px solid #ac8a57;background:#0c111bf2;color:#fff6e5;font:18px/1.4 Arial,sans-serif}
       #video-event-caption strong{display:block;color:#f6d8a0;font:bold 24px/1.1 Georgia,serif}
@@ -145,8 +146,8 @@ async function renderEvent(browser, job, work, output, thumbnail, origin, record
     const cdp = await context.newCDPSession(page);
     await seek(0);
     let currentPhase;
-    await recordFrames(page, cdp, clip, job.width, job.height, durationSec * FPS, async frame => {
-      const time = frame / FPS;
+    await recordFrames(page, cdp, clip, job.width, job.height, durationSec * captureFps, async frame => {
+      const time = frame / captureFps;
       const phase = phases.find(entry => time < entry.start + entry.duration);
       const position = (time - phase.start) / phase.duration;
       await seek(phase.tStart + (phase.tEnd - phase.tStart) * position);
@@ -159,13 +160,13 @@ async function renderEvent(browser, job, work, output, thumbnail, origin, record
           if (box.top < 0 || box.bottom > window.innerHeight) throw new Error('Atlas captions exceed the capture viewport.');
         }, phase);
       }
-    });
+    }, captureFps);
   } finally {
     await context.close();
   }
   const sound = voice ? ['-i', voice] : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'];
   run(['-i', clip, ...sound, '-map', '0:v', '-map', '1:a', '-af', normalizeAudio,
-    '-t', String(durationSec), '-c:v', 'copy', ...AUDIO, '-movflags', '+faststart', output]);
+    '-t', String(durationSec), '-vf', `fps=${FPS}`, ...VIDEO, ...AUDIO, '-movflags', '+faststart', output]);
   if (thumbnail) run(['-ss', String(Math.floor(durationSec / 3)), '-i', output, '-frames:v', '1', thumbnail]);
   return { durationSec, chapters: formatVideoChapters(phases, durationSec) };
 }
