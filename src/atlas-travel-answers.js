@@ -1,6 +1,6 @@
 export const atlasTravelAnswers = new Map([
   ['/midnight/quelthalas/harandar/', {
-    description: 'Find the Harandar portal in WoW: Midnight. Enter through Fairbreeze Village during the campaign and return through Silvermoon City after unlocking its portal.',
+    description: 'Enter Harandar through Fairbreeze Village during the WoW: Midnight campaign. Return through Silvermoon City after unlocking its portal.',
     answers: [
       {
         question: 'How do you get to Harandar in WoW: Midnight?',
