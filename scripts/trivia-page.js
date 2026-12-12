@@ -3,7 +3,6 @@ import { escape } from '../src/cartography.js';
 import { faqPath, triviaPath } from '../src/library-paths.js';
 import { triviaCategories, triviaDifficulties } from '../src/trivia-game.js';
 import { renderCataloguePage } from './catalogue-page.js';
-import { homeSocialImagePath } from './home-page.js';
 
 const title = 'WoWCosmos Trivia · World of Warcraft Quiz';
 const description = 'Earn six seals in a World of Warcraft quiz covering lore, maps, bosses, abilities, characters, and the cosmos. Play on Tavern Regular, Lorekeeper, or Loremaster.';
@@ -26,7 +25,7 @@ function renderCategory({ id, label, icon }) {
 
 export function renderTriviaPage(origin) {
   const canonical = new URL(triviaPath, origin).href;
-  const image = new URL(homeSocialImagePath, origin).href;
+  const image = new URL('/social/trivia.png', origin).href;
   return renderCataloguePage({
     page: 'WoWCosmos Trivia',
     head: `
@@ -38,7 +37,9 @@ export function renderTriviaPage(origin) {
       <meta property="og:description" content="${escape(description)}">
       <meta property="og:url" content="${escape(canonical)}">
       <meta property="og:image" content="${escape(image)}">
-      <meta name="twitter:card" content="summary_large_image">`,
+      <meta property="og:image:alt" content="WoWCosmos Trivia with a celestial crest set with six jewels">
+      <meta name="twitter:card" content="summary_large_image">
+      <meta name="twitter:image" content="${escape(image)}">`,
     assets: `
       <link rel="stylesheet" href="/src/trivia.css">
       <script type="module" src="/src/trivia.js"></script>`,
@@ -81,7 +82,6 @@ export function renderTriviaPage(origin) {
               <ol class="trivia-steps">
                 <li>Answer a question correctly to earn that category’s seal.</li>
                 <li>Use a hint if you get stuck. You can retry any unfinished category.</li>
-                <li>Collect one seal from each category to complete your run.</li>
               </ol>
             </div>
             <div data-trivia-question hidden>
@@ -112,6 +112,7 @@ export function renderTriviaPage(origin) {
                 <div class="trivia-stat"><dt>Hints used</dt><dd data-trivia-result-hints></dd></div>
               </dl>
               <div class="trivia-actions">
+                <button class="trivia-primary" type="button" data-trivia-next-tier hidden></button>
                 <button class="trivia-primary" type="button" data-trivia-replay>Play again</button>
               </div>
             </div>

@@ -52,7 +52,7 @@ test('questions cycle without repeats or an immediate repeat when a deck is exha
   for (let draw = 0; draw < 4; draw += 1) {
     const question = drawTriviaQuestion(questions, run, 'easy', 'places', first);
     draws.push(question.id);
-    assert.equal(recordTriviaAnswer(questions, run, question, (question.answer + 1) % 4, false), false);
+    assert.equal(recordTriviaAnswer(questions, run, question, (question.answer + 1) % 4), false);
   }
   assert.equal(new Set(draws.slice(0, 3)).size, 3);
   assert.notEqual(draws[2], draws[3]);
@@ -66,8 +66,9 @@ test('difficulty progress survives reload and replay resets only the selected di
   const easy = drawTriviaQuestion(questions, progress.runs.easy, 'easy', 'lore', first);
   const hard = drawTriviaQuestion(questions, progress.runs.hard, 'hard', 'bosses', first);
   assert.deepEqual(shuffledOptionOrder(easy.options.length, first), [1, 2, 3, 0]);
-  assert.equal(recordTriviaAnswer(questions, progress.runs.easy, easy, easy.answer, false), true);
-  assert.equal(recordTriviaAnswer(questions, progress.runs.hard, hard, hard.answer, true), true);
+  progress.runs.hard.pending[hard.category].hinted = true;
+  assert.equal(recordTriviaAnswer(questions, progress.runs.easy, easy, easy.answer), true);
+  assert.equal(recordTriviaAnswer(questions, progress.runs.hard, hard, hard.answer), true);
   progress.difficulty = 'hard';
   const restored = restoreTriviaProgress(JSON.parse(JSON.stringify(progress)), questions);
   assert.deepEqual(restored, progress);
@@ -79,16 +80,20 @@ test('difficulty progress survives reload and replay resets only the selected di
 test('switching categories or reloading preserves any unanswered question', () => {
   const progress = restoreTriviaProgress(null, questions);
   const initial = drawTriviaQuestion(questions, progress.runs.easy, 'easy', 'lore', first);
+  progress.runs.easy.pending.lore.hinted = true;
   drawTriviaQuestion(questions, progress.runs.easy, 'easy', 'bosses', first);
   const restored = restoreTriviaProgress(JSON.parse(JSON.stringify(progress)), questions);
   const reopened = drawTriviaQuestion(questions, restored.runs.easy, 'easy', 'lore', () => .9);
   assert.equal(reopened.id, initial.id);
   assert.equal(restored.runs.easy.attempts, 0);
+  recordTriviaAnswer(questions, restored.runs.easy, reopened, reopened.answer);
+  assert.equal(restored.runs.easy.hints, 1);
 });
 
 test('the static landing explains the game and names all three difficulty controls', () => {
   const page = renderTriviaPage(origin);
   assert.ok(page.includes(`rel="canonical" href="${origin}${triviaPath}"`));
+  assert.ok(page.includes(`property="og:image" content="${origin}/social/trivia.png"`));
   assert.ok(page.includes('class="site-masthead"'));
   assert.ok(page.includes('WoWCosmos <span>Trivia</span>'));
   for (const { id, title, label } of triviaDifficulties) {

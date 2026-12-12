@@ -197,6 +197,7 @@ test('section social cards render valid 1200x630 PNG images for all hub sections
       '/social/store.png',
       '/social/digital-store.png',
       '/social/boss-quiz.png',
+      '/social/trivia.png',
       '/social/wowguesser.png',
       '/social/space.png',
       '/social/merchandise.png',

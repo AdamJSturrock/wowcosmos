@@ -34,10 +34,11 @@ export function restoreTriviaProgress(saved, questions) {
     else run.attempts = run.seals.length;
     if (Number.isSafeInteger(oldRun?.hints)) run.hints = Math.min(run.attempts, Math.max(0, oldRun.hints));
     for (const category of categories) {
-      const pending = oldRun?.pending?.[category];
+      const savedQuestion = oldRun?.pending?.[category];
+      const pending = typeof savedQuestion === 'string' ? savedQuestion : savedQuestion?.id;
       if (pending && !run.seals.includes(category) &&
           questions.some(question => question.id === pending && question.category === category && question.difficulty === id)) {
-        run.pending[category] = pending;
+        run.pending[category] = { id: pending, hinted: savedQuestion?.hinted === true };
       }
     }
     return [id, run];
@@ -51,7 +52,7 @@ export function resetTriviaRun(progress) {
 
 export function drawTriviaQuestion(questions, run, difficulty, category, random = Math.random) {
   const deck = questions.filter(question => question.category === category && question.difficulty === difficulty);
-  const pending = deck.find(question => question.id === run.pending[category]);
+  const pending = deck.find(question => question.id === run.pending[category]?.id);
   if (pending) return pending;
   const seen = new Set(run.answered);
   let choices = deck.filter(question => !seen.has(question.id));
@@ -62,7 +63,7 @@ export function drawTriviaQuestion(questions, run, difficulty, category, random 
   }
 
   const question = choices[Math.floor(random() * choices.length)] || deck[0];
-  if (question) run.pending[category] = question.id;
+  if (question) run.pending[category] = { id: question.id, hinted: false };
   return question;
 }
 
@@ -75,16 +76,16 @@ export function shuffledOptionOrder(length, random = Math.random) {
   return order;
 }
 
-export function recordTriviaAnswer(questions, run, question, option, usedHint) {
+export function recordTriviaAnswer(questions, run, question, option) {
   const deckIds = questions.filter(entry => entry.category === question.category && entry.difficulty === question.difficulty)
     .map(entry => entry.id);
   if (deckIds.every(id => run.answered.includes(id))) {
     run.answered = run.answered.filter(id => !deckIds.includes(id));
   }
   run.answered.push(question.id);
+  if (run.pending[question.category]?.hinted) run.hints += 1;
   delete run.pending[question.category];
   run.attempts += 1;
-  if (usedHint) run.hints += 1;
 
   const correct = option === question.answer;
   if (correct && !run.seals.includes(question.category)) run.seals.push(question.category);

@@ -44,9 +44,10 @@ if (root) {
   const reveal = find('reveal');
   const continueButton = find('continue');
   const retryButton = find('retry');
+  const nextTierButton = find('next-tier');
+  const replayButton = find('replay');
   let activeQuestion = null;
   let revealed = false;
-  let usedHint = false;
 
   function activeRun() {
     return progress.runs[progress.difficulty];
@@ -56,8 +57,16 @@ if (root) {
     return triviaDifficulties.find(({ id }) => id === progress.difficulty);
   }
 
+  function nextDifficulty() {
+    return triviaDifficulties[triviaDifficulties.indexOf(activeDifficulty()) + 1];
+  }
+
   function updateBoard() {
     const { seals } = activeRun();
+    const complete = seals.length === triviaCategories.length;
+    const board = find('categories');
+    board.dataset.complete = String(complete);
+    root.querySelector('#trivia-board-title').textContent = complete ? 'Seals collected' : 'Choose a category';
     const text = `${seals.length} of ${triviaCategories.length} seals`;
     const status = find('progress');
     if (status.textContent !== text) status.textContent = text;
@@ -86,6 +95,11 @@ if (root) {
     find('difficulty-name').textContent = difficulty.title;
     find('difficulty-description').textContent = difficulty.description;
     if (complete) {
+      const next = nextDifficulty();
+      nextTierButton.hidden = !next;
+      if (next) nextTierButton.textContent = `Play as ${next.title}`;
+      replayButton.classList.toggle('trivia-secondary', Boolean(next));
+      replayButton.classList.toggle('trivia-primary', !next);
       find('completed-tier').textContent = difficulty.title;
       find('result-seals').textContent = `${run.seals.length}/${triviaCategories.length}`;
       find('result-accuracy').textContent = `${Math.round(run.seals.length / run.attempts * 100)}%`;
@@ -111,14 +125,13 @@ if (root) {
 
   function showQuestion(category) {
     if (activeQuestion?.category === category) {
-      find('question-title').focus();
+      focusQuestion();
       return;
     }
     const question = drawTriviaQuestion(questions, activeRun(), progress.difficulty, category);
     if (!question) return;
     activeQuestion = question;
     saveProgress(progress);
-    usedHint = false;
     stage.dataset.category = category;
     const categoryName = triviaCategories.find(({ id }) => id === category).label;
     find('question-meta').textContent = `${categoryName} · ${activeDifficulty().title}`;
@@ -136,7 +149,13 @@ if (root) {
     find('complete').hidden = true;
     find('question').hidden = false;
     updateBoard();
-    heading.focus();
+    focusQuestion();
+  }
+
+  function focusQuestion() {
+    const compact = window.matchMedia('(max-width: 850px)').matches;
+    find('question-title').focus({ preventScroll: compact });
+    if (compact) stage.scrollIntoView({ block: 'start' });
   }
 
   function focusCategory(category) {
@@ -146,7 +165,7 @@ if (root) {
 
   function revealAnswer(chosen) {
     const question = activeQuestion;
-    const correct = recordTriviaAnswer(questions, activeRun(), question, chosen, usedHint);
+    const correct = recordTriviaAnswer(questions, activeRun(), question, chosen);
     revealed = true;
     saveProgress(progress);
     for (const button of options.querySelectorAll('button')) {
@@ -179,7 +198,8 @@ if (root) {
     clue.hidden = true;
     reveal.hidden = false;
     updateBoard();
-    title.focus();
+    title.focus({ preventScroll: true });
+    reveal.scrollIntoView({ block: 'nearest' });
   }
 
   find('categories').addEventListener('click', event => {
@@ -193,7 +213,10 @@ if (root) {
     showBoard();
   });
   hint.addEventListener('click', () => {
-    usedHint = true;
+    if (activeQuestion) {
+      activeRun().pending[activeQuestion.category].hinted = true;
+      saveProgress(progress);
+    }
     clue.hidden = !clue.hidden;
     hint.setAttribute('aria-expanded', String(!clue.hidden));
     hintLabel.textContent = clue.hidden ? 'Show hint' : 'Hide hint';
@@ -214,7 +237,17 @@ if (root) {
     if (find('complete').hidden) focusCategory(category);
     else find('complete-title').focus();
   });
-  find('replay').addEventListener('click', () => {
+  nextTierButton.addEventListener('click', () => {
+    const next = nextDifficulty();
+    if (!next) return;
+    progress.difficulty = next.id;
+    difficulties.querySelector(`input[value="${next.id}"]`).checked = true;
+    saveProgress(progress);
+    showBoard();
+    if (find('complete').hidden) focusCategory();
+    else find('complete-title').focus();
+  });
+  replayButton.addEventListener('click', () => {
     resetTriviaRun(progress);
     saveProgress(progress);
     showBoard();
