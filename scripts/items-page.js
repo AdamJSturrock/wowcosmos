@@ -17,7 +17,7 @@ const featured = itemsBySlug.get('invincibles-reins');
 const icon = (name, size = 16) => brandIcon(name, { size });
 const arrow = '<span aria-hidden="true">→</span>';
 const art = item => `/src/item-art-${item.slug}.webp`;
-const artAlt = item => item.encounter ? `${item.encounter.title}, the encounter that drops ${item.name}` : `${item.name} in 3D`;
+const artAlt = item => item.encounter ? `One of the Fangs of the Queen, the encounter that drops ${item.name}` : `3D render of ${item.name}`;
 const modelPath = item => `${modelsPath}${item.modelSlug || item.encounter.modelSlug}/`;
 
 function picture(item, { priority = false, decorative = false } = {}) {
@@ -34,7 +34,7 @@ function breadcrumbs(item) {
 
 function renderBreadcrumbs(item) {
   return `<nav class="items-breadcrumbs" aria-label="Breadcrumb"><ol>${breadcrumbs(item).map(([name, path], i, all) =>
-    `<li>${i === all.length - 1
+    `<li${i === all.length - 1 && item ? ' class="items-current-guide"' : ''}>${i === all.length - 1
       ? `<span aria-current="page">${escape(name)}</span>`
       : `<a href="${escape(path)}">${escape(name)}</a>`}</li>`).join('')}</ol></nav>`;
 }
@@ -83,7 +83,6 @@ function renderIndex() {
       <div class="items-section-head">
         <div>
           <h2 id="item-guides-title">Acquisition guides</h2>
-          <p>Drop sources, quest steps, and routes on the atlas.</p>
         </div>
         <div class="items-filters" role="group" aria-label="Filter acquisition guides" hidden>
           <button type="button" data-item-filter="all" aria-pressed="true">All guides</button>
@@ -143,7 +142,7 @@ function renderDetail(item) {
         <h1 id="item-title">${escape(item.name)}</h1>
         <p>${escape(item.summary)}</p>
         <div class="item-actions">
-          <a class="library-button" href="${escape(mapUrl)}">${icon('pin', 18)}${escape(mapLabel)}</a>
+          <a class="library-button" href="${escape(mapUrl)}">${icon('pin', 18)} Open map</a>
           <a class="item-secondary-button" href="${item.encounter ? '#item-encounter' : escape(modelPath(item))}">${icon('cube', 18)} ${item.encounter ? 'Inspect encounter' : 'View in 3D'}</a>
         </div>
       </div>
