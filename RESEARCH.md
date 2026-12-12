@@ -87,6 +87,28 @@ The main network comprises seven water services, three zeppelin services and one
 - Zone levels depend on the measure. Riverglades is approximately 35–45 in Blizzard guidance, 36–44 in the client area's levels and 33–54 in the client Group Finder activity. Moonglade and Shen'dralas have no agreed zone range in the cited guides. City and zone pages provide selected named settlements and quest hubs. Place positions and quests that draw on a beta snapshot or reused Classic data need in-game corroboration before they can be treated as current coordinates or exhaustive coverage. [Riverglades level evidence](https://forever-codex.com/map/riverglades/) · [Example of quest-hub coverage in Stranglethorn Vale](https://forever-codex.com/map/stranglethorn-vale/)
 - Blizzard lists nine new five-player dungeons across the main continents. The 44-zone count excludes instanced dungeons, raids and battlegrounds. Outdoor sites can be located on a zone map, while indoor interiors are outside this atlas's surface scope. The Deeprun Tram is a city-to-city connection on that surface view. [Blizzard dungeon list](https://news.blizzard.com/en-us/article/24315643/return-to-azeroth-in-world-of-warcraft-forever)
 
+## Instance floor coverage
+
+The Retail catalog contains 147 dungeon entries and 66 raid entries, including era variants and separate wings. There are 636 floor records, with 121 entries spanning multiple floors. A 12 December 2026 check found that all 613 distinct remote URLs in the catalog, including Classic alternate art, responded with JPEG content. The Classic and Forever editions each expose 31 entries from that catalog. Lower Blackrock Spire has six atlas floor charts. The reference add-on separates its combined Blackrock Spire plan into seven levels. [Atlas catalog](src/instances-data.js) · [Dungeon Maps Navigation](https://www.curseforge.com/wow/addons/dungeon-maps-navigation)
+
+The nine Forever-specific dungeons and two new Forever raids are still outside the Atlas floor catalog. The pinned MIT release of Forever Dungeon Routes supplies native minimap tile placements for the dungeon floors below. The artwork is Blizzard's. The companion illustrated maps by Santiago Reyes carry a separate permission. [Blizzard dungeon announcement](https://worldofwarcraft.blizzard.com/en-us/news/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever) · [Pinned placement table](https://github.com/Checkov23/ForeverDungeonRoutes/blob/8ce7b6b175f4cb69e333b12ef604b7faa284291b/ForeverDungeonRoutes/Data/Minimaps.lua) · [Pinned MIT license](https://github.com/Checkov23/ForeverDungeonRoutes/blob/8ce7b6b175f4cb69e333b12ef604b7faa284291b/LICENSE)
+
+| Forever dungeon | Floors with native tile placements |
+| --- | ---: |
+| The Hall of Thanes | 1 |
+| Ruins of Lordaeron | 1 |
+| Excavation Site: Wetlands | 1 |
+| City of Dalaran | 1 |
+| The Drowned City | 2 |
+| Krol'dok Stronghold | 1 |
+| Alcaz Prison | 2 |
+| Blackmaw Hold | 6 |
+| The Shaper's Terrace | 1 |
+
+The City of Dalaran's Underbelly is a separate floor in community maps, and the placement source identifies no native minimap tiles for it. Native Blizzard files are available through the `wowf` client by FileDataID. Samples from all nine dungeons and both raids returned valid BLP2 headers. A bulk check decoded 25 of the 174 distinct dungeon tiles. The public mirror rate-limited the other requests. [Forever Dungeon Routes provenance](https://github.com/Checkov23/ForeverDungeonRoutes#how-the-map-works) · [Blizzard client versions](https://us.version.battle.net/v2/products/wowf/versions) · [City of Dalaran surface map](https://warcraftforever.games/maps/city-of-dalaran)
+
+Hyjal Summit and The Barrow Deeps are distinct instances in Forever build `1.60.1.71346`, with map IDs `2981` and `3052`. The later GPL release of Forever Dungeon Routes includes five raid maps based on game-file floors, terrain, and water. The Atlas still needs its own raid floor calibration and published minimap assets. Use the versioned R2 workflow for the generated art and check entrances, transitions and encounter pins against the same coordinate frame as each floor. [Raid build data](https://wowforeverprogress.com/en/news/raid-haritalari-oyunda-hyjal-summit-barrow-deeps-build-71346) · [Raid map research](https://github.com/Checkov23/ForeverDungeonRoutes#how-the-map-works) · [Asset publishing workflow](CONTRIBUTING.md#large-assets-and-cloudflare-r2)
+
 
 ## Artwork used by the atlas
 

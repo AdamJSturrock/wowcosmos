@@ -737,8 +737,9 @@ export function createStandalonePanoStage(container, {
             renderer?.render(scene, camera);
             onLoadStateChange?.({ status: 'full', node });
             return;
-          } catch { /* A procedural vista is available when both sizes fail. */ }
+          } catch { /* Outdoor views can fall back to an illustration if both sizes fail. */ }
         }
+        if (node.isInstance) throw new Error('Instance panorama unavailable');
         applyProceduralFallback();
         if (!disposed && seq === loadSeq) {
           onLoadStateChange?.({ status: 'fallback', node });
@@ -747,7 +748,9 @@ export function createStandalonePanoStage(container, {
       }
     }
 
-    // Unbaked/offline node: paint biome-accurate procedural vista immediately, then attempt R2 upgrade
+    if (node.isInstance) throw new Error('Instance panorama unavailable');
+
+    // Unbaked/offline outdoor node: paint a procedural vista immediately, then attempt an R2 upgrade.
     onLoadStateChange?.({ status: 'procedural', node });
     applyProceduralFallback();
 
@@ -3467,7 +3470,9 @@ export function createStreetViewViewer({
       }
       const message = /webgl/i.test(error?.message)
         ? 'Street View needs WebGL. Enable hardware acceleration or try another browser.'
-        : 'This view could not load. Retry or choose another vista.';
+        : targetMode === 'pano' && node.isInstance
+          ? 'This instance panorama could not load. Retry or select Live 3D.'
+          : 'This view could not load. Retry or choose another vista.';
       showStageError(message, () => mountModeStage(targetMode, node, options));
       return false;
     }

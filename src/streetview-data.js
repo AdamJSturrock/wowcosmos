@@ -1766,6 +1766,50 @@ export function getMergedStreetViewInstances() {
   );
 }
 
+// The scenes use Retail CASC maps. Keep historical encounters and other entrances
+// separate even when they share a name, journal ID, or floor artwork.
+const retailInstanceStreetView = new Map([
+  ['algethar-academy', 'algethar-academy'],
+  ['blackrock-depths', 'blackrock-depths'],
+  ['deadmines-dungeon', 'deadmines'],
+  ['freehold', 'freehold'],
+  ['scarlet-monastery-dungeon', 'scarlet-monastery'],
+  ['shadowfang-keep-dungeon', 'shadowfang-keep'],
+  ['stratholme-main-gate', 'stratholme'],
+  ['wailing-caverns', 'wailing-caverns'],
+  ['zulfarrak', 'zul-farrak'],
+  ['zulgurub', 'zul-gurub'],
+  ['black-temple', 'black-temple'],
+  ['blackwing-lair', 'blackwing-lair'],
+  ['castle-nathria', 'castle-nathria'],
+  ['firelands', 'firelands'],
+  ['icecrown-citadel', 'icecrown-citadel'],
+  ['karazhan', 'karazhan'],
+  ['molten-core', 'molten-core'],
+  ['naxxramas', 'naxxramas'],
+  ['onyxias-lair', 'onyxias-lair'],
+  ['sunwell-plateau', 'sunwell-plateau'],
+  ['temple-of-ahnqiraj', 'temple-of-ahnqiraj'],
+  ['ulduar', 'ulduar'],
+]);
+
+export function resolveInstanceStreetViewEntry(chart, { edition, expansion } = {}) {
+  if (edition !== 'retail' || !chart) return null;
+  const sceneId = retailInstanceStreetView.get(chart.instanceParentId || chart.id);
+  const scene = sceneId ? getStreetViewInstance(sceneId) : null;
+  if (!scene || scene.category !== (chart.instanceKind || chart.instanceBossKind)) return null;
+
+  const eraId = expansion?.id ?? expansion;
+  const currentEra = STREETVIEW_ERA_ORDER.indexOf(eraId);
+  const firstEra = scene.id === 'stratholme' ? 'cataclysm' : chart.expansion || scene.expansion;
+  const availableFrom = STREETVIEW_ERA_ORDER.indexOf(firstEra);
+  if (currentEra < availableFrom || availableFrom === -1 || eraId === 'forever') {
+    return null;
+  }
+
+  return mergedSpecialEntriesById.get(scene.id) || buildInstanceCatalogEntry(scene);
+}
+
 /**
  * Return all 25 Raven's View aerial presets normalized for Street View, upgraded with any
  * manifest-merged 4K panos-v3 assets.

@@ -52,12 +52,14 @@ import { portalDestination, portalLinksFor } from './world-portals.js';
 import { landmarkChartPoint, resolveWorldLandmark } from './world-landmarks.js';
 import { evaluatePatrolPosition, resolveWorldBossRoamer } from './world-bosses-map.js';
 import { createLaunchEventController, LAUNCH_EVENTS, LAUNCH_EVENT_BY_ID, PATCH_EVENTS, anyLaunchEventById, resolveEventLocation, resolveTimelineEvent } from './launch-events.js';
-import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById, resolveInstanceForPlace, splitChartForInstanceFloor } from './instances.js';
+import { activeInstanceChart, hubVisibleMembers, instanceFloorFor, instanceHubById, resolveInstanceFloorStack, resolveInstanceForPlace, splitChartForInstanceFloor } from './instances.js';
+import { openInstanceFloorView } from './instance-floor-view.js';
+import { renderInstanceSidebar } from './instance-sidebar.js';
 import { defaultGatheringState, getCachedShard, shardForState } from './gathering.js';
 import { createGatheringController, loadSavedGatheringPrefs, searchWorldDiscovery } from './gathering-ui.js';
 import { earlierDreamChart, emeraldDreamChart, emeraldDreamEcho } from './emerald-dream.js';
 import { createEarthControls } from './map-earth-controls.js';
-import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog, resolveAnyStreetViewEntry } from './streetview-data.js';
+import { FALLBACK_STREETVIEW_CATALOG, STREETVIEW_REGIONS, deriveStreetViewRoads, loadStreetViewCatalog, resolveAnyStreetViewEntry, resolveInstanceStreetViewEntry } from './streetview-data.js';
 import { CASC_WORLD_REGIONS, decodeStreetView3DParam, encodeStreetView3DParam, inferAtmosphereForPoint } from './streetview-world-coords.js';
 import { createStreetViewCoverageLayer } from './streetview-coverage.js';
 import { createPegmanController, createWayfarerPegmanSvg } from './streetview-pegman.js';
@@ -781,6 +783,9 @@ function translateStaticShell(locale) {
   setText('#tip-audio-auto-next .audio-tour-tooltip-body', 'Auto-play next tour: Off');
   setText('#tip-audio-mute .audio-tour-tooltip-body', 'Mute audio');
   setAttr('#instance-floor-bar', 'aria-label', 'Instance floors');
+  setText('#instance-stack-open span', '3D floor view');
+  setText('#instance-encounters-open', 'Encounters');
+  setAttr('#instance-floor-view', 'aria-label', '3D floor view');
   setText('#instance-hub-title', 'Instance Hub');
   setAttr('.instance-hub-close', 'aria-label', 'Close hub menu');
   setAttr('.instance-hub-list', 'aria-label', 'Instances in this hub');
@@ -854,6 +859,8 @@ const mapShell = document.querySelector('.map-shell');
 const mapControls = document.querySelector('.map-controls');
 const mapStatus = document.querySelector('#map-status');
 const directory = document.querySelector('#directory');
+const directoryEntries = document.querySelector('#directory-entries');
+const instanceSidebar = document.querySelector('#instance-sidebar');
 const detail = document.querySelector('#detail');
 const loreDock = document.querySelector('.place-lore-dock');
 const lorePanel = loreDock.querySelector('#place-lore');
@@ -911,6 +918,10 @@ function writeStorage(key, value) {
 const instancesFilterPreference = 'atlas-instances-filter';
 const instancesFilterEl = document.querySelector('#instances-filter');
 const instanceFloorBar = document.querySelector('#instance-floor-bar');
+const instanceFloorList = instanceFloorBar?.querySelector('.instance-floor-list');
+const instanceStackButton = document.querySelector('#instance-stack-open');
+const instanceEncountersButton = document.querySelector('#instance-encounters-open');
+const instanceFloorDialog = document.querySelector('#instance-floor-view');
 const instanceHubPopover = document.querySelector('#instance-hub-popover');
 const instanceHubTitle = instanceHubPopover?.querySelector('#instance-hub-title');
 const instanceHubList = instanceHubPopover?.querySelector('.instance-hub-list');
@@ -1932,6 +1943,8 @@ function readPath(afterDeparture = false, hash = atlasRoute(), cinematicCut = fa
   const nextLocationKey = [state.edition, state.expansion.id, state.region, state.zone, state.city].join('/');
   if (prevLocationKey !== nextLocationKey) {
     const instChart = activeInstanceChart(state);
+    state.selectedInstanceBossId = null;
+    if (instanceFloorDialog?.open) instanceFloorDialog.close();
     state.instanceFloor = Number.isInteger(initialFloor) && initialFloor > 0
       ? (instChart ? instanceFloorFor(instChart, initialFloor).floor : initialFloor)
       : 1;
@@ -2131,7 +2144,7 @@ function renderDirectory() {
   }
   const { regionById } = state.catalog;
   if (state.region === emeraldDreamEcho.id) {
-    directory.innerHTML = item('region', { ...emeraldDreamChart, name: 'Ancient Bough' }, 'Amirdrassil in the Dream', '◈');
+    directoryEntries.innerHTML = item('region', { ...emeraldDreamChart, name: 'Ancient Bough' }, 'Amirdrassil in the Dream', '◈');
     return;
   }
   const zones = state.catalog.zones.filter(zone => availableAtExpansion(state.expansion, zone.region));
@@ -2198,13 +2211,13 @@ function renderDirectory() {
     <span class="directory-explore-head"><span>${escape(achLabel(regionAch.title, activeLocale))}</span><span>${regionAch.current} / ${regionAch.target}</span></span>
     <span class="ach-mini-bar"><span style="width:${Math.round((regionAch.current / (regionAch.target || 1)) * 100)}%"></span></span>
   </button>` : '';
-  directory.innerHTML = exploreBar + contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
+  directoryEntries.innerHTML = exploreBar + contextual + (featured ? results(state.expansion.name, featured, region => item('region', region, region.subtitle, '◇')) : '') +
     (state.region ? portalList + zoneList + regionList : regionList + zoneList + portalList) +
     results('Legion Order Halls', orderHalls.filter(hall => !portalIds.has(hall.id)), region => item('region', region, region.subtitle, '◈')) +
     results('Island Expeditions', expeditions, region => item('region', region, region.subtitle, '◇')) +
     results('Islands', otherIslands, region => item('region', region, region.subtitle, '◇')) +
     results('Capitals', capitals, city => item('city', city, factions[city.faction]?.label || regionById.get(city.region).name, '★'));
-  if (!directory.innerHTML) directory.innerHTML = `<p class="empty">${escape(label('No matching places.'))}</p>`;
+  if (!directoryEntries.innerHTML && !activeInstanceChart(state)) directoryEntries.innerHTML = `<p class="empty">${escape(label('No matching places.'))}</p>`;
 }
 
 function renderContext() {
@@ -2891,17 +2904,21 @@ function renderInstancesFilter() {
 }
 
 function renderInstanceFloorBar() {
-  if (!instanceFloorBar) return;
-  const chart = !state.worlds && !state.cinematic && !state.audioTour?.tour ? activeInstanceChart(state) : null;
-  const floors = chart?.instanceFloors;
-  if (!floors || floors.length <= 1) {
+  const stack = currentInstanceStack();
+  instanceSidebar.hidden = !stack;
+  if (!stack) {
     instanceFloorBar.hidden = true;
-    instanceFloorBar.replaceChildren();
+    instanceFloorList.replaceChildren();
+    instanceSidebar.replaceChildren();
     return;
   }
+  const { chart } = stack;
+  const floors = chart.instanceFloors;
   const active = instanceFloorFor(chart, state.instanceFloor);
   state.instanceFloor = active.floor;
-  instanceFloorBar.replaceChildren(...floors.map((floor, index) => {
+  const restoreFocus = instanceFloorList.contains(document.activeElement);
+  instanceFloorList.hidden = floors.length <= 1;
+  instanceFloorList.replaceChildren(...(floors.length <= 1 ? [] : floors.map((floor, index) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'instance-floor-btn';
@@ -2914,11 +2931,100 @@ function renderInstanceFloorBar() {
     nameEl.textContent = label(floor.name || `Floor ${index + 1}`);
     btn.append(badge, nameEl);
     return btn;
-  }));
+  })));
   instanceFloorBar.hidden = false;
-  const activeBtn = instanceFloorBar.querySelector('[aria-pressed="true"]');
+  const activeBtn = instanceFloorList.querySelector('[aria-pressed="true"]');
   activeBtn?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  if (restoreFocus) activeBtn?.focus({ preventScroll: true });
+  renderCurrentInstanceSidebar(stack);
 }
+
+function currentInstanceStack() {
+  return state.worlds || state.cinematic || state.audioTour?.tour ? null : resolveInstanceFloorStack(state);
+}
+
+function instanceViewOptions(stack) {
+  const { chart, instance, activeFloor, floors } = stack;
+  const streetEntry = resolveInstanceStreetViewEntry(chart, state);
+  return {
+    title: label(instance?.names?.[activeLocale] || instance?.name || chart.name),
+    kind: instance?.kind || chart.instanceKind || chart.instanceBossKind,
+    activeFloor,
+    floors: floors.map(floor => ({
+      ...floor,
+      name: label(floor.name || 'Floor'),
+      bosses: floor.bosses.map(boss => ({ ...boss, name: label(boss.names?.[activeLocale] || boss.name) })),
+    })),
+    label,
+    onStreetView: streetEntry ? () => openInstanceStreetView(streetEntry) : null,
+  };
+}
+
+function showInstanceFloor(floor, bossId = null) {
+  const chart = activeInstanceChart(state);
+  if (!chart) return;
+  if (floor.mapId !== chart.id) {
+    const kind = state.catalog.zoneById.has(floor.mapId) ? 'zone' : 'region';
+    followPath(pathFor(kind, floor.mapId), true, { initialFloor: floor.mapFloor });
+  } else {
+    state.instanceFloor = floor.mapFloor;
+  }
+  state.selectedInstanceBossId = bossId;
+  renderInstanceFloorBar();
+  globe.refresh();
+}
+
+function openCurrentInstanceStack() {
+  const stack = currentInstanceStack();
+  if (!stack) return;
+  openInstanceFloorView(instanceFloorDialog, {
+    ...instanceViewOptions(stack),
+    onOpenFloor: showInstanceFloor,
+    onSelectBoss: (boss, floor) => {
+      showInstanceFloor(floor, String(boss.id));
+      focusBossInLore(boss.id);
+    },
+  });
+}
+
+let instanceBossModels;
+
+function renderCurrentInstanceSidebar(stack) {
+  if (state.selectedInstanceBossId != null && !instanceBossModels) {
+    instanceBossModels = {};
+    load3DUI().then(ui => ui.getBoss3DManifestMap()).then(manifest => {
+      instanceBossModels = manifest.entries;
+      const current = currentInstanceStack();
+      if (current && state.selectedInstanceBossId != null) renderCurrentInstanceSidebar(current);
+    }).catch(() => { /* Keep portrait and encounter details available. */ });
+  }
+  renderInstanceSidebar(instanceSidebar, {
+    ...instanceViewOptions(stack),
+    selectedBossId: state.selectedInstanceBossId,
+    onOpenStack: openCurrentInstanceStack,
+    onSelectFloor: showInstanceFloor,
+    onSelectBoss: (boss, floor) => showInstanceFloor(floor, String(boss.id)),
+    onOpenBoss: (boss, floor) => {
+      showInstanceFloor(floor, String(boss.id));
+      focusBossInLore(boss.id);
+    },
+    onLocateBoss: (boss, floor) => {
+      showInstanceFloor(floor, String(boss.id));
+      if (indexOverlay.matches) {
+        setIndex(false);
+        instanceEncountersButton?.focus({ preventScroll: true });
+      }
+    },
+    canOpenModel: boss => Boolean(instanceBossModels?.[boss.id]),
+    onOpenModel: boss => openInspect3DOverlay({ boss, bossId: boss.id, instance: stack.instance }),
+  });
+}
+
+instanceStackButton?.addEventListener('click', openCurrentInstanceStack);
+instanceEncountersButton?.addEventListener('click', () => {
+  if (state.tab !== 'places') index.querySelector('[data-tab="places"]')?.click();
+  setIndex(true, true);
+});
 
 function closeInstanceHub() {
   if (!instanceHubPopover || instanceHubPopover.hidden) return;
@@ -2994,6 +3100,11 @@ let locatedBossTimer = null;
 function focusBossInLore(bossId) {
   const chart = activeInstanceChart(state);
   const boss = chart?.instanceBosses?.find(item => String(item.id) === String(bossId));
+  if (boss) {
+    state.selectedInstanceBossId = String(bossId);
+    renderInstanceFloorBar();
+    globe.refresh();
+  }
   locationLoreElement.dataset.focusBossId = String(bossId);
   openLocationLore({ preserveScroll: true });
   const detail = {
@@ -3027,8 +3138,9 @@ locationLoreElement.addEventListener('wowcosmos:locate-boss', event => {
   }
   if (chart?.instanceFloors?.length > 1 && Number.isFinite(targetFloor) && targetFloor !== state.instanceFloor) {
     state.instanceFloor = targetFloor;
-    renderInstanceFloorBar();
   }
+  state.selectedInstanceBossId = String(bossId);
+  renderInstanceFloorBar();
   state.locatedBossId = String(bossId);
   clearTimeout(locatedBossTimer);
   locatedBossTimer = setTimeout(() => {
@@ -3058,6 +3170,7 @@ instanceFloorBar?.addEventListener('click', event => {
   const nextFloor = Number(btn.dataset.floor);
   if (!Number.isFinite(nextFloor) || nextFloor === state.instanceFloor) return;
   state.instanceFloor = nextFloor;
+  state.selectedInstanceBossId = null;
   renderInstanceFloorBar();
   globe.refresh();
 });
@@ -3960,6 +4073,13 @@ function ensureStreetViewCatalog() {
     });
   }
   return streetViewCatalogPromise;
+}
+
+async function openInstanceStreetView(entry) {
+  const origin = location.href;
+  const catalog = await ensureStreetViewCatalog();
+  if (location.href !== origin) return;
+  streetViewViewer.open(resolveAnyStreetViewEntry(entry.id, catalog) || entry, { navMode: 'walk' });
 }
 
 function syncStreetViewUrl(node = null) {

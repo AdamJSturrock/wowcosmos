@@ -503,8 +503,9 @@ function bossOverlay(state, chart, project, width, height, customBox) {
     });
     const muted = hasTourFocus && !focused;
     const located = state.locatedBossId != null && String(state.locatedBossId) === String(boss.id);
+    const selected = state.selectedInstanceBossId != null && String(state.selectedInstanceBossId) === String(boss.id);
     const kindClass = (chart.instanceKind || chart.instanceBossKind) === 'raid' ? ' boss-pin--raid' : ' boss-pin--dungeon';
-    return `<g class="map-target boss-pin${kindClass}${focused ? ' boss-pin--tour-focus' : ''}${muted ? ' boss-pin--tour-muted' : ''}${located ? ' boss-pin--located' : ''}" data-action="instance-boss" data-id="${escape(String(boss.id))}"
+    return `<g class="map-target boss-pin${kindClass}${focused ? ' boss-pin--tour-focus' : ''}${muted ? ' boss-pin--tour-muted' : ''}${located ? ' boss-pin--located' : ''}${selected ? ' boss-pin--selected' : ''}" data-action="instance-boss" data-id="${escape(String(boss.id))}"
       data-boss-name="${bossName}" role="button" tabindex="0" aria-label="${bossName}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <title>${bossName}</title>
       ${located ? '<circle class="boss-pin-beacon" r="14"/>' : ''}
@@ -1458,7 +1459,7 @@ export function createGlobe(element, state, onSelect, onArtFailure, onAscend, on
     const launchEvKey = state.launchEvent?.event
       ? `${state.launchEvent.event.id}:${Math.round((state.launchEvent.progress ?? 0) * 400)}`
       : '';
-    const key = [width, height, ...center, ...camera, view.scale, basemap, state.factions, state.flights, state.routes, state.hubs, state.zoneLevels, state.labels, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, monumentFocusKey, state.worldBosses, launchEvKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
+    const key = [width, height, ...center, ...camera, view.scale, basemap, state.factions, state.flights, state.routes, state.hubs, state.zoneLevels, state.labels, state.route, state.instancesFilter, state.instanceFloor, tourFocusKey, state.locatedBossId, state.selectedInstanceBossId, monumentFocusKey, state.worldBosses, launchEvKey, state.edition, state.expansion.id, state.region, state.zone, state.city, state.layoutEditing, layoutDrag?.id, ...(layoutDrag?.delta || []), state.audioTour?.tour?.id, state.audioTour?.stopIndex, Math.round((state.audioTour?.journeyProgress ?? 1) * 120)].join();
     const nextBossKey = `${key}|${bossTick}|${hoveredBossKey}`;
     if (state.flightSim) {
       if (overlayKey !== 'flight-sim') {

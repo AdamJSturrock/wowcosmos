@@ -37,6 +37,8 @@
   <link rel="stylesheet" href="/src/interface.css">
   <link rel="stylesheet" href="/src/finder.css">
   <link rel="stylesheet" href="/src/instances.css">
+  <link rel="stylesheet" href="/src/instance-sidebar.css">
+  <link rel="stylesheet" href="/src/instance-floor-view.css">
   <link rel="stylesheet" href="/src/gathering.css">
   <link rel="stylesheet" href="/src/boss-viewer-3d.css">
   <link rel="stylesheet" href="/src/brand-icons.css">
@@ -71,7 +73,10 @@
           <button type="button" data-tab="resources" aria-pressed="false">Resources</button>
         </div>
       </div>
-      <div id="directory" class="directory"></div>
+      <div id="directory" class="directory">
+        <section id="instance-sidebar" class="instance-sidebar" hidden></section>
+        <div id="directory-entries"></div>
+      </div>
       <div id="resources-tab-pane" class="directory resources-tab-pane" aria-label="Map layers, resources, and travel" hidden>
         <details id="sidebar-layers-box" class="sidebar-layers-box" open>
           <summary class="sidebar-layers-head">
@@ -477,7 +482,16 @@
       </div>
       <div class="tour-fade" aria-hidden="true"></div>
       <div id="detail" class="detail" hidden aria-live="polite"></div>
-      <nav id="instance-floor-bar" class="instance-floor-bar" aria-label="Instance floors" hidden></nav>
+      <nav id="instance-floor-bar" class="instance-floor-bar" aria-label="Instance floors" hidden>
+        <button type="button" id="instance-stack-open" class="instance-floor-btn instance-view-btn" aria-haspopup="dialog" aria-controls="instance-floor-view">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
+            <path d="M8 1.5 15 5 8 8.5 1 5zM1 8l7 3.5L15 8M1 11l7 3.5 7-3.5" />
+          </svg>
+          <span>3D floor view</span>
+        </button>
+        <button type="button" id="instance-encounters-open" class="instance-floor-btn" aria-controls="index">Encounters</button>
+        <div class="instance-floor-list"></div>
+      </nav>
       <div id="instance-hub-popover" class="instance-hub-popover" role="dialog" aria-labelledby="instance-hub-title" hidden>
         <div class="instance-hub-header">
           <h3 id="instance-hub-title">Instance Hub</h3>
@@ -776,6 +790,7 @@
       </div>
     </div>
   </dialog>
+  <dialog id="instance-floor-view" class="instance-floor-view" aria-label="3D floor view"></dialog>
   <dialog id="streetview-dialog" class="streetview-dialog" closedby="any" aria-label="Azeroth Street View"></dialog>
   <div id="atlas-retry" hidden>
     <span role="alert"></span>

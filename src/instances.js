@@ -273,6 +273,31 @@ export function bossesForFloor(chart, floorNumber) {
   return matched.map(boss => (Array.isArray(boss.classicPos) ? { ...boss, pos: boss.classicPos } : boss));
 }
 
+export function resolveInstanceFloorStack(state) {
+  const chart = activeInstanceChart(state);
+  if (!chart) return null;
+  const instance = resolveInstanceForPlace(chart.id);
+  const chartById = id => state.catalog.zoneById.get(id) || state.catalog.regionById.get(id);
+  const source = chart.instanceParentId ? chartById(chart.instanceParentId) || chart : chart;
+  const activeFloor = chart.instanceFixedFloor ?? instanceFloorFor(chart, state.instanceFloor).floor;
+  const floors = source.instanceFloors.map(floor => {
+    const number = source.instanceFixedFloor ?? floor.floor;
+    // The Firelands region is the outdoor overview. Its playable raid floors are separate charts.
+    const splitId = source.id === 'firelands' || chart.instanceParentId
+      ? splitChartForInstanceFloor(instance?.id, number)
+      : null;
+    const target = (splitId && chartById(splitId)) || source;
+    return {
+      ...floor,
+      floor: number,
+      bosses: bossesForFloor(source, floor.floor),
+      mapId: target.id,
+      mapFloor: target.instanceFixedFloor ? 1 : floor.floor,
+    };
+  });
+  return { chart, instance, activeFloor, floors };
+}
+
 export function hubVisibleMembers(state, hubId, filter = 'all', availableCheck) {
   const hub = instanceHubById.get(hubId);
   if (!hub || !state?.catalog) return [];

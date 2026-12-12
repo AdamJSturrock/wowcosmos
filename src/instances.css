@@ -186,18 +186,18 @@
   animation: bossLocateBeacon 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.boss-pin--located .boss-pin-halo {
+.boss-pin:is(.boss-pin--located, .boss-pin--selected) .boss-pin-halo {
   opacity: 1;
   fill: rgba(250, 204, 21, 0.34);
 }
 
-.boss-pin--located .boss-pin-disc {
+.boss-pin:is(.boss-pin--located, .boss-pin--selected) .boss-pin-disc {
   fill: #422006;
   stroke: #fde047;
   stroke-width: 2.3;
 }
 
-.boss-pin--located .boss-pin-label {
+.boss-pin:is(.boss-pin--located, .boss-pin--selected) .boss-pin-label {
   fill: #fef08a;
   font-weight: 700;
 }
@@ -314,14 +314,36 @@
   gap: 6px;
   max-width: min(calc(100% - 36px), 780px);
   padding: 6px 8px;
-  overflow-x: auto;
-  scrollbar-width: thin;
   border: 1px solid var(--chrome-edge, var(--border));
   border-radius: 10px;
   background: color-mix(in srgb, var(--chrome-surface, #141a1d) 92%, transparent);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52), inset 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.instance-floor-list {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.instance-floor-btn.instance-view-btn {
+  border-color: rgba(135, 211, 217, .5);
+  background: rgba(103, 190, 198, .12);
+  color: #c5f2f2;
+  font-weight: 700;
+}
+
+.instance-floor-btn.instance-view-btn:hover {
+  background: rgba(103, 190, 198, .25);
+  color: #edffff;
+}
+
+@media (min-width: 781px) {
+  .workspace[data-index-open="true"] #instance-encounters-open { display: none; }
 }
 
 .instance-floor-btn {
@@ -1542,12 +1564,12 @@
   .instance-floor-bar {
     bottom: 64px;
     max-width: calc(100% - 20px);
-    overflow-x: auto;
-    scrollbar-width: none;
     white-space: nowrap;
   }
 
-  .instance-floor-bar::-webkit-scrollbar {
+  .instance-floor-list { scrollbar-width: none; }
+
+  .instance-floor-list::-webkit-scrollbar {
     display: none;
   }
 

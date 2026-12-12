@@ -40,7 +40,9 @@ import {
   resolveLiveZoneInfo,
   resolveNodeCascMeta,
 } from '../src/streetview-world-coords.js';
-import { FALLBACK_STREETVIEW_CATALOG, mergeCatalogWithManifest, resolveAnyStreetViewEntry } from '../src/streetview-data.js';
+import { FALLBACK_STREETVIEW_CATALOG, mergeCatalogWithManifest, resolveAnyStreetViewEntry, resolveInstanceStreetViewEntry } from '../src/streetview-data.js';
+import { retailInstanceCharts } from '../src/instances.js';
+import { expansionById } from '../src/expansion-timeline.js';
 import { VERIFIED_SKYBOX_FIDS, BIOME_SKYBOX_CATALOG, getWowSkyPreset } from '../src/streetview-skybox.js';
 import { STREETVIEW_INSTANCES, RAVENS_VIEW_PRESETS, getStreetViewInstance, computeRavensViewTarget } from '../src/streetview-instances.js';
 import { ICONIC_STREETVIEW_NPCS, ICONIC_STREETVIEW_CHESTS_AND_RESOURCES, queryNearbyStreetViewPois } from '../src/streetview-pois.js';
@@ -817,6 +819,29 @@ test('WoW-identical Skyboxes, M2 UV-scroll & MOLT lights, WMO-only Dungeons/Raid
   for (const sym of ['createStreetViewPoiLayer', 'data-sv-action="pins"', 'data-sv-action="ravens-view"', 'STREETVIEW_INSTANCES', 'RAVENS_VIEW_PRESETS']) {
     assert.ok(viewerSrc.includes(sym), `streetview-viewer.js should wire ${sym}`);
   }
+});
+
+test('instance maps resolve their verified Retail scenes by specific chart and era', () => {
+  const retail = { edition: 'retail', expansion: expansionById.get('midnight') };
+  const chartFor = id => {
+    const chart = retailInstanceCharts.find(chart => chart.id === id);
+    assert.ok(chart, `Missing atlas chart for ${id}`);
+    return chart;
+  };
+  const scene = id => resolveInstanceStreetViewEntry(chartFor(id), retail);
+
+  assert.equal(scene('deadmines-dungeon')?.mapId, 36);
+  assert.equal(scene('scarlet-monastery-dungeon')?.mapId, 1004);
+  assert.equal(scene('stratholme-main-gate')?.mapId, 329);
+  assert.equal(scene('zulfarrak')?.mapId, 209);
+  assert.equal(scene('onyxias-lair')?.mapId, 249);
+  assert.equal(scene('blackrock-depths')?.mapId, 230);
+
+  for (const id of ['deadmines', 'scarlet-monastery', 'stratholme-service-entrance', 'zulgurub-classic', 'blackrock-depths-raid', 'naxxramas-classic', 'onyxias-lair-classic']) {
+    assert.equal(scene(id), null, `${id} has a distinct version or entrance`);
+  }
+  assert.equal(resolveInstanceStreetViewEntry(chartFor('molten-core'), { edition: 'forever', expansion: 'forever' }), null);
+  assert.equal(resolveInstanceStreetViewEntry(chartFor('algethar-academy'), { edition: 'retail', expansion: 'cataclysm' }), null);
 });
 
 test('Ironforge & mega-WMO interior completeness, universal 429 retry, and CDN cache-busting', async () => {
