@@ -15,6 +15,7 @@ import {
   addonPath,
   bossQuizPath,
   communityPath,
+  dataAtlasPath,
   expansionsPath,
   faqPath,
   guidesPath,
@@ -115,7 +116,7 @@ function renderSitemapIndex(origin) {
 
 function renderLocaleSitemap(origin, locale) {
   return renderUrlset(origin, locale, canonicalPaths(),
-    locale === DEFAULT_LOCALE ? [faqPath, triviaPath, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
+    locale === DEFAULT_LOCALE ? [dataAtlasPath, faqPath, triviaPath, ...itemPaths, ...newsPaths, ...expansionReleasePaths, ...guideRoutes.keys()] : []);
 }
 
 function renderModelsLocaleSitemap(origin, locale) {
@@ -213,6 +214,7 @@ WoWCosmos is available in five languages: English at \`/\` (default), French at 
 ## Games, guides and tools
 
 - [World of Warcraft Guides](${new URL(guidesPath, origin).href}): Browse game-edition guides and the illustrated Warcraft Field Guide to factions and notable characters.
+- [Azeroth by the Numbers](${new URL(dataAtlasPath, origin).href}): Explore atlas records, modeled settlement populations, expansion history, and the Barrens before and after the Shattering.
 - [World of Warcraft expansion and patch history](${new URL(expansionsPath, origin).href}): Browse the launch timeline and content patches, with playable atlas destinations and additions by release.
 - [World of Warcraft FAQ](${new URL(faqPath, origin).href}): Search answers about WoW editions, coordinates, questing, characters and world size.
 - [Items & Mounts](${new URL(itemsPath, origin).href}): Find how to obtain selected items and mounts, with loot sources and atlas routes.

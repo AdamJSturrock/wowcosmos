@@ -13,6 +13,8 @@ import { renderCommunityPage } from './community-page.js';
 import { renderDigitalStorePage, renderStoreHubPage } from './digital-store-page.js';
 import { expansionReleasePaths, renderExpansionReleasePage } from './expansion-pages.js';
 import { renderFaqPage } from './faq-page.js';
+import { renderDataAtlasPage } from './data-atlas-page.js';
+import { buildDataAtlasReports } from './data-atlas-reports.js';
 import { guideRoutes } from './guide-catalogue.js';
 import { renderGuidesPage } from './guides-page.js';
 import { itemPaths, renderItemsPage } from './items-page.js';
@@ -36,7 +38,7 @@ import { renderVideoWatchPage } from './video-watch-page.js';
 import { renderVideosPage } from './videos-page.js';
 import { loreVideos } from '../src/lore-videos.js';
 import {
-  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
+  addonPath, bookPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   tourPath, toursPath, triviaPath, videosPath, videoWatchPath,
@@ -177,6 +179,10 @@ for (const [path, render] of [[faqPath, renderFaqPage], [triviaPath, renderTrivi
   await mkdir(directory, { recursive: true });
   await writeFile(new URL('index.html', directory), render(origin));
 }
+
+const dataAtlasDirectory = new URL(dataAtlasPath.slice(1), output);
+await mkdir(dataAtlasDirectory, { recursive: true });
+await writeFile(new URL('index.html', dataAtlasDirectory), renderDataAtlasPage(origin, await buildDataAtlasReports()));
 
 await Promise.all([...guideRoutes.keys()].map(async path => {
   const directory = new URL(path.slice(1), output);

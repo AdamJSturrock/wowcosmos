@@ -42,6 +42,8 @@ import { renderVideoWatchPage } from './scripts/video-watch-page.js';
 import { renderVideosPage } from './scripts/videos-page.js';
 import { expansionReleasePaths, renderExpansionReleasePage } from './scripts/expansion-pages.js';
 import { renderFaqPage } from './scripts/faq-page.js';
+import { renderDataAtlasPage } from './scripts/data-atlas-page.js';
+import { buildDataAtlasReports } from './scripts/data-atlas-reports.js';
 import { guideRoutes } from './scripts/guide-catalogue.js';
 import { renderGuidesPage } from './scripts/guides-page.js';
 import { itemPaths, renderItemsPage } from './scripts/items-page.js';
@@ -49,7 +51,7 @@ import { itemLootShards, renderItemLootPage } from './scripts/item-loot-page.js'
 import { newsPaths, renderAtlasNewsPage } from './scripts/atlas-news-page.js';
 import { videoById } from './src/lore-videos.js';
 import {
-  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
+  addonPath, bossQuizPartyPath, bossQuizPath, communityPath, dataAtlasPath, faqPath, galleryPath, itemLootPath, libraryPath, merchandisePath,
   modelsEmbedDocsPath, modelsEmbedPath, modelsPath, playPath, spacePath,
   storeDigitalPath, storePath,
   toursPath, triviaPath, videosPath,
@@ -410,6 +412,11 @@ async function handleRequest(request, response) {
       response.writeHead(200, { 'Content-Type': discovery.contentType }).end(body);
     } else if (basePath === '/' || basePath === '/index.html') {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderHomePage(origin, locale));
+    } else if (path === dataAtlasPath.slice(0, -1)) {
+      response.writeHead(308, { Location: dataAtlasPath + url.search }).end();
+    } else if (path === dataAtlasPath) {
+      const body = renderDataAtlasPage(origin, await buildDataAtlasReports());
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
     } else if (path === faqPath || path === faqPath.slice(0, -1)) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderFaqPage(origin));
     } else if (path === basePath && itemPaths.includes(policyPath)) {

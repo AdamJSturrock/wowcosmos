@@ -6,6 +6,7 @@ import {
   atlasRootPath,
   bossQuizPath,
   communityPath,
+  dataAtlasPath,
   faqPath,
   guidesPath,
   galleryPath,
@@ -135,6 +136,15 @@ export const SITE_GAMES_ITEMS = [
 ];
 
 export const SITE_TOOLS_ITEMS = [
+  {
+    key: 'Azeroth by the Numbers',
+    label: 'Azeroth by the Numbers',
+    desc: 'Explore city populations, world records and changes across eras',
+    path: dataAtlasPath,
+    englishOnly: true,
+    icon: 'book',
+    accent: 'violet',
+  },
   {
     key: 'Items',
     label: 'Items & Mounts',

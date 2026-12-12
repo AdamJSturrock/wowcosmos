@@ -4,7 +4,7 @@ import { audioTours } from '../src/audio-tours-data.js';
 import { presentationForTour, tourFallbackArt } from '../src/audio-tour-stage.js';
 import { archivePaths } from '../src/archives-catalog.js';
 import { LOCALES, localizePath } from '../src/i18n.js';
-import { faqPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
+import { dataAtlasPath, faqPath, itemLootPath, tourPath, toursPath, triviaPath, videoWatchPath } from '../src/library-paths.js';
 import { loreVideos } from '../src/lore-videos.js';
 import { homeSocialImagePath } from './home-page.js';
 import { expansionReleasePaths } from './expansion-pages.js';
@@ -29,6 +29,11 @@ export function expectedDistPaths() {
     '/favicon.ico',
     '/models-dossier.json',
     '/src/atlas-bundle.css',
+    `${dataAtlasPath}index.html`,
+    '/src/data-atlas.css',
+    '/src/data-atlas.js',
+    '/src/data-atlas-signals.js',
+    '/src/data-atlas-observatory.webp',
     `${faqPath}index.html`,
     '/src/faq.css',
     '/src/faq.js',

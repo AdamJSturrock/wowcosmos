@@ -7,6 +7,7 @@ import {
   atlasRootPath,
   bossQuizPath,
   communityPath,
+  dataAtlasPath,
   expansionsPath,
   faqPath,
   fieldGuidePath,
@@ -30,6 +31,7 @@ const footerGroups = [
     heading: 'Atlas & Places',
     links: [
       ['Interactive Atlas', atlasRootPath],
+      ['Azeroth by the Numbers', dataAtlasPath, { englishOnly: true }],
       ['Classic Atlas', '/classic/'],
       ['Forever Atlas', '/forever/'],
       ['Expansions & Patch History', expansionsPath, { englishOnly: true }],

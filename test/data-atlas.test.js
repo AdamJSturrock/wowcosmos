@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildDataAtlasReports } from '../scripts/data-atlas-reports.js';
+import { renderDataAtlasPage } from '../scripts/data-atlas-page.js';
+import { renderSiteHeader } from '../scripts/site-nav.js';
+import { siteDiscovery } from '../scripts/site-discovery.js';
+import { dataAtlasPath } from '../src/library-paths.js';
+
+const origin = 'https://example.com';
+const reports = await buildDataAtlasReports();
+
+test('report keys, column types and atlas links form a valid public catalog', () => {
+  const ids = new Set();
+  for (const report of reports) {
+    assert.match(report.id, /^[a-z][a-z\d-]+$/);
+    assert.ok(!ids.has(report.id), report.id);
+    ids.add(report.id);
+    assert.ok(report.title && report.description && report.method, report.id);
+    assert.ok(report.columns.length && report.rows.length, report.id);
+    const keys = report.columns.map(column => column.key);
+    assert.equal(new Set(keys).size, keys.length, report.id);
+    for (const row of report.rows) {
+      for (const column of report.columns) {
+        if (column.numeric && row[column.key] != null) {
+          assert.ok(Number.isFinite(row[column.key]), `${report.id}: ${column.key}`);
+        }
+      }
+      if (row.href) {
+        assert.match(row.href, /^\/(?![\\/])/);
+        assert.equal(new URL(row.href, origin).origin, origin);
+      }
+    }
+  }
+  assert.ok(ids.has('city-populations'));
+  assert.ok(ids.has('shattering-of-the-barrens'));
+});
+
+test('the city population atlas pairs every estimate with an ordered scenario range', () => {
+  const { chart, rows } = reports.find(report => report.id === 'city-populations');
+  assert.ok(rows.length >= 12);
+  for (const row of rows) {
+    assert.ok(row[chart.lowKey] >= 0 && row[chart.lowKey] < row[chart.highKey]);
+    assert.ok(row[chart.valueKey] >= row[chart.lowKey] && row[chart.valueKey] <= row[chart.highKey]);
+  }
+});
+
+test('the reports are present in server-rendered HTML and site discovery', () => {
+  const html = renderDataAtlasPage(origin, reports);
+  assert.match(html, /<link rel="canonical" href="https:\/\/example\.com\/data\/"/);
+  assert.match(html, /<table\b/);
+  assert.match(html, /id="city-populations"/);
+  assert.match(html, /id="shattering-of-the-barrens"/);
+  assert.match(html, /<script[^>]+src="\/src\/data-atlas\.js"/);
+  assert.ok(renderSiteHeader().includes(`href="${dataAtlasPath}"`));
+  assert.ok(siteDiscovery.get('/sitemap-en.xml').render(origin).includes(`${origin}${dataAtlasPath}`));
+});
