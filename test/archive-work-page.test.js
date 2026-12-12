@@ -43,7 +43,8 @@ test('Shaohao renders the complete anthology and connects its localized destinat
 test('an anthology watch page links back to the ordered films and references the archive series', () => {
   const html = renderVideoWatchPage(videoById.get(chapterIds[3]), origin, 'fr');
   assert.ok(html.includes(`href="/fr${archivePath}#watch"`));
-  assert.equal(structuredData(html).isPartOf['@id'], origin + '/fr' + archivePath + '#work');
+  const video = structuredData(html)['@graph'].find(node => node['@type'] === 'VideoObject');
+  assert.equal(video.isPartOf['@id'], origin + '/fr' + archivePath + '#work');
 });
 
 test('ordinary archive records keep their destinations and get a canonical breadcrumb', () => {
