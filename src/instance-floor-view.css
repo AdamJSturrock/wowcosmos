@@ -963,7 +963,11 @@ button.floor-atlas-boss-choice:hover {
     gap: 4px 8px;
     padding: 7px 10px 6px 13px;
   }
-  .floor-atlas-title { grid-area: title; }
+  .floor-atlas-title {
+    grid-area: title;
+    font-size: clamp(18px, 5.2vw, 22px);
+    text-wrap: balance;
+  }
   .floor-atlas-header-actions { display: contents; }
   .floor-atlas-mode-group { grid-area: modes; justify-self: start; }
   .floor-atlas-close { grid-area: close; }
