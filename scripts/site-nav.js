@@ -94,11 +94,11 @@ export const SITE_GAMES_ITEMS = [
   {
     key: 'WoWCosmos Trivia',
     label: 'WoWCosmos Trivia',
-    desc: 'Earn six seals across Warcraft lore, places, bosses and more',
+    desc: 'Draw cards and collect six seals in Warcraft trivia',
     path: triviaPath,
     englishOnly: true,
     featured: true,
-    logo: '/src/trivia-crest.webp',
+    logo: '/src/trivia-wordmark.webp',
     accent: 'violet',
   },
   {
