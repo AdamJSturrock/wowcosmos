@@ -195,7 +195,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
   let currentSpeed = 1;
   let backdropMode = 'obsidian';
   let currentStyle = 'classic';
-  let currentLighting = 'gold';
+  let currentLighting = 'neutral';
   let currentPlinthMode = 'themed';
   let currentPlinthSimpleFinish = 'lighting';
   let currentPlinthTheme = 'auto';
@@ -674,7 +674,7 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
     }
     const defaultLight = (item.lighting && mod.LIGHTING_PRESETS[item.lighting])
       ? item.lighting
-      : mod.defaultLightingForExpansion(item.expansion, item.kind, item);
+      : 'neutral';
 
     if (!stage) {
       stage = await mod.createBoss3DStage(stageHost, {
@@ -713,7 +713,6 @@ export function createBoss3DOverlayController(overlayDialog, { installEnhancemen
           splashBtn?.setAttribute('aria-pressed', 'false');
         },
       });
-      applyChamberVisuals();
     } finally {
       if (loadingEl) loadingEl.hidden = true;
     }

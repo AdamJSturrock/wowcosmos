@@ -5669,6 +5669,8 @@ export async function createBoss3DStage(container, options = {}) {
     if (splashActive) {
       splashActive = false;
       splashAutoIntro = false;
+      styleMode = splashReturnStyle;
+      applySplashRimTint(false);
       controls.autoRotate = Boolean(splashReturnTurntable) && !reducedMotion;
     }
     splashEndCallback = null;
