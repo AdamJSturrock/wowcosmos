@@ -10,17 +10,20 @@ import {
   expansionsPath,
   faqPath,
   fieldGuidePath,
-  guidesPath,
   galleryPath,
+  guidesPath,
+  itemsPath,
   libraryPath,
-  modelsEmbedDocsPath,
   modelsPath,
+  newsPath,
   playPath,
+  questChainsPath,
   shipHuntPath,
   spacePath,
   storePath,
   tourPath,
   toursPath,
+  triviaPath,
   videosPath,
 } from '../src/library-paths.js';
 import { CHANNEL_URL } from './youtube/lib/paths.mjs';
@@ -30,9 +33,9 @@ const footerGroups = [
     heading: 'Atlas & Places',
     links: [
       ['Interactive Atlas', atlasRootPath],
+      ['Midnight Atlas', '/midnight/'],
       ['Classic Atlas', '/classic/'],
       ['Forever Atlas', '/forever/'],
-      ['Expansions & Patch History', expansionsPath, { englishOnly: true }],
       ['Silvermoon City', atlasNavigationUrl('#retail/quelthalas/eversong-woods/silvermoon-city', '', DEFAULT_LOCALE)],
       ['Icecrown Citadel', atlasNavigationUrl('#retail/icecrown-citadel', '', DEFAULT_LOCALE)],
       ['Stormwind City', atlasNavigationUrl('#classic/eastern-kingdoms/elwynn-forest/stormwind-city', '', DEFAULT_LOCALE)],
@@ -40,37 +43,40 @@ const footerGroups = [
     ],
   },
   {
-    heading: 'Lore & Media',
+    heading: 'Guides & Tools',
     links: [
       ['WoW Guides', guidesPath, { englishOnly: true }],
+      ['Expansions & Patch History', expansionsPath, { englishOnly: true }],
       ['Warcraft Field Guide', fieldGuidePath, { englishOnly: true }],
+      ['Quest Chains', questChainsPath, { englishOnly: true }],
+      ['Items & Mounts', itemsPath, { englishOnly: true }],
+      ['3D Model Viewer', modelsPath],
+      ['WoW Addons', addonPath],
+      ['WoW FAQ', faqPath, { englishOnly: true }],
+    ],
+  },
+  {
+    heading: 'Lore & Community',
+    links: [
+      ['Azeroth Archives', archivesPath],
       ['Audio Tours', toursPath],
       ['The Story of Arthas', tourPath('arthas-menethil')],
-      ['Azeroth Archives', archivesPath],
       ['Library', libraryPath],
       ['Videos', videosPath],
       ['Gallery', galleryPath],
+      ['Warcraft News', newsPath, { englishOnly: true }],
+      ['Community', communityPath],
     ],
   },
   {
-    heading: 'Games & Tools',
+    heading: 'Games & Experiences',
     links: [
       ['WoWGuesser', playPath],
       ["Who's That Raid Boss?!", bossQuizPath],
+      ['WoWCosmos Trivia', triviaPath, { englishOnly: true }],
+      ['360° Street View', `${atlasRootPath}?sv=ek-stormwind-gates#retail/world`],
       ['Draenei Ship Hunt', shipHuntPath],
-      ['Great Dark Beyond', spacePath],
-      ['3D Models', modelsPath],
-      ['WoW Addon', addonPath],
-    ],
-  },
-  {
-    heading: 'Community & Help',
-    reportIssue: true,
-    links: [
-      ['Community', communityPath],
-      ['WoW FAQ', faqPath, { englishOnly: true }],
-      ['3D Model Embeds', modelsEmbedDocsPath],
-      ['Store', storePath],
+      ['Great Dark Beyond Space Sim', spacePath],
     ],
   },
 ];
@@ -127,11 +133,10 @@ export function renderSiteFooter({
           </nav>
         </div>
         <nav class="site-footer-groups" aria-label="${translate('Site information')}">
-          ${footerGroups.map(({ heading, links, reportIssue }) => `<div class="site-footer-group">
+          ${footerGroups.map(({ heading, links }) => `<div class="site-footer-group">
             <h2>${translate(heading)}</h2>
             <ul>
               ${links.map(([label, path, options]) => `<li>${link(label, path, options)}</li>`).join('\n              ')}
-              ${reportIssue ? `<li><button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${translate('Report an issue')}</button></li>` : ''}
             </ul>
           </div>`).join('\n          ')}
         </nav>
@@ -142,6 +147,8 @@ export function renderSiteFooter({
           ${affiliateDisclosure ? `<p>${translate('As an Amazon Associate we earn from qualifying purchases.')} ${translate('WoWCosmos also participates in the Awin affiliate network.')}</p>` : ''}
         </div>
         <div class="site-footer-utilities">
+          ${link('Store', storePath)}
+          <button type="button" class="footer-report-issue" data-open-report-issue aria-haspopup="dialog" aria-controls="report-issue-dialog">${translate('Report an issue')}</button>
           <nav aria-label="${translate('Site policies')}">
             ${link('Terms', '/terms/')}
             ${link('Privacy', '/privacy/')}
